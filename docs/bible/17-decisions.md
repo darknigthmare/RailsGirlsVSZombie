@@ -26,14 +26,14 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D20 | Lingerie en combat | Non précisé | Portable et trouvable en combat, comme toute tenue. Le cadrage et le niveau de tenue restent réglés à part | Votre décision du 22 décembre 2026. Remplace « QG et studio seulement » | Tranché |
 | D21 | Nom de DLC004 | Dead Space Station | Dead Orbit | Évite la confusion avec une marque connue | À confirmer |
 | D22 | Numéros des DLC | 15 (V0.13) ou 16 (V0.48) | 16 identifiants, budget de 15 | V0.48, sans double compte | Tranché |
-| D23 | Nombre d'infectés | Jusqu'à 1 000 ou 2 000 | 120 à 300 actifs, plus une foule lointaine jusqu'à 2 000 | La masse à l'image, la lisibilité dans le jeu. Cibles à mesurer | Tranché |
+| D23 | Nombre d'infectés | Jusqu'à 1 000 ou 2 000 | Web : ceux que la crise fait venir, 25 à 30 à l'écran au pic en Crise I. Unreal : 120 à 300 actifs, foule lointaine jusqu'à 2 000 | La lisibilité dans le jeu d'abord. Cibles à mesurer | Tranché |
 | D24 | Infectés restants en fin de journée | Non précisé | Impulsion qui les abat, sans crédit | Clair, et récompense le tir jusqu'au bout | Tranché |
-| D25 | Monorepo et ECS | V0.14 | Projet Unreal et laboratoire web dans le même dépôt, données partagées, Mass pour la horde | Suit D28 | Tranché |
+| D25 | Monorepo et ECS | V0.14 | Jeu web à la racine ; un futur projet Unreal irait dans le même dépôt et lirait les mêmes données | Suit D28 | Tranché |
 | D26 | Contenu de la 1.0 | Tout le catalogue | Tout le catalogue, 24 modes compris. DLC après | Votre décision du 22 décembre 2026. Remplace la version réduite | Tranché |
 | D27 | Aucun enfant infecté | Non précisé | Interdit | Règle éditoriale | Tranché |
-| D28 | Moteur | Web, Three.js | Unreal Engine 5.9 pour le jeu, prototype web gardé comme laboratoire | Vous demandez Lumen et un rendu AAA : Lumen n'existe que dans Unreal | Tranché |
-| D29 | Ambition visuelle | Bon rendu web | AAA next-gen : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
-| D30 | Plateformes | Web, mobile, PC | PC, PS5, Xbox Series, Switch 2. Ni mobile ni navigateur pour la 1.0 | Conséquence de D28 | À confirmer |
+| D28 | Moteur | Web, Three.js | Web, Three.js. Unreal gardé en vue : règles séparées du rendu, chiffres partagés | Votre décision du 22 décembre 2026. Remplace « Unreal d'abord » de l'édition 1.1 | Tranché |
+| D29 | Ambition visuelle | Bon rendu web | Le plus beau possible dans un navigateur, avec les mêmes intentions que la version Unreal : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
+| D30 | Plateformes | Web, mobile, PC | Navigateur sur PC d'abord, mobile en qualité légère. PC natif et consoles avec Unreal, plus tard | Conséquence de D28 | Tranché |
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
 
 ## Ce que cette édition a inventé
@@ -54,7 +54,7 @@ Pour qu'aucune création ne passe pour une donnée d'archive :
 
 ## Questions ouvertes
 
-1. **D12, D17, D18, D21, D30** : à confirmer par vous.
+1. **D12, D17, D18, D21** : à confirmer par vous.
 2. **Titre commercial** : *RailsGirlsVSZombie*, *Dead Siege*, ou les deux ? L'archive porte encore le titre *Turret Girls*, à ne pas utiliser publiquement.
 3. **Modèle de vente** : gratuit, payant ? La bible suppose un jeu sans achat intégré.
 4. **Licence Unreal** : conditions et redevances à lire avant toute vente.

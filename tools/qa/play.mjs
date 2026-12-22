@@ -1,0 +1,23 @@
+// Contrôle réel : souris, clavier, pause, options, tactile. Usage : node tools/qa/play.mjs <dossier> [clavier|mobile|memoire]
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+const require = createRequire(import.meta.url), { chromium } = require('playwright'), out = process.argv[2] ?? 'shots', mode = process.argv[3] ?? 'clavier', mobile = mode === 'mobile';
+const port = Number(process.env.PORT ?? 5210), server = await createServer({ server: { port, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage(mobile ? { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true } : { viewport: { width: 640, height: 360 } }), errors = [];
+page.on('pageerror', e => errors.push(String(e))); page.setDefaultTimeout(30000);
+const t0 = Date.now(), step = n => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', n);
+process.on('uncaughtException', async e => { console.error(String(e).slice(0, 600)); console.error(await page.evaluate(() => { const a = window.siege, g = a.game; return JSON.stringify({ mode: a.mode, paused: a.paused, phase: g.phase, x: g.pilot.x, left: g.left, shots: g.stats.shots, keys: [...a.keys], firing: a.firing, reload: g.gun.reload, ammo: g.gun.ammo, ms: a.avg }); }).catch(String)); process.exit(1); });
+if (mode === 'memoire') await page.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.stringify({ hero: 'Raven', outfit: 'Gothic', gore: false, motion: 0 })));
+await page.goto(`http://localhost:${port}/?q=0&debug&ratio=${mobile ? 1 : 0.3}`); await page.waitForSelector('.go'); const state = f => page.evaluate(f), until = f => page.waitForFunction(f, null, { polling: 200 });
+if (mode === 'memoire') { assert.deepEqual(await state(() => { const a = window.siege; return [a.options.hero, a.pilot.key, a.horde.gore, a.fx.gore, a.pilot.motion]; }), ['Raven', 'RavenGothic', false, false, 0]); assert.deepEqual(errors, []); console.log('réglages retrouvés : OK'); await browser.close(); await server.close(); process.exit(0); }
+await page.click('[data-set=hero] [data-v=Raven]'); await page.click('[data-set=weapon] [data-v=W009]'); await page.click('.go'); await page.click('[data-next]');
+await until(() => window.siege.game.phase === 'combat'); assert.equal(await state(() => window.siege.game.hero), 'Raven');
+if (mobile) { const x0 = await state(() => window.siege.game.pilot.x); await page.dispatchEvent('[data-key=ArrowRight]', 'pointerdown', { pointerId: 1 }).catch(() => {}); await until(() => window.siege.keys.has('ArrowRight')); await until(`window.siege.game.pilot.x > ${x0} + .2`); await page.screenshot({ path: `${out}/mobile.png` }); }
+else {
+  step('combat'); await page.mouse.move(320, 170); await page.mouse.down(); await until(() => window.siege.game.stats.shots > 3); await page.mouse.up(); step('tir'); await page.keyboard.down('KeyQ'); await until(() => window.siege.game.pilot.x < -0.3); await page.keyboard.up('KeyQ'); const x1 = await state(() => window.siege.game.pilot.x); await page.keyboard.down('KeyD'); await until(`window.siege.game.pilot.x > ${x1} + .3`); await page.keyboard.up('KeyD');
+  step('déplacement'); await page.keyboard.press('KeyR'); await until(() => window.siege.game.gun.reload > 0); step('recharge'); await page.keyboard.press('Escape'); await page.waitForSelector('[data-o]'); const left = await state(() => window.siege.game.left); await page.click('[data-o]'); await page.uncheck('[data-c=gore]'); await page.selectOption('[data-k=motion]', '0'); assert.equal(await state(() => window.siege.horde.gore), false); assert.equal(await state(() => window.siege.pilot.motion), 0); await page.click('.go'); await page.click('.go'); assert.ok(left - await state(() => window.siege.game.left) < 1, 'la pause arrête le temps'); await until(() => !window.siege.paused); step('pause et options');
+  await page.evaluate(() => { window.siege.game.gens.forEach(g => { g.hp = 0; }); }); await page.waitForSelector('.stats'); step('défaite'); await page.screenshot({ path: `${out}/defaite.png` }); assert.match(await page.textContent('#menu'), /réseau s’est éteint/); await page.click('[data-a]'); await page.waitForSelector('[data-next]'); assert.equal(await state(() => JSON.parse(localStorage.getItem('dead-siege-options')).gore), false);
+}
+assert.deepEqual(errors, []); console.log('contrôles', mobile ? 'tactiles' : 'clavier et souris', ': OK'); await browser.close(); await server.close(); process.exit(0);

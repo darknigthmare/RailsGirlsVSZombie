@@ -1,6 +1,6 @@
-# DEAD SIEGE — Bible du jeu, édition 1.1
+# DEAD SIEGE — Bible du jeu, édition 1.2
 
-*RailsGirlsVSZombie : Dead Siege*. Rail shooter 3D de défense, zombies, héroïnes anime adultes. Ambition : AAA next-gen, sur Unreal Engine 5.
+*RailsGirlsVSZombie : Dead Siege*. Rail shooter 3D de défense, zombies, héroïnes anime adultes. Le jeu se fait sur le web, aussi beau qu'un navigateur le permet. Une version Unreal reste prévue pour plus tard.
 
 Cette édition fusionne les 48 notes de l'archive de conception (V0.7 à V0.49), tranche leurs contradictions et écrit ce qui n'y était qu'un nom. L'archive reste intacte sur le [Drive](https://drive.google.com/drive/folders/10kxjVjO-i8VehVm5gL00A2lHbT1IySA5).
 

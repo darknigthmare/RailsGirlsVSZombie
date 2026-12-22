@@ -1,50 +1,46 @@
 # 14 — Technique
 
-## Le moteur : Unreal Engine 5.9
+## Le moteur : le web d'abord, Unreal en vue
 
-Le jeu vise un rendu AAA avec Lumen, nuages volumétriques, météo et eau réaliste ([page 19](19-rendu-next-gen.md)). **Lumen est une technologie d'Unreal : le jeu final se fait donc sur Unreal, pas sur Three.js.** Refaire l'équivalent dans un navigateur coûterait un moteur entier, pour un résultat inférieur.
+Le jeu se fait **dans le navigateur, avec Three.js et WebGL 2**. Il s'ouvre par un lien, se corrige en quelques secondes et n'impose aucun achat. Une version Unreal Engine viendra peut-être ensuite : tout est rangé pour qu'elle reprenne les règles et les chiffres sans les réécrire.
 
-Le prototype web n'est pas jeté. Il devient le **laboratoire de règles** : rapide à modifier, jouable par un lien, il sert à vérifier boucle, économie et équilibrage. Il ne prétend jamais montrer la qualité visuelle finale.
-
-| Sujet | Choix | Pourquoi |
+| Sujet | Web (en cours) | Unreal (plus tard) |
 |---|---|---|
-| Moteur | Unreal Engine 5.9, version figée par jalon | Lumen, Nanite, nuages, Niagara, Chaos réunis |
-| Code | C++ pour les règles, Blueprint pour l'assemblage et la mise en scène | Règles testables, contenu rapide à régler |
-| Compétences | Gameplay Ability System à évaluer au lot L4 | 20 kits et 200 cartes à empiler |
-| Horde | Mass et animation sur GPU au loin, squelettes complets de près | Nombre et qualité ensemble |
-| Interface | UMG et Common UI | Manette, souris et tactile dans un même système |
-| Son | MetaSounds et Quartz | Musique en couches, à la mesure |
-| Versions | Git LFS au départ, Perforce si l'équipe grandit | Fichiers binaires lourds |
-| Laboratoire | Vite, Three.js, simulateur Node | Déjà en place |
+| Rendu | Three.js, WebGL 2, matériaux et effets maison | Lumen, Nanite, Niagara, Chaos |
+| Règles | `src/sim`, JavaScript pur, sans rendu ni horloge | Portage en C++, contrôlé partie par partie contre la version web |
+| Chiffres | `docs/bible/data/classic-siege.json` | Le même fichier |
+| Interface | HTML et CSS | UMG |
+| Son | Web Audio, synthèse | MetaSounds |
 
-**À savoir** : Unreal demande une machine de développement avec un vrai GPU. L'environnement de code actuel du dépôt n'en a pas : il peut écrire et vérifier du code et des données, pas juger une image. La licence et les redevances d'Epic sont à lire avant toute vente ; elles n'ont pas été vérifiées ici.
+**Lumen n'existe pas dans un navigateur.** La version web s'en approche par d'autres moyens : ciel capturé en lumière ambiante, lampes dynamiques, vrais reflets dans les flaques. WebGPU est la prochaine étape possible, surtout pour la lumière indirecte.
+
+**À savoir** : l'environnement de code actuel n'a pas de carte graphique. Il vérifie les images, pas la fluidité. La licence d'Epic reste à lire avant toute vente ; elle n'a pas été vérifiée ici.
 
 ## Plateformes
 
 | Plateforme | Place |
 |---|---|
-| PC, PS5, Xbox Series X et S | Cibles de la 1.0 |
-| Switch 2 | Cible de la 1.0, niveau Compact, à confirmer par un test |
-| Navigateur | Laboratoire seulement. Le web d'Unreal 5.9 est expérimental et sans Nanite |
-| Mobile | Hors 1.0 : le rendu mobile d'Unreal ne gère ni Lumen ni les nuages volumétriques |
-| PS4, Xbox One | Non : Lumen n'y fonctionne pas |
+| Navigateur sur PC (Chrome, Edge, Firefox) | Cible principale |
+| Mobile récent, en paysage | Qualité légère, fluidité à mesurer |
+| Manette | Prise en charge par le navigateur, à essayer sur du matériel réel |
+| PC natif, PS5, Xbox Series, Switch 2 | Version Unreal, plus tard |
 
-## Architecture cible
+## Architecture
 
 ```
-game/                     projet Unreal
-  Source/SiegeSim/        règles pures : combat, horde, générateurs, boutique, boss, météo
-  Source/DeadSiege/       acteurs, caméra, entrées, liaison avec SiegeSim
-  Source/SiegeTests/      tests automatisés
-  Content/                cartes, personnages, matériaux, Niagara, sons
-docs/bible/data/          chiffres partagés, lus par le jeu ET le laboratoire
-src/                      laboratoire web (prototype actuel)
-tools/bible/              simulateur d'équilibrage
+src/sim/        règles pures : combat, horde, générateurs, boutique, boss, météo
+src/render/     ciel, ville, pilotes, infectés, machines, effets, image finale
+src/audio/      sons et musique synthétisés
+src/ui/         HUD et écrans
+src/main.js     boucle, entrées, liaison entre les règles et l'image
+docs/bible/data chiffres partagés
+tests/          bible, équilibrage, parties complètes simulées
+tools/qa/       partie jouée dans un vrai navigateur, captures
 ```
 
-**La règle qui compte** : `SiegeSim` ne connaît ni acteur, ni rendu, ni horloge. On peut y jouer une partie entière en ligne de commande. C'est ce qui rend l'équilibrage, les tests et la coop possibles. La beauté lit l'état du jeu et ne le modifie jamais.
+**La règle qui compte** : `src/sim` ne connaît ni rendu, ni interface, ni horloge. On peut y jouer une partie entière en ligne de commande. C'est ce qui rend l'équilibrage, les tests et la coop possibles. La beauté lit l'état du jeu et ne le modifie jamais.
 
-**Une seule source de chiffres** : `classic-siege.json` est importé par Unreal. Personne ne ressaisit un nombre dans un Blueprint.
+**Une seule source de chiffres** : `classic-siege.json` est lu par le jeu et le sera par Unreal. Personne ne recopie un nombre.
 
 ## Simulation
 
@@ -82,6 +78,8 @@ Validation à chaque build : identifiants uniques, références résolues, aucun
 
 ## Performance
 
+Pour le web : 60 images/s visées, 30 au minimum, trois qualités (légère, haute, ultra). En mode automatique, la définition baisse avant la fluidité. **Aucune mesure n'a encore été faite sur une vraie carte graphique.** Le tableau suivant décrit la version Unreal.
+
 | Niveau | Images/s | Infectés actifs | Foule lointaine |
 |---|---:|---:|---:|
 | Compact | 60 visés, 30 au minimum | 120 | 300 |
@@ -89,7 +87,7 @@ Validation à chaque build : identifiants uniques, références résolues, aucun
 | Qualité | 30 | 300 | 2 000 |
 | Cinéma | 60 et plus | 300 | 2 000 |
 
-Cibles non mesurées. Le détail du budget GPU est en [page 19](19-rendu-next-gen.md#budgets). Le nombre d'infectés *présents* dépend de la crise, jamais du niveau graphique : une même partie se joue pareil partout.
+Cibles non mesurées. Le détail du budget GPU est en [page 19](19-rendu-next-gen.md#budgets-de-la-version-unreal). Le nombre d'infectés *présents* dépend de la crise, jamais du niveau graphique : une même partie se joue pareil partout.
 
 - **Saccades** : shaders compilés au premier lancement avec une barre honnête, puis préparés pendant la boutique. Aucune compilation en combat.
 - **Chargements** : moins de 5 s vers une partie sur SSD, relance immédiate après une défaite.
@@ -100,6 +98,8 @@ Cibles non mesurées. Le détail du budget GPU est en [page 19](19-rendu-next-ge
 2 à 4 joueurs, serveur autoritaire, prédiction du déplacement, reconnexion complète. Fait partie de la 1.0, après la slice. Rien dans la slice ne doit l'empêcher ; rien ne doit l'anticiper.
 
 ## Chaîne d'assets
+
+Sur le web, tout est aujourd'hui modelé par le code. La chaîne et les cibles ci-dessous valent pour des modèles sculptés, et pour Unreal.
 
 Sculpture haute définition → maillage de jeu ou Nanite → matériaux PBR ou stylisés → rig → tissu et cheveux → niveaux de détail → import automatisé → contrôle → aperçu en jeu, sous quatre météos.
 

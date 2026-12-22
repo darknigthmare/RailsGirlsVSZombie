@@ -1,6 +1,6 @@
 # 19 — Rendu next-gen : lumière, ciel, météo, eau, effets
 
-**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. Tout y est au statut `specified` : rien n'est encore construit. Les chiffres sont des cibles, sauf ceux qui citent une source.
+**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. Une première partie tourne dans la version web 0.70 (tableau ci-dessous) ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
 
 ## Ce que « AAA » veut dire ici
 
@@ -10,24 +10,19 @@
 4. **Le détail sert le regard.** Il se concentre sur la pilote, l'arme et la menace. Un décor magnifique qui cache un Spitter est un bug.
 5. **La fluidité fait partie de la qualité.** 60 images/s en combat, pas de saccade. Une belle image à 40 est refusée.
 
-## La pile technique
+## Ce qui tourne sur le web
 
-Moteur : **Unreal Engine 5.9**. Pourquoi ce choix : [page 14](14-technique.md).
-
-| Besoin | Technologie | Point à surveiller |
-|---|---|---|
-| Lumière indirecte et reflets | Lumen, ray tracing matériel sur PC haut de gamme | Couverture limitée des personnages animés en mode logiciel |
-| Géométrie | Nanite : façades, épaves, gravats sculptés | Maillages animés à valider sur la horde |
-| Ombres | Virtual Shadow Maps | Coût quand tout bouge : horde, tissus, arbres |
-| Lumières multiples | MegaLights : néons, gyrophares, tirs, incendies | Bruit visuel sur les lampes rapides |
-| Ciel | Sky Atmosphere et Sky Light en capture temps réel | Fréquence de la capture |
-| Nuages | Volumetric Cloud | Absents des reflets en ray tracing : prévoir le ciel capturé dans les flaques |
-| Brume, rayons | Brouillard volumétrique et volumes locaux | Lisibilité des silhouettes |
-| Eau | Système Water, plus un matériau maison | Reflets à valider avec Lumen dès le premier test |
-| Effets | Niagara sur GPU, Niagara Fluids pour les plans héros | Transparence empilée |
-| Destruction | Chaos | Déclenchée par des événements, jamais par la physique seule |
-| Personnages | Matériau stylisé maison, Groom et cartes de cheveux, Chaos Cloth | Mélange stylisé/réaliste, à prototyper en premier |
-| Image finale | TSR et équivalents constructeurs | Traînées sur pluie et étincelles |
+| Besoin | Dans le navigateur, version 0.70 | Pas encore | Avec Unreal, plus tard |
+|---|---|---|---|
+| Lumière indirecte | Ciel du moment capturé en lumière ambiante, occlusion ambiante en Ultra | Rebonds de lumière entre objets | Lumen |
+| Lumières | Tirs, néons, générateurs et explosions éclairent la rue ; ombres du soleil | Ombres des autres lampes | MegaLights |
+| Ciel et nuages | Nuages en volume, dix heures du jour, éclairs dans la masse, trou de Judgment | Ombres de nuages au sol | Volumetric Cloud |
+| Brume | Brume en hauteur, rayons venus du ciel | Volumes éclairés par les tirs | Brouillard volumétrique |
+| Eau | Flaques qui grandissent, vrais reflets, ondes de pluie, gouttes sur l'écran | Mer, eau qui monte, rivières | Water |
+| Matières | Usure, saleté et humidité calculées partout, intérieurs derrière les vitres | Textures sculptées | Nanite |
+| Personnages | Trois tons, contour, coutures nettes, cheveux et tissus au vent | Visages animés, modèles sculptés | Groom, Chaos Cloth |
+| Effets | Étincelles, fumée, sang, feu, givre, douilles, traces au sol, air chaud | Destruction des façades | Niagara, Chaos |
+| Image finale | HDR, halo, étalonnage, netteté, grain | Reconstruction temporelle | TSR |
 
 ## Lumière
 
@@ -67,7 +62,7 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 
 - **Transitions** : 20 à 40 s, jamais instantanées. On voit le front arriver, le son le précède.
 - **Mémoire** : l'eau, la neige et la cendre s'accumulent puis s'en vont. Les flaques du jour 5 sont encore là au jour 6.
-- **Un seul chef d'orchestre** : un acteur `WeatherDirector` pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
+- **Un seul chef d'orchestre** : un seul réglage de météo pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
 - **Un état à la fois.** EVH01 et EVH05 *imposent* MET06 et MET04 ; leurs effets ne s'additionnent pas.
 - **Équilibrage** : ces effets ne sont pas encore dans la simulation. Ils restent désactivés dans le Classic Siege de référence, hors événements déjà prévus, tant qu'ils n'y sont pas testés.
 
@@ -144,7 +139,9 @@ La priorité d'affichage et les limites de flash de la [page 12](12-direction-ar
 
 Son spatial 3D, réverbération calculée selon la géométrie, occlusion par les murs, pluie qui change de timbre selon la surface touchée, tonnerre retardé par la distance. Règle inchangée : l'alerte perce tout.
 
-## Budgets
+## Budgets de la version Unreal
+
+Le web a son propre objectif : 60 images/s à 1080p sur un PC de jeu moyen, à mesurer.
 
 Epic donne pour Lumen 4 ms à 60 images/s et 8 ms à 30, à 1080p interne, sur console de génération actuelle. Le reste est notre répartition de départ, à remplacer par des mesures.
 
@@ -184,10 +181,10 @@ Avant de produire vingt cartes, on prouve la qualité sur **un seul plan jouable
 C'est accepté quand :
 
 1. dix personnes à qui l'on montre la séquence sans explication la situent parmi des jeux de grand studio ;
-2. le 95ᵉ centile du temps d'image reste sous 16,6 ms sur la console visée ;
+2. le 95ᵉ centile du temps d'image reste sous 16,6 ms sur un PC de jeu moyen ;
 3. huit personnes sur dix repèrent le Spitter en moins d'une seconde, sous MET01, MET03 et MET06 ;
 4. chaque asset a sa source et sa licence ; aucun placeholder à l'image ;
-5. la scène reste lisible et belle au niveau Compact.
+5. la scène reste lisible et belle en qualité légère.
 
 Ce plan fixe la barre. **Tout ce qui sort ensuite doit être à son niveau, sinon ça ne sort pas.**
 

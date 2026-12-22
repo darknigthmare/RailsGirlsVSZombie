@@ -2,37 +2,28 @@
 
 ## Où en est le jeu
 
-Constat sur le commit `0a8b462`, le 22 décembre 2026 : lecture du code, build, une journée jouée dans Chromium par script, mesures hors navigateur. `npm run build` passe. Avant cette bible, le dépôt ne contenait aucun test.
+Version 0.70, le 22 décembre 2026. Vérifié par `npm test` (parties complètes simulées), par une partie jouée au clavier, à la souris et au tactile dans Chromium, et par captures des scènes clés. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique.**
 
-| Système | Voulu | Dans le prototype | Statut |
-|---|---|---|---|
-| Rail, visée, tir | [03](03-combat.md) | Déplacement, tir, chaleur, recharge | prototype |
-| Trois armes | Rôles distincts | Trois modèles procéduraux, valeurs à recaler | prototype |
-| Quatre infectés | Comportements propres | Présents, formes en boîtes | prototype |
-| Générateurs | 5 types, placement libre | 1 type, position imposée | prototype partiel |
-| Charge | Voir plus bas | Linéaire, trop généreuse | à refaire |
-| Horde | Budget, rythme, formations, graine | Apparition au hasard, sans graine | à refaire |
-| Boutique | Cartes, verrou, garanties | 4 améliorations, renouvellement | prototype partiel |
-| Judgment | Tir guidé de 4 s | Bouton qui fait apparaître le boss | à faire |
-| Executioner | Trois phases | Une boîte de 35 PV sans attaque propre | à faire |
-| Pilotes | Kits complets | Ashley et Raven, apparence seulement | placeholder |
-| Tenues | 4 costumes modélisés | 6 styles procéduraux | placeholder |
-| Gore, mouvements réduits | Réglages séparés | Présents, le second est mémorisé | prototype |
-| Audio | Bus, couches | Un oscillateur | placeholder |
-| Tactile | [13](13-interface-accessibilite.md) | Rail, recharge, pause | prototype |
-| Sauvegarde | Partie et profil | Dernier résultat et préférences | à faire |
-| Tests | Simulation déterministe | Aucun sur le code du jeu | à faire |
+| Système | Dans le jeu | Statut |
+|---|---|---|
+| Rail, visée, tir, chaleur, recharge | Complet, zones de dégâts et membres | tested |
+| Trois armes | M60, Minigun, Cryo, chiffres de la bible | tested |
+| Quatre infectés | Corps organiques, démarches, blindage, crachat | tested |
+| Générateurs | 5 types ; l'emplacement est choisi par le jeu | prototype partiel |
+| Charge et prévision | Règles de la bible, phrase affichée en boutique | tested |
+| Horde | Budget, formations, graine | tested |
+| Boutique | 15 cartes sur 40, 2 modules, renouvellement, réparation. Pas de verrou | prototype partiel |
+| Judgment | Tir guidé, nuages percés, sol vitrifié | prototype |
+| Executioner | Trois phases, attaques annoncées | tested |
+| Pilotes | Kits d'Ashley et Raven actifs ; modèles faits par le code, sans expressions ni voix | placeholder |
+| Tenues | 6 styles, portables en combat ; pas encore à trouver en jeu | placeholder |
+| Météo | MET01 à MET06, visuelle : sans effet sur les règles | prototype |
+| Gore, mouvements, flashs, météo réduits | Réglages séparés et mémorisés | prototype |
+| Audio | Armes, horde, tonnerre, musique en couches, tous synthétisés | prototype |
+| Tactile, manette | Tactile vérifié ; manette codée, jamais essayée | prototype |
+| Sauvegarde | Réglages et dernier résultat. Pas de reprise de partie | à faire |
 
-### Ce qu'il faut corriger en premier
-
-1. **Des tirs plantent en silence.** Le rayon peut toucher un bras ou une jambe, alors que le code cherche le corps parent : exception, balle perdue, image sautée. Mesuré sur 0,6 à 1,8 % des tirs qui touchent. (`src/main.js`, fonction `fire`)
-2. **Le boss meurt en 2,3 s à la Minigun**, 4 s à la Cryo, 7,5 s à la M60, tir continu sans rater.
-3. **La charge est gagnée d'avance.** 2,5 % par générateur et par jour : 100 % au jour 8 avec le réseau de départ. Construire ne sert à rien, et le joueur attend le jour 10.
-4. **« Puissance +0,25 » ne fait souvent rien.** Un Walker a 2 PV : il faut quatre achats pour passer de deux balles à une.
-5. **La M60 surchauffe après 33 balles sur 60**, soit 3,6 s de tir. Elle devrait être l'arme qui pardonne.
-6. **Réparer ressuscite** un générateur détruit pour 100 crédits.
-7. **Le panneau de texte recouvre le champ de tir** sur petit écran, et les menus de tenue restent affichés en combat.
-8. **La version affichée** dans `package.json` (0.60.0) est en retard sur l'historique (V0.67).
+Les huit défauts relevés sur l'ancien prototype (tirs perdus, boss trop court, charge gagnée d'avance, etc.) ont disparu avec sa réécriture.
 
 ## La slice
 
@@ -44,20 +35,21 @@ Constat sur le commit `0a8b462`, le 22 décembre 2026 : lecture du code, build, 
 
 ## Lots
 
-Chaque lot se termine par quelque chose qui tourne. Deux risques passent en premier, en parallèle : *est-ce amusant ?* sur le laboratoire web, *est-ce au niveau AAA ?* sur Unreal.
+Chaque lot se termine par quelque chose qui tourne dans le navigateur.
 
-| Lot | Où | Livrable | Terminé quand |
-|---|---|---|---|
-| L0 Assainir | Web | Corrections 1 à 8, tests de base | `npm test` et le build passent en CI |
-| L1 Preuve visuelle | Unreal | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Les cinq critères de la [page 19](19-rendu-next-gen.md#la-preuve--une-rue-une-minute) |
-| L2 Tension | Web | Chiffres de `classic-siege.json`, horde à budget, charge, crises | Taux de victoire du laboratoire à ±15 points de la simulation |
-| L3 Noyau et ressenti | Unreal | `SiegeSim` en C++, impacts, membres, recul, sons | Une partie se rejoue à l'identique sans rendu ; dix minutes de tir plaisent *sans* objectif |
-| L4 Décisions | Unreal | Placement, 5 générateurs, 40 cartes, verrou, prévision de charge | Deux joueurs font des parties visiblement différentes |
-| L5 Final | Unreal | Judgment qui troue les nuages, Executioner en trois phases | Aucune mort jugée injuste sur dix essais |
-| L6 Pilotes | Unreal | Ashley et Raven : modèles, tissus, cheveux, kits, 60 répliques chacune | Au niveau de L1, reconnaissables en silhouette |
-| L7 Carte et météo | Unreal | Dead Downtown complet, dix journées de ciel, états météo de M001 | Tient le budget de performance sous chaque état |
-| L8 Confort | Unreal | Sauvegarde, options, accessibilité, manette, quatre niveaux graphiques | Reprise sans perte ni doublon |
-| L9 Test public | Unreal | Dix testeurs, corrections | Critère de réussite atteint |
+| Lot | Livrable | Terminé quand |
+|---|---|---|
+| L0 Assainir | Règles séparées, tests, vérification automatique | Fait en 0.70 |
+| L1 Preuve visuelle | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Première version en 0.70. Reste à juger par vous et à mesurer sur un vrai PC |
+| L2 Tension | Équilibrage confronté à de vrais joueurs | Taux de victoire à ±15 points de la simulation |
+| L3 Ressenti | Impacts, recul, sons, corps qui tombent | Dix minutes de tir plaisent *sans* objectif |
+| L4 Décisions | Placement libre, 40 cartes, verrou | Deux joueurs font des parties visiblement différentes |
+| L5 Final | Judgment et Executioner au niveau voulu | Aucune mort jugée injuste sur dix essais |
+| L6 Pilotes | Modèles sculptés d'Ashley et Raven, expressions, voix | Reconnaissables en silhouette, belles en gros plan |
+| L7 Carte et météo | Dead Downtown complet, météo qui compte | Fluide sous chaque état |
+| L8 Confort | Reprise de partie, options, accessibilité, manette | Reprise sans perte ni doublon |
+| L9 Test public | Dix testeurs, corrections | Critère de réussite atteint |
+| LU Unreal | Portage, quand le web aura prouvé le jeu | Une partie rejouée à l'identique dans les deux versions |
 
 **Porte.** L9 règle l'*ordre*, pas le contenu : la première partie complète doit être excellente avant qu'on en produise vingt. Rien n'est retiré de la 1.0.
 
@@ -94,9 +86,10 @@ Chaque lot se termine par quelque chose qui tourne. Deux risques passent en prem
 
 | Risque | Gravité | Réponse |
 |---|---|---|
-| Le tir n'est pas assez bon | Fatal | L0 et L2 sur le laboratoire, puis L3 avant la production de contenu |
+| Le tir n'est pas assez bon | Fatal | L2 et L3 avant la production de contenu |
 | Le catalogue complet dépasse les moyens réunis | Fatal | Coût mesuré à L1 puis à L9, vagues livrables séparément, aucune promesse de date avant |
 | Le rendu AAA n'est pas atteint | Fatal | L1 en premier : une minute prouvée avant toute production |
+| Le navigateur ne suit pas sur un PC moyen | Fort | Mesure réelle dès L1, trois qualités, définition automatique |
 | Pilotes stylisées et monde réaliste ne se mélangent pas | Fort | Premier essai du lot L1, sous quatre éclairages |
 | La météo cache les menaces | Fort | Test de repérage du Spitter sous chaque état |
 | La horde paraît maigre : 25 à 30 infectés à l'écran au pic en Crise I | Fort | Tester des Walkers à demi-PV en double nombre, à menace égale |
@@ -104,7 +97,7 @@ Chaque lot se termine par quelque chose qui tourne. Deux risques passent en prem
 | Refus d'une boutique | Fort | Règle glamour stricte, déclaration honnête du contenu, vérifier les règles de chaque plateforme |
 | Noms proches de marques : *Dead Space Station*, noms d'armes réelles | Moyen | Renommer avant annonce, voir [D21](17-decisions.md) |
 | Assets générés à la provenance floue | Moyen | Manifeste obligatoire |
-| Équilibrage théorique faux | Moyen | L2 compare laboratoire et modèle, L3 compare Unreal et laboratoire |
+| Équilibrage théorique faux | Moyen | L2 compare les vrais joueurs au modèle |
 
 ## Définition de « terminé »
 
