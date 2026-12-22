@@ -2,7 +2,7 @@
 
 ## L'image en une phrase
 
-**Des héroïnes peintes dans un monde photographié sous la pluie.** Aplats et contours nets pour elles, matières réalistes pour le reste. Le regard sait toujours où aller.
+**Des héroïnes peintes dans un monde photographié sous la pluie.** Aplats et contours nets pour elles, matières réalistes pour le reste, une seule lumière pour tous. La mise en œuvre next-gen est en [page 19](19-rendu-next-gen.md). Le regard sait toujours où aller.
 
 ## Palette
 
@@ -59,7 +59,7 @@ Priorité d'affichage : signal d'attaque > impact > tir > ambiance > décor. Qua
 
 - Sept bus : maître, musique, armes, ennemis, voix, ambiance, interface.
 - Une alerte baisse la musique de 6 dB et les armes de 3 dB pendant 0,4 s.
-- 32 voix simultanées sur PC, 16 sur mobile. Les alertes ne sont jamais coupées.
+- 64 voix simultanées, 32 au niveau Compact. Les alertes ne sont jamais coupées.
 - Chaque arme a quatre couches : attaque, corps, mécanique, queue de réverbération propre à la carte.
 - La chaleur s'entend (voir [page 03](03-combat.md#chaleur)).
 

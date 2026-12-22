@@ -1,6 +1,6 @@
-# DEAD SIEGE — Bible du jeu, édition 1.0
+# DEAD SIEGE — Bible du jeu, édition 1.1
 
-*RailsGirlsVSZombie : Dead Siege*. Rail shooter 3D de défense, zombies, héroïnes anime adultes.
+*RailsGirlsVSZombie : Dead Siege*. Rail shooter 3D de défense, zombies, héroïnes anime adultes. Ambition : AAA next-gen, sur Unreal Engine 5.
 
 Cette édition fusionne les 48 notes de l'archive de conception (V0.7 à V0.49), tranche leurs contradictions et écrit ce qui n'y était qu'un nom. L'archive reste intacte sur le [Drive](https://drive.google.com/drive/folders/10kxjVjO-i8VehVm5gL00A2lHbT1IySA5).
 
@@ -11,6 +11,7 @@ Cette édition fusionne les 48 notes de l'archive de conception (V0.7 à V0.49),
 | Comprendre le jeu en cinq minutes | [01 Vision](01-vision.md) |
 | Coder la prochaine version | [02 Classic Siege](02-classic-siege.md), [03 Combat](03-combat.md), [15 Production](15-production.md) |
 | Dessiner, modéliser, animer | [04 Héroïnes](04-heroines.md), [10 Costumes](10-costumes-glamour.md), [12 Direction artistique et audio](12-direction-artistique-audio.md) |
+| Construire le rendu, la météo, l'eau, les effets | [19 Rendu next-gen](19-rendu-next-gen.md), [14 Technique](14-technique.md) |
 | Écrire | [04 Héroïnes](04-heroines.md), [08 Monde et campagne](08-monde-campagne.md), [11 Elysium](11-elysium.md) |
 | Savoir pourquoi un choix a été fait | [17 Décisions](17-decisions.md) |
 
@@ -34,6 +35,7 @@ Cette édition fusionne les 48 notes de l'archive de conception (V0.7 à V0.49),
 16. [Modes et DLC](16-modes-dlc.md)
 17. [Décisions et arbitrages](17-decisions.md)
 18. [Annexe : catalogues nominatifs](18-annexe-catalogues.md)
+19. [Rendu next-gen : lumière, ciel, météo, eau, effets](19-rendu-next-gen.md)
 
 ## Règles de lecture
 

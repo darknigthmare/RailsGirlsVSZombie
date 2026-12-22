@@ -23,14 +23,18 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D17 | Cheveux d'Ashley | Blonds (V0.8), roses (prototype) | Blonds à pointes roses, queue haute | Garde les deux, évite la confusion avec Luna | À confirmer |
 | D18 | Réglage de tenue par défaut | Non précisé | Demandé au lancement, Tactical sans réponse | Le joueur choisit | À confirmer |
 | D19 | Signatures absentes du registre | Sept noms de V0.8 n'ont pas d'ID C | Remplacés par le costume le plus proche : Agent → Ghost Agent, Commander → Commander Armor, Engineer → Rail Engineer, Robot Queen → Cyber Empress, Nordic Glamour → Arctic Pin-up, Biohazard Suit → Bio Suit, Flight Armor → Flight Suit. Deux doublons séparés : Sonic Armor de Roxanne → Sonic Suit, Digital Casual d’Aurora → Digital Lounge | Le registre reste à 300 | Tranché |
-| D20 | Lingerie en combat | Non précisé | QG et studio seulement | Cohérent avec la séparation glamour/violence | À confirmer |
+| D20 | Lingerie en combat | Non précisé | Portable et trouvable en combat, comme toute tenue. Le cadrage et le niveau de tenue restent réglés à part | Votre décision du 22 décembre 2026. Remplace « QG et studio seulement » | Tranché |
 | D21 | Nom de DLC004 | Dead Space Station | Dead Orbit | Évite la confusion avec une marque connue | À confirmer |
 | D22 | Numéros des DLC | 15 (V0.13) ou 16 (V0.48) | 16 identifiants, budget de 15 | V0.48, sans double compte | Tranché |
-| D23 | Nombre d'infectés | Jusqu'à 1 000 ou 2 000 | 60, 120 ou 300 selon l'appareil | V0.44. La lisibilité compte plus | Tranché |
+| D23 | Nombre d'infectés | Jusqu'à 1 000 ou 2 000 | 120 à 300 actifs, plus une foule lointaine jusqu'à 2 000 | La masse à l'image, la lisibilité dans le jeu. Cibles à mesurer | Tranché |
 | D24 | Infectés restants en fin de journée | Non précisé | Impulsion qui les abat, sans crédit | Clair, et récompense le tir jusqu'au bout | Tranché |
-| D25 | Monorepo et ECS | V0.14 | Un seul paquet, `sim/` isolé | Un seul programme existe | Tranché |
-| D26 | Contenu de la 1.0 | Tout le catalogue | 8 héroïnes, 6 cartes, 8 boss | Finissable | À confirmer |
+| D25 | Monorepo et ECS | V0.14 | Projet Unreal et laboratoire web dans le même dépôt, données partagées, Mass pour la horde | Suit D28 | Tranché |
+| D26 | Contenu de la 1.0 | Tout le catalogue | Tout le catalogue, 24 modes compris. DLC après | Votre décision du 22 décembre 2026. Remplace la version réduite | Tranché |
 | D27 | Aucun enfant infecté | Non précisé | Interdit | Règle éditoriale | Tranché |
+| D28 | Moteur | Web, Three.js | Unreal Engine 5.9 pour le jeu, prototype web gardé comme laboratoire | Vous demandez Lumen et un rendu AAA : Lumen n'existe que dans Unreal | Tranché |
+| D29 | Ambition visuelle | Bon rendu web | AAA next-gen : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
+| D30 | Plateformes | Web, mobile, PC | PC, PS5, Xbox Series, Switch 2. Ni mobile ni navigateur pour la 1.0 | Conséquence de D28 | À confirmer |
+| D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
 
 ## Ce que cette édition a inventé
 
@@ -43,11 +47,16 @@ Pour qu'aucune création ne passe pour une donnée d'archive :
 - le détail des phases de boss et la mise en scène d'Omega ;
 - l'Aorte, les raisons du siège, la nature de Last Hope, les conditions des fins ;
 - le plan de M001, les lumières et les interactions des cartes ;
-- la courbe chiffrée du Classic Siege et la Crise 0.
+- la courbe chiffrée du Classic Siege et la Crise 0 ;
+- les dix états météo, leurs effets et leur répartition par carte ;
+- les coffres de garde-robe et leurs chances ;
+- les budgets de rendu et d'assets, hors chiffres d'Epic cités.
 
 ## Questions ouvertes
 
-1. **D12, D17, D18, D20, D21, D26** : à confirmer par vous.
+1. **D12, D17, D18, D21, D30** : à confirmer par vous.
 2. **Titre commercial** : *RailsGirlsVSZombie*, *Dead Siege*, ou les deux ? L'archive porte encore le titre *Turret Girls*, à ne pas utiliser publiquement.
 3. **Modèle de vente** : gratuit, payant ? La bible suppose un jeu sans achat intégré.
-4. **Horde** : plus nombreuse et plus fragile ? À décider manette en main au lot L2.
+4. **Licence Unreal** : conditions et redevances à lire avant toute vente.
+5. **Moyens** : équipe, budget et machine de développement pour le lot L1.
+6. **Horde** : plus nombreuse et plus fragile ? À décider manette en main au lot L2.

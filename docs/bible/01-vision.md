@@ -10,6 +10,10 @@ Le joueur incarne une pilote de tourelle montée sur rail. Il glisse latéraleme
 
 Une partie dure 25 à 45 minutes : 11 minutes de combat chronométré (660 s), 8 à 15 minutes de décisions, 2 à 4 minutes d'assaut final, et le reste en mise en place et bilan.
 
+## L'ambition
+
+**Un AAA next-gen.** Lumière globale dynamique, nuages volumétriques, météo vivante, eau réaliste, destruction, effets de cinéma, personnages ultra détaillés. Le niveau attendu est celui d'un grand studio, sur PC et consoles actuelles. La [page 19](19-rendu-next-gen.md) fixe la barre et la façon de la vérifier.
+
 ## Les quatre piliers
 
 1. **La tourelle est un instrument.** Chaque arme a un rythme : la M60 tient la note, la Minigun joue par rafales, la Cryo ponctue. Bien jouer, c'est gérer chaleur, recharge et déplacement sans quitter la horde des yeux.
@@ -23,7 +27,7 @@ Une partie dure 25 à 45 minutes : 11 minutes de combat chronométré (660 s), 8
 - **Un jeu où le glamour paie.** Aucun costume ne donne de bonus, aucune romance n'est nécessaire à la progression.
 - **Un jeu qui érotise la violence.** Voir la règle ci-dessous.
 - **Un clone.** *TurretGirls* (Nanairo Enterprise, 2025) est la référence de genre pour les rails et les journées chronométrées. Aucun asset, nom, texte ou personnage n'en est repris.
-- **Un catalogue.** Une carte finie vaut mieux que vingt cartes nommées.
+- **Un catalogue bâclé.** Les vingt cartes, les vingt héroïnes et le reste sortent, tous au niveau de la première rue terminée. On ne réduit ni le contenu ni la qualité : on ordonne.
 
 ## Public et ton
 
@@ -39,7 +43,7 @@ C'est la règle la plus stricte du projet. Elle prime sur toute autre page.
 2. **Suggestif, jamais explicite.** Ni nudité, ni acte sexuel, dans aucun mode ni aucun réglage.
 3. **Deux curseurs séparés.** Gore : réduit, standard, gore, extrême. Tenue : Tactical, Glamour, Ecchi, Ecchi accentué. Aucun n'influence l'autre, ni le score, ni les récompenses.
 4. **Aucun dégât ne déshabille.** L'usure d'une tenue est cosmétique : poussière, éraflures, plaques fendues. La couverture du corps ne change pas.
-5. **Aucune mise en scène glamour** pendant une attaque, une agrippe, une blessure, une défaite ou une mort. La caméra glamour n'existe qu'en dressing, studio photo, écran de victoire et QG.
+5. **Aucune mise en scène glamour** pendant une attaque, une agrippe, une blessure, une défaite ou une mort. La caméra glamour n'existe qu'en dressing, studio photo, écran de victoire et QG. **Les tenues, elles, vont partout** : toutes se portent et se trouvent en combat, lingerie comprise. La caméra de jeu garde alors le même cadrage que pour une armure.
 6. **Le consentement est écrit.** Une romance est facultative, mutuelle, révocable et non explicite. La branche amitié a le même nombre de scènes et les mêmes récompenses.
 
 Au premier lancement, le jeu demande les deux réglages. Sans réponse : gore standard, tenue Tactical.

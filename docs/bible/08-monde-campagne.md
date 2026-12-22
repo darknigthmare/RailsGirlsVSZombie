@@ -140,7 +140,7 @@ Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, La
 
 # Les 20 cartes
 
-Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours.
+Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours. Ciel, météo et eau de chaque carte : [page 19](19-rendu-next-gen.md#météo-par-carte).
 
 | ID | Carte | Tracé | Gén. | Lumière et couleur | Ce que la carte fait au joueur | Interaction |
 |---|---|---|---:|---|---|---|

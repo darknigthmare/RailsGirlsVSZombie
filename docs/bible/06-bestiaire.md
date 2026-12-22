@@ -182,4 +182,4 @@ La slice utilise HF01, 02, 05 et 08.
 
 Seize points d'attache par humanoïde. Perdre un membre change la locomotion et l'attaque. En gore réduit, les membres disparaissent dans un effet stylisé mais les conséquences en jeu sont identiques.
 
-Débris : 180 au plus. Corps persistants : 20 sur mobile, 60 sur PC, puis fondu au sol. Aucun infecté actif n'est jamais supprimé pour des raisons de performance.
+Débris : 180 au plus. Corps persistants : 40 au niveau Compact, 150 au-dessus, puis fondu au sol. Aucun infecté actif n'est jamais supprimé pour des raisons de performance.

@@ -73,7 +73,7 @@ Aucun réglage de confort ne réduit les récompenses. La vitesse réduite et l'
 
 ## Écrans tactiles
 
-Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat.
+Concerne le laboratoire web et la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat.
 
 ## Langues
 

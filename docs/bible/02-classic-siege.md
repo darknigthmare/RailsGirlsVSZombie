@@ -64,7 +64,7 @@ Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max`
 | GEN06 | Repair Nexus | 100 | 0,5 | 850 | 2×2 | Rend 10 % au bilan, à 4 cases, sans résurrection | ✔ |
 | GEN07 | Frost Core | 110 | 1 | 800 | 2×2 | −20 % de vitesse à 4 cases | |
 | GEN08 | Tesla Nexus | 120 | 1 | 850 | 2×2 | Interrompt un infecté toutes les 8 s | |
-| GEN09 | Solar Phoenix | 80 | 0,5 à 3 | 600 | 3×2 | Dépend de la météo du lendemain, affichée | |
+| GEN09 | Solar Phoenix | 80 | 0,5 à 3 | 600 | 3×2 | Dépend de la [météo](19-rendu-next-gen.md#météo) du lendemain, affichée | |
 | GEN10 | Reserve Vault | 150 | 0 | 700 | 2×2 | Garde 10 points d'excédent pour un second tir | |
 | GEN11 | Genesis Core | 140 | 2,5 | 1200 | 3×3 | Double les échantillons, attire les mutants | |
 | GEN12 | Omega Reactor | 200 | 5 | 2000 | 3×3 | Campagne terminée uniquement | |

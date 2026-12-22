@@ -1,6 +1,6 @@
 # 16 — Modes et DLC
 
-Rien de cette page n'entre en production avant la porte L9.
+Les 24 modes font partie de la 1.0. Les 16 DLC viennent après. Rien de cette page n'entre en production avant la porte L9.
 
 ## Modes
 

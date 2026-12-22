@@ -30,18 +30,36 @@ Le niveau choisit une **variante** de la même tenue. Au niveau Tactical, chaque
 | Punk Apocalypse | C116–130 | 15 | Tartan, chaînes, résille | Nyx, Morgan, Roxanne |
 | Bikini Squad | C131–150 | 20 | Maillots, paréos | Piscine d'Elysium |
 | Monokini | C151–160 | 10 | Une pièce, découpes | Festivals |
-| Glamour Lingerie | C161–185 | 25 | Satin, soie, dentelle opaque | Boutique, QG seulement |
+| Glamour Lingerie | C161–185 | 25 | Satin, soie, dentelle opaque | Boutique, butin de combat |
 | Bunny Squadron | C186–200 | 15 | Velours, oreilles, nœuds | Défis d'arcade |
 | Combat Maid | C201–215 | 15 | Tablier, métal, dentelle | Maid café |
 | Medical Glamour | C216–225 | 10 | Blanc, turquoise | Missions médicales |
 | Bodysuit | C226–245 | 20 | Néoprène, latex | Boss |
 | Evening Elegance | C246–255 | 10 | Robes, bijoux | Galas |
 | Fitness Girls | C256–265 | 10 | Maille, couleurs vives | Mini-jeux |
-| Nightwear | C266–275 | 10 | Coton, peignoirs | Affinité A3 |
+| Nightwear | C266–275 | 10 | Coton, peignoirs | Affinité A3, butin de combat |
 | Powered Armor | C276–285 | 10 | Composite, lumière | Plateformes lourdes |
 | Seasonal | C286–300 | 15 | Variable | Festivals, rejouables toute l'année |
 
-Les 300 noms figurent en [annexe](18-annexe-catalogues.md). **Glamour Lingerie** et **Nightwear** ne sont portées qu'au QG et au studio photo : au combat, la dernière tenue de combat reste affichée.
+Les 300 noms figurent en [annexe](18-annexe-catalogues.md). **Aucune collection n'est réservée au QG** : Glamour Lingerie et Nightwear se portent au combat comme les autres.
+
+## Trouver des tenues en combat
+
+Une horde a traversé des boutiques, des théâtres et des valises. On y retrouve des **coffres de garde-robe**.
+
+| Source | Chance |
+|---|---|
+| Élite | 4 % |
+| Mini-boss | 15 % |
+| Boss, première victoire par pilote | Assurée |
+| Caisse cachée ou ravitaillement tenu | 10 % |
+
+- Le coffre est visible sur le champ de bataille et se ramasse d'un tir. Il s'ouvre au bilan, jamais au milieu de l'action.
+- Toutes les collections peuvent en sortir, lingerie comprise. Une tenue déjà possédée est exclue du tirage ; quand il ne reste rien, le coffre donne des coupons glamour.
+- Aucun bonus de combat, aucun achat en argent réel, et chaque tenue garde un autre moyen d'obtention.
+- Au niveau Tactical, la version couverte s'affiche. Le contenu du coffre reste acquis.
+
+Chances non testées, à régler en jeu.
 
 ## Signatures de la slice
 
@@ -125,7 +143,7 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 
 1. Lisible en silhouette à 30 pixels.
 2. Testée sur huit morphologies ; une incompatibilité déclarée est un résultat valide.
-3. Assise, debout, recul, recharge, agrippe : aucune traversée visible à la caméra de jeu.
+3. Assise, debout, recul, recharge, agrippe, sous la pluie et le vent : aucune traversée visible à la caméra de jeu.
 4. Existe en version Tactical.
 5. Aucun code enfantin ou scolaire.
 6. Source et licence de chaque texture renseignées.

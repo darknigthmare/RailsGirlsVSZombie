@@ -81,3 +81,19 @@ test('équilibrage : construire est nécessaire, chaque crise a son public', () 
   assert.ok(rate('expert', 'III') > 0.75, 'expert en Crise III');
   assert.equal(rate('expert', 'IV'), 0);
 });
+
+test('météo : dix états, vingt cartes, aucun état inconnu', () => {
+  const text = read('19-rendu-next-gen.md');
+  assert.deepEqual(rows(text, 'MET'), ids('MET', 10, 2));
+  assert.deepEqual(rows(text, 'M'), ids('M', 20));
+  for (const [, n] of text.matchAll(/MET(\d+)/g)) assert.ok(Number(n) >= 1 && Number(n) <= 10, `MET${n}`);
+});
+
+test('budget GPU : la somme correspond au total et tient dans une image à 60/s', () => {
+  const section = read('19-rendu-next-gen.md').split('## Budgets')[1].split('Une image à 60/s')[0];
+  const values = [...section.matchAll(/^\| [^|*]+ \| (\d+,\d+) \|$/gm)].map(m => Number(m[1].replace(',', '.')));
+  const total = Number(section.match(/\*\*Total\*\* \| \*\*(\d+,\d+)/)[1].replace(',', '.'));
+  assert.equal(values.length, 10);
+  assert.ok(Math.abs(values.reduce((a, b) => a + b) - total) < 1e-9);
+  assert.ok(total < 1000 / 60);
+});

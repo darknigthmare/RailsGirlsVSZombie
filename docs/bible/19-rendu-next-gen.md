@@ -1,0 +1,199 @@
+# 19 — Rendu next-gen : lumière, ciel, météo, eau, effets
+
+**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. Tout y est au statut `specified` : rien n'est encore construit. Les chiffres sont des cibles, sauf ceux qui citent une source.
+
+## Ce que « AAA » veut dire ici
+
+1. **Aucune surface morte.** Tout réagit : le bitume se mouille, la tôle résonne, la vitre casse, la suie reste.
+2. **Une seule lumière, vraie partout.** Un tir de Minigun éclaire la façade, la flaque, le visage de la pilote et la horde, dans la même image.
+3. **Le monde a un temps.** Le ciel bouge, la pluie arrive de loin, l'eau monte. On *voit venir* la journée suivante.
+4. **Le détail sert le regard.** Il se concentre sur la pilote, l'arme et la menace. Un décor magnifique qui cache un Spitter est un bug.
+5. **La fluidité fait partie de la qualité.** 60 images/s en combat, pas de saccade. Une belle image à 40 est refusée.
+
+## La pile technique
+
+Moteur : **Unreal Engine 5.9**. Pourquoi ce choix : [page 14](14-technique.md).
+
+| Besoin | Technologie | Point à surveiller |
+|---|---|---|
+| Lumière indirecte et reflets | Lumen, ray tracing matériel sur PC haut de gamme | Couverture limitée des personnages animés en mode logiciel |
+| Géométrie | Nanite : façades, épaves, gravats sculptés | Maillages animés à valider sur la horde |
+| Ombres | Virtual Shadow Maps | Coût quand tout bouge : horde, tissus, arbres |
+| Lumières multiples | MegaLights : néons, gyrophares, tirs, incendies | Bruit visuel sur les lampes rapides |
+| Ciel | Sky Atmosphere et Sky Light en capture temps réel | Fréquence de la capture |
+| Nuages | Volumetric Cloud | Absents des reflets en ray tracing : prévoir le ciel capturé dans les flaques |
+| Brume, rayons | Brouillard volumétrique et volumes locaux | Lisibilité des silhouettes |
+| Eau | Système Water, plus un matériau maison | Reflets à valider avec Lumen dès le premier test |
+| Effets | Niagara sur GPU, Niagara Fluids pour les plans héros | Transparence empilée |
+| Destruction | Chaos | Déclenchée par des événements, jamais par la physique seule |
+| Personnages | Matériau stylisé maison, Groom et cartes de cheveux, Chaos Cloth | Mélange stylisé/réaliste, à prototyper en premier |
+| Image finale | TSR et équivalents constructeurs | Traînées sur pluie et étincelles |
+
+## Lumière
+
+- **Tout est dynamique.** Aucune lumière précalculée en combat : l'heure change, les murs tombent.
+- **Le tir est une lampe.** Chaque arme a sa couleur, sa durée et sa portée lumineuses. M60 : ambre bref. Minigun : pulsation continue. Cryo : bleu froid qui s'attarde sur le givre.
+- **Le générateur est un phare.** Menthe quand il va bien, ambre à 50 %, rouge haché sous 25 %. Quand il meurt, son coin de rue s'éteint vraiment. L'état du réseau se lit sans interface.
+- **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
+- **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
+
+## Ciel et nuages volumétriques
+
+Le ciel est un personnage : il annonce la suite.
+
+- **Heure** : une partie va du crépuscule du jour 1 à l'aube du jour 10. Chaque journée avance d'un cran ; à l'intérieur d'une journée, le soleil ou la lune bouge réellement.
+- **Nuages** : trois couches (voile haut, nuages moyens, plafond bas), sculptées par carte, poussées par le même vent que la fumée et les cheveux.
+- **Ombres de nuages** sur la ville, rayons entre les immeubles, éclairs qui illuminent la masse *de l'intérieur*.
+- **Judgment** perce le plafond : le rayon ouvre un trou circulaire, l'onde de choc repousse les nuages, et le ciel reste troué pendant le combat de boss.
+- **Signature Genesis** : une lueur violette sous les nuages, plus large à chaque acte. Seule couleur interdite ailleurs.
+- **Nuit** : étoiles, lune à la bonne phase, halo de la ville. Le réseau éteint révèle la Voie lactée. C'est beau, et c'est une défaite.
+
+## Météo
+
+Une météo est **un état de jeu complet** : ciel, lumière, matières, son, vent et règles. Elle est affichée à la boutique la veille. À apparence égale, effet égal : jamais de pluie « pour faire joli » à côté d'une pluie qui compte.
+
+| ID | État | À l'image | Effet en jeu | GEN09, charge/jour |
+|---|---|---|---|---:|
+| MET01 | Ciel clair | Ombres nettes, poussière dans les rayons | Aucun. Active Solar Reserve | 3 |
+| MET02 | Couvert | Plafond bas, lumière douce | Aucun | 1,5 |
+| MET03 | Crachin | Bitume luisant, halos autour des néons | Aucun | 1 |
+| MET04 | Pluie | Rideaux, ruissellement, flaques qui grandissent | Celui d'EVH05 : électricité +25 %, feu −25 % | 1 |
+| MET05 | Orage | Pluie, rafales, éclairs dans les nuages | Pluie, plus un impact de foudre annoncé 2 s avant, dégâts à tous | 0,5 |
+| MET06 | Brouillard | Nappes volumétriques trouées par les tirs | Celui d'EVH01 : visibilité à 20 m, silhouettes en contre-jour | 0,5 |
+| MET07 | Neige | Accumulation, traces, souffle visible | Froid +15 %, refroidissement des armes +10 % | 1 |
+| MET08 | Blizzard | Blanc latéral, givre sur l'écran | Neige, plus visibilité à 25 m et rail à dégeler | 0,5 |
+| MET09 | Tempête de sable | Mur ocre visible une minute avant | Visibilité à 25 m, armes +10 % de chaleur | 0,5 |
+| MET10 | Cendres et braises | Flocons gris, ciel orange | Feu +15 %, refroidissement −10 % | 0,5 |
+
+- **Transitions** : 20 à 40 s, jamais instantanées. On voit le front arriver, le son le précède.
+- **Mémoire** : l'eau, la neige et la cendre s'accumulent puis s'en vont. Les flaques du jour 5 sont encore là au jour 6.
+- **Un seul chef d'orchestre** : un acteur `WeatherDirector` pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
+- **Un état à la fois.** EVH01 et EVH05 *imposent* MET06 et MET04 ; leurs effets ne s'additionnent pas.
+- **Équilibrage** : ces effets ne sont pas encore dans la simulation. Ils restent désactivés dans le Classic Siege de référence, hors événements déjà prévus, tant qu'ils n'y sont pas testés.
+
+### Météo par carte
+
+| Carte | États possibles | Le plan que tout le monde capture |
+|---|---|---|
+| M001 | MET01, 02, 03 ; 04 et 06 par événement | Le néon rose dans une flaque, coupé par une ombre |
+| M002 | MET03, 04, 05, derrière les vitres | Un éclair révèle le couloir plein |
+| M003 | MET01, 04, par la verrière | La verrière cède et la pluie entre |
+| M004 | MET02, 04, 06 | Gyrophares bleus et rouges dans la brume |
+| M005 | MET04, 05 | Les projecteurs découpent la pluie |
+| M006 | MET02, 06, 07 | Un avion émerge du brouillard |
+| M007 | MET01, 04, 07, selon la région traversée | Sortie de tunnel en pleine neige |
+| M008 | Aucune ; vapeur et poussière | Une fusée rouge descend dans le noir |
+| M009 | MET04 en surface, qui fait monter l'eau | Les tirs se reflètent sur la voûte |
+| M010 | MET10 | La torchère éclaire toute la horde |
+| M011 | MET02, 10 | La piscine Tcherenkov sous les passerelles |
+| M012 | Aucune ; gaz et condensation | Une cuve violette respire |
+| M013 | MET02, 04, 07 | Les batteries lourdes tirent dans les nuages |
+| M014 | MET04, 05, 06 | Leviathan soulève le port |
+| M015 | MET03, 06 | Les lampions s'éteignent un à un |
+| M016 | MET01, 04, 06 | Les lucioles violettes dessinent une forme |
+| M017 | MET01, 06 | La lune derrière le mausolée |
+| M018 | MET07, 08 | L'aurore, puis le mur blanc |
+| M019 | MET01, 09 | La tempête avale l'horizon |
+| M020 | Tous, un par secteur | Le ciel entier devient violet, puis blanc |
+
+## Eau ultra-réaliste
+
+| Surface | Où | Exigences |
+|---|---|---|
+| Mer et port | M014 | Houle selon le vent, écume, embruns sur les quais, sillage de Leviathan, coques qui tanguent |
+| Eau qui monte | M009 | Niveau dynamique, courant, débris flottants, traces sur les murs quand elle redescend |
+| Rivière et marais | M016 | Courant, berges mouillées, brume au ras de l'eau |
+| Glace et eau noire | M018 | Épaisseur visible, fissures, plongeon des infectés |
+| Piscine et sources | Elysium | Caustiques, vapeur, vaguelettes autour des corps |
+| Flaques et ruissellement | Toutes les cartes sous la pluie | Impacts de gouttes, reflets, ondes sous les pas, rigoles vers les caniveaux |
+
+**Interactions obligatoires** : une balle fait une gerbe, un corps qui tombe fait une vague, l'électricité court à la surface, la Cryo la gèle en plaques, le feu produit de la vapeur, le sang s'y dilue. Ce dernier suit le réglage de gore.
+
+**Matières mouillées** : la peau perle, le cuir brille, le coton s'assombrit et s'alourdit, les cheveux collent. Une tenue mouillée ne devient jamais transparente.
+
+## Effets visuels
+
+Chaque effet a trois temps : **annonce, impact, trace**. Un effet sans trace est inachevé.
+
+| Famille | Ce qu'on doit voir |
+|---|---|
+| Tir | Flamme propre à l'arme, gaz, douilles physiques qui tintent, chaleur qui déforme l'air, canon rouge à 80 de chaleur |
+| Impacts | Une réponse par matière : béton, métal, verre, bois, chair, eau, neige, os, armure |
+| Chair | Plaies localisées, membres, éclaboussures orientées, corps qui s'accumulent. Quatre réglages de gore |
+| Feu | Propagation, fumée éclairée de l'intérieur, braises emportées par le vent, surfaces calcinées |
+| Cryo | Givre qui grimpe, brume lourde, statue qui éclate selon le point d'impact |
+| Électricité | Arcs qui cherchent le métal et l'eau, lampes du décor qui sautent |
+| Toxique | Nappes volumétriques qui épousent le sol, métal qui cloque |
+| Explosion | Éclair, onde visible dans la pluie et la fumée, débris, poussière qui retombe pendant 10 s |
+| Destruction | Façades, vitres, voitures, mobilier : trois états, transitions physiques |
+| Judgment | Une seconde de silence, trou dans les nuages, colonne de lumière, sol vitrifié, cendres |
+| Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique |
+
+La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
+
+## Personnages
+
+- **Pilotes** : visage, peau, yeux et cheveux de cinématique, rendus en style anime premium. Trois tons nets, mais nourris par la vraie lumière de la scène : elles appartiennent au monde, elles ne sont pas collées dessus.
+- **Cheveux** : mèches individuelles en gros plan, cartes en jeu, même vent que le ciel.
+- **Tissus** : simulation sur jupes, manteaux, rubans et sangles ; les douze matières de la [page 10](10-costumes-glamour.md) ont chacune leur réponse à la lumière, à la pluie et à la poussière.
+- **Visages** : 24 expressions, 15 visèmes, micro-mouvements, regard qui suit la menace.
+- **Infectés** : vêtements en couches, peau translucide, plaies en relief, variantes de corps, de visage et de tenue. Jamais deux jumeaux dans le même plan proche.
+- **Foule lointaine** : au-delà de la zone de jeu, jusqu'à 2 000 silhouettes animées sur GPU. C'est du décor, hors de portée, et elles ne remplacent jamais un infecté actif.
+
+## Son next-gen
+
+Son spatial 3D, réverbération calculée selon la géométrie, occlusion par les murs, pluie qui change de timbre selon la surface touchée, tonnerre retardé par la distance. Règle inchangée : l'alerte perce tout.
+
+## Budgets
+
+Epic donne pour Lumen 4 ms à 60 images/s et 8 ms à 30, à 1080p interne, sur console de génération actuelle. Le reste est notre répartition de départ, à remplacer par des mesures.
+
+| Poste, console en mode 60 images/s | GPU (ms) |
+|---|---:|
+| Géométrie | 2,5 |
+| Ombres | 1,8 |
+| Lumières directes | 1,3 |
+| Lumen | 4,0 |
+| Ciel, nuages, brume | 1,0 |
+| Eau et surfaces mouillées | 0,5 |
+| Personnages et cheveux | 0,9 |
+| Effets et transparences | 1,2 |
+| Image finale et mise à l'échelle | 1,5 |
+| Interface | 0,3 |
+| **Total** | **15,0** |
+
+Une image à 60/s dure 16,6 ms : il reste 1,6 ms de marge.
+
+| Niveau | Machine | Cible | Ce qui change |
+|---|---|---|---|
+| Cinéma | PC haut de gamme | 4K reconstruit, 60 et plus | Ray tracing matériel, nuages et eau au maximum |
+| Qualité | PS5, Xbox Series X | 30, au choix du joueur | Lumen niveau Epic, plus de foule |
+| Performance | PS5, Xbox Series X, PC milieu de gamme | 60, par défaut | Lumen niveau High |
+| Compact | Xbox Series S, Switch 2, PC portable de jeu | 60 visés, 30 au minimum | Lumen niveau Medium, foule et volumes réduits |
+
+Quand le budget déborde, on réduit dans cet ordre : foule lointaine, nuages, eau, densité d'effets, ombres. Jamais les infectés, les signaux d'attaque ni la simulation.
+
+## Confort
+
+« Effets météo réduits » allège pluie, neige et brume à l'écran sans changer la règle de jeu, et un contour d'ennemi reste disponible par tous les temps. Éclairs soumis à « flashs réduits ». Gouttes et givre sur l'écran désactivables. Aucun de ces réglages ne baisse les récompenses.
+
+## La preuve : une rue, une minute
+
+Avant de produire vingt cartes, on prouve la qualité sur **un seul plan jouable** : 60 secondes de Dead Downtown, Ashley, la M60, trente infectés, un crachin qui se lève, un générateur qui meurt.
+
+C'est accepté quand :
+
+1. dix personnes à qui l'on montre la séquence sans explication la situent parmi des jeux de grand studio ;
+2. le 95ᵉ centile du temps d'image reste sous 16,6 ms sur la console visée ;
+3. huit personnes sur dix repèrent le Spitter en moins d'une seconde, sous MET01, MET03 et MET06 ;
+4. chaque asset a sa source et sa licence ; aucun placeholder à l'image ;
+5. la scène reste lisible et belle au niveau Compact.
+
+Ce plan fixe la barre. **Tout ce qui sort ensuite doit être à son niveau, sinon ça ne sort pas.**
+
+## Sources
+
+- Epic, [Lumen, détails techniques](https://dev.epicgames.com/documentation/unreal-engine/lumen-technical-details-in-unreal-engine) et [performances](https://dev.epicgames.com/documentation/unreal-engine/lumen-performance-guide-for-unreal-engine) : plateformes, budgets, limites sur les maillages animés.
+- Epic, [Volumetric Cloud](https://dev.epicgames.com/documentation/unreal-engine/volumetric-cloud-component-in-unreal-engine) : fonctionnement, plateformes, absence des reflets en ray tracing.
+- Epic, [Water](https://dev.epicgames.com/documentation/unreal-engine/water-system-in-unreal-engine). La page n'indique pas de statut de maturité : à vérifier dans l'éditeur.
+- Epic, [notes de version 5.9](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes) : web expérimental, sans Nanite, Virtual Shadow Maps ni ray tracing matériel. Lues en partie seulement.
