@@ -1,0 +1,53 @@
+# 17 — Décisions et arbitrages
+
+Règle générale : à défaut d'indication, la note d'archive la plus récente l'emporte. Les écarts sont listés ici. Statut **Tranché** : appliqué partout. **À confirmer** : appliqué, mais c'est un choix de goût ou de stratégie qui vous revient.
+
+| N° | Sujet | L'archive disait | Décision | Raison | Statut |
+|---|---|---|---|---|---|
+| D01 | Âges et tailles | V0.8 et V0.28 diffèrent pour douze héroïnes | V0.28 | Plus récente et complète | Tranché |
+| D02 | Signatures et duos | Deux listes (V0.8, V0.22) | V0.22 | Reprise par V0.28 | Tranché |
+| D03 | Noms des 60 armes | Deux listes sans rapport (V0.6, V0.29) | V0.29 | `W001/W009/W017` y correspondent au prototype | Tranché |
+| D04 | Troisième arme de la slice | W053 (V0.14) ou W017 | W017 Cryo Cannon | Déjà dans le jeu | Tranché |
+| D05 | Noms des infectés | V0.7 et V0.30 | Noms V0.30, PV V0.7 | Les PV n'existent que dans V0.7 | Tranché |
+| D06 | Raretés | 45/28/15/8/3/1 ou 45/28/17/8/2 | Cinq raretés, 45/28/17/8/2 | V0.21 et V0.42 concordent | Tranché |
+| D07 | Couches de vêtement | L01–L08 ou L0–L6 | L0–L6 | V0.32 et V0.46 concordent | Tranché |
+| D08 | Renouvellement | — | 50, +25, plafond 250 | V0.42, conforme au prototype | Tranché |
+| D09 | Réparation | 250, 300, 100 par clic, ou 2 par point | 2 crédits par point, sans résurrection | Dose la dépense | Tranché |
+| D10 | Charge des Standard | 1,5 % (V0.40), 2,5 % (code) | 1,5 % | À 2,5 %, la partie se gagne sans construire | Tranché |
+| D11 | Budget de menace | 10 à 160 | × densité 2 | Au budget d'origine, 10 Walkers en 30 s : trop vide | Tranché |
+| D12 | Crises | I à IV | Ajout d'une Crise 0 à ×0,7 | En simulation, un débutant ne gagne jamais la Crise I | À confirmer |
+| D13 | Lancer Judgment en avance | Jour 10 dans le code | Dès 100 %, au choix du joueur | Crée une prise de risque | Tranché |
+| D14 | Boss de M015 et M016 | V0.31 inverse Cerberus et Plague Bear | Cerberus au village, Plague Bear en forêt | V0.10, V0.16 et la fiche du boss concordent. Exception à la règle de récence | Tranché |
+| D15 | Boss de M008 | B025 ou Z076 | Stalker Prime, variante de Z076 | V0.39. Reste à 30 boss | Tranché |
+| D16 | Arènes de Executioner et Warden | Prison et commissariat (V0.7) | Centre-ville et prison | Suit la campagne | Tranché |
+| D17 | Cheveux d'Ashley | Blonds (V0.8), roses (prototype) | Blonds à pointes roses, queue haute | Garde les deux, évite la confusion avec Luna | À confirmer |
+| D18 | Réglage de tenue par défaut | Non précisé | Demandé au lancement, Tactical sans réponse | Le joueur choisit | À confirmer |
+| D19 | Signatures absentes du registre | Sept noms de V0.8 n'ont pas d'ID C | Remplacés par le costume le plus proche : Agent → Ghost Agent, Commander → Commander Armor, Engineer → Rail Engineer, Robot Queen → Cyber Empress, Nordic Glamour → Arctic Pin-up, Biohazard Suit → Bio Suit, Flight Armor → Flight Suit. Deux doublons séparés : Sonic Armor de Roxanne → Sonic Suit, Digital Casual d’Aurora → Digital Lounge | Le registre reste à 300 | Tranché |
+| D20 | Lingerie en combat | Non précisé | QG et studio seulement | Cohérent avec la séparation glamour/violence | À confirmer |
+| D21 | Nom de DLC004 | Dead Space Station | Dead Orbit | Évite la confusion avec une marque connue | À confirmer |
+| D22 | Numéros des DLC | 15 (V0.13) ou 16 (V0.48) | 16 identifiants, budget de 15 | V0.48, sans double compte | Tranché |
+| D23 | Nombre d'infectés | Jusqu'à 1 000 ou 2 000 | 60, 120 ou 300 selon l'appareil | V0.44. La lisibilité compte plus | Tranché |
+| D24 | Infectés restants en fin de journée | Non précisé | Impulsion qui les abat, sans crédit | Clair, et récompense le tir jusqu'au bout | Tranché |
+| D25 | Monorepo et ECS | V0.14 | Un seul paquet, `sim/` isolé | Un seul programme existe | Tranché |
+| D26 | Contenu de la 1.0 | Tout le catalogue | 8 héroïnes, 6 cartes, 8 boss | Finissable | À confirmer |
+| D27 | Aucun enfant infecté | Non précisé | Interdit | Règle éditoriale | Tranché |
+
+## Ce que cette édition a inventé
+
+Pour qu'aucune création ne passe pour une donnée d'archive :
+
+- les biographies, failles, voix et effets chiffrés des 20 héroïnes ;
+- les effets des 200 cartes et des 10 fusions ;
+- les identités d'armes et les effets des 180 évolutions ;
+- les signes, contres, vitesses et la plupart des coûts des 80 infectés ;
+- le détail des phases de boss et la mise en scène d'Omega ;
+- l'Aorte, les raisons du siège, la nature de Last Hope, les conditions des fins ;
+- le plan de M001, les lumières et les interactions des cartes ;
+- la courbe chiffrée du Classic Siege et la Crise 0.
+
+## Questions ouvertes
+
+1. **D12, D17, D18, D20, D21, D26** : à confirmer par vous.
+2. **Titre commercial** : *RailsGirlsVSZombie*, *Dead Siege*, ou les deux ? L'archive porte encore le titre *Turret Girls*, à ne pas utiliser publiquement.
+3. **Modèle de vente** : gratuit, payant ? La bible suppose un jeu sans achat intégré.
+4. **Horde** : plus nombreuse et plus fragile ? À décider manette en main au lot L2.

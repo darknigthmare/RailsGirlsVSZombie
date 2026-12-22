@@ -1,0 +1,157 @@
+# 05 — Arsenal et plateformes
+
+## Lire une fiche
+
+Puissance, Cadence et Contrôle sont des indices sur 100 (archive V0.29). Ils se convertissent ainsi :
+
+- **Dégâts par seconde nominaux** = 200 + 2 × Puissance, moins 20 % si l'arme contrôle ou frappe une zone. Tolérance ±10 %. Les trois armes de la slice respectent cette règle.
+- **Cadence** fixe la taille du coup : à DPS égal, une arme lente frappe fort.
+- **Contrôle** règle la dispersion : 0 → 6°, 100 → 0,3°.
+
+Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, contrôle, utilitaire. On en équipe une par partie. Les noms « Omega » exigent la campagne terminée.
+
+## Mitrailleuses — *tenir la note*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W001 | M60 Classic | 55/70/75 | La référence | Endless Belt : chargeur ×2 | Steady Hand : dispersion −50 % | Field Loader : recharge −35 % |
+| W002 | Iron Defender | 65/65/70 | Balles lourdes, repousse | Bone Hammer : jambes ×1,5 | Pushback : recul doublé | Plated : +10 % blindage |
+| W003 | Pink Raptor | 45/90/80 | Légère, nourrit le combo | Frenzy : +1 % par combo, max 25 | Tracer : marque la cible | Encore : combo +1 s |
+| W004 | Heavy Guardian | 80/45/55 | Anti-plaques | Armor Eater : perce 50 % | Anchor : plus stable à l'arrêt | Salvage : +20 % sur blindés |
+| W005 | Ghost MG | 50/80/95 | Laser, tir lointain | Phantom Round : traverse 1 cible | Silence : n'éveille pas les Sleepers | Cool Barrel : chaleur −25 % |
+| W006 | Twin Viper | 60/85/55 | Deux canons alternés | Venom : corrosion | Crossfire : deux cibles | Alternator : un canon refroidit |
+| W007 | Crimson MG | 75/75/60 | Plus forte quand ça va mal | Blood Rush : +20 % si générateur critique | Red Zone : ralentit au torse | Tithe : +1 crédit par tête |
+| W008 | Omega Defender | 85/85/75 | Sommet de la famille | Overlord : +30 % élites | Lockstep : dispersion nulle après 2 s | Perpetual : pas de recharge, chaleur ×1,5 |
+
+## Rotatives — *jouer par rafales*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W009 | Minigun Classic | 60/95/55 | La faucheuse | Meat Grinder : +2 % par 10 balles | Gyro : dispersion −40 % | Cold Spin : refroidit en tournant à vide |
+| W010 | Vulcan Reaper | 75/90/45 | Gros calibre rotatif | Shredder : arrache les membres | Wide Sweep : perce en balayage | Drum Swap : recharge −30 % |
+| W011 | Pink Cyclone | 45/100/65 | Cadence record | Confetti : dernière balle explosive | Petal Wall : repousse | Sugar Rush : +10 % vitesse de rail |
+| W012 | Black Tornado | 85/85/40 | Puissante, brûlante | Eye of the Storm : +40 % au-delà de 80 de chaleur | Downdraft : ralentit la zone | Vent : surchauffe = onde |
+| W013 | Thunder Rotary | 65/90/60 | Arc toutes les 15 balles | Chain Storm : 3 sauts | Stun Coil : interrompt | Dynamo : charge les gadgets |
+| W014 | Omega Gatling | 90/100/50 | Le mur de plomb | Extinction : sans plafond de rampe | Iron Curtain : arrête les projectiles | Heat Sink : 1 surchauffe gratuite par jour |
+
+## Canons — *un coup, un problème*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W015 | Iron Cannon | 85/30/70 | Obus simple | Demolisher : +50 % plaques | Shockwave : étourdit à 2 m | Recycler : 1 obus rendu par triple |
+| W016 | Titan Breaker | 95/20/55 | Anti-boss | Kneecap : jambes de boss ×1,5 | Quake : zone de ralentissement | Spotter : obus suivant préchargé |
+| W017 | Cryo Cannon | 65/40/90 | Ralentit et gèle | Absolute Zero : 4 impacts = gel | Crystal Storm : éclats à 3 m | Ice Wall : mur de 5 s |
+| W018 | Plasma Cannon | 90/35/65 | Boule lente, énorme | Starburst : 5 fragments | Dark Plasma : zone persistante | Energy Recycler : −20 chaleur si mort |
+| W019 | Gravity Cannon | 75/30/85 | Regroupe | Gravity Crush : dégâts par cible prise | Orbit : retient 3 s | Debris Shield : dévie les crachats |
+| W020 | Omega Cannon | 100/20/60 | Le dernier mot | Judgment Shell : +100 % boss blessé | Null Zone : suspend les mutations | Siege Mode : immobile, cadence ×1,5 |
+
+## Précision — *choisir*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W021 | Widow Rifle | 80/35/95 | Fusil d'élite | Black Kiss : tête ×3 | Web : ralentit 2 s | Bounty : élites +30 % de crédits |
+| W022 | Ghost Marksman | 70/50/100 | Semi-automatique | Double Tap : 2ᵉ tir gratuit sur tête | Ghost Sight : voit à travers la brume | Quiet Bolt : −30 % recharge |
+| W023 | Titan Hunter | 95/20/90 | Anti-matériel | World Piercer : traverse tout | Pin : cloue 1 s | Range Card : point faible affiché |
+| W024 | Shadow Rifle | 75/45/95 | Bonus d'embuscade | First Blood : +60 % sur cible intacte | Smoke Round : les infectés perdent leur cible | Fade : agrippes −50 % |
+| W025 | Silver Fang | 85/40/90 | Anti-mutants | Purge : +40 % mutants | Silver Dust : bloque la régénération | Collector : échantillons ×2 |
+| W026 | Omega Longshot | 100/25/95 | Une balle, une histoire | Perfect Line : +25 % par cible traversée | Time Dilation : ralenti au zoom | Reload Kill : recharge sur élimination |
+
+## Fusils à pompe — *à bout portant*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W027 | Street Sweeper | 80/45/50 | Automatique | Block Party : +10 % par cible touchée | Curb : repousse | Pockets : tire en rechargeant |
+| W028 | Riot Breaker | 85/35/55 | Casse les boucliers | Can Opener : bouclier détruit = explosion | Bash : étourdit | Evidence : +50 % ferraille |
+| W029 | Double Carnage | 95/25/40 | Deux coups | Both Barrels : décharge double | Blowback : propulse la plateforme | Quick Break : recharge 0,6 s |
+| W030 | Frost Shotgun | 65/45/70 | Gèle en cône | Shatter : +60 % sur gelé | Black Ice : sol glissant | Cold Snap : −15 chaleur |
+| W031 | Plasma Scatter | 85/40/65 | Billes rebondissantes | Pinball : 3 rebonds | Mesh : filet d'énergie | Refund : billes perdues rendues |
+| W032 | Hellgate | 100/30/45 | Souffle de dragon | Ninth Circle : brûlure cumulable | Ash Wall : cloison de feu | Penance : surchauffe soigne 5 % |
+
+## Lanceurs — *la foule est la cible*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W033 | Grenade Storm | 80/40/65 | Barillet de grenades | Carpet : 3 impacts en ligne | Sticky : colle aux cibles | Dud Recovery : ratés rendus |
+| W034 | Rocket Queen | 90/30/60 | Guidée au réticule | Crown : explosion +40 % | Leash : guidage serré | Royal Mint : triple = +30 crédits |
+| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : évite les générateurs |
+| W036 | Meteor Launcher | 95/20/55 | Tir en cloche | Impactor : cratère brûlant | Tidal : attire avant impact | Forecast : trajectoire affichée |
+| W037 | Shock Bomb | 65/45/85 | Impulsion électrique | Overvolt : dégâts sur implants ×2 | Blackout : étourdit 1,5 s | Grounding : protège un générateur 3 s |
+| W038 | Cryo Mortar | 60/35/90 | Zone glacée | Hailstorm : 4 impacts | Glacier : zone +50 % | Permafrost : +4 s |
+| W039 | Plasma Missile | 95/25/65 | Tête chercheuse | Twin Seeker : deux ogives | Tether : relie deux cibles | Priority : préfère les élites |
+| W040 | Apocalypse Launcher | 100/15/40 | L'excès | Second Coming : ré-explose à 1 s | Dead Zone : terre stérile 6 s | Insurance : rembourse si 0 mort |
+
+## Thermiques — *occuper le terrain*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W041 | Flame Defender | 65/80/70 | Lance-flammes d'école | Napalm : flaques | Fire Break : la horde contourne | Pilot Light : −30 % chaleur |
+| W042 | Hellhound | 80/75/60 | Flamme longue portée | Three Heads : 3 jets | Bark : repousse au départ | Fetch : crédits ramassés |
+| W043 | Inferno Queen | 90/65/50 | S'intensifie | White Heat : +8 %/s | Court : cercle autour d'elle | Royal Pardon : pas de surchauffe à 1 cible |
+| W044 | Phoenix Burner | 75/70/75 | Renaît | Rebirth : surchauffe = explosion | Updraft : soulève | Ember : 1 s de tir en surchauffe |
+| W045 | Solar Torch | 85/60/65 | Faisceau solaire | Zenith : +30 % de jour | Glare : aveugle | Photocell : +1 charge en modes continus |
+| W046 | Hellfire Omega | 95/80/45 | Tout brûle | Total Burn : propagation illimitée | Purgatory : brûlés ralentis | Cauterize : pas de démembrés rampants |
+
+## Énergie — *la ligne pure*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W047 | Laser Defender | 70/85/95 | Faisceau continu | Focus : +50 % après 2 s | Prism : 2ᵉ faisceau | Idle Cool : refroidit ×2 |
+| W048 | Neon Pulse | 65/90/85 | Impulsions rythmées | Beat Drop : 8ᵉ tir ×3 | Glow : révèle | Sync : bonus au tempo |
+| W049 | Tesla Arc | 75/65/90 | Verrouillage souple | Thunder God : +2 sauts | Cage : retient le 1ᵉʳ touché | Overcharger : accélère les gadgets |
+| W050 | Plasma Reaper | 90/55/70 | Lames de plasma | Scythe : coupe en ligne | Halo : lame en orbite | Reclaim : −3 chaleur par mort |
+| W051 | Frost Beam | 55/70/100 | Gel progressif | Deep Freeze : gelé subit +40 % | Bridge : relie les gelés | Cryostat : ne surchauffe jamais |
+| W052 | Ion Breaker | 85/50/80 | Coupe les boucliers | Collapse : bouclier = dégâts | Jam : bloque les capacités | Ground State : générateur visé +2 PV/s |
+| W053 | Photon Lance | 95/30/95 | Charge puis perce | Overcharge : 2 s = ×2,5 | Afterimage : trace blessante | Snap : demi-charge efficace |
+| W054 | Omega Laser | 100/75/80 | Trait de fin | Dawn : largeur ×3 | Horizon : balayage automatique | Eternal : chaleur ÷2 sous 50 |
+
+## Expérimentales — *casser les règles*
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W055 | Sonic Destroyer | 70/60/95 | Ondes en cône | Shatterpoint : plaques ×2 | Mute : bloque les Screamers | Echo : l'onde revient |
+| W056 | Toxic Genesis | 75/65/85 | Retourne la mutation | Chimera : explosion des mutants | Turncoat : 1 infecté combat 6 s | Culture : +1 échantillon par élite |
+| W057 | Singularity Gun | 85/25/100 | Micro trou noir | Collapse Star : explosion finale | Accretion : attire plus loin | Slingshot : renvoie les crachats |
+| W058 | Bio Disruptor | 70/50/90 | Coupe régénération et liens | Apoptosis : 5 %/s sur mutants | Static Mind : disperse les meutes | Diagnosis : fiche complète |
+| W059 | Railgun Valkyrie | 100/20/95 | Rail magnétique | World Piercer II : perce le décor | Frost Lance : traînée de gel | Precision Core : tête = recharge |
+| W060 | Project Omega | 100/60/90 | Change de forme chaque jour | Red Form : dégâts | Blue Form : contrôle | White Form : soutien |
+
+**Règle anti-déchet** : une arme choisie par moins de 2 % ou plus de 12 % des joueurs qui la possèdent est retravaillée.
+
+## Apparence des armes
+
+340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. 870 composants visuels au catalogue. Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+
+---
+
+# Plateformes
+
+Une plateforme change la **façon de se déplacer**, pas la puissance de feu. Indices Mobilité/Défense/Énergie/Soutien (V0.18).
+
+| ID | Nom | M/D/É/S | Vitesse | Capacité propre | Contrepartie |
+|---|---|---|---:|---|---|
+| T001 | Rail Defender | 75/60/60/50 | 6 | Rien à apprendre : référence | Aucun point fort |
+| T002 | Iron Bastion | 40/95/65/40 | 3,5 | Bloque les projectiles de face | Lente |
+| T003 | Ghost Rail | 100/30/55/35 | 10 | Traverse les infectés sur le rail | Un secondaire, blindage faible |
+| T004 | Widow | 75/45/65/30 | 6 | Zoom stabilisé, ralentit à l'arrêt complet | Un secondaire |
+| T005 | Twin Reaper | 60/65/80/35 | 5 | Deux armes principales en alternance | Chaleur commune |
+| T006 | Reactor | 50/60/100/65 | 4,5 | +30 points de budget d'énergie | Explose si le blindage cède |
+| T007 | Hellhound | 65/75/70/30 | 5,5 | Laisse un rail enflammé | Refroidit 15 % moins vite |
+| T008 | Thunder | 75/55/90/65 | 6,5 | Rouler charge une décharge | Vide à l'arrêt |
+| T009 | Frostbite | 60/70/85/65 | 5 | Aura ralentissante de 4 m | Portée courte |
+| T010 | Longshot | 50/65/80/25 | 4 | Portée et zoom +50 % | Un secondaire, champ étroit |
+| T011 | Avalanche | 35/85/80/30 | 3 | Appui au sol : cadence des lanceurs +40 % | Immobile une fois ancrée |
+| T012 | Valkyrie | 95/45/90/50 | 8 | Saute une coupure de rail | Un secondaire |
+| T013 | Medic Rail | 80/55/75/100 | 6,5 | Répare le générateur voisin de 1 PV/s | Un secondaire |
+| T014 | Engineer | 65/70/80/100 | 5,5 | Un drone supplémentaire | Armes principales −8 % |
+| T015 | Scavenger | 85/50/50/85 | 7 | Ramasse les crédits au passage : +20 % | Budget d'énergie −15 |
+| T016 | Phantom | 95/35/85/45 | 8,5 | Invisible 3 s après une esquive | Un secondaire |
+| T017 | Fortress | 20/100/85/75 | 2 | Protège 8 m de rail | Presque fixe |
+| T018 | Cerberus | 45/80/90/40 | 4 | Trois secondaires | Pas de support |
+| T019 | Leviathan | 30/100/95/55 | 3 | Roule sous l'eau, insensible aux zones | Très lente |
+| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées | Fin de campagne, normalisée en défi |
+
+**Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
+
+**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
+
+**Dix postes de pilotage**, d'assis à holographique, validés sur les huit morphologies. Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
