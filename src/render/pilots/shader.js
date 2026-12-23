@@ -99,7 +99,7 @@ export function clothMaterial(colors, state) {
         else if(gM==3)col*=.93+.12*n3(vR*60.);
         else if(gM==7){vec2 q=pu*52.;vec2 f=fract(q)-.5;float r=length(f),a=atan(f.y,f.x);float l=step(abs(r-.33-.07*cos(a*6.)),.055)+step(r,.12)+ln(q.x,.05)*.6+ln(q.y,.05)*.6;col=mix(col*.66,col*1.18+.03,clamp(l,0.,1.));}
         else if(gM==15)col*=.78+.44*n3(vR*vec3(150.,60.,150.));
-        else if(gM==12){float h=dot(normalize(vViewPosition),normalize(vNormal))*1.5+vR.y*1.2;col=mix(col,.6+.4*cos(6.283*(h+vec3(0.,.33,.67))),.55);}
+        else if(gM==12){float h=dot(normalize(vViewPosition),normalize(vNormal))*.35+vR.y*1.9+vR.x*.9+vR.z*.5;col=mix(col,.6+.4*cos(6.283*(h+vec3(0.,.33,.67))),.55);}
         // Bordure, couture, ourlet.
         if(vE.y>0.&&ed<vE.y){col=uCol[int(vM.w+.5)];if(gM==7||sc2>.5){float sc=.5+.5*cos(pu.x*420.);col*=ed<vE.y*.45*sc?.62:1.;}col*=mix(.62,1.,smoothstep(0.,.0011,vE.y-ed));}
         if(vE.z>0.&&ed>0.){float st=vE.y+.0042;float dash=step(.35,fract((abs(dFdx(ed))>abs(dFdy(ed))?vR.y:vR.x+vR.z)*165.));float l=1.-smoothstep(.0,.0008,abs(ed-st)-.0004);col*=1.-l*dash*.42*vE.z*(1.-smoothstep(1.2,3.6,vViewPosition.z));}
@@ -122,7 +122,7 @@ export function clothMaterial(colors, state) {
       .replace('#include <opaque_fragment>', `
         float rimK=gK.z*.55;${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
-        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.05,.012,.008)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.7*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
+        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.05,.012,.008)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.22*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
         if(gM==4||gM==5)hard+=.5*smoothstep(.30,.34,1.-ndv)*smoothstep(.52,.48,1.-ndv)*smoothstep(-.1,.3,normal.y);
         outgoingLight+=hard*gK.x*gSheen*sl*(gM==11?diffuseColor.rgb*1.5+.1:gM==0?vec3(.35,.30,.28):gM==6?diffuseColor.rgb*1.1+.06:diffuseColor.rgb*.5+.33);
@@ -134,6 +134,8 @@ export function clothMaterial(colors, state) {
   };
   m.customProgramCacheKey = () => 'pilote-tissu'; return m;
 }
+// Épaisseur du trait : fine de près, au moins un point plein à l'écran de loin, sinon il se casse en petites dents. e : taille d'un point à cette distance.
+const LINE = 'float e=d*uPx,far=smoothstep(.0012,.0035,e),lw=clamp(e*mix(.55,1.05,far),.0005,.014);';
 export function clothLine(colors, state) {
   const m = new T.MeshBasicMaterial({ side: T.BackSide });
   m.onBeforeCompile = s => {
@@ -141,8 +143,8 @@ export function clothLine(colors, state) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;attribute vec2 aSway;uniform float uPx;uniform vec4 uSway;uniform float uTime;varying vec2 vM;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvM=aMat.xy;').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n{float q=aSway.x;transformed.x+=uSway.x*q+sin(uTime*2.1+aSway.y)*.02*q*uSway.w;transformed.z+=uSway.z*q+cos(uTime*1.7+aSway.y*1.3)*.02*q*uSway.w;transformed.y+=(abs(uSway.x)*.25+uSway.y)*q;}
-        {float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normalize(objectNormal)*clamp(d*uPx*.55,.0005,.004)*(.7+.6*abs(sin(dot(position,vec3(9.,7.,11.)))))*(vM.y>12.5&&vM.y<13.5?0.:1.);}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*c*vec3(.20,.10,.095):c*c*.16+vec3(.007,.004,.009);}');
+        {float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normalize(objectNormal)*lw*mix(.7+.6*abs(sin(dot(position,vec3(9.,7.,11.)))),1.,far)*(vM.y>12.5&&vM.y<13.5?0.:vM.y>10.5&&vM.y<11.5?mix(1.,.55,far):1.);}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*vec3(.27,.14,.13):c*(.09+.15*c)+vec3(.006,.004,.008);}');
   };
   m.customProgramCacheKey = () => 'pilote-trait'; return m;
 }
@@ -152,7 +154,7 @@ export function faceMaterial(u, state) {
     Object.assign(s.uniforms, G, u, { uSkin2: state.skinShade });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRef;varying vec3 vR,vW,vNo;varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=vec3(position.x,aRef.x,position.z);vF=aRef;vNo=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;')
       // Éclairage du visage : normales adoucies, pour une ombre nette sans taches.
-      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.80));}\n#include <defaultnormal_vertex>');
+      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW,vNo;varying vec4 vF;uniform float uTime,uWet;uniform vec3 uSkin,uSkin2,uTint;uniform vec4 uBang,uMark;${NOISE}${FOG}${FACE}float gLit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -163,7 +165,7 @@ export function faceMaterial(u, state) {
         if(uMark.x>1.5&&uMark.x<2.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.;float f=0.;for(int i=0;i<16;i++){vec2 c=vec2(h11(float(i)*3.1)*56.-28.,34.+h11(float(i)*7.7)*13.);f=max(f,aa(length(mp-c)-.42-h11(float(i))*.3));}col=mix(col,col*vec3(.72,.50,.42),f*.8);}
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
         // Ombre portée de la frange et du menton.
-        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*.3*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.36*smoothstep(.060,.076,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
+        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*.3*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
         {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0012,-.0012,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.4195,1.4225,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
@@ -195,7 +197,9 @@ export function hairMaterial(u, state) {
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=.47;material.shade=mix(vec3(.56,.48,.60),vec3(1.),gGl);')
       .replace('#include <opaque_fragment>', `float rimK=.62;${RIM}
         {vec3 t=normalize(vTg);vec3 H=normalize(V+vec3(0.,1.05,.15));float sf=n2(vec2(vQ.z*15.+vH.w*71.,vH.w*13.)),j=.035*sin(vH.w*57.)+.10*(sf-.5);float th=dot(t,H)+j;float sp=sqrt(max(0.,1.-th*th)),nv=smoothstep(.12,.45,ndv);float b=smoothstep(.965,.992,sp)*nv*(.62+.5*sf);float b2=smoothstep(.86,.95,sp)*.24*nv;
-        float w=1.+uWet*.8;outgoingLight+=(b+b2)*w*(diffuseColor.rgb*1.05+.10)*(gSun*.95+.05)*(vQ.w>.5?.3:1.);}
+        float w=1.+uWet*.8;outgoingLight+=(b+b2)*w*(diffuseColor.rgb*1.05+.10)*(gSun*.95+.05)*(vQ.w>.5?.3:1.);
+        // Reflet en anneau : un bandeau net et dentelé fait le tour du crâne.
+        float zz=n2(vec2(vH.w*53.+vQ.z*1.6,vH.w*19.)),rt=vR.y-1.652+.05*(vR.z-.05)*step(0.,vR.z)-.022*zz+.006*vQ.z*vQ.z,rh=.0105*smoothstep(.22,.8,zz)*(1.-.75*abs(vQ.z));float ring=smoothstep(.0011,-.0011,abs(rt)-rh)*smoothstep(.30,.55,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35);outgoingLight+=ring*(diffuseColor.rgb*.75+.13)*(gSun*.9+.05)*(.55+.45*zz);}
         outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.3,gGl*.85);
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
@@ -207,9 +211,9 @@ export function plainLine(u, state, hair) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow, uPx: state.px });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normal*clamp(d*uPx*.5,.0005,.004)${hair ? '' : '*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normal*lw${hair ? '*.85' : '*.75*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 ${hair ? 'uHair,uHair2;uniform vec4 uHairK;varying vec4 vQ' : 'uSkin'};`)
-      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*c*.20+vec3(.008,.004,.009);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*uSkin*vec3(.20,.10,.095);');
+      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.045+.16*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
   };
   m.customProgramCacheKey = () => (hair ? 'pilote-trait-cheveux' : 'pilote-trait-tete'); return m;
 }

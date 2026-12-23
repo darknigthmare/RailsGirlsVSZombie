@@ -8,7 +8,7 @@ import { HEROES, MORPHS } from './heroes.js';
 
 const HEIGHT = Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, h.height]));
 // Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
-const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: m.arms * 0.92, shoulders: m.shoulders * 0.965, legs: m.legs * 1.025 });
+const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: (1 + (m.arms - 1) * 0.6) * 0.84, shoulders: (1 + (m.shoulders - 1) * 0.6) * 0.925, neck: (m.neck ?? 1) * 0.9, legs: m.legs * 1.025 });
 const figure = h => { const m = slim(MORPHS[h.morph]); for (const [k, x] of Object.entries(h.fig ?? {})) m[k] = (m[k] ?? 1) * x; return m; };
 let last = null;
 export function fitOf(hero) { if (last?.hero !== hero) last = { hero, fit: morph({ ...figure(HEROES[hero]), height: HEIGHT[hero] ?? 170 }) }; return last.fit; }
