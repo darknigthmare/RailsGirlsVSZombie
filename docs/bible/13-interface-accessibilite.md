@@ -28,6 +28,7 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 |---|---|
 | Titre | Lancer une partie |
 | Réglages initiaux | Choisir gore et tenue, langue, sous-titres |
+| Contenu adulte | Comprendre l'option, confirmer ses 18 ans ou continuer sans |
 | Sélection | Pilote, arme, crise, avec aperçu 3D |
 | Construction | Poser, tourner, valider |
 | Combat | — |
@@ -69,11 +70,23 @@ Pink Apocalypse (par défaut), Military Tactical, Gothic Nightmare, Cyber Infect
 | Cognition | Vitesse de jeu 70–100 % en solo, objectifs rappelés en pause |
 | Contenu | Gore et tenue séparés, phobies : insectes et rats remplacés par des formes simplifiées |
 
+### Contenu adulte
+
+- Une seule question, au premier lancement, après les réglages. « Continuer sans » y répond, et elle ne revient pas.
+- L'interrupteur est dans Options, page Contenu. L'activer ouvre la page de confirmation ; le bouton « Activer » reste gris tant que la case « J'ai 18 ans ou plus » n'est pas cochée. Le couper ne demande rien et rhabille tout de suite.
+- La page dit aussi ce qui ne change jamais : ni nudité, ni acte sexuel, ni lien avec la violence, ni effet sur le score.
+- « Remettre cette page à zéro » coupe l'option. Une sauvegarde importée ne l'active jamais : elle vit dans les réglages de l'appareil.
+- Une tenue montrée couverte porte la mention « Version couverte » au dressing, en boutique, au butin et dans le studio.
+
+Règle complète : [page 10](10-costumes-glamour.md#contenu-adulte).
+
 Aucun réglage de confort ne réduit les récompenses. La vitesse réduite et l'assistance forte séparent seulement les classements.
 
 ## Écrans tactiles
 
 Concerne la version web sur mobile et, plus tard, la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat.
+
+Intégré dans une autre page, le jeu peut se voir refuser les téléchargements. La photo s'affiche alors en grand, à enregistrer par appui long ou clic droit, et la sauvegarde s'exporte et s'importe aussi en texte.
 
 ## Langues
 

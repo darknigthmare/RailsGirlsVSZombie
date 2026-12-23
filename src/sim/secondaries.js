@@ -1,14 +1,39 @@
 // Armes secondaires automatiques (page 03) : 25 % des dégâts nominaux, une consigne chacune, un budget d'énergie de 100 points.
 // config.secondaries = [{ weapon: 'W013', order: 'Guardian' }]. En partie : setOrder(s, index, consigne), ou input.order = { index, order }.
 // Événements : 'secondaryFire' { index, weapon, kind, element, color, end, from, hit, ... champs de FIRE }, 'order' { index, order }, 'intercept'.
+// config.support = null, 'repair', 'cooling' ou 'shield' (D64) : s.support donne celui qui est monté, après contrôle du budget. Événements : 'heal' { target, value, support }, 'shield' { target, points }.
 // s.secondaries[i] : { weapon, order, w (fiche), target, x, y, z (support, pour le rendu), yaw, cooldown }.
 import { norm } from './core.js';
 import { FIRE, weaponStats } from './weapons.js';
+import { every, shield, weakest } from './cards/tools.js';
 import { closest, isElite, middle, near } from './weapons/tools.js';
 
 export const ORDERS = { Focus: 'Ma cible', Guardian: 'Près des générateurs', Crowd: 'Les groupes', Elite: 'Les élites et les boss', Interceptor: 'Projectiles et volants',
   Manual: 'Suit mon réticule et ma gâchette' };
 export const ENERGY = { main: 40, secondary: 20, support: 15, reserve: 5, total: 100 };
+// Le support (D64) : un petit module posé derrière la tourelle, un seul par plateforme. Comme les secondaires, il faiblit quand l'alimentation est abîmée.
+export const SUPPORTS = {
+  repair: { id: 'repair', name: 'Bras de réparation', text: 'Rend 0,35 point par seconde au générateur le plus abîmé, sans jamais relever un générateur détruit.', energy: ENERGY.support },
+  cooling: { id: 'cooling', name: 'Échangeur thermique', text: 'L’arme principale refroidit 12 % plus vite.', energy: ENERGY.support },
+  shield: { id: 'shield', name: 'Bouclier d’appoint', text: 'Toutes les 15 s, la plateforme reçoit un bouclier de 8 points.', energy: ENERGY.support }
+};
+export const SUPPORT_TUNING = { repair: 0.35, cooling: 0.12, shield: { points: 8, every: 15 } };
+const SUPPORT_EFFECTS = {
+  repair: { on: { step(s, { dt }) {
+    const g = s.rules.repair && weakest(s); if (!g || g.hp >= g.max) return; const before = g.hp; s.healGen(g, SUPPORT_TUNING.repair * powered(s) * dt);
+    // Une seule annonce par seconde : le rendu et le son n'ont pas à suivre chaque pas.
+    const k = s.supportState; k.sum += g.hp - before; if (every(s, 'support', 1, dt)) { s.emit('heal', { target: g, value: k.sum, support: true }); k.sum = 0; }
+  } } },
+  cooling: { stats: { cooling: s => SUPPORT_TUNING.cooling * powered(s) } },
+  shield: { on: { dayStart(s) { s.supportState.wait = 3; }, bossStart(s) { s.supportState.wait = 3; }, step(s, { dt }) {
+    const k = s.supportState, { points, every: seconds } = SUPPORT_TUNING.shield; if (!powered(s) || (k.wait -= dt) > 0) return; k.wait = seconds; if ((s.pilot.shield ?? 0) < points * powered(s)) shield(s, s.pilot, points * powered(s));
+  } } }
+};
+// Monte le support demandé : inconnu, sans place dans le budget ou sur Cerberus, il est laissé au dépôt.
+export function setupSupport(s) {
+  const id = s.config.support; s.support = SUPPORTS[id] && energyBudget({ platform: s.platform, support: id }).supportAllowed ? id : null; s.supportState = { wait: 3, sum: 0 };
+  s.fx.set('support', s.support ? [{ id: `support-${id}`, ...SUPPORT_EFFECTS[id] }] : []);
+}
 const LIGHT = ['T003', 'T004', 'T010', 'T012', 'T013', 'T016'];
 export const secondarySlots = platform => (LIGHT.includes(platform) ? 1 : ['T006', 'T018'].includes(platform) ? 3 : 2);
 
@@ -55,7 +80,8 @@ function intercept(s, o, from) {
     intercept: true }); return true;
 }
 // L'alimentation endommagée ralentit les secondaires, puis les coupe.
-const rate = s => Math.max(0, 1 + Math.min(1.5, s.sum('secondaryRate'))) * [0, 0.55, 0.8, 1][s.hull?.states.alimentation ?? 3];
+const powered = s => [0, 0.55, 0.8, 1][s.hull?.states.alimentation ?? 3];
+const rate = s => Math.max(0, 1 + Math.min(1.5, s.sum('secondaryRate'))) * powered(s);
 
 export function stepSecondaries(s, dt, input = {}) {
   if (input.aim) s.aimRay = input.aim; if (!s.secondaries.length) return; if (input.order) { setOrder(s, input.order.index, input.order.order); input.order = null; }

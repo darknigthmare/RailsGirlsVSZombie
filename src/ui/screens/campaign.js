@@ -1,11 +1,11 @@
 // Campagne : plan de l'Aorte (20 stations, cinq lignes), missions secondaires et briefing.
-import { h, raw, button } from '../dom.js';
+import { h, raw, button, facts } from '../dom.js';
 import { t, num } from '../text.js';
 import { icon } from '../icons.js';
 import { head, purse, price, crisisName } from './common.js';
 import { bible, heroByName } from '../../sim/core.js';
 import { meta } from '../meta.js';
-import { portrait } from '../stage.js';
+import { portrait, WIDE } from '../stage.js';
 import { lookOf } from '../look.js';
 
 // Position des stations sur le plan, en pour cent. Une ligne par acte.
@@ -37,7 +37,7 @@ export const campaign = {
         <h3>${t('campaign.missions')}</h3>${!list.length && h`<p class="note">${t('campaign.nomissions')}</p>`}${list.map(m => h`<button class="item" data-act="mission" data-arg="${m.id}" ${m.state === 'locked' ? raw('disabled') : ''}><span><b>${m.name}</b><small>${m.type}. ${m.goal}${done && m.state === 'locked' && m.hero ? `. ${t('campaign.need', { name: m.hero })}` : ''}</small></span>${m.state === 'done' ? icon('check', 'ok') : price(m.reward)}</button>`)}${!done && list.length > 0 && h`<p class="note">${t('campaign.after')}</p>`}`}</aside></div>`;
   },
   on: {
-    choose(ui, arg) { const [id, x] = arg.split(':'), r = meta('campaign').choose(ui.app.profile, id, x); if (r?.name) ui.toast(t('campaign.chosen', { name: r.name }), 'good'); ui.draw(); }, ending(ui, id) { const e = meta('campaign').seeEnding(ui.app.profile, id); if (e) scene(ui, e.scenes, { set: 'terminal' }); },
+    choose(ui, arg) { const [id, x] = arg.split(':'), r = meta('campaign').choose(ui.app.profile, id, x); if (r?.name) ui.toast(t('campaign.chosen', { name: r.name }), 'good'); ui.draw(); }, ending(ui, id) { const e = meta('campaign').seeEnding(ui.app.profile, id); if (e) tellEnding(ui, e); },
     stop(ui, n, el, p) { p.n = Number(n); ui.draw(); }, brief: (ui, n) => ui.go('briefing', { chapter: Number(n) }), mission: (ui, id) => ui.go('briefing', { mission: id })
   }
 };
@@ -58,6 +58,19 @@ export const briefing = {
       ui.go('loadout', { title: (m || c).name, config: m ? { mode: 'MODE001', map: m.map, mission: { id: m.id }, ...(m.hero && { needs: m.hero }) } : { mode: 'MODE002', chapter: p.chapter, map: c.map, gone: meta('campaign').absent?.(ui.app.profile, p.chapter) ?? null } });
     }
   }
+};
+// Les scènes d'une fin, puis son générique. e vient de seeEnding().
+export const tellEnding = (ui, e) => scene(ui, e.scenes, { set: 'terminal', then: () => ui.go('ending', { ending: { name: e.name, image: e.image } }) });
+// La fin de l'histoire : son nom, son image, ce que la joueuse a traversé, et ce qu'il reste à voir.
+export const ending = {
+  id: 'ending', title: 'end.title', cls: 'ending', stage: () => ({ kind: 'none', set: 'terminal', ...WIDE }),
+  view(ui, p) {
+    const d = ui.app.profile.data, c = d.campaign, all = meta('campaign').endingsOpen?.(ui.app.profile) ?? [], seen = all.filter(e => e.seen).length, people = Object.values(d.heroes).filter(o => o.unlocked).length, { name = '', image = '' } = p.ending ?? {};
+    return h`<div class="closing"><h1>${name}</h1><p class="quote">${image}.</p><ol class="terminus" aria-label="${t('end.seen', { n: seen, all: all.length })}">${all.map(e => h`<li class="${e.seen ? 'seen' : ''} ${e.name === name ? 'here' : ''}"><i></i><span>${e.seen ? e.name : t('end.unseen')}</span></li>`)}</ol>
+      ${facts([[t('end.people'), `${people} / 20`], c.civilians.total > 0 && [t('result.civil'), `${num(c.civilians.saved)} / ${num(c.civilians.total)}`], [t('codex.archives'), `${c.archives.length} / 120`], [t('save.kills'), num(d.stats.kills)]])}
+      <p class="note">${t(seen < all.length ? 'end.more' : 'end.all')}</p><div class="foot">${button('done', t('end.back'), { cls: 'go', focus: true })}${button('photo', t('menu.photo'))}</div></div>`;
+  },
+  on: { done: ui => ui.pop(), photo: ui => ui.go('photo') }, back(ui) { ui.pop(); }
 };
 // Joue une suite de répliques, puis rend la main.
 export const scene = (ui, lines, { set, then } = {}) => { if (lines?.length) ui.go('dialogue', { lines, set, then }); else then?.(undefined, ui); };
