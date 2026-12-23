@@ -136,7 +136,7 @@ export default class IronFortress extends Place {
       at(M.burnt, 1.4, 0.05, 1.4, 0.2, 1.46, -2, 0.02); }
     // Caisses d'obus, râteliers, fûts.
     for (const [x, z, n, ry] of [[15.4, -8.2, 4, 0.2], [-14.8, -24.4, 3, -0.2], [16.4, -20.4, 5, 0.5]]) for (let i = 0; i < n; i++) {
-      const X = x + (i % 2) * 1.5, y = 0.42 + (i / 2 | 0) * 0.8, z2 = z + (i % 3) * 0.12; k.box(M.olive, 1.4, 0.72, 0.9, X, y, z2, 0, ry + (R() - 0.5) * 0.2, 0, 0.04);
+      const X = x + (i % 2) * 1.5, y = 0.38 + (i / 2 | 0) * 0.73, z2 = z + (i % 3) * 0.12; k.box(M.olive, 1.4, 0.72, 0.9, X, y, z2, 0, ry + (R() - 0.5) * 0.2, 0, 0.04);
       k.box(M.dark, 1.44, 0.06, 0.94, X, y + 0.2, z2, 0, ry, 0, 0); } for (let i = 0; i < 9; i++) { const x = 14.2 + (i % 5) * 0.34, y = 0.17 + (i > 4 ? 0.3 : 0);
       k.rod(M.yellow, 0.15, 0.9, x + (i > 4 ? 0.17 : 0), y, -6.2, Math.PI / 2, 0, 0, 0.15, 12);
       k.add(new T.ConeGeometry(0.15, 0.36, 12), M.silver, x + (i > 4 ? 0.17 : 0), y, -5.57, Math.PI / 2); }
