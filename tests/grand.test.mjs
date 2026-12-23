@@ -33,7 +33,7 @@ test('Sans l’option, rien ne change : même siège, au bit près, et l’optio
 test('Même graine, même marée', () => { const go = () => { const s = grand(); s.startDay(); run(s, 30); return JSON.stringify([s.foes.map(f => [f.id, f.x, f.y, f.z]), s.grand.crowd.map(f => [f.x, f.z])]); }; assert.equal(go(), go()); });
 
 test('La foule est immense, visible dès l’aube, et une balle au loin compte', () => {
-  const s = grand(); s.day = 1; s.startDay(); assert.ok(s.grand.crowd.length >= 55, `${s.grand.crowd.length} au jour 1`); assert.ok(s.grand.crowd.every(f => f.z < -s.map.foot - 45));
+  const s = grand(); s.day = 1; s.startDay(); assert.ok(s.grand.crowd.length >= 55, `${s.grand.crowd.length} au jour 1`); assert.ok(s.grand.crowd.every(f => f.z < -s.map.foot - TUNING.line));
   const f = s.grand.crowd[0], before = s.credits; s.step(STEP, { fire: true, aim: at(s, f) }); const r = s.trace(at(s, f).o, at(s, f).d); assert.ok(s.stats.kills >= 1 || r?.foe.far, `${s.stats.kills} mort(s), ${r?.foe?.id}`); for (let i = 0; i < 90 && !s.stats.kills; i++) s.step(STEP, { fire: true, aim: at(s, f) });
   assert.ok(s.stats.kills > 0); assert.ok(s.credits > before); assert.ok(s.drain().some(e => e.type === 'farDeath')); assert.equal(s.grand.crowd.includes(f), false);
   const n = s.grand.crowd.length, c = s.grand.crowd[20]; s.explode({ x: c.x, z: c.z, r: 12, damage: 500 }); assert.ok(s.grand.crowd.length < n);

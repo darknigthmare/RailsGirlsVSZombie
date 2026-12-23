@@ -5,7 +5,7 @@ export const TUNING = {
   sight: 260, // portée utile des tirs, en mètres
   margin: 0.45, // un tir qui frôle un corps de si près compte (m) ; jamais sur un boss
   live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
-  line: 44, // la foule devient réelle à cette distance du pied du mur
+  line: 38, // la foule devient réelle à cette distance du pied du mur
   sea: [150, 380], // taille de la foule, premier et dernier jour
   march: 5.6, rush: 1.9, stride: 1.1, // vitesse de la foule lointaine, puis élan ajouté en plaine aux petits et aux gros (m/s)
   days: d => Math.round(d + 16), credits: 3,

@@ -43,7 +43,7 @@ Trois règles propres à la hauteur, chacune annoncée par un message, un repèr
 2. **La porte.** À partir du jour 2, une part de la foule vise la porte au pied du mur. Tombée, elle ouvre l'escalier : ils arrivent derrière le parapet.
 3. **Les échelles**, ou monte-charges selon la carte. Elles se dressent entre deux consoles et se détruisent au tir.
 
-La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Aide à la visée : un tir qui passe à moins de 0,45 m d'un corps, sans rien toucher d'autre, compte au torse ; jamais sur un boss, jamais en taille normale. Au loin, les silhouettes sont jusqu'à 35 % plus grandes que nature, à l'image comme au tir. Une super-arme ouvre aussi une trouée dans la foule lointaine. Le boss est agrandi pour dépasser le mur de 3 m, et s'y accroche. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
+La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Aide à la visée : un tir qui passe à moins de 0,45 m d'un corps, sans rien toucher d'autre, compte au torse ; jamais sur un boss, jamais en taille normale. Au loin, les silhouettes sont jusqu'à 60 % plus grandes que nature, à l'image comme au tir. Une super-arme ouvre aussi une trouée dans la foule lointaine. Le boss est agrandi pour dépasser le mur de 3 m, et s'y accroche. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
 
 Classements séparés par mode, crise et version des règles. Sandbox et Laboratoire ne donnent aucune récompense permanente. Aucune récompense de défi n'est exclusive dans le temps.
 
