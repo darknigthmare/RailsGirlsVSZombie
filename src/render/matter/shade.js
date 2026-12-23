@@ -13,7 +13,8 @@ void tap(vec2 uv,vec2 dx,vec2 dy,float l,float free,out vec4 a,out vec4 b){
     float w=smoothstep(.2,.8,f-.35*(a2.z-b2.z));a=mix(a2,b2,w);b=mix(textureGrad(tMsk,vec3(uv+oa,l),dx,dy),textureGrad(tMsk,vec3(uv+ob,l),dx,dy),w);return;}
 #endif
   a=textureGrad(tHgt,vec3(uv,l),dx,dy);b=textureGrad(tMsk,vec3(uv,l),dx,dy);}
-void add(inout Tx t,vec2 uv,vec2 dx,vec2 dy,vec4 T,float free,float w){vec4 a,b;tap(uv,dx,dy,T.x,free,a,b);vec2 g=(a.xy*2.-1.)*T.w*T.z;gD+=w*vec2(dot(g,dx),dot(g,dy));float s=T.w*T.z*T.y;gV+=w*max(0.,a.w*2.-dot(a.xy*2.-1.,a.xy*2.-1.))*s*s;t.h+=w*a.z;t.r+=w*b.x;t.t+=w*b.y;t.m+=w*b.z;t.c+=w*b.w;}
+// Les fils et les pores (carreau de moins de 17 cm) sont lus un peu plus flous : sinon ils moirent dès que le fil approche du pixel.
+void add(inout Tx t,vec2 uv,vec2 dx,vec2 dy,vec4 T,float free,float w){vec4 a,b;float k=T.y>6.?1.6:1.;tap(uv,dx*k,dy*k,T.x,free,a,b);vec2 g=(a.xy*2.-1.)*T.w*T.z;gD+=w*vec2(dot(g,dx),dot(g,dy));float s=T.w*T.z*T.y;gV+=w*max(0.,a.w*2.-dot(a.xy*2.-1.,a.xy*2.-1.))*s*s;t.h+=w*a.z;t.r+=w*b.x;t.t+=w*b.y;t.m+=w*b.z;t.c+=w*b.w;}
 // T : couche, fréquence (1/m), relief (m), pente codée. U : décalage libre, coordonnées du maillage, sens du fil (0 x, 1 y, 2 z, -1 aucun).
 Tx tx(vec3 p,vec3 dx,vec3 dy,vec3 n,vec4 T,vec3 U){
   Tx t=Tx(0.,0.,0.,0.,0.);gAx=axis(n);
