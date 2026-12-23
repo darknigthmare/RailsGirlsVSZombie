@@ -9,7 +9,7 @@ const V = () => new T.Vector3(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(
 
 // Familles de gestes : un état inconnu de la simulation tombe toujours sur une pose qui convient.
 const GESTURES = [
-  ['dead', /dead|death|mort/], ['kneel', /kneel|genou|down|collapse|broken|exhaust|spent|weak/], ['stuck', /stuck|coinc|embed|jam/], ['stagger', /stun|stagger|open|expos|daz|dizz|vulner|overheat|vent|recover|rest|tired|cool/],
+  ['dead', /dead|death|mort/], ['down', /down|fallen|felled|collapse/], ['kneel', /kneel|genou|broken|exhaust|spent|weak/], ['stuck', /stuck|coinc|embed|jam/], ['stagger', /stun|stagger|open|expos|daz|dizz|vulner|overheat|vent|recover|rest|tired|cool/],
   ['emerge', /emerg|surface|erupt|rise|burst|surg|reviv|resur|wake/], ['dive', /dive|submerge|burrow|under|sink|dig|swim|hide|vanish/], ['swoop', /swoop|plunge|plong|stoop/], ['fly', /fly|flight|hover|soar|vol|glide|orbit|circle/],
   ['roar', /roar|rug|howl|scream|sing|chant|shriek|call|summon|cry|phase|taunt|hymn|speak|voice/], ['charge', /charge|rush|run|dash|sprint|ram|lunge|leap|jump|pounce|chase/],
   ['throw', /throw|hurl|toss|hook|launch|lob|lance|fling|cast_?net/], ['shoot', /shoot|fire|spit|spray|barrage|beam|laser|volley|shell|salvo|gun|artillery|breath|missile|bomb/],
@@ -17,8 +17,11 @@ const GESTURES = [
   ['drink', /drink|drain|eat|devour|heal|feed|swallow|absorb|regen|graft|repair|steal|brood|lay|spawn|nest|cocoon|grow|build|merge|fus/], ['cast', /cast|command|order|direct|hack|control|gravity|pulse|beat|power|surge|overload|shield|guard|copy|mimic|observe|watch|adapt|learn|link|possess/],
   ['drag', /drag/], ['walk', /walk|enter|approach|advance|march|back|retreat|move|pursue|patrol|reposition|migrate|roam|crawl/]
 ];
+// Pose de secours annoncée par la simulation (shape.states[état][0]) → famille de gestes.
+const POSES = { windup: 'raise', strike: 'slam', channel: 'cast', hidden: 'dive', rise: 'emerge', dive: 'swoop', run: 'charge' };
+export const part = (f, id) => f.parts?.find(q => q.id === id), has = (f, id) => { const q = part(f, id); return !!q && !q.off; };
 const known = new Map();
-export function gesture(state) { state ??= 'idle'; if (!known.has(state)) known.set(state, GESTURES.find(([, r]) => r.test(String(state).toLowerCase()))?.[0] ?? 'idle'); return known.get(state); }
+export function gesture(state, f) { const s = f?.states?.[state]?.[0]; if (s) return POSES[s] ?? s; state ??= 'idle'; if (!known.has(state)) known.set(state, GESTURES.find(([, r]) => r.test(String(state).toLowerCase()))?.[0] ?? 'idle'); return known.get(state); }
 
 function basis(axis, pole, out) { v5.copy(axis).normalize(); v6.copy(pole).addScaledVector(v5, -pole.dot(v5)); if (v6.lengthSq() < 1e-6) v6.set(v5.y, -v5.x, 0.01).addScaledVector(v5, -(v5.y * v5.x - v5.x * v5.y + 0.01 * v5.z)); v6.normalize(); const x = v3.crossVectors(v5, v6); m2.makeBasis(x, v5, v6); return out.setFromRotationMatrix(m2); }
 
@@ -38,7 +41,7 @@ export class Actor {
     for (const p of this.pieces) this.attach(p.name); this.pieces = []; for (const b of Object.values(this.b)) { b.position.copy(b.userData.rest); b.quaternion.identity(); b.scale.setScalar(1); }
     this.C = {}; this.G = {}; this.t = 0; this.life = 0; this.dead = false; this.flinch = 0; this.flinchSide = 0; this.walk = 0; this.speed = 0; this.vx = this.vz = this.vh = 0; this.openK = 0; this.rage = 0; this.char = 0; this.cloak = 0; this.shown = {}; this.gone = new Set(); this.beat = 0; this.stateK = 0; this.last = null; this.seen = null; this.uni.uState.value.set(0, 1, 0, Math.random()); this.holder.rotation.set(0, 0, 0); this.def.reset?.(this);
   }
-  halo(bone, color, size, x = 0, y = 0, z = 0) { const h = halo(color, size); h.position.set(x, y, z); (this.b[bone] ?? this.holder).add(h); this.halos.push(h); return h; }
+  halo(bone, color, size, x = 0, y = 0, z = 0) { const h = halo(color, size); h.position.set(x, y, z); (this.b[bone] ?? this.holder).add(h); h.userData.light = { color, power: 0, radius: size * 4 }; this.halos.push(h); return h; }
   rest(n, out = v4) { const d = this.body.def[n]; return out.set(d[1], d[2], d[3]); }
 
   // Avant la pose : horloges, vitesse, lumières. f : l'infecté de la simulation.
@@ -46,7 +49,7 @@ export class Actor {
     const f = this.foe, s = this.uni.uState.value, x = this.uni.uFx.value, S = Math.sin(f.heading), K = Math.cos(f.heading); this.life += dt; if (f.state !== this.last) { this.from = this.last; this.last = f.state; this.stateK = 0; } this.stateK += dt; if (!this.seen) { this.seen = [f.x, f.z, f.heading]; }
     const dx = f.x - this.seen[0], dz = f.z - this.seen[1], dh = Math.atan2(Math.sin(f.heading - this.seen[2]), Math.cos(f.heading - this.seen[2])); this.seen = [f.x, f.z, f.heading]; const i = dt > 0 ? 1 / dt : 0, k = 1 - Math.exp(-dt * 6);
     this.moved = (dx * S + dz * K) / this.holder.scale.x; this.speed = mix(this.speed, Math.hypot(dx, dz) * i, k); this.vz = mix(this.vz, (dx * S + dz * K) * i, k); this.vx = mix(this.vx, (dx * K - dz * S) * i, k); this.vh = mix(this.vh, dh * i, k);
-    this.flinch = Math.max(0, this.flinch - dt * 5); this.openK = mix(this.openK, f.open && !this.dead ? 1 : 0, 1 - Math.exp(-dt * 11)); this.g = gesture(f.state); this.q = clamp((f.t ?? this.stateK) / 0.85);
+    this.flinch = Math.max(0, this.flinch - dt * 5); this.openK = mix(this.openK, f.open && !this.dead ? 1 : 0, 1 - Math.exp(-dt * 11)); this.g = this.dead ? 'dead' : this.def.map?.[f.state] ?? gesture(f.state, f); this.q = clamp((f.t ?? this.stateK) / Math.max(0.3, Math.min(0.85, (f.lasts || 9) * 0.6)));
     s.x = mix(s.x, f.slow > 0 ? 1 : 0, 1 - Math.exp(-dt * 7)); s.y = this.dead ? Math.max(0, s.y - dt * 1.2) : 1 + this.openK * 1.2; x.x = this.openK; x.y = this.rage; x.z = this.char; x.w = this.cloak; this.uni.uBeat.value = this.beat;
     this.holder.position.set(f.x, f.y ?? 0, f.z); this.holder.rotation.y = f.heading; this.holder.visible = !f.hidden;
     for (const h of this.halos) h.u.uA.value = this.openK * (0.75 + 0.25 * Math.sin(t * 11));
@@ -80,11 +83,13 @@ export class Actor {
   arc(name, a, da, b, db, { size, wave = 0, freq = 2, phase = 0, side = 1, up = 0, twist = 0 } = {}) {
     return this.curve(name, (u, o) => { const w = 1 - u, A = w * w * w, B1 = 3 * w * w * u, C = 3 * w * u * u, D = u * u * u, s = wave * Math.sin(u * freq * 6.283 - phase) * Math.min(1, u * 2.5); return o.set(A * a[0] + B1 * (a[0] + da[0]) + C * (b[0] - db[0]) + D * b[0] + s * side, A * a[1] + B1 * (a[1] + da[1]) + C * (b[1] - db[1]) + D * b[1] + s * up, A * a[2] + B1 * (a[2] + da[2]) + C * (b[2] - db[2]) + D * b[2]); }, size, twist);
   }
-  // Pend et traîne derrière le mouvement : chaînes, pans de tissu, viscères.
-  hang(name, x, y, z, length, { sway = 0.05, stiff = 1, lean = [0, 0], phase = 0, floor } = {}) {
-    const t = this.time, lx = clamp(-this.vx * 0.09 - this.vh * 0.12, -0.7, 0.7) / stiff + lean[0], lz = clamp(-this.vz * 0.09, -0.7, 0.7) / stiff + lean[1];
-    return this.curve(name, (u, o) => { const l = u * length, k = u * u; o.set(x + (lx * k + Math.sin(t * 2.1 + phase + u * 2) * sway * u) * length, y - l * (1 - 0.35 * k * Math.min(1, Math.hypot(lx, lz))), z + (lz * k + Math.sin(t * 1.7 + phase * 1.7 + u * 2.4) * sway * 0.7 * u) * length); if (floor !== undefined && o.y < floor) { o.z -= (floor - o.y) * 0.8; o.y = floor; } });
+  // Pend selon la vraie verticale et traîne derrière le mouvement : chaînes, pans de tissu, viscères. x, y, z : attache dans le repère de l'os parent ; out : écart vers l'avant de cet os.
+  hang(name, x, y, z, length, { sway = 0.05, stiff = 1, out = 0, phase = 0, floor = 0.03, size } = {}) {
+    const c = this.body.chains[name]; if (!c) return this; const par = this.b[c.bones[0]].parent; this.fk(par, H1, HQ); const A = H2.set(x, y, z).applyQuaternion(HQ).add(H1), O = H3.set(0, 0, 1).applyQuaternion(HQ); O.y = 0; O.normalize(); const inv = HQ2.copy(HQ).invert(), t = this.time, lx = clamp(-this.vx * 0.09 - this.vh * 0.12, -0.7, 0.7) / stiff + O.x * out, lz = clamp(-this.vz * 0.09, -0.7, 0.7) / stiff + O.z * out, m = Math.min(1, Math.hypot(lx, lz));
+    return this.curve(name, (u, o) => { const l = u * length, k = Math.pow(u, 1.5); o.set(A.x + (lx * k + Math.sin(t * 2.1 + phase + u * 2) * sway * u) * length, A.y - l * (1 - 0.35 * u * m), A.z + (lz * k + Math.sin(t * 1.7 + phase * 1.7 + u * 2.4) * sway * 0.7 * u) * length); if (o.y < floor) { const d = floor - o.y; o.z += O.z * d * 0.6 - this.vz * 0.05 * d; o.x += O.x * d * 0.6; o.y = floor; } return o.sub(H1).applyQuaternion(inv); }, size);
   }
+  // Pans de manteau posés par skirt() (geo de human.js) : n pans autour des hanches.
+  drape(name, n, r, length, o = {}) { for (let i = 0; i < n; i++) { this.b[name + 'Y' + i].rotation.y = (i + 0.5) / n * 6.2832; this.hang(name + i, 0, 0, r * (o.oval ? 1 - o.oval * Math.abs(Math.cos((i + 0.5) / n * 6.2832)) : 1), length, { sway: 0.03, stiff: 1.4, out: 0.16, phase: i * 1.3, ...o }); } return this; }
 
   // Une pièce portée par son propre os se détache, vole, rebondit et reste au sol.
   shed(name, v = [0, 3, 2], { floor = 0.12, keep = 30, spin = 5 } = {}) {
@@ -94,13 +99,19 @@ export class Actor {
   fly(p, dt) { if (p.still) { p.life -= dt; if (p.life < 0) p.B.position.y -= dt * 0.3; return; } p.v.y -= 12 * dt; p.B.position.addScaledVector(p.v, dt); q1.setFromEuler(E1.set(p.spin.x * dt, p.spin.y * dt, p.spin.z * dt)); p.B.quaternion.premultiply(q1); if (p.B.position.y < p.floor) { p.B.position.y = p.floor; if (Math.abs(p.v.y) > 2.5) this.fx?.dust?.(p.B.position.x, p.B.position.z, 4, 0.7); p.v.y = Math.abs(p.v.y) * 0.25; p.v.x *= 0.55; p.v.z *= 0.55; p.spin.multiplyScalar(0.4); if (p.v.length() < 0.6) p.still = true; } }
   attach(name) { const B = this.b[name]; if (!B || !this.gone.has(name)) return; this.gone.delete(name); this.b[B.userData.back] ? this.b[B.userData.back].add(B) : this.holder.add(B); B.position.copy(B.userData.rest); B.quaternion.identity(); B.scale.setScalar(1); this.pieces = this.pieces.filter(p => p.name !== name); }
   // Suit un état du jeu : la pièce part quand on = false, revient quand on = true.
-  wear(name, on, v) { if (on) { if (this.gone.has(name)) this.attach(name); } else if (!this.gone.has(name)) { if (this.life > 0.1 || this.dead) this.shed(name, v); else { this.b[name].scale.setScalar(0.001); this.gone.add(name); this.b[name].userData.back = this.b[name].parent.name; } } return this; }
+  wear(name, on, v) { if (on) { if (this.gone.has(name)) this.attach(name); } else if (!this.gone.has(name)) { if (this.life > 0.1) this.shed(name, v); else { this.b[name].scale.setScalar(0.001); this.gone.add(name); this.b[name].userData.back = this.b[name].parent.name; } } return this; }
   size(name, s) { this.b[name].scale.setScalar(Math.max(0.001, s)); return this; }
+  // Point du monde → repère du modèle.
+  local(x, y, z, out = V()) { const h = this.holder; return out.set(x, y, z).sub(h.position).applyAxisAngle(UP, -h.rotation.y).divideScalar(h.scale.x); }
+  // Position d'un point d'un os dans le repère du modèle.
+  model(bone, x = 0, y = 0, z = 0, out = V()) { this.fk(this.b[bone], H1, HQ); return out.set(x, y, z).applyQuaternion(HQ).add(H1); }
   world(bone, out = V()) { this.holder.updateMatrixWorld(true); return this.b[bone].getWorldPosition(out); }
+  // Les halos éclairent aussi le décor (lumière globale) : leur puissance suit leur éclat.
+  lights() { for (const h of this.halos) h.userData.light.power = h.visible ? h.u.uA.value * 4 : 0; }
   // Réglé sur le temps, pas sur les images : n fois par seconde.
   every(dt, n) { return Math.random() < dt * n; }
 }
-const V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), PT = V(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), E1 = new T.Euler();
+const V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), PT = V(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), E1 = new T.Euler(), H1 = V(), H2 = V(), H3 = V(), HQ = new T.Quaternion(), HQ2 = new T.Quaternion();
 
 // Fabrique d'une espèce de boss : { h, build(b), init?, reset?, pose(e, dt, t), die?(e, dt, t) } → make / pose / die attendus par Horde.
 export function species(id, def) {
@@ -110,8 +121,8 @@ export function species(id, def) {
     warm() { forge(def); },
     make(horde, foe) { let e = pool.pop(); if (e) { e.horde = horde; e.fx = horde.fx; e.reset(); } else e = new Actor(def, horde, foe); e.key = e.id = id; e.free = () => { for (const p of [...e.pieces]) e.attach(p.name); pool.push(e); }; if (foe) this.bind(e, foe); return e; },
     bind(e, foe) { e.foe = foe; e.lx = foe.x; e.lz = foe.z; e.holder.scale.setScalar((foe.h ?? SHAPES[id].h) / def.h); },
-    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); if (e.life < dt * 1.5) def.enter?.(e); def.pose(e, dt, t, f); def.after?.(e, dt, t, f); },
-    die(e, dt) { const f = e.foe; if (!f) return; if (!e.dead) { e.dead = true; e.t0 = e.t ?? 0; f.state = 'dead'; f.open = false; f.t = 0; e.dt = 0; } e.dt += dt; e.time = (e.time ?? 0) + dt; f.t = e.dt; e.begin(dt, e.time); def.pose(e, dt, e.time, f); def.die?.(e, dt, e.dt, f); def.after?.(e, dt, e.time, f); },
+    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); if (e.life < dt * 1.5) def.enter?.(e); def.pose(e, dt, t, f); e.lights(); },
+    die(e, dt) { const f = e.foe; if (!f) return; if (!e.dead) { e.dead = true; e.t0 = e.t ?? 0; f.state = 'dead'; f.open = false; f.t = 0; e.dt = 0; } e.dt += dt; e.time = (e.time ?? 0) + dt; f.t = e.dt; e.begin(dt, e.time); def.pose(e, dt, e.time, f); def.die?.(e, dt, e.dt, f); e.lights(); },
     dispose() { for (const e of pool) { e.material.dispose(); for (const h of e.halos) h.material.dispose(); e.mesh.skeleton.dispose(); } pool.length = 0; def.body?.geometry.dispose(); def.body = null; }
   };
 }

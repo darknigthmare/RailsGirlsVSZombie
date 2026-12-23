@@ -34,11 +34,13 @@ const COLOR = /* glsl */`
     float cr=1.-smoothstep(.05,.0,abs(n3(vO*11.+big*3.)-.5))*.7;float fold=n3(vec3(vO.x*5.,vO.y*1.4,vO.z*5.)+big*2.);diffuseColor.rgb*=(.5+.5*cr)*(.6+.8*fold);gDetail+=cr*.35+(fold-.5)*1.5;float bl=smoothstep(.56,.66,fbm3(vO*2.2+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.006,.005),bl*.8);
   }else if(K==11){
     float seam=smoothstep(.02,.0,abs(n3(vO*2.1)-.5));diffuseColor.rgb*=.92+.16*gDetail-seam*.35;float d=smoothstep(.55,.72,big);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.4,.36,.33),d*.7);gDetail=.5+(gDetail-.5)*.25-seam*.3;
+  }else if(K==8){
+    diffuseColor.rgb*=(.22+.4*gDetail)*(1.-.5*smoothstep(.04,.0,abs(n3(vO*6.)-.5)));gWet=max(gWet,.5);
   }else if(K==13){
     float cr=smoothstep(.04,.0,abs(fbm3(vO*1.7)-.5));diffuseColor.rgb*=(.6+.7*gDetail)*(1.-cr*.6);gDetail=gDetail*1.6-cr*1.2;
   }
   diffuseColor.rgb*=mix(.22,1.,smoothstep(.0,.9,ao));
-  if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.10,.02,c.y)*smoothstep(.35,.6,n3(vO*1.6+4.));}}
+  if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.075,.015,c.y)*smoothstep(.35,.6,n3(vO*1.6+4.));}}
   float rg=uFx.y*(K==0||K==12||K==13||K==6||K==5||K==3?1.:0.);if(K!=2)gCrack*=step(.001,rg);diffuseColor.rgb*=1.-gCrack*rg*.7;
   if(uFx.z>0.&&K!=4&&K!=9){float c=smoothstep(uFx.z*1.25,uFx.z*1.25-.3,gDetail*.6+big*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.010,.009)*(1.+fine),c*.93);gEmber=c*smoothstep(.055,.0,abs(n3(vO*6.+uTime*.12)-.5));}
   float ice=uState.x*smoothstep(.25,.6,gDetail+uState.x*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.78,.95),ice*.75);
@@ -47,11 +49,11 @@ const EMISSIVE = /* glsl */`{int K=int(vKind+.5);float nv=clamp(dot(normalize(no
   if(K==0||K==12)totalEmissiveRadiance+=base*vec3(.5,.12,.08)*rim*.35;
   if(K==4){float pu=.7+.3*sin(uTime*3.+vO.y*3.)+uBeat*.9;totalEmissiveRadiance+=base*vMat.z*4.5*pu*(.45+.55*nv)*uState.y;}
   if(K==9)totalEmissiveRadiance+=base*vMat.z*9.*uState.y*(.4+.6*nv);
-  if(K==8){float pu=.75+.25*sin(uTime*11.);totalEmissiveRadiance+=base*.12*(.6+uBeat)*step(.01,uState.y)+(base*.5+uOpenC)*uFx.x*vMat.z*4.2*pu*(.35+.65*nv);}
-  totalEmissiveRadiance+=uRage*gCrack*float(K!=2)*uFx.y*2.4*(.6+.4*sin(uTime*4.+vO.y*2.)+uBeat);
+  if(K==8){float pu=.75+.25*sin(uTime*11.);totalEmissiveRadiance+=base*.07*(.6+uBeat)*step(.01,uState.y)+(base*.5+uOpenC)*uFx.x*vMat.z*4.2*pu*(.35+.65*nv);}
+  totalEmissiveRadiance+=uRage*gCrack*float(K!=2)*uFx.y*1.9*(.6+.4*sin(uTime*4.+vO.y*2.)+uBeat);
   totalEmissiveRadiance+=uRage*gVein*uFx.y*1.2;
   totalEmissiveRadiance+=vec3(3.4,.62,.09)*gEmber;totalEmissiveRadiance+=vec3(.03,.12,.2)*uState.x*.6;
-  totalEmissiveRadiance+=uOpenC*pow(1.-nv,2.2)*uFx.x*.85;totalEmissiveRadiance+=vec3(.35,.42,.6)*gRim*rim*.25;
+  totalEmissiveRadiance+=uOpenC*pow(1.-nv,2.4)*uFx.x*(.62-.25*uFx.y);totalEmissiveRadiance+=vec3(.35,.42,.6)*gRim*rim*.25;
   if(uFx.w>0.)totalEmissiveRadiance+=vec3(.10,.16,.2)*pow(1.-nv,2.)*uFx.w;}`;
 
 export function skin({ rage = 0xff5a14, open = 0xffb040, seed = 0.5 } = {}) {

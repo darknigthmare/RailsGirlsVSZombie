@@ -1,6 +1,6 @@
 // Corps humanoïdes des boss : anatomie complète en unités « 1,80 m », puis jeu d'acteur commun à toutes les familles de gestes.
 import { p } from './body.js';
-import { cone, sphere, teeth } from './geo.js';
+import { cone, sphere, teeth, cloth } from './geo.js';
 import { clamp, ease, mix } from './actor.js';
 
 const DARK = p(0x0a0606, 'gland', { r: 0.3 }), MOUTH = p(0x3a0a0a, 'gland'), TOOTH = p(0xb9a67c, 'bone');
@@ -44,6 +44,11 @@ export function human(b, o = {}) {
   return b;
 }
 
+// Manteau, tablier ou jupe en n pans pendus aux hanches (ou à un autre os) ; Actor.drape() les anime.
+export function skirt(b, name, paint, { parent = 'hips', y = 0.99, z = 0, r = 0.15, len = 0.7, n = 6, seg = 6, rag = 0.2, fold = 0.014, seed = 3, flare = 0.25, wide = 1.12, skip = [] } = {}) {
+  for (let i = 0; i < n; i++) { b.bone(name + 'Y' + i, parent, 0, y, z).chain(name + i, name + 'Y' + i, seg, [0, y, z + r], [0, -len, 0]); if (!skip.includes(i)) b.add(cloth(6.2832 * r / n * wide, len, { rag, fold, folds: 2, wrap: r, seed: seed + i, nx: 9, ny: 16, flare }), '@' + name + i, paint, 0, y, z + r); }
+}
+
 // Tête décharnée : orbites creuses, pommettes, nez rongé, mâchoire articulée, dents.
 export function skull(b, H, { skin, eye = 0xff5a20, eyes = 1, gape = 1, brow = 1, teethPaint = TOOTH, nose = true, fangs = 1, ears = true, lips = true } = {}) {
   const { y, z, r } = H; b.ball('head', skin, [0, y + r * 0.25, z - r * 0.1], r * 0.98, { e: [0.86, 0.98, 1.08] }).f('head', skin, [-r * 0.4, y + r * 0.16, z + r * 0.78], [r * 0.4, y + r * 0.16, z + r * 0.78], r * 0.2 * brow, undefined, { k: 0.02 }).f('head', skin, [0, y - r * 0.35, z + r * 0.55], [0, y - r * 0.1, z + r * 0.5], r * 0.42, r * 0.5);
@@ -55,9 +60,9 @@ export function skull(b, H, { skin, eye = 0xff5a20, eyes = 1, gape = 1, brow = 1
   if (eyes) b.sym(k => b.add(sphere(r * 0.105, 10), 'head', p(eye, 'eye', { g: eyes }), k * r * 0.36, y - r * 0.02, z + r * 0.79));
 }
 
-// Jeu d'acteur. style : { w masse ressentie, stride, lean, run, arms : 'low' | 'wide' | 'claw' | 'front', idle(…) }. post(T, c) ajuste avant la résolution.
+// Jeu d'acteur, écrit comme vu par le personnage : x > 0 = sa droite (solve() inverse vers le repère du modèle). style : { w masse ressentie, stride, lean, run, arms : 'low' | 'wide' | 'claw' | 'front', idle(…) }. post(T, c) ajuste avant la résolution.
 export function act(e, dt, t, style = {}, post) {
-  const f = e.foe, G = e.G, u = e.u, { w = 1, stride = 0.85, lean = 0.08, width = 0.14, arms = 'low', spread = 0.36 } = style, g = style.map?.[f.state] ?? e.g, q = e.q, fast = clamp(Math.abs(e.speed) / 0.5), run = clamp((Math.abs(e.speed) - 3.4) / 3), R = e.def.seed * 9;
+  const f = e.foe, G = e.G, u = e.u, { w = 1, stride = 0.85, lean = 0.08, width = 0.14, arms = 'low', spread = 0.36 } = style, g = e.g, q = e.q, fast = clamp(Math.abs(e.speed) / 0.5), run = clamp((Math.abs(e.speed) - 3.4) / 3), R = e.def.seed * 9;
   const step = stride * mix(1, 1.55, run), before = e.walk; e.walk += (e.moved / u) / step; const c = e.walk, A = e.body.A ?? 1.43;
   // Pas : un pied reste planté pendant que l'autre passe.
   const foot = off => { let k = (c + off) % 1; if (k < 0) k += 1; const s = 0.58; return k < s ? [mix(step * 0.5, -step * 0.5, k / s), 0, 0] : (k = (k - s) / (1 - s), [mix(-step * 0.5, step * 0.5, ease(k)), Math.sin(k * 3.1416) * mix(0.1, 0.24, run), Math.sin(k * 3.1416) * 0.5]); };
@@ -74,6 +79,7 @@ export function act(e, dt, t, style = {}, post) {
   if (g === 'charge') { G.hips[1] -= 0.06; G.spineR[0] = 0.42; G.chestR[0] = 0.25; G.headR = [-0.6, 0, 0]; G.jaw = [0.5]; G.handR = [0.44, A - 0.12, -0.28 - sw * 0.12]; G.handL = [-0.34, A - 0.3, 0.42 + sw * 0.15]; G.shaft = [0.25, 0.5, -1]; G.edge = [0, -1, -0.5]; rate = 11; }
   if (g === 'roar') { const z = Math.min(1, e.stateK * 4); G.hips[1] -= 0.05; G.spineR = [-0.2 * z, 0, 0]; G.chestR = [-0.34 * z + tr * 0.6, 0, tr]; G.headR = [-0.42 * z + tr * 2, tr * 3, 0]; G.jaw = [0.75 * z + Math.abs(tr) * 3]; G.handR = [0.66, A - 0.2, 0.16]; G.handL = [-0.66, A - 0.2, 0.16]; G.elbow = [0.7, -0.6, -0.5]; G.footR = [width + 0.12, 0, 0.02]; G.footL = [-width - 0.12, 0, 0.05]; G.shaft = [0.6, 0.8, 0]; rate = 9; }
   if (g === 'kneel') { G.hips = [0, 0.48, -0.02]; G.hipsR = [0.1, 0, 0.05]; G.spineR = [0.3 + slow * 0.03, 0, 0.08]; G.chestR = [0.3 + slow * 0.03, 0, 0]; G.headR = [0.1 + slow * 0.05, 0.15, 0.12]; G.jaw = [0.4]; G.footR = [width + 0.04, 0.03, -0.42]; G.toeR = [1.1, 0.1]; G.footL = [-width - 0.05, 0, 0.26]; G.handR = [0.34, 0.12, 0.34]; G.handL = [-0.26, 0.5, 0.36]; G.shaft = [0.5, -0.1, 1]; rate = 6; }
+  if (g === 'down') { G.hips = [0.02, 0.42, -0.2]; G.hipsR = [0.75, 0, 0.06]; G.spineR = [0.35 + slow * 0.04, 0, 0]; G.chestR = [0.1, 0, slow * 0.04]; G.headR = [-0.7 + slow * 0.08, slow * 0.15, 0.15]; G.jaw = [0.55]; G.footR = [width + 0.06, 0.03, -0.62]; G.footL = [-width - 0.06, 0.03, -0.55]; G.toeR = G.toeL = [1.3, 0.1]; G.handR = [0.4, 0.1, 0.42]; G.handL = [-0.36, 0.08, 0.6]; G.elbow = [1, 0.2, -0.4]; G.shaft = [0.6, -0.05, 1]; rate = 7; }
   if (g === 'stagger') { G.hips = [0.03, 0.78, -0.02]; G.spineR = [-0.16 + slow * 0.07, slow * 0.1, 0.1]; G.chestR = [-0.26, 0.12, 0.1 + slow * 0.05]; G.headR = [-0.35 + slow * 0.12, 0.3, 0.3]; G.jaw = [0.5]; G.handR = [0.52, A - 0.58, -0.08]; G.handL = [-0.5, A - 0.5, 0]; G.footR = [width + 0.1, 0, -0.2]; G.footL = [-width - 0.08, 0, 0.2]; G.shaft = [0.6, -0.7, 0.5]; rate = 6; }
   if (g === 'throw') { const z = e.stateK < 0.5 ? 0 : 1; G.spineR = [z ? 0.35 : -0.15, z ? -0.5 : 0.6, 0]; G.chestR = [0.1, z ? -0.4 : 0.4, 0]; G.headR = [0, z ? 0.6 : -0.7, 0]; G.handR = z ? [0.05, A - 0.12, 0.85] : [0.5, A + 0.24, -0.4]; G.handL = z ? [-0.45, A - 0.45, -0.2] : [-0.2, A - 0.05, 0.6]; G.footL = [-width, 0, 0.26]; G.footR = [width, 0, -0.24]; G.shaft = z ? [0, 0, 1] : [0, 1, -0.6]; rate = z ? 20 : 8; }
   if (g === 'shoot') { G.spineR = [0.08, 0.2, 0]; G.chestR = [0.02 + tr, 0.25, 0]; G.headR = [-0.02, -0.4, 0.05]; G.handR = [0.22, A - 0.2 + tr, 0.42]; G.handL = [-0.06, A - 0.16 + tr, 0.7]; G.shaft = [0, 0.05, 1]; G.edge = [0, 1, 0]; G.footL = [-width, 0, 0.24]; G.footR = [width, 0, -0.2]; rate = 12; }
@@ -87,10 +93,18 @@ export function act(e, dt, t, style = {}, post) {
 }
 
 export function solve(e, C, u) {
-  const b = e.b, r = (n, v) => b[n].rotation.set(v[0], v[1], v[2]); b.hips.position.set(C.hips[0] * u, C.hips[1] * u, C.hips[2] * u); r('hips', C.hipsR); r('spine', C.spineR); r('chest', C.chestR); b.neck.rotation.set(C.headR[0] * 0.45, C.headR[1] * 0.4, C.headR[2] * 0.4); b.head.rotation.set(C.headR[0] * 0.55, C.headR[1] * 0.6, C.headR[2] * 0.6); b.jaw.rotation.x = C.jaw[0];
+  const b = e.b, r = (n, v) => b[n].rotation.set(v[0], -v[1], -v[2]); b.hips.position.set(-C.hips[0] * u, C.hips[1] * u, C.hips[2] * u); r('hips', C.hipsR); r('spine', C.spineR); r('chest', C.chestR); b.neck.rotation.set(C.headR[0] * 0.45, -C.headR[1] * 0.4, -C.headR[2] * 0.4); b.head.rotation.set(C.headR[0] * 0.55, -C.headR[1] * 0.6, -C.headR[2] * 0.6); b.jaw.rotation.x = C.jaw[0];
   const E = C.elbow;
-  for (const [n, k] of [['R', 1], ['L', -1]]) { const h = C['hand' + n], f = C['foot' + n], o = C['toe' + n], up = Math.max(0, o[0]) * 0.1; e.ik('arm' + n, 'fore' + n, 'hand' + n, h[0] * u, h[1] * u, h[2] * u, k * E[0], E[1], E[2], 0, 0, -1); e.ik('leg' + n, 'shin' + n, 'foot' + n, f[0] * u, (f[1] + 0.09 + up) * u, f[2] * u, k * 0.25, 0, 1); const s = Math.sin(o[1]), c = Math.cos(o[1]), a = o[0]; e.face('foot' + n, s * Math.sin(a), Math.cos(a), c * Math.sin(a), s * Math.cos(a), -Math.sin(a), c * Math.cos(a)); }
+  for (const [n, k] of [['R', -1], ['L', 1]]) { const h = C['hand' + n], f = C['foot' + n], o = C['toe' + n], up = Math.max(0, o[0]) * 0.1; e.ik('arm' + n, 'fore' + n, 'hand' + n, -h[0] * u, h[1] * u, h[2] * u, k * E[0], E[1], E[2], 0, 0, -1); e.ik('leg' + n, 'shin' + n, 'foot' + n, -f[0] * u, (f[1] + 0.09 + up) * u, f[2] * u, k * 0.25, 0, 1); const s = -Math.sin(o[1]), c = Math.cos(o[1]), a = o[0]; e.face('foot' + n, s * Math.sin(a), Math.cos(a), c * Math.sin(a), s * Math.cos(a), -Math.sin(a), c * Math.cos(a)); }
 }
 // Oriente une arme tenue : son manche (axe y) suit G.shaft, son tranchant (axe z) suit G.edge.
-export const wield = (e, C, bone = 'weapon') => e.face(bone, ...C.shaft, ...C.edge);
+export const wield = (e, C, bone = 'weapon') => e.face(bone, -C.shaft[0], C.shaft[1], C.shaft[2], -C.edge[0], C.edge[1], C.edge[2]);
 export { DARK, MOUTH, TOOTH };
+
+// Visage pris dans la chair, bouche ouverte. ry, rx : orientation ; open : ouverture de la bouche ; eye = 0 : orbites vides.
+export function visage(b, bone, x, y, z, r, { ry = 0, rx = 0, rz = 0, skin, eye = 0, open = 1, teethed = true, g = 0.9 } = {}) {
+  const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), cz = Math.cos(rz), sz = Math.sin(rz), P = (a, c, d) => { const X = a * cz - c * sz, Y0 = a * sz + c * cz, Y = Y0 * cx - d * sx, Z = Y0 * sx + d * cx; return [x + (X * cy + Z * sy) * r, y + Y * r, z + (-X * sy + Z * cy) * r]; }, k = r * 0.25, o = { k };
+  b.ball(bone, skin, P(0, 0.15, 0), r * 0.95, o).f(bone, skin, P(-0.4, 0.28, 0.72), P(0.4, 0.28, 0.72), r * 0.2, r * 0.2, o).f(bone, skin, P(0, 0.05, 0.9), P(0, -0.12, 1.0), r * 0.1, r * 0.14, o).f(bone, skin, P(-0.25, -0.75 - open * 0.25, 0.5), P(0.25, -0.75 - open * 0.25, 0.5), r * 0.26, r * 0.26, o);
+  for (const s of [-1, 1]) { b.f(bone, skin, P(s * 0.6, -0.1, 0.5), P(s * 0.45, -0.7, 0.45), r * 0.2, r * 0.18, o).cut(DARK, P(s * 0.36, 0.06, 1.05), P(s * 0.36, 0.06, 0.65), r * 0.2, r * 0.15, { k: r * 0.08 }); if (eye) b.add(sphere(r * 0.12, 10), bone, p(eye, 'eye', { g }), ...P(s * 0.36, 0.06, 0.72)); }
+  b.cut(MOUTH, P(0, -0.42 - open * 0.12, 1.1), P(0, -0.42 - open * 0.12, 0.45), r * (0.2 + open * 0.13), r * (0.16 + open * 0.1), { k: r * 0.06 }); if (teethed) b.add(teeth(9, r * 0.34, r * 0.2, { arc: 2.2 }), bone, TOOTH, ...P(0, -0.24, 0.42), rx, ry, rz, 1);
+}

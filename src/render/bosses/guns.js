@@ -1,0 +1,20 @@
+// Armes tenues par les corps : une forme par famille de l'arsenal. Canon vers +y, dessus vers +z.
+import { p } from './body.js';
+import { box, cyl, ring, sphere, cone, join, dome } from './geo.js';
+const DARK = p(0x23252b, 'metal'), STEEL = p(0x8d929b, 'metal', { r: 0.3 }), GRIP = p(0x101114, 'leather'), WOOD = p(0x4a2c18, 'bark');
+export const FAMILIES = ['Mitrailleuses', 'Rotatives', 'Canons', 'Précision', 'Fusils à pompe', 'Lanceurs', 'Thermiques', 'Énergie', 'Expérimentales'];
+export const GUN_BONES = Object.fromEntries(FAMILIES.map((f, i) => [f, 'gun' + i]));
+export function guns(b, parent, X, Y, Z, glow = p(0x8b5cf6, 'glow'), s = 1) {
+  FAMILIES.forEach((fam, i) => {
+    const n = 'gun' + i, a = (g, q, x, y, z, rx = 0, ry = 0, rz = 0) => b.add(g, n, q, X + x * s, Y + y * s, Z + z * s, rx, ry, rz, s); b.bone(n, parent, X, Y, Z); a(box(0.05, 0.05, 0.12), GRIP, 0, 0, -0.02);
+    if (fam === 'Mitrailleuses') { a(box(0.09, 0.42, 0.12), DARK, 0, 0.12, 0.07); a(cyl(0.022, 0.026, 0.6, 12), STEEL, 0, 0.6, 0.08); a(cyl(0.036, 0.036, 0.1, 12), DARK, 0, 0.9, 0.08); a(box(0.13, 0.13, 0.12), DARK, 0.09, 0.14, 0.02); for (let k = 0; k < 7; k++) a(cyl(0.009, 0.009, 0.07, 6), p(0xa9812e, 'metal'), 0.045, 0.11 + k * 0.018, 0.13, 0, 0, 1.57); a(box(0.05, 0.22, 0.09), WOOD, 0, -0.2, 0.04); for (const k of [-1, 1]) a(cyl(0.01, 0.008, 0.26, 6), DARK, k * 0.06, 0.72, -0.04, -1.1, 0, k * 0.4); }
+    if (fam === 'Rotatives') { a(cyl(0.085, 0.085, 0.24, 18), DARK, 0, 0.12, 0.06); for (let k = 0; k < 6; k++) a(cyl(0.016, 0.016, 0.62, 8), STEEL, Math.cos(k * 1.047) * 0.05, 0.54, 0.06 + Math.sin(k * 1.047) * 0.05); for (const y of [0.3, 0.55, 0.82]) a(cyl(0.075, 0.075, 0.025, 18), DARK, 0, y, 0.06); a(box(0.16, 0.2, 0.14), DARK, 0.13, 0.05, 0.02); }
+    if (fam === 'Canons') { a(cyl(0.07, 0.09, 0.75, 18), DARK, 0, 0.42, 0.08); a(cyl(0.1, 0.1, 0.13, 18), STEEL, 0, 0.82, 0.08); a(cyl(0.1, 0.08, 0.2, 18), DARK, 0, 0.02, 0.08); for (const y of [0.2, 0.42, 0.64]) a(ring(0.086, 0.012, 18), glow, 0, y, 0.08, 1.57); }
+    if (fam === 'Précision') { a(box(0.055, 0.5, 0.08), DARK, 0, 0.1, 0.05); a(cyl(0.013, 0.018, 0.95, 10), STEEL, 0, 0.8, 0.06); a(box(0.045, 0.09, 0.04), DARK, 0, 1.26, 0.06); a(cyl(0.032, 0.032, 0.28, 14), DARK, 0, 0.16, 0.14); a(cyl(0.028, 0.028, 0.01, 14), glow, 0, 0.305, 0.14); a(box(0.045, 0.26, 0.1), GRIP, 0, -0.26, 0.02); }
+    if (fam === 'Fusils à pompe') { for (const k of [-1, 1]) a(cyl(0.026, 0.028, 0.72, 12), STEEL, k * 0.027, 0.44, 0.06); a(box(0.1, 0.2, 0.1), DARK, 0, 0.05, 0.05); a(cyl(0.045, 0.045, 0.2, 12), WOOD, 0, 0.4, 0.0); a(box(0.05, 0.24, 0.1), WOOD, 0, -0.18, 0.02, 0.2); }
+    if (fam === 'Lanceurs') { a(cyl(0.085, 0.085, 1.0, 20), DARK, 0, 0.2, 0.14); a(cyl(0.11, 0.085, 0.12, 20), STEEL, 0, 0.74, 0.14); a(cone(0.07, 0.2, 14), p(0x8c202b, 'metal', { m: 0.4 }), 0, 0.86, 0.14); a(cyl(0.085, 0.12, 0.14, 20), DARK, 0, -0.36, 0.14); a(box(0.07, 0.14, 0.09), DARK, 0.1, 0.3, 0.2); }
+    if (fam === 'Thermiques') { a(cyl(0.03, 0.04, 0.6, 12), DARK, 0, 0.42, 0.06); a(cyl(0.06, 0.035, 0.14, 16, true), STEEL, 0, 0.78, 0.06); a(sphere(0.02), p(0xff8a20, 'glow'), 0, 0.88, 0.02); for (const k of [-1, 1]) a(cyl(0.055, 0.055, 0.34, 14), p(0x7a2a16, 'metal', { m: 0.5 }), k * 0.07, 0.06, 0.02); for (let k = 0; k < 5; k++) a(ring(0.046, 0.007, 12), STEEL, 0, 0.3 + k * 0.08, 0.06, 1.57); }
+    if (fam === 'Énergie') { a(box(0.08, 0.5, 0.11), p(0xb8bcc6, 'smooth'), 0, 0.12, 0.06); for (const k of [-1, 1]) a(box(0.018, 0.62, 0.05), DARK, k * 0.045, 0.62, 0.06); for (let k = 0; k < 8; k++) a(ring(0.03, 0.009, 12), glow, 0, 0.36 + k * 0.07, 0.06, 1.57); a(cyl(0.02, 0.02, 0.3, 10), glow, 0, 0.1, 0.13); }
+    if (fam === 'Expérimentales') { a(sphere(0.12, 18), p(0xb8bcc6, 'smooth'), 0, 0.1, 0.07); a(sphere(0.075, 14), glow, 0, 0.3, 0.07); for (let k = 0; k < 3; k++) { const t = k * 2.094; a(join([[box(0.02, 0.6, 0.05), 0, 0.3, 0.09, -0.1]]), DARK, 0, 0.2, 0.07, 0, t, 0); } a(ring(0.12, 0.012, 24), glow, 0, 0.55, 0.07, 1.57); a(ring(0.09, 0.01, 24), glow, 0, 0.7, 0.07, 1.57); }
+  });
+}

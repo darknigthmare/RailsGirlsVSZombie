@@ -101,7 +101,8 @@ export class Body {
   }
   ball(bone, paint, c, r, o = {}) { return this.f(bone, paint, c, c, r, r, o); }
   cut(paint, a, b, ra, rb = ra, o = {}) { return this.f(null, paint, a, b, ra, rb, { ...o, cut: true }); }
-  sym(fn) { fn(1, 'R'); fn(-1, 'L'); return this; }
+  // Côtés : x > 0 = gauche anatomique (L), comme dans src/sim/bosses/shapes.js.
+  sym(fn) { fn(1, 'L'); fn(-1, 'R'); return this; }
   // Pièce rigide, ou courbée si l'os est une chaîne « @nom ». Position en repère du modèle.
   add(geo, bone, paint, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
     const S = this.s; x *= S; y *= S; z *= S; sx *= S; sy *= S; sz *= S;

@@ -1,5 +1,20 @@
 // Corps et poses des boss. BOSS_SPECIES[id] = { make(horde, foe), pose(e, dt, t, horde), die(e, dt), warm(), dispose(), h }.
 // make rend { holder, … } ; Horde appelle pose à chaque image, puis die tant que le corps est à terre. Voir bosses/actor.js.
 import { B001 } from './bosses/B001.js';
+import { B002 } from './bosses/B002.js';
+import { B003 } from './bosses/B003.js';
+import { B004 } from './bosses/B004.js';
+import { B005 } from './bosses/B005.js';
+import { B006 } from './bosses/B006.js';
+import { B008 } from './bosses/B008.js';
+import { B009 } from './bosses/B009.js';
+import { B022 } from './bosses/B022.js';
+import { B023 } from './bosses/B023.js';
+import { B025 } from './bosses/B025.js';
+import { Z076P } from './bosses/Z076P.js';
 
-export const BOSS_SPECIES = { B001 };
+export const BOSS_SPECIES = {
+  B001, B002, B003, B004, B005, B006, B008, B009, B022, B023, B025, Z076P
+};
+// Libère géométries et matières de tous les boss.
+export function disposeBosses() { for (const s of Object.values(BOSS_SPECIES)) s.dispose(); }
