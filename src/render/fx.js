@@ -103,13 +103,19 @@ export class Fx {
   // Zones et dangers annoncés, à appeler à chaque image.
   zones(list, dt) {
     for (const z of list ?? []) {
-      const s = zoneStyle(z.kind, z.element), y = z.y ?? this.floor(z.x, z.z), left = z.life ?? 9, a = Math.min(1, left * 1.6) * Math.min(1, 0.25 + (z.t ?? 1) * 4), r = z.r ?? 2; this.areas.put(z.x, y + 0.045, z.z, z.w ? z.w / 2 : r, z.d ? z.d / 2 : r, z.yaw ?? 0, s.pattern, z.hostile && s.name === 'plain' ? [2, 0.4, 0.2] : s.color, a, 0, 0, 0, z.uid ?? 0); if (!dt) continue;
+      const s = zoneStyle(z.kind, z.element), y = z.y ?? this.floor(z.x, z.z), left = z.life ?? 9, a = Math.min(1, left * 1.6) * Math.min(1, 0.25 + (z.t ?? 1) * 4), r = z.r ?? 2; if (z.rail) this.along(z.rail, (x, zz, yaw, l, yy) => this.areas.put(x, yy + 0.05, zz, l, 1.3, yaw, s.pattern, z.hostile && s.name === 'plain' ? [2, 0.4, 0.2] : s.color, a, 0, 0, 0, z.uid ?? 0), y); else this.areas.put(z.x, y + 0.045, z.z, z.w ? z.w / 2 : r, z.d ? z.d / 2 : r, z.yaw ?? 0, s.pattern, z.hostile && s.name === 'plain' ? [2, 0.4, 0.2] : s.color, a, 0, 0, 0, z.uid ?? 0); if (!dt) continue;
       const n = dt * r * this.scale, at = () => { const q = Math.random() * 6.28, l = Math.sqrt(Math.random()) * r; return [z.x + Math.cos(q) * l, z.z + Math.sin(q) * l]; }; ZONE_AIR[s.name]?.(this, z, y, n, at, r, dt);
     }
+  }
+  // Tronçon de voie { track, u0, u1 } : une bande droite, ou plusieurs qui suivent la courbe. put(x, z, angle, demi-longueur, hauteur).
+  along(rail, put, y = 0) {
+    const t = this.tracks?.[rail.track ?? 0], w = rail.u1 - rail.u0; if (!t) { put((rail.u0 + rail.u1) / 2, 0, 0, w / 2, y); return; } const wrap = u => (t.loop ? t.min + ((u - t.min) % (t.max - t.min) + (t.max - t.min)) % (t.max - t.min) : Math.max(t.min, Math.min(t.max, u))), ends = [t.at(wrap(rail.u0)), t.at(wrap(rail.u1))];
+    const bent = t.loop || Math.abs((ends[0].yaw ?? 0) - (ends[1].yaw ?? 0)) > 0.05 || Math.abs((ends[0].z ?? 0) - (ends[1].z ?? 0)) > 0.3, n = bent ? Math.min(10, Math.ceil(w / 2)) : 1; for (let i = 0; i < n; i++) { const m = t.at(wrap(rail.u0 + w * (i + 0.5) / n)); put(m.x, m.z ?? 0, m.yaw ?? 0, w / n / 2 * (n > 1 ? 1.04 : 1), m.y ?? 0); }
   }
   telegraphs(list) {
     for (const t of list ?? []) {
       const q = Math.min(1, (t.t ?? 0) / (t.seconds || 1)), k = GLYPH[t.kind] ?? 0, c = t.friendly ? [0.4, 1.8, 2.2] : [2.8, 0.42, 0.14], y = t.y ?? this.floor(t.x ?? 0, t.z ?? 0), put = (x, z, sx, sz, yaw, kind, angle = 0) => this.areas.put(x, y + 0.07, z, sx, sz, yaw, kind, c, 1, q, k, angle, t.uid ?? 0);
+      if (t.rail) { this.along(t.rail, (x, z, yaw, l, yy) => this.areas.put(x, yy + 0.07, z, l, 1.35, yaw, 101, c, 1, q, k, 0, t.uid ?? 0), y); continue; }
       if (t.a && t.b) { const dx = t.b.x - t.a.x, dz = t.b.z - t.a.z, l = Math.hypot(dx, dz); put((t.a.x + t.b.x) / 2, (t.a.z + t.b.z) / 2, l / 2, (t.width ?? 1.2) / 2, Math.atan2(-dz, dx), 101); } else if (t.angle && (t.reach ?? t.length ?? t.r)) { const l = t.reach ?? t.length ?? t.r; put(t.x, t.z, l, l, (t.yaw ?? 0) + (t.yawOffset ?? 0), 102, t.angle); }
       else if (t.w || t.d || t.half) put(t.x, t.z, (t.w ?? (t.half ?? 1.2) * 2) / 2, (t.d ?? 2.6) / 2, t.yaw ?? 0, 101); else if (t.side && !t.r) put(t.side * 7.6, t.z ?? 0, 7, 1.35, 0, 101); else put(t.x, t.z, t.r ?? 2, t.r ?? 2, 0, 100);
     }
