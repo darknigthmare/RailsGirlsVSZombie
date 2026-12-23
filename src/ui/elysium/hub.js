@@ -11,6 +11,7 @@ import { FESTIVALS } from '../../meta/economy.js';
 import { CAST, room, ROOMS } from '../../data/elysium/index.js';
 import { PLAN, roomAt } from './plans.js';
 import { ageOf } from './growth.js';
+import { settle } from './pins.js';
 import { L } from '../text.js';
 
 export const hubs = { now: null };
@@ -107,7 +108,10 @@ export class Hub {
     const d = this.depot, list = []; if (d.away || d.scenery || this.owner) { if (this.pins.childNodes.length) this.pins.replaceChildren(); this.pinned = null; return; }
     if (d.hover && !this.stack.length) { const r = room(d.hover), q = PLAN[d.hover], n = life.present(this.p, r.id), who = [...n.heroes, ...n.people.map(x => x.name)]; list.push({ k: r.id, cls: '.room', at: () => d.project(v3(q.x, q.y + 3.72, 3)), make: () => [r.name, el('small', {}, life.isOpen(this.p, r.id) ? who.slice(0, 3).join(', ') + (who.length > 3 ? L` et ${who.length - 3} autres` : '') : L`chapitre ${r.open}`)] }); }
     const inside = this.stack[0]?.view === 'room' ? this.stack[0].args[0] : null; if (inside || d.cam.h < 13) for (const [name, a] of d.actors) { if (name.startsWith('civil') || (inside && a.room !== inside)) continue; const at = d.pin(name); if (at && at.x > 0 && at.x < innerWidth && at.y > 30 && at.y < innerHeight) list.push({ k: name, cls: '', c: CAST[name]?.home.accent, at: () => at, make: () => [name, CAST[name] && life.nextMoment(this.p, name) && icon('star')] }); }
-    const key = list.map(l => l.k).join() + this.p.data.evening.moments; if (key !== this.pinned) { this.pinned = key; this.pins.replaceChildren(...list.map(l => el('div.pin' + l.cls, { css: l.c ? `--c:${l.c}` : '' }, l.make()))); } list.forEach((l, i) => { const a = l.at(), n = this.pins.children[i]; n.style.left = a.x.toFixed(1) + 'px'; n.style.top = Math.max(34, a.y).toFixed(1) + 'px'; });
+    const key = list.map(l => l.k).join() + this.p.data.evening.moments; if (key !== this.pinned) { this.pinned = key; this.pins.replaceChildren(...list.map(l => el('div.pin' + l.cls, { css: l.c ? `--c:${l.c}` : '' }, l.make()))); this.sizes = [...this.pins.children].map(n => [n.offsetWidth, n.offsetHeight, null]); }
+    // Une étiquette gênée glisse vers sa place au lieu d'y sauter ; un fil la relie à sa personne.
+    const at = list.map(l => { const a = l.at(); return [a.x, Math.max(34, a.y)]; }), up = settle(at.map(([x, y], i) => ({ x, y, w: this.sizes[i][0], h: this.sizes[i][1] })));
+    at.forEach(([x, y], i) => { const n = this.pins.children[i], z = this.sizes[i]; z[2] = z[2] === null || Math.abs(up[i] - z[2]) < 0.6 ? up[i] : z[2] + (up[i] - z[2]) * 0.25; n.style.left = x.toFixed(1) + 'px'; n.style.top = (y - z[2]).toFixed(1) + 'px'; n.style.setProperty('--lift', z[2].toFixed(1) + 'px'); });
   }
   // Bavardages : quand on regarde une salle, on finit par entendre ce qui s'y dit. Une bulle au-dessus de la personne, jamais de fenêtre.
   hush() { if (this.bubble) { this.bubble.node.remove(); this.bubble = null; } if (this.lines) { this.lines = null; this.depot.chat(null); } }
