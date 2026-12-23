@@ -17,6 +17,21 @@ Une tenue doit répondre à une question : *qui est-elle aujourd'hui ?* Raven en
 
 Le niveau choisit une **variante** de la même tenue. Au niveau Tactical, chaque costume du jeu possède une version couverte : personne n'est privé d'une collection par son réglage. La physique secondaire se règle à part (désactivée, réduite, normale) et suit l'option « mouvements réduits ».
 
+### Contenu adulte
+
+L'option « Contenu adulte » ([D65](17-decisions.md)) est coupée au départ. L'activer passe par une page qui dit ce que cela change et demande de confirmer ses 18 ans ; la couper se fait d'un geste, avec effet immédiat.
+
+| | Coupé (par défaut) | Actif |
+|---|---|---|
+| Niveaux proposés | Tactical, Glamour | Les quatre |
+| Bikini Squad, Monokini, Glamour Lingerie, Bunny Squadron, Nightwear | Version couverte, signalée sur la fiche | Selon le niveau choisi |
+| Les quatorze autres collections | Tactical ou Glamour | Selon le niveau choisi |
+| Romances | Jusqu'à la complicité | Complètes, tendres, consenties, fondu au noir |
+
+Une tenue couverte s'obtient, s'essaie et se porte comme les autres. L'option ne change ni les règles, ni le score, ni le gore, et n'autorise ni nudité, ni acte sexuel, ni transparence.
+
+Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)` de `src/ui/look.js` ; `mature(costumeId)` dit si une tenue fait partie des cinq collections. Aucun écran ne lit `options.level` pour habiller quelqu'un.
+
 ## 300 costumes, 19 collections
 
 | Collection | IDs | Nb | Couleur et matière | Source principale |

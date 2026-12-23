@@ -6,7 +6,7 @@ import { stepStowed, swapWeapon } from '../arms.js';
 
 // Budget d'énergie de la plateforme (page 03) : principale 40, secondaire 20, soutien 15, protection selon le profil.
 export function powerLoad(s) {
-  const escort = s.drones.some(d => !d.temporary), used = 40 + (s.secondaries?.length ?? 0) * 20 * Math.max(0.2, 1 + s.sum('secondaryEnergy')) + (escort ? 15 : 0) + (bible.armors[s.armor]?.energy ?? 0);
+  const escort = s.drones.some(d => !d.temporary), used = 40 + (s.secondaries?.length ?? 0) * 20 * Math.max(0.2, 1 + s.sum('secondaryEnergy')) + (escort ? 15 : 0) + (s.support ? 15 : 0) + (bible.armors[s.armor]?.energy ?? 0);
   return { used: Math.round(used), total: 100 + (s.platform === 'T006' ? 30 : 0) - (s.platform === 'T015' ? 15 : 0) };
 }
 // Surcharge du réseau de bord : 1 % de cadence perdue par point en trop.
