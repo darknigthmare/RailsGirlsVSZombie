@@ -15,7 +15,7 @@ const p = (id, zone, x, y, z, r, more) => ({ id, zone, x, y, z, r, ...more });
 const pair = (id, zone, x, y, z, r, more) => [p(id + 'L', zone, x, y, z, r, more), p(id + 'R', zone, -x, y, z, r, more)];
 // Corps debout : tête, buste, bassin, bras (épaule, main), jambes (genou, pied). w = demi-largeur du buste.
 const upright = (h, w, head) => [
-  p('head', 'head', 0, h - head, 0.08, head), p('chest', 'torso', 0, h * 0.7, 0, w), p('belly', 'torso', 0, h * 0.52, 0, w * 0.9),
+  p('head', 'head', 0, h - head, w * 0.5, head), p('chest', 'torso', 0, h * 0.7, 0, w * 0.92), p('belly', 'torso', 0, h * 0.52, 0, w * 0.9),
   ...pair('arm', 'arm', w * 1.25, h * 0.68, 0, w * 0.45), ...pair('hand', 'arm', w * 1.5, h * 0.44, 0.15, w * 0.4), ...pair('knee', 'leg', w * 0.55, h * 0.28, 0, w * 0.45), ...pair('foot',
     'leg', w * 0.6, h * 0.08, 0.12, w * 0.42)
 ];
@@ -61,13 +61,13 @@ shape('B005', 'humanoide', 2.5, 0.6, 0.2, [...upright(2.5, 0.42, 0.2), p('heart'
     'Cage thoracique refermée, ses copies le soignent'], heartOpen: ['stuck', 'Le cœur à nu, ouverture'] }, { annexes: ['survivant', 'appendice', 'copie'],
     notes: 'b.disguise = true : corps de survivant adulte, seul indice : son ombre a trop de bras. heart off quand la cage est fermée.' });
 
-shape('B006', 'colosse', 4.4, 1.3, 0.34, [...upright(4.4, 0.95, 0.34), ...pair('plateKnee', 'plate', 0.52, 1.25, 0.32, 0.5, { hp: 1100, order: 1 }), ...pair('plateArm', 'plate', 1.25, 3.05,
-  0.2, 0.6, { hp: 1100, order: 2 }), p('plateChest', 'plate', 0, 2.95, 0.5, 0.95, { hp: 1500, order: 3 }), p('scar', 'weak', 0, 2.75, 0.75, 0.42, { off: true })], {
+shape('B006', 'colosse', 4.4, 1.3, 0.34, [...upright(4.4, 0.95, 0.34), ...pair('plateKnee', 'plate', 0.52, 1.25, 0.32, 0.5, { hp: 1500, order: 1 }), ...pair('plateArm', 'plate', 1.25, 3.05,
+  0.2, 0.6, { hp: 1500, order: 2 }), p('plateChest', 'plate', 0, 2.95, 0.5, 0.95, { hp: 2200, order: 3 }), p('scar', 'weak', 0, 2.75, 0.75, 0.42, { off: true })], {
   brace: ['windup', 'Gratte le sol, épaule en avant'], charge: ['run', 'Charge un générateur'], tripped: ['down', 'Plaque arrachée ou charge finie : au sol, ouverture'], lift: ['windup',
     'Ramasse une de ses plaques, flanc découvert, ouverture'], hurl: ['throw', 'La lance'], quake: ['windup', 'Deux poings levés, le sol va s’ouvrir'], spent: ['kneel',
     'Poings enfoncés, ouverture'], back: ['walk', 'Recule'] }, { notes: 'Plaques dans l’ordre genoux, épaules, torse : hot = true sur celles qui cèdent. scar visible en phases II et III.' });
 
-const neck = (n, x) => [p('neck' + n, 'torso', x * 0.55, 2.7, 0.5, 0.48), p('throat' + n, 'torso', x * 0.9, 3.6, 0.9, 0.42), p('head' + n, 'head', x, 4.3, 1.5, 0.55, { hp: 2200 }),
+const neck = (n, x) => [p('neck' + n, 'torso', x * 0.55, 2.7, 0.5, 0.48), p('throat' + n, 'torso', x * 0.9, 3.6, 0.9, 0.42), p('head' + n, 'head', x, 4.3, 1.5, 0.55, { hp: 5200 }),
   p('stump' + n, 'weak', x * 0.7, 3.1, 0.75, 0.42, { off: true })];
 shape('B007', 'hydre', 4.9, 2, 0.55, [p('body', 'torso', 0, 1.3, -0.4, 1.35), p('tail', 'torso', 0, 0.8, -2.2, 0.8), ...neck(1, -2.1), ...neck(2, 0), ...neck(3, 2.1)], {
   sway: ['idle', 'Les têtes se balancent'], rear: ['windup', 'Une tête (b.active) se cabre et vise'], bitten: ['stuck', 'La tête mord le vide ou le sol, ouverture'], writhe: ['down',
@@ -101,8 +101,8 @@ shape('B011', 'meute', 2.2, 0.9, 0.34, [...dog, ...pair('sideHead', 'head', 0.8,
     'Les trois têtes visent'], dazed: ['kneel', 'Trois têtes assommées ensemble, ouverture'], back: ['walk', 'Recule'] }, { annexes: ['chien'],
     notes: 'b.vigor / b.vigorMax : souffle du chien ; b.fallen = à terre. Phase III : b.merged = true, échelle visuelle 1,7 (sphères comprises), sideHeadL/R visibles ; head et sideHead ont .stun > 0 quand elles sont assommées.' });
 
-shape('B012', 'bete', 3, 1.5, 0.45, [...beast(3, 1.05, 3.4, 0.45), p('barkBack', 'plate', 0, 2.75, 0.3, 0.75, { hp: 1000, off: true }), p('barkHead', 'plate', 0, 2.65, 2.55, 0.5,
-  { hp: 800, off: true }), ...pair('barkSide', 'plate', 0.9, 1.9, 0.9, 0.7, { hp: 900, off: true }), p('sap', 'weak', 0, 1.9, 1.7, 0.42, { off: true })], {
+shape('B012', 'bete', 3, 1.5, 0.45, [...beast(3, 1.05, 3.4, 0.45), p('barkBack', 'plate', 0, 3.35, 0.6, 0.8, { hp: 1000, off: true }), p('barkHead', 'plate', 0, 2.65, 2.55, 0.5,
+  { hp: 800, off: true }), ...pair('barkSide', 'plate', 0.9, 1.95, 1.3, 0.75, { hp: 900, off: true }), p('sap', 'weak', 0, 1.85, 2.3, 0.55, { off: true })], {
   circle: ['walk', 'Tourne dans la brume, on l’entend seulement (b.hidden)'], snort: ['windup', 'Souffle : il va charger'], charge: ['run', 'Charge'], stuck: ['stuck',
     'Encastré, ouverture'], bark: ['channel', 'L’écorce pousse sur lui'], grind: ['walk', 'Avance sous l’écorce'], peeled: ['kneel', 'Écorce arrachée, sève à nu, ouverture'],
     roarRage: ['windup', 'Debout sur ses pattes arrière'], panting: ['kneel', 'Hors d’haleine, ouverture'], back: ['walk', 'S’éloigne'] }, {
@@ -126,7 +126,7 @@ shape('B015', 'insecte', 3, 1.7, 0.4, [p('head', 'head', 0, 2.2, 1.9, 0.42), p('
     'Pond, ventre offert, ouverture'], migrate: ['walk', 'Marche vers un générateur'], nest: ['channel', 'S’enroule autour du générateur'], thrown: ['down',
     'Décrochée, sur le dos, ouverture'] }, { annexes: ['oeuf', 'rejeton'] });
 
-shape('B016', 'nid', 4.6, 2.2, 0.38, [p('head', 'head', 0, 4.1, 0.5, 0.38), p('throat', 'weak', 0, 3.45, 0.6, 0.32, { hp: 1500 }), p('chest', 'torso', 0, 2.7, 0.1, 0.75), p('nest', 'torso',
+shape('B016', 'nid', 4.6, 2.2, 0.38, [p('head', 'head', 0, 4.1, 0.5, 0.38), p('throat', 'weak', 0, 3.45, 0.6, 0.32, { hp: 2000 }), p('chest', 'torso', 0, 2.7, 0.1, 0.75), p('nest', 'torso',
   0, 1, 0, 1.6), ...pair('hand', 'arm', 2, 2.3, 1.1, 0.5), ...pair('rib', 'plate', 0.85, 3.2, 1, 0.75, { hp: 1100, off: true }), ...pair('ribLow', 'plate', 0.95, 1.9, 1.35, 0.85,
   { hp: 1100, off: true })], {
   nesting: ['idle', 'Enracinée dans la crypte'], reach: ['windup', 'Une main immense plane sur le rail'], lament: ['stuck', 'Main retombée, visage levé, ouverture'], sing: ['channel',
@@ -160,7 +160,7 @@ shape('B020', 'ver', 6, 1.3, 0.8, [p('maw', 'weak', 0, 5.1, 0.7, 0.7), p('head',
     'Rail en travers de la gorge, ouverture'], churn: ['hidden', 'Remue le désert : zones mouvantes'] }, { props: ['thumper'], notes: 'b.vibration = 0 à 1 : ce qu’il entend. b.hidden sous terre.' });
 
 shape('B021', 'locomotive', 4.2, 1.8, 0.4, [p('cow', 'plate', 0, 0.8, 3.6, 0.85), p('boiler1', 'torso', 0, 2, 2.4, 1.15), p('boiler2', 'torso', 0, 2, 0.6, 1.15), p('cabin', 'torso', 0, 2.3,
-  -1.6, 1.3), p('chimney', 'plate', 0, 3.6, 2.6, 0.42), ...pair('valve', 'weak', 1.15, 2.5, 1.5, 0.42), p('hatch', 'weak', 0, 2.1, 3.55, 0.45), p('stokerHead', 'head', 0, 5, 0.9, 0.36,
+  -1.6, 1.3), p('chimney', 'plate', 0, 3.6, 2.6, 0.42), ...pair('valve', 'weak', 1.35, 3.1, 2.7, 0.42), p('hatch', 'weak', 0, 2.1, 3.55, 0.45), p('stokerHead', 'head', 0, 5.1, 1.2, 0.36,
   { off: true }), p('stokerTorso', 'torso', 0, 4, 0.9, 0.65, { off: true }), ...pair('stokerArm', 'arm', 1, 4.1, 1.2, 0.34, { off: true })], {
   rolling: ['run', 'Roule en va-et-vient sur sa voie'], whistle: ['windup', 'Siffle : elle va éperonner'], ram: ['run', 'Éperonne'], venting: ['stuck',
     'Surchauffe : soupapes ouvertes, vapeur, ouverture'], uncouple: ['channel', 'Décroche des wagons'], emerge: ['rise', 'Le chauffeur sort de la chaudière'], stoke: ['channel',
@@ -181,7 +181,7 @@ shape('B023', 'machine', 3.7, 0.9, 0.28, [...upright(3.7, 0.66, 0.28), p('shield
     notes: 'b.code = 0 cyan ●, 1 ambre ▲, 2 rouge ■ (jamais violet) ; props emitter : prop.code. Événement hudHack { on }.' });
 
 shape('B024', 'machine', 4.6, 1.9, 0.4, [p('hull', 'torso', 0, 2, 0, 1.4), p('turret', 'torso', 0, 3.4, 0, 0.9), p('eye', 'head', 0, 3.6, 0.95, 0.32), p('modGun', 'plate', 1.9, 2.8, 0.7,
-  0.62, { hp: 1700 }), p('modRocket', 'plate', -1.9, 2.8, 0.4, 0.68, { hp: 1700 }), p('modMortar', 'plate', 0, 4.5, -0.4, 0.62, { hp: 1700 }), p('core', 'weak', 0, 2.1, 1.35, 0.42,
+  0.62, { hp: 2300 }), p('modRocket', 'plate', -1.9, 2.8, 0.4, 0.68, { hp: 2300 }), p('modMortar', 'plate', 0, 4.5, -0.4, 0.62, { hp: 2300 }), p('core', 'weak', 0, 2.1, 1.35, 0.42,
   { off: true }), ...pair('track', 'leg', 1.3, 0.6, 0, 0.8)], {
   scan: ['idle', 'Balaie l’arène'], gun: ['windup', 'Le canon rotatif se lance'], rocket: ['windup', 'Verrouille un générateur'], mortar: ['windup', 'Le mortier se dresse'],
     disarmed: ['stuck', 'Module arraché : court-circuit, ouverture'], salvage: ['channel', 'Rampe vers un module tombé pour le reprendre'], berserk: ['strike', 'Autonome : tire sur tout'],
@@ -195,7 +195,7 @@ shape('B025', 'machine', 3, 0.7, 0.24, [...upright(3, 0.5, 0.24), p('lens', 'wea
     'Entre deux analyses, ouverture'] }, { notes: 'b.adapt = { zone: "head" | "torso" | "leg", third: -1 | 0 | 1 } : parade en cours ; b.study = parts d’usage par zone.' });
 
 shape('B026', 'colosse', 14, 3.4, 1.1, [p('head', 'head', 0, 12.6, 1.4, 1.2), p('chest', 'torso', 0, 9.6, 0.4, 2.6), p('belly', 'torso', 0, 7, 0.2, 2.3), ...pair('arm', 'arm', 3.6, 8.8, 0.8,
-  1.1), ...pair('fist', 'arm', 4, 5.4, 1.6, 1.2), ...pair('knee', 'weak', 1.5, 4, 0.9, 0.95, { hp: 2600 }), ...pair('foot', 'leg', 1.6, 1, 0.4, 1.3), p('mouth', 'weak', 0, 12, 2.5, 0.6,
+  1.1), ...pair('fist', 'arm', 4, 5.4, 1.6, 1.2), ...pair('knee', 'weak', 1.5, 4, 0.9, 0.95, { hp: 6600 }), ...pair('foot', 'leg', 1.6, 1, 0.4, 1.3), p('mouth', 'weak', 0, 12, 2.5, 0.6,
   { off: true })], {
   approach: ['walk', 'Avance, minuscule d’abord, puis non'], step: ['windup', 'Lève un pied au-dessus d’un secteur'], stagger: ['kneel', 'Genou touché : il pose une main au sol, ouverture'],
     tower: ['idle', 'Au contact'], fists: ['windup', 'Poings levés sur le rail'], roarLow: ['stuck', 'Se penche et hurle, bouche à portée, ouverture'] }, {
@@ -213,13 +213,13 @@ shape('B028', 'colosse', 6.2, 1.9, 0.45, [...upright(6.2, 1.3, 0.45), p('core', 
     'Énergie bien dosée : il s’engourdit, ouverture'], warp: ['channel', 'Tord la gravité, la plateforme dérive'], overload: ['channel', 'Surcharge, l’énergie s’emballe'], slam: ['windup',
     'Frappe annoncée'] }, { props: ['controlRod'], notes: 'b.energy = 0 à 100, zone juste [40, 70] = b.band. b.gravity = -1 à 1 : dérive latérale.' });
 
-shape('B029', 'horde', 6, 2.6, 0.7, [p('head', 'head', 0, 5.4, 0.6, 0.7), p('chest', 'torso', 0, 3.9, 0.1, 1.5), p('belly', 'torso', 0, 2.2, 0.1, 1.5), p('knot', 'weak', 0, 3.4, 1.4, 0.55),
+shape('B029', 'horde', 6, 2.6, 0.7, [p('head', 'head', 0, 5.4, 0.6, 0.7), p('chest', 'torso', 0, 3.9, 0.1, 1.5), p('belly', 'torso', 0, 2.2, 0.1, 1.5), p('knot', 'weak', 0, 3.4, 1.6, 0.6, { off: true }),
   ...pair('arm', 'arm', 2.2, 3.7, 0.5, 0.75), ...pair('fist', 'arm', 2.7, 2, 1.1, 0.7), ...pair('foot', 'leg', 0.95, 0.6, 0.1, 0.8)], {
-  horde: ['hidden', 'Pas de corps : la horde entière est le boss'], thinned: ['hidden', 'Écran vidé : la foule vacille, ouverture'], mutating: ['hidden', 'La horde change de nature'],
+  horde: ['hidden', 'Pas de corps : la horde entière est le boss'], swarm2: ['hidden', 'Même chose, horde mutée'], thinned: ['hidden', 'Écran vidé : la foule vacille, ouverture'], mutating: ['hidden', 'La horde change de nature'],
     gather: ['rise', 'Les corps s’entassent et se dressent'], colossus: ['walk', 'Un géant fait de corps'], raise: ['windup', 'Lève un bras de corps mêlés'], shed: ['stuck',
     'Il se défait, le nœud à nu, ouverture'] }, { notes: 'b.hidden et b.untouchable en phases I et II. Les infectés de la horde ont foe.horde = true (vrais Z0xx). b.wave = numéro de vague, b.mass = 0 à 1.' });
 
-shape('B030', 'omega', 8, 2.6, 0.9, [p('core', 'weak', 0, 4.6, 1.2, 1, { off: true }), p('shell', 'plate', 0, 4.6, 0.3, 1.9), p('mask', 'head', 0, 6.6, 0.8, 0.8), p('trunk', 'torso', 0, 2.2,
+shape('B030', 'omega', 8, 2.6, 0.9, [p('core', 'weak', 0, 4.6, 1.9, 0.85, { off: true }), p('shell', 'plate', 0, 4.6, 0.3, 1.9), p('mask', 'head', 0, 6.6, 0.8, 0.8), p('trunk', 'torso', 0, 2.2,
   0, 1.6), ...pair('petal', 'plate', 1.7, 4.8, 0.9, 1.1), ...pair('limb', 'arm', 3, 3.4, 0.8, 0.8), ...pair('root', 'leg', 1.8, 0.7, 0.6, 0.9)], {
   linked: ['channel', 'Relié à ses nœuds dans les quatre secteurs'], unlinked: ['kneel', 'Quatre nœuds coupés, ouverture'], reach: ['windup', 'Ses appendices saisissent le réseau'],
     remember: ['channel', 'Prend le visage d’un boss vaincu et rejoue son attaque'], forget: ['kneel', 'Le souvenir se brise, ouverture'], speak: ['channel',
@@ -227,7 +227,7 @@ shape('B030', 'omega', 8, 2.6, 0.9, [p('core', 'weak', 0, 4.6, 1.2, 1, { off: tr
     'Phase IV : il se débat pendant que Last Hope monte'] }, { annexes: ['noeud', 'appendice'],
     notes: 'b.memory = id du boss imité (ou null) : lui emprunter sa silhouette. b.lastHope = 0 à 100. Événements bossVoice { line }, radio { hero, index }.' });
 
-shape('Z076P', 'humanoide', 2.8, 0.6, 0.2, [...upright(2.8, 0.42, 0.2), p('heart', 'weak', 0.1, 2, 0.32, 0.24)], {
+shape('Z076P', 'humanoide', 2.8, 0.6, 0.2, [...upright(2.8, 0.42, 0.2), p('heart', 'weak', 0.1, 2, 0.36, 0.24, { off: true })], {
   stalk: ['walk', 'Invisible : battement de cœur, ronds dans les flaques'], lurk: ['idle', 'Invisible, immobile, souffle'], strike: ['windup', 'Se trahit : yeux et contour, il va bondir'],
     pounce: ['strike', 'Bond'], lit: ['kneel', 'Éclairé, aveuglé, ouverture'], winded: ['stuck', 'Bond manqué, visible, ouverture'], vanish: ['hidden', 'S’efface'] }, {
     props: ['flare', 'puddle'], notes: 'b.cloak = 0 (visible) à 1 (invisible). Événement bossSound { kind: "heartbeat", x, z, near } et ripple { x, z }.' });
@@ -247,11 +247,11 @@ export const ANNEXES = {
     text: 'Nuage de corbeaux entre lui et vous ; s’éclaircit avec foe.hp / foe.max' },
   oeuf: { name: 'Œuf', of: 'B015', h: 1.3, r: 0.5, head: 0.3, parts: [p('egg', 'torso', 0, 0.65, 0, 0.62)], text: 'foe.ripe = 0 à 1 : translucide puis fendu' },
   rejeton: { name: 'Rejeton', of: 'B015', h: 0.9, r: 0.35, head: 0.22, parts: [p('head', 'head', 0, 0.6, 0.45, 0.24), p('body', 'torso', 0, 0.5, 0, 0.4)], text: 'Petit de la bête, insecte, rapide' },
-  hote: { name: 'Hôte', of: 'B017', h: 1.85, r: 0.3, head: 0.16, parts: [p('parasite', 'weak', 0, 1.95, -0.05, 0.27, { hp: 260 }), p('chest', 'torso', 0, 1.2, 0, 0.32), p('hips', 'torso', 0,
+  hote: { name: 'Hôte', of: 'B017', h: 1.85, r: 0.3, head: 0.16, parts: [p('parasite', 'weak', 0, 1.95, -0.05, 0.27, { hp: 700 }), p('chest', 'torso', 0, 1.2, 0, 0.32), p('hips', 'torso', 0,
     0.85, 0, 0.28), ...pair('leg', 'leg', 0.14, 0.4, 0, 0.17)], text: 'Personne contrôlée, parasite accroché à la nuque. foe.freed = libérée : s’assoit, vivante' },
-  cocon: { name: 'Cocon', of: 'B017', h: 2.2, r: 0.9, head: 0.3, parts: [p('knot', 'weak', 0, 2.15, 0.35, 0.34, { hp: 420 }), p('silk', 'plate', 0, 1.05, 0.1, 0.95)],
+  cocon: { name: 'Cocon', of: 'B017', h: 2.2, r: 0.9, head: 0.3, parts: [p('knot', 'weak', 0, 2.15, 0.35, 0.34, { hp: 800 }), p('silk', 'plate', 0, 1.05, 0.1, 0.95)],
     text: 'Soie autour d’un générateur (foe.gen). Le nœud du haut le défait ; tirer dans la soie abîme le générateur' },
-  tourelle: { name: 'Tourelle possédée', of: 'B017', h: 2.2, r: 0.7, head: 0.3, parts: [p('parasite', 'weak', 0, 2.2, 0.1, 0.32, { hp: 900 }), p('gun', 'plate', 0, 1.4, 0.4, 0.6), p('base',
+  tourelle: { name: 'Tourelle possédée', of: 'B017', h: 2.2, r: 0.7, head: 0.3, parts: [p('parasite', 'weak', 0, 2.2, 0.1, 0.32, { hp: 2300 }), p('gun', 'plate', 0, 1.4, 0.4, 0.6), p('base',
     'plate', 0, 0.6, 0, 0.6)], text: 'Tourelle du camp, parasite dessus. foe.freed = true : elle se retourne contre la reine' },
   noeud: { name: 'Nœud', of: 'B018', h: 2.4, r: 0.7, head: 0.4, parts: [p('bulb', 'weak', 0, 1.8, 0.1, 0.55), p('stem', 'torso', 0, 0.8, 0, 0.55)],
     text: 'Bulbe violet battant sur racines, relié au boss (aussi pour Omega, foe.sector = 0 à 3)' },
