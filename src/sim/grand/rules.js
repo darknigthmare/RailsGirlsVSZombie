@@ -1,7 +1,7 @@
 // Réglages communs du Grand Siège. Tous « à confirmer » (D80). Le Classic Siege de référence n'en lit aucun.
 import { SHEETS } from './sheets.js';
 export const TUNING = {
-  modes: ['MODE001'],
+  modes: ['MODE001', 'MODE003', 'MODE009'], // siège, sans fin, défi du jour ; pas la campagne, dont chaque chapitre a son propre terrain
   sight: 260, // portée utile des tirs, en mètres
   margin: 0.45, // un tir qui frôle un corps de si près compte (m) ; jamais sur un boss
   live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
@@ -12,8 +12,10 @@ export const TUNING = {
   bodies: threat => 48 + threat * 1.65, // budget du jour avant densité et crise
   // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
   crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
-  reserve: day => Math.min(280, 190 + day * 10), mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
-  pile: { need: H => Math.round(11 + H * 0.4), rise: 2.6 },
+  reserve: day => Math.min(500, 330 + day * 17), creep: { v: 0.45, far: 22 }, watch: 300, // foule visible dès l'aube ; la réserve avance à petits pas ; spectateurs du boss
+  boss: { over: 3, most: 9 }, // le boss dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois
+  mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
+  pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
   gate: { from: 2, hp: 1100, step: 110, share: 0.2, delay: 4, warn: 0.4 },
   spit: 40

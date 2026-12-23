@@ -22,7 +22,7 @@ export default class extends GrandDecor {
     const { M, k, s, m, H } = this; arches(this, { stone: this.mats.trim, fillM: this.brick }); bands(this, this.mats.trim, [H - 1.6]); posts(this, this.lamp, { color: 0xffb469 }); stores(this); rail(this, 5.4); beacons(this, { h: 7, color: 0xffd9a0 });
     // Station du métro : quai couvert à l'arrière, plaque de rue, ligne aérienne.
     for (const e of [-1, 1]) { const q = placed(k, e * 30, H, 4.6); q.box(M.dark, 16, 0.3, 3.4, 0, 3.6, 0.4); for (let i = -2; i <= 2; i++) q.rod(M.steel, 0.09, 3.5, i * 3.6, 1.75, 0.6, 0, 0, 0, 0.12, 8); q.box(this.lamp, 13, 0.08, 0.18, 0, 3.4, -0.4, 0, 0, 0, 0); q.box(this.brick, 15, 1, 0.4, 0, 0.5, 1.9); }
-    this.sign('7TH AVENUE', 0xff5a7a, 7.4, 1.2, 0, H + 4.4, 5.2, 0, { font: '900 150px Arial', power: 3 }); this.sign('LAST HOPE LINE', 0x7fd4ff, 8.5, 1, m.grand.gate, 8.2, m.line(m.grand.gate) - m.foot - 1.5, Math.PI, { font: '900 150px Arial', power: 3.4 });
+    this.sign('7TH AVENUE', 0xff5a7a, 7.4, 1.2, 0, H + 4.4, 5.2, 0, { font: '900 150px Arial', power: 3 }); this.board('LAST HOPE LINE', 0x7fd4ff, { w: 18, h: 2.4, deep: 26 });
   }
   field() {
     const { M, k, m, R } = this, F = m.foot; cars(this, 44, 24, 170, { half: 60 }); cars(this, 14, 30, 150, { half: 50, road: -1, kinds: [M.yellow, M.burnt] }); blocks(this, 26, 14, 90);

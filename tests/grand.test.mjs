@@ -16,9 +16,9 @@ const quiet = s => { s.startDay(); s.grand.crowd = []; s.grand.plan = []; s.left
 test('Vingt fiches complètes, jouables et propres à leur lieu', () => {
   assert.deepEqual(Object.keys(SHEETS), Object.keys(bible.maps)); assert.equal(new Set(Object.values(SHEETS).map(f => f.place)).size, 20);
   for (const [id, f] of Object.entries(SHEETS)) {
-    const m = grandMap(id); assert.ok(f.height >= 8 && f.height <= 20, id); assert.ok(f.depth >= 150 && f.depth <= 250, id); assert.ok(m.slots.length >= 5, id);
+    const m = grandMap(id); assert.ok(f.height >= 8 && f.height <= 32, id); assert.ok(f.depth >= 150 && f.depth <= 250, id); assert.ok(m.slots.length >= 5, id);
     const xs = m.slots.map(o => o.x).sort((a, b) => a - b); for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 9, `${id} : générateurs trop serrés`);
-    for (const o of m.slots) { assert.equal(m.floor(o.x, o.z), f.height); assert.ok(m.depth(o.x, o.z) > 3); } assert.equal(m.floor(0, m.line(0) - m.foot - 1), 0);
+    for (const o of m.slots) { assert.equal(m.floor(o.x, o.z), m.B); assert.ok(m.B < f.height - 2 && m.floor(o.x, m.line(o.x)) === f.height); assert.ok(m.depth(o.x, o.z) > 3); } assert.equal(m.floor(0, m.line(0) - m.foot - 1), 0);
     const t = m.tracks[0]; for (const u of [t.min, 0, t.max]) assert.ok(Math.abs(t.at(u).y - f.height) < 1e-6); assert.ok(xs.every(x => Math.min(...Array.from({ length: 200 }, (_, i) => Math.abs(t.at(t.min + (t.max - t.min) * i / 199).x - x))) < 1), `${id} : un bastion hors du rail`);
     assert.ok(xs.every(x => Math.abs(x - f.gate) > 3), `${id} : la porte est sous un bastion`); assert.ok(ROSTERS[id]);
   }
@@ -46,7 +46,7 @@ test('La foule qui atteint la ligne devient réelle, sans perdre ni gagner perso
 
 test('La pile : seuls ils restent en bas, à plusieurs ils montent, et la briser la fait retomber', () => {
   const s = quiet(grand()), need = s.grand.piles[0].need, few = heap(s, 0, Math.floor(need / 2)), g = s.gens.find(o => o.slot === 0); run(s, 25); assert.ok(few.every(f => !f.over)); assert.equal(g.hp, g.max); const low = s.grand.piles[0].level; assert.ok(low > 0.2 && low < 0.8, `${low}`);
-  heap(s, 0, need); let told = false; run(s, 25, {}, s => { told ||= s.markers.some(m => m.text === 'Pile'); }); assert.ok(told); assert.ok(g.hp < g.max, 'ils ont atteint le générateur'); assert.ok(s.foes.some(f => f.over && Math.abs(f.y - s.map.H) < 0.1));
+  heap(s, 0, need); let told = false; run(s, 25, {}, s => { told ||= s.markers.some(m => m.text === 'Pile'); }); assert.ok(told); assert.ok(g.hp < g.max, 'ils ont atteint le générateur'); assert.ok(s.foes.some(f => f.over && f.y >= s.map.B - 0.1));
   const t = quiet(grand()); heap(t, 0, need - 2); run(t, 20); const high = t.grand.piles[0].level; t.explode({ x: t.map.slots[0].x, y: 2, z: -t.map.foot, r: 7, damage: 900 }); run(t, 3); assert.ok(t.grand.piles[0].level < high * 0.6);
 });
 
@@ -62,7 +62,7 @@ test('La porte tient, cède, et ce qui entre ressort par l’escalier', () => {
 });
 
 test('Tireurs et volants travaillent à la hauteur du rempart', () => {
-  const s = quiet(grand()), spit = s.spawn('Z022', 0, -s.map.foot - 34, { born: true }), bird = s.spawn('Z034', 5, -40, { born: true }); let shot = null, top = -1e9; run(s, 14, {}, s => { shot ??= s.shotsInFlight[0]; if (s.shotsInFlight[0]?.t > 0.93) top = Math.max(top, s.shotsInFlight[0].y); }); assert.ok(spit.z < -s.map.foot - 10); assert.ok(shot, 'il tire'); assert.ok(top > s.map.H - 1, `${top}`); assert.ok(bird.y > s.map.H);
+  const s = quiet(grand()), spit = s.spawn('Z022', 0, -s.map.foot - 34, { born: true }), bird = s.spawn('Z034', 5, -40, { born: true }); let shot = null, top = -1e9; run(s, 14, {}, s => { shot ??= s.shotsInFlight[0]; if (s.shotsInFlight[0]?.t > 0.93) top = Math.max(top, s.shotsInFlight[0].y); }); assert.ok(spit.z < -s.map.foot - 10); assert.ok(shot, 'il tire'); assert.ok(top > s.map.B - 1, `${top}`); assert.ok(bird.y > s.map.H);
 });
 
 test('Le boss est à la taille du mur et ne le traverse pas', () => {

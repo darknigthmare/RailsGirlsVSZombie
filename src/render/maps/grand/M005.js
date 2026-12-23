@@ -47,7 +47,7 @@ export default class extends GrandDecor {
     s.rod(M.steel, 0.04, W * 2, 0, H + 1.05, 7.2 - (m.line(0) === 0 ? 0 : 0), 0, 0, Math.PI / 2, 0.04, 6);
     // Miradors : deux aux bouts du mur, avec les phares ; deux avancés, dans la double clôture.
     for (const e of [-1, 1]) { this.mirador(e * ends, 1.2, H + 9); this.searchlight(e * (ends - 1.5), 5.4, H + 11, { color: 0xffd87a, reach: 150, swing: 0.42, speed: 0.13, aim: -e * 0.3 }); this.mirador(e * (m.half + 34), 1.2, H + 7); this.mirador(e * 34, 74, 15); }
-    this.sign('BLACKGATE', 0xffc65c, 9.6, 1.7, m.grand.gate, H - 2.6, m.line(m.grand.gate) - CREST - 3.05, Math.PI, { font: '900 170px Arial', power: 3.4, frame: false, rate: 0.12 });
+    this.board('BLACKGATE', 0xffc65c, { w: 18, side: -1 });
     // Derrière le mur : les quartiers de cellules, présents sur les plans larges.
     for (const [x, z, w, h, d] of [[-34, 44, 46, 16, 16], [22, 48, 52, 19, 16], [68, 40, 26, 14, 20], [-78, 40, 28, 15, 20]]) { k.box(this.big, w, h, d, x, h / 2, z); k.box(M.concrete, w + 1, 0.8, d + 1, x, h + 0.3, z); windows(placed(k, x, 0, z - d / 2 - 0.02, Math.PI), M, { w: w - 4, y0: 2, rows: Math.floor((h - 4) / 3.2), cols: Math.floor(w / 3.4), R, lit: this.lampM, bars: true }); }
   }

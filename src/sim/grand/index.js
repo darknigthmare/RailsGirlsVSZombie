@@ -6,9 +6,9 @@ import { INFECTED } from '../infected.js';
 import { SHEETS } from './sheets.js';
 import { BASTION, CREST, grandMap } from './place.js';
 import { EFFECT, TUNING as T, tune } from './rules.js';
-import { body, tide } from './horde.js';
+import { body, swell, tide } from './horde.js';
 
-export { SHEETS, grandMap, tune, T as TUNING };
+export { SHEETS, grandMap, swell, tune, T as TUNING };
 export { wantsGrand } from './rules.js';
 const AIR = new Set(['fly', 'dive', 'leap']), light = f => f.cost <= T.mass.cost;
 const special = id => INFECTED[id].cost >= 4;
@@ -31,7 +31,7 @@ export class Grand {
   }
   clear() { this.crowd = []; this.inside = []; this.falling = []; for (const l of this.ladders) this.s.props = this.s.props.filter(p => p !== l.prop); this.ladders = []; for (const p of this.piles) Object.assign(p, { level: 0, bodies: [], told: false }); this.plan = []; }
   // Le boss arrive devant une foule qui regarde de loin : elle meurt sous les balles, mais n'avance pas.
-  boss() { const s = this.s, W = this.sheet.width; this.crowd = Array.from({ length: 140 }, () => body(s, { id: 'Z001', x: (s.hordeRandom() * 2 - 1) * W, z: -(this.map.foot + 85 + s.hordeRandom() * (this.sheet.depth - this.map.foot - 90)), at: Infinity, lane: 0, still: true })); }
+  boss() { const s = this.s, W = this.sheet.width; this.crowd = Array.from({ length: T.watch }, () => body(s, { id: 'Z001', x: (s.hordeRandom() * 2 - 1) * W, z: -(this.map.foot + 85 + s.hordeRandom() * (this.sheet.depth - this.map.foot - 90)), at: Infinity, lane: 0, still: true })); }
   say(text, sub) { this.s.emit('notice', { text, sub }); } // le lieu est donné par marks(), pour ne pas empiler deux étiquettes
   gateAt() { return { x: this.gate.x, y: 0, z: this.map.line(this.gate.x) - this.map.foot }; }
 
@@ -46,8 +46,8 @@ export class Grand {
   // --- Tir sur la foule --------------------------------------------------------------------
   trace(o, d, test, ignore) {
     for (const f of this.crowd) {
-      const dx = f.x - o.x, dy = f.h * 0.5 - o.y, dz = f.z - o.z, t = dx * d.x + dy * d.y + dz * d.z; if (t < 0) continue; const l2 = dx * dx + dy * dy + dz * dz - t * t, R = f.h * 0.6 + f.r; if (l2 > R * R || ignore?.includes(f)) continue;
-      test(hitSphere(o, d, f.x, f.h - f.head, f.z, f.head * 1.25), f, 'head'); test(hitCapsule(o, d, f.x, 0, f.h - f.head * 2, f.z, f.r), f, 'torso');
+      const k = swell(-f.z), h = f.h * k, r = f.r * k, dx = f.x - o.x, dy = h * 0.5 - o.y, dz = f.z - o.z, t = dx * d.x + dy * d.y + dz * d.z; if (t < 0) continue; const l2 = dx * dx + dy * dy + dz * dz - t * t, R = h * 0.6 + r; if (l2 > R * R || ignore?.includes(f)) continue;
+      test(hitSphere(o, d, f.x, h - f.head * k, f.z, f.head * k * 1.25), f, 'head'); test(hitCapsule(o, d, f.x, 0, h - f.head * k * 2, f.z, r), f, 'torso');
     }
   }
   // De si haut, une silhouette fait quelques pixels : un tir qui passe à moins de `margin` d'un corps, sans rien toucher d'autre, compte au torse.
@@ -75,9 +75,9 @@ export class Grand {
   march(dt) {
     const s = this.s, M = this.map, line = M.foot + T.line; let room = T.live - s.foes.length, types = null;
     for (const f of [...this.crowd]) {
-      if (f.still) continue; const goal = M.slots[f.lane], tx = clamp(goal.x + (f.seed - 0.5) * 34, -this.sheet.width, this.sheet.width), run = -f.z0 - line, lead = run / T.march, dx = tx - f.x, dz = -line - f.z, l = Math.hypot(dx, dz) || 1;
+      if (f.still) { if (f.at === Infinity && f.z < -line - 26 && f.z - f.z0 < T.creep.far && s.phase === 'combat') { f.speed = T.creep.v; f.z += f.speed * (0.6 + f.seed * 0.8) * dt; } else f.speed = 0; continue; } const goal = M.slots[f.lane], tx = clamp(goal.x + (f.seed - 0.5) * 34, -this.sheet.width, this.sheet.width), run = -f.z0 - line, lead = run / T.march, dx = tx - f.x, dz = -line - f.z, l = Math.hypot(dx, dz) || 1;
       if (s.dayTime < f.at - lead) { f.speed = 0; f.heading = Math.sin(f.seed * 40 + s.dayTime * 0.2) * 0.5; continue; }
-      if (f.wave > this.wave) { this.wave = f.wave; s.emit('grand', { kind: 'maree', slot: f.lane, x: goal.x, y: M.H, z: goal.z }); if (f.wave && s.day > 1) this.say('Une marée se lève', 'Elle vise le bastion marqué.', { x: goal.x, z: goal.z }); this.aim = { slot: f.lane, left: 9 }; }
+      if (f.wave > this.wave) { this.wave = f.wave; s.emit('grand', { kind: 'maree', slot: f.lane, x: goal.x, y: M.B, z: goal.z }); if (f.wave && s.day > 1) this.say('Une marée se lève', 'Elle vise le bastion marqué.', { x: goal.x, z: goal.z }); this.aim = { slot: f.lane, left: 9 }; }
       if (f.z < -line) { const v = T.march * (0.85 + f.seed * 0.3); f.speed = v; f.heading = Math.atan2(dx, dz); f.x += dx / l * v * dt; f.z += dz / l * v * dt; continue; }
       f.speed = 0; if (room <= 0) continue;
       if (special(f.id)) { types ??= new Set(s.foes.filter(o => special(o.id) && !o.free).map(o => o.id)); if (types.size >= 3 && !types.has(f.id)) continue; if (f.told === undefined) { f.told = s.dayTime; s.emit('incoming', { id: f.id, name: f.name, x: f.x, y: 0, z: f.z, seconds: 1.2 }); } if (s.dayTime - f.told < 1.2) continue; types.add(f.id); }
@@ -91,7 +91,7 @@ export class Grand {
       if (f.boss) { this.wall(f, 0.4); continue; } if (f.hp <= 0 || f.aboard || f.drop) continue; const d = M.depth(f.x, f.z);
       if (f.annexe) { if (!f.high && !(f.y > 0 && d > M.foot)) f.y = Math.max(f.y ?? 0, M.floor(f.x, f.z)); continue; }
       if (AIR.has(f.state) || (f.high && f.state !== 'walk')) continue;
-      if (!f.over && !f.pile && !f.rung && f.y > M.H - 1.5 && d < BASTION.front + 1) f.over = true;
+      if (!f.over && !f.pile && !f.rung && f.y > (M.bastion(f.x) ? M.B : M.H) - 1.5 && d < BASTION.front + 1) f.over = true;
       if (f.over) { this.top(f, d, dt); continue; } if (f.rung || f.door) { f.attack = false; continue; }
       if (f.pile) { f.attack = false; if (d > M.foot + 3 && !f.y) f.pile = null; continue; }
       if (d > M.foot + f.r) { if (d < M.foot + 6 && f.state === 'burrow') { f.state = 'walk'; f.y = 0; } continue; }
@@ -109,7 +109,7 @@ export class Grand {
   top(f, d, dt) {
     const M = this.map, was = f.top ?? f, on = M.bastion(f.x), edge = (on ? BASTION.front : CREST) - 0.2; if (d > edge && Math.hypot(f.x - was.x, f.z - was.z) > 1.5) { this.throwDown(f); return; }
     if (d > edge) { const home = on ?? M.bastion(was.x); if (!on && home) f.x = home.x + Math.sign(f.x - home.x) * (BASTION.half - 0.05); f.z = Math.max(f.z, on ? M.line(f.x) - edge : was.z + Math.max(1.4, f.speed) * dt); if (!on && !home) f.z = M.line(f.x) - edge; }
-    f.x = clamp(f.x, -M.half - 1, M.half + 1); if (!AIR.has(f.state)) f.y = M.H; f.top = { x: f.x, z: f.z };
+    f.x = clamp(f.x, -M.half - 1, M.half + 1); if (!AIR.has(f.state)) { const y = on && M.depth(f.x, f.z) > CREST - 0.1 ? M.B : M.H; f.y += clamp(y - f.y, -7 * dt, 3.4 * dt); } f.top = { x: f.x, z: f.z };
   }
   throwDown(f) { f.over = false; f.top = null; f.pile = f.rung = null; f.drop = 0.1; this.falling.push(f); }
   fall(dt) {
@@ -117,7 +117,7 @@ export class Grand {
     this.falling = this.falling.filter(f => f.drop > 0 && s.foes.includes(f));
   }
   rise(dt) {
-    const s = this.s, M = this.map, H = M.H; if (this.aim && (this.aim.left -= dt) <= 0) this.aim = null;
+    const s = this.s, M = this.map, H = M.B, deck = M.H; if (this.aim && (this.aim.left -= dt) <= 0) this.aim = null;
     for (const p of this.piles) {
       const n = p.bodies.length; let top = 0;
       p.bodies.forEach((f, i) => {
@@ -130,7 +130,7 @@ export class Grand {
       p.level = Math.min(1, Math.max(top / H, 0)); if (n >= p.need * 0.6 && !p.told) { p.told = true; s.emit('grand', { kind: 'pile', slot: p.slot, x: p.x, y: H * p.level, z: M.line(p.x) - M.foot }); this.say('Ils s’empilent', 'Brisez la pile avant qu’elle n’atteigne le bastion.', { x: p.x, z: M.line(p.x) - M.foot }); } if (n < p.need * 0.25) p.told = false;
     }
     for (const f of s.foes) if (f.rung) { const l = f.rung; if (!l.up) { f.rung = null; if (f.y > 2.5) this.throwDown(f); else f.y = 0; continue; } if (f.stun > 0) continue; const first = l.solo || f.y > 0 || (l.wait <= 0 && l.queue[0] === f), v = T.ladder.rise * dt; f.x += clamp(l.x - f.x, -v, v); f.heading = 0;
-      if (first && Math.abs(f.x - l.x) < 0.4) { if (!f.y && !l.solo) { l.queue.shift(); l.wait = T.ladder.gap; } f.climb += dt; f.y = Math.min(H, f.y + v * (l.solo ? 0.75 : 1)); f.z = M.line(f.x) - M.climb(f.y) - 0.35; if (f.y >= H) { f.rung = null; f.climb = 0; f.over = true; f.z = M.line(f.x) - CREST + 0.8; s.emit('grand', { kind: 'franchit', x: f.x, y: H, z: f.z }); } } }
+      if (first && Math.abs(f.x - l.x) < 0.4) { if (!f.y && !l.solo) { l.queue.shift(); l.wait = T.ladder.gap; } f.climb += dt; f.y = Math.min(deck, f.y + v * (l.solo ? 0.75 : 1)); f.z = M.line(f.x) - M.climb(f.y) - 0.35; if (f.y >= deck) { f.rung = null; f.climb = 0; f.over = true; f.z = M.line(f.x) - CREST + 0.8; s.emit('grand', { kind: 'franchit', x: f.x, y: deck, z: f.z }); } } }
   }
 
   // --- Échelles et monte-charges -------------------------------------------------------------
@@ -161,15 +161,15 @@ export class Grand {
   }
   marks() {
     const s = this.s, M = this.map, out = s.markers = (s.markers ?? []).filter(m => !m.grand); if (s.phase !== 'combat') return; const add = m => out.push({ grand: true, ...m });
-    if (this.aim) add({ kind: 'marée', x: M.slots[this.aim.slot].x, y: M.H + 1.2, z: M.slots[this.aim.slot].z, text: 'Marée' });
-    for (const p of this.piles) if (p.bodies.length >= p.need * 0.6) add({ kind: 'pile', x: p.x, y: M.H * p.level, z: M.line(p.x) - M.foot, text: 'Pile' });
+    if (this.aim) add({ kind: 'marée', x: M.slots[this.aim.slot].x, y: M.B + 1.2, z: M.slots[this.aim.slot].z, text: 'Marée' });
+    for (const p of this.piles) if (p.bodies.length >= p.need * 0.6) add({ kind: 'pile', x: p.x, y: M.B * p.level, z: M.line(p.x) - M.foot, text: 'Pile' });
     for (const l of this.ladders) if (l.up || l.t < 0) add({ kind: l.up ? 'tirer' : 'échelle', ref: l.prop, x: l.x, y: M.H * 0.62, z: M.line(l.x) - M.foot * 0.7, text: l.kind === 'echelle' ? 'Échelle' : 'Monte-charge' });
     const g = this.gate; if (g.shown && !g.open && s.time - (g.hit ?? -9) < 3) add({ kind: 'garder', ...this.gateAt(), text: `${Math.ceil(g.hp / g.max * 100)} %` });
   }
 
   // --- Boss à la taille du mur -------------------------------------------------------------------
   // Agrandi avant sa mise en place : assez haut pour poser les mains sur le chemin de ronde.
-  scale(b) { const k = clamp((this.map.H + 1.5) / b.h, 1.3, 4.2); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
+  scale(b) { const k = clamp((this.map.H + T.boss.over) / b.h, 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
   // B001 raisonne en coordonnées de rue : on lui prête son repère, décalé du pied du mur.
   shift(b, run) { const F = this.map.foot; if (b.id !== 'B001') return run(); b.z += F; run(); b.z -= F; }
 }
