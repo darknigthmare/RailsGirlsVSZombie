@@ -48,9 +48,21 @@ export function normals(pos, idx) {
   for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
   return n;
 }
+// Rayon réel de la tête rapporté à l'ellipsoïde, par direction (pas de 6°) : la chevelure ne descend jamais sous la peau.
+const DA = 31, DE = 27; let bump;
+const real = (az, el) => {
+  if (!bump) {
+    bump = new Float32Array(DA * DE); const p = [];
+    for (let i = 8; i <= R0 * 2; i++) for (let j = 0; j <= C0; j++) { headPoint(i / R0 / 2, j / C0 * Math.PI, {}, p); const x = p[0] / 0.0795, y0 = p[1] - 1.584, y = y0 / (y0 > 0 ? 0.1165 : 0.1), z0 = p[2] + 0.004, z = z0 / (z0 > 0 ? 0.0935 : 0.1025), u = Math.hypot(x, y, z), n = Math.round(Math.atan2(Math.abs(x), z) * 9.5493), m = Math.round((Math.asin(y / u) * 57.2958 + 66) / 6); if (m >= 0 && m < DE) bump[m * DA + n] = Math.max(bump[m * DA + n], u); }
+    for (let m = 1; m < DE; m++) for (let n = 0; n < DA; n++) if (!bump[m * DA + n]) bump[m * DA + n] = bump[(m - 1) * DA + n];
+  }
+  const f = Math.min(DE - 1.001, Math.max(0, (el + 66) / 6)), h = Math.min(DA - 1.001, Math.abs(((az + 540) % 360 + 360) % 360 - 180) / 6), m = f | 0, n = h | 0, a = h - n, b = f - m, q = m * DA + n;
+  return (bump[q] * (1 - a) + bump[q + 1] * a) * (1 - b) + (bump[q + DA] * (1 - a) + bump[q + DA + 1] * a) * b;
+};
 // Surface de la chevelure : même forme que le crâne, sans le visage, gonflée.
 export function skull(az, el, lift = 0) {
-  const a = az * Math.PI / 180, e = el * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e), fz = Math.cos(a) > 0 ? 0.0935 : 0.1025, x = 0.0795 * ce * Math.sin(a), y = (se > 0 ? 0.1165 : 0.1) * se, z = fz * ce * Math.cos(a) - 0.004, k = 1 + (lift + 0.004 * smooth(0.002, 0.01, lift) * (0.6 + Math.max(0, se))) / 0.095;
+  const a = az * Math.PI / 180, e = el * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e), fz = Math.cos(a) > 0 ? 0.0935 : 0.1025, x = 0.0795 * ce * Math.sin(a), y = (se > 0 ? 0.1165 : 0.1) * se, z = fz * ce * Math.cos(a) - 0.004, w = Math.max(smooth(50, 66, Math.abs(((az + 540) % 360 + 360) % 360 - 180)), smooth(34, 42, el));
+  let k = 1 + (lift + 0.004 * smooth(0.002, 0.01, lift) * (0.6 + Math.max(0, se))) / 0.095; if (w > 0) k += w * Math.max(0, real(az, el) + Math.max(0.0016, lift * 0.55) / 0.095 - k);
   return [x * k, 1.584 + y * k, z * k];
 }
 
@@ -91,7 +103,7 @@ void drawEye(inout vec3 c,inout float lit,vec2 p,float side,vec3 skinC){
   }
   // Cils : trait épais au-dessus, effilé, relevé au coin extérieur, quelques pointes.
   float th=mix(.75,uEye[1].w,smoothstep(-1.,.55,t))*smoothstep(-1.12,-.8,t)*mix(1.,.8,arc);
-  float wing=smoothstep(.55,1.2,t);float ly=q.y-up-wing*wing*1.7;float lash=max(abs(ly-th*.35)-th*.75*(1.-smoothstep(1.02,1.32,t)),abs(t-.1)-1.2);
+  float wing=smoothstep(.55,1.2,t);float ly=q.y-up-wing*wing*1.7;float lash=max(abs(ly-th*.35)-th*.75*(1.-smoothstep(1.02,1.32,t)),(abs(t-.1)-1.06)*W);
   lash=min(lash,seg(q,vec2(W*.86,up*.0+uEye[1].x*.18*open+.9),vec2(W*1.22,uEye[1].x*.42*max(open,.35)+2.6),1.15,.15));
   float px=fwidth(q.x);lash-=px*.3;lash=min(lash,seg(q,vec2(W*.62,mix(closeY,uEye[1].x*.72,open)+.6),vec2(W*.92,uEye[1].x*mix(.5,1.02,open)+2.4),1.,.12));lash=min(lash,seg(q,vec2(W*.98,.8*open),vec2(W*1.24,uEye[1].x*.08+.9),.8,.12));
   c=mix(c,uLash,aa(lash));lit=mix(lit,1.,aa(lash)*.5);

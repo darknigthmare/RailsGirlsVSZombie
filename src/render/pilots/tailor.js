@@ -63,7 +63,7 @@ function toePoint(z, th, off, s) { const [w, c] = footAt(z), a = Math.cos(th), b
 function toeBlend(C, n, off, from) {
   for (let v = 0; v < n; v++) { const i = v * 3, z = C.rest[i + 2], k = smooth(from - 0.03, from, z); if (k <= 0) continue; const s = C.rest[i] < 0 ? -1 : 1, [w, c] = footAt(z), X = (C.rest[i] * s - c) / w, Y = Math.max(0, C.rest[i + 1]) / toeTop(z), q = toePoint(z, Math.atan2(Math.sign(Y) * Math.abs(Y) ** 1.25, Math.sign(X) * Math.abs(X) ** 1.25), off, s); for (let a = 0; a < 3; a++) C.pos[i + a] += (q[a] - C.pos[i + a]) * k; }
 }
-function toeCap(t, off, from, o) {
+export function toeCap(t, off, from, o) {
   for (const s of [-1, 1]) { const M = 13, N = 20, pos = [], idx = [], edge = []; for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) { const z = from - 0.0015 + (0.1565 + off - from) * Math.sin(i / M * 1.5708), k = Math.min(z, 0.1565); const p = toePoint(k, j / N * Math.PI, off * (1 - 0.7 * smooth(0.13, 0.158, z)), s); pos.push(p[0], p[1], z); edge.push(0.05); }
     for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; if (s > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const S = s > 0 ? 'L' : 'R'; t.add({ pos: new Float32Array(pos), idx }, { ...o, bind: (x, y, z) => { const k = smooth(0.07, 0.1, z); return [['foot' + S, 1 - k], ['toe' + S, k]]; } }); }
@@ -82,7 +82,8 @@ function refine(p, mask, m, levels) {
 }
 
 export class Tailor {
-  constructor() { this.shells = []; this.free = []; this.flags = {}; }
+  constructor() { this.shells = []; this.free = []; this.flags = {}; this.veils = []; }
+  veil(f) { this.veils.push(f); return this; }
 
   // mask(q) < 0 dans l'étoffe, en mètres. off : écart à la peau (nombre ou fonction). relax : tension du tissu.
   shell(mask, { off = 0.004, slot = 0, mat = 1, pat = 0, trim = -1, tw = 0.006, stitch = 0, fold = 0, relax = 0, layer = off, hem = true, on = [0, 1, 2], cover = true, sway = 0, scallop = 0, toe = 0, toeFrom = 0.07, minimum } = {}) {
@@ -114,7 +115,8 @@ export class Tailor {
 
   carve(s, all) {
     const { p, m } = s, V = p.V, over = all.filter(o => o !== s && o.p === p && o.cover && o.layer > s.layer + 0.0005), hidden = new Uint8Array(V);
-    const shade = p.ao.slice(); for (const o of over) { const deep = 0.012 + Math.min(0.012, o.layer - Math.max(0, s.layer)); for (let v = 0; v < V; v++) { const k = o.m[v]; if (k < -0.011) hidden[v] = 1; else if (k < deep) { const a = 0.85 * (1 - Math.max(0, k) / deep); if (a > shade[v]) shade[v] = a; } } }
+    const shade = p.ao.slice(); if (p.part !== 1) for (let v = 0; v < V; v++) { const q = p.q[v]; if (q.ax < 0.035 && q.y > 0.74 && q.y < 0.83 && Math.abs(q.z) < 0.06) shade[v] = Math.max(shade[v], 0.6 * (1 - q.ax / 0.035) + 0.3); } for (const o of over) { const deep = 0.012 + Math.min(0.012, o.layer - Math.max(0, s.layer)); for (let v = 0; v < V; v++) { const k = o.m[v]; if (k < -0.011) hidden[v] = 1; else if (k < deep) { const a = 0.85 * (1 - Math.max(0, k) / deep); if (a > shade[v]) shade[v] = a; } } }
+    if (p.part !== 1 && s.layer < 0.0135) for (const f of this.veils) for (let v = 0; v < V; v++) if (!hidden[v] && f(p.q[v])) hidden[v] = 1;
     let inside = V; if (m) { inside = 0; for (let v = 0; v < V; v++) if (m[v] < 0.002) inside++; } const cap = Math.min(Math.ceil(V * (V < 3000 ? 3 : 1.3)), inside * 3 + 1500) + 600, C = { pos: new Float32Array(cap * 3), nor: new Float32Array(cap * 3), rest: new Float32Array(cap * 3), edge: new Float32Array(cap * 4), si: new Uint16Array(cap * 4), sw: new Float32Array(cap * 4), sway: new Float32Array(cap * 2), idx: [], n: 0 };
     const map = new Int32Array(V).fill(-1), cuts = new Map(), hems = [], src = [];
     const push = (a, b, t) => {
