@@ -7,6 +7,7 @@
 //   gi.add({ x, y, z, color: [r, g, b], range })   → une lampe pour cette image seulement (tir, étincelle).
 //   gi.chunk, gi.uniforms         → pour une ShaderMaterial : vec3 giLight(vec3 position, vec3 normale) donne tout l'éclairement local et indirect, en unité de couleur diffuse.
 import * as T from 'three';
+import { G } from '../env.js';
 import { U, state, track } from './inject.js';
 import { LIGHTS, PROBES, NOISE1, SHADOWS } from './glsl.js';
 import { resolve } from './quality.js';
@@ -44,12 +45,12 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
     // Une seule mise à jour des ombres par image, partagée par le reflet du sol et l'image principale.
     if (this.shadows?.shadow) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
     if (this.probes) {
-      const p = this.probes, root = app.world?.root ?? app.world?.group ?? scene, sky = app.sky; p.sun.dir.value.copy(this.sunDir); this.slow ??= this.sunE.clone(); this.slow.lerp(this.sunE, this.root === root ? Math.min(1, dt * 1.5) : 1); p.sun.color.value.copy(this.slow); p.sky.value = sky?.target?.texture ?? null; p.skyGain.value = scene.environmentIntensity ?? 1; const g = sky?.floor?.material.color; if (g) p.ground.value.copy(g);
+      const p = this.probes, root = app.world?.root ?? app.world?.group ?? scene, sky = app.sky; p.sun.dir.value.copy(this.sunDir); this.slow ??= this.sunE.clone(); this.slow.lerp(this.sunE, this.root === root ? Math.min(1, dt * 1.5) : 1); p.sun.color.value.copy(this.slow); p.skyGain.value = scene.environmentIntensity ?? 1; const g = sky?.floor?.material.color; if (g) p.ground.value.copy(g);
       if (this.root !== root) { this.root = root; p.ready = false; U.uGiOn.value.x = 0; p.aim(root, focus, base, true); this.reflection && (this.reflection.age = 1e9); } p.update(focus, base); U.uGiOn.value.x = 1;
       // Ciel changé d'un coup (nouvelle partie, atelier) : les sondes suivent tout de suite.
-      const h = sky?.uniforms?.uHorizon?.value, key = h ? h.x + h.y + h.z + this.slow.r * 0.5 : this.slow.r; if (this.skyKey !== undefined && Math.abs(key - this.skyKey) > 0.25 + this.skyKey * 0.35) p.settle(2); this.skyKey = key;
+      const h = G.uSH.value[0], key = h.x + h.y + h.z + this.slow.r * 0.5; if (this.skyKey !== undefined && Math.abs(key - this.skyKey) > 0.25 + this.skyKey * 0.35) p.settle(2); this.skyKey = key;
     } else U.uGiOn.value.x = 0;
-    U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1, 0);
+    U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1, sun?.shadow?.intensity ?? 1);
     if (this.reflection) { V.set(focus.x, base + 2.4, focus.z); const skip = [app.carrier, app.precip?.root, ...(app.fx?.hidden ?? []), ...(app.fx?.hot ? [app.fx.hot.mesh] : [])]; this.reflection.update(scene, V, base, dt, { skip, voxels: this.probes?.voxels, every: c.level >= 2 ? 4 : 8, sync: !this.reflection.env && !!app.sky }); }
   },
   findSun(scene) { let s = null; scene.traverse(o => { if (!s && o.isDirectionalLight && o.castShadow) s = o; }); return s; },

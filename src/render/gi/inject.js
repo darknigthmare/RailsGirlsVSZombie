@@ -15,7 +15,7 @@ export const U = {
   tGiScreen: { value: null }, uGiPrev: { value: new T.Matrix4() }, uGiReproj: { value: new T.Matrix4() }, uGiInv: { value: new T.Matrix4() }, uGiView: { value: new T.Vector4(1, 1, 0, 0) }, uGiFrame: { value: 0 },
   uGiOn: { value: new T.Vector4(0, 0, 0, 0) }, uGiKeep: { value: new T.Vector4(1, 1, 1, 0) }, uGiEnvPos: { value: new T.Vector4(0, 0, 0, 0) }, uGiEnvBox: { value: new T.Vector4(1, 1, 1, 1) }
 };
-// uGiOn : force des sondes, rebond et occlusion écran, reflets écran, ombre de contact. uGiKeep : part gardée de l'ambiance uniforme et de la lumière d'appoint quand les sondes prennent le relais, exposant de l'occlusion spéculaire.
+// uGiOn : force des sondes, rebond et occlusion écran, reflets écran, ombre de contact. uGiKeep : part gardée de l'ambiance uniforme et de la lumière d'appoint quand les sondes prennent le relais, force des ombres (le ciel les efface quand le soleil cède la place à la lune).
 export const state = { version: 0, mrt: false, pcf: 5, block: 0, main: false, frame: 0, gl: null, lamps: new Set() };
 
 const PARS = /* glsl */`
@@ -92,7 +92,7 @@ function patchVertex(v) {
 // Lumières de three.js : la première reçoit nos cascades et l'ombre de contact, les suivantes (appoint) s'effacent quand les sondes éclairent.
 function patchLights(f) {
   f = f.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin);
-  const at = f.indexOf('getShadow( directionalShadowMap'); if (at > 0) { const a = f.lastIndexOf('\n', at), b = f.indexOf('\n', at); f = f.slice(0, a) + '\n\t\tdirectLight.color *= receiveShadow ? giSun( vGiW, inverseTransformDirection( geometryNormal, viewMatrix ), gl_FragCoord.xy ) * giContact : 1.0;' + f.slice(b); }
+  const at = f.indexOf('getShadow( directionalShadowMap'); if (at > 0) { const a = f.lastIndexOf('\n', at), b = f.indexOf('\n', at); f = f.slice(0, a) + '\n\t\tdirectLight.color *= receiveShadow ? mix( 1.0, giSun( vGiW, inverseTransformDirection( geometryNormal, viewMatrix ), gl_FragCoord.xy ) * giContact, uGiKeep.w ) : 1.0;' + f.slice(b); }
   f = f.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#if ( UNROLLED_LOOP_INDEX > 0 )\ndirectLight.color*=uGiKeep.y;\n#endif');
   f = f.replace('IncidentLight directLight;', 'IncidentLight directLight;\nif(uGiOn.w>0.)giContact=mix(1.,giScreen(2.,vec4(1.)).r,uGiOn.w);');
   return f.replace('#include <lights_fragment_maps>', `${LOCAL}\n#include <lights_fragment_maps>\n${INDIRECT}`);

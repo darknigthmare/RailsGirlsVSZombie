@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { U } from './inject.js';
 import { LIGHTS, PROBES, FIELD } from './glsl.js';
+import { G } from '../env.js';
 import { pass, draw, rt } from './pass.js';
 import { Voxels } from './voxels.js';
 
@@ -17,13 +18,14 @@ export class Probes {
     this.step = new T.Vector3((this.box.x - 6) / (x - 1), VOLUME.height / (y - 1), (this.box.z - 6) / (z - 1)); this.min = new T.Vector3();
     const o = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }; this.sh = [0, 1].map(() => new T.WebGL3DRenderTarget(x, y, z * 3, o)); this.places = new Float32Array(this.count * 4);
     this.place = new T.DataTexture(this.places, x * y, z, T.RGBAFormat, T.FloatType); this.hits = rt(cfg.rays, x * y * cfg.slices, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
-    this.sun = { dir: { value: new T.Vector3(0, 1, 0) }, color: { value: new T.Color() } }; this.sky = { value: null }; this.skyGain = { value: 1 }; this.ground = { value: new T.Color(0.02, 0.02, 0.025) }; this.first = { value: 0 }; this.turn = { value: new T.Matrix3() }; this.layer = { value: 0 }; this.shift = { value: new T.Vector3() };
+    this.sun = { dir: { value: new T.Vector3(0, 1, 0) }, color: { value: new T.Color() } }; this.skyGain = { value: 1 }; this.ground = { value: new T.Color(0.02, 0.02, 0.025) }; this.first = { value: 0 }; this.turn = { value: new T.Matrix3() }; this.layer = { value: 0 }; this.shift = { value: new T.Vector3() };
     const N = `const ivec3 N=ivec3(${x},${y},${z});const int S=${cfg.slices},R=${cfg.rays};`;
     const field = this.field = { tGiVox: { value: this.voxels.texture }, tGiSdf: { value: this.voxels.field }, uGiBox: { value: new T.Vector3() }, uGiBoxN: { value: new T.Vector4(side, high, side, s) } };
     const grid = { tGiLights: U.tGiLights, uGiGrid: U.uGiGrid, uGiLevels: U.uGiLevels }, sh = { tGiSH: U.tGiSH, uGiVol: U.uGiVol, uGiStep: U.uGiStep, uGiNum: U.uGiNum };
-    this.trace = pass({ ...field, ...grid, ...sh, tPlace: this.place, tSky: this.sky, uSkyGain: this.skyGain, uGround: this.ground, uFirst: this.first, uTurn: this.turn, uSun: this.sun.dir, uSunE: this.sun.color }, `${N}${FIB}${LIGHTS}${PROBES}${FIELD}
-      uniform sampler2D tPlace,tSky;uniform float uSkyGain;uniform vec3 uGround,uSun,uSunE;uniform int uFirst;uniform mat3 uTurn;
-      vec3 sky(vec3 d){float u=atan(d.x,-d.z)/6.2831853+.5,e=asin(clamp(d.y,0.,1.))/1.5707963;vec3 c=min(textureLod(tSky,vec2(u,sqrt(e)),0.).rgb,vec3(6.))*uSkyGain;return mix(uGround,c,smoothstep(-.06,.02,d.y));}
+    this.trace = pass({ ...field, ...grid, ...sh, tPlace: this.place, uSH: G.uSH, uSkyGain: this.skyGain, uGround: this.ground, uFirst: this.first, uTurn: this.turn, uSun: this.sun.dir, uSunE: this.sun.color }, `${N}${FIB}${LIGHTS}${PROBES}${FIELD}
+      uniform sampler2D tPlace;uniform vec3 uSH[9];uniform float uSkyGain;uniform vec3 uGround,uSun,uSunE;uniform int uFirst;uniform mat3 uTurn;
+      // Le ciel de l'équipe ciel, en harmoniques : la même lumière que la brume et les nuages, à toute heure, sans bruit.
+      vec3 sky(vec3 d){vec3 n=d,c=max(vec3(0.),uSH[0]*.282095+(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)*.325735+(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)*.273137+uSH[6]*.078848*(3.*n.z*n.z-1.)+uSH[8]*.136569*(n.x*n.x-n.y*n.y))*uSkyGain;return mix(uGround,c,smoothstep(-.06,.02,d.y));}
       void main(){ivec2 f=ivec2(gl_FragCoord.xy);int p=f.y%(N.x*N.y),z=(uFirst+f.y/(N.x*N.y))%N.z;vec4 at=texelFetch(tPlace,ivec2(p,z),0);if(at.w<.5){o=vec4(0.);return;}
         vec3 d=uTurn*giRay(f.x,float(R));float t=giMarch(at.xyz,d,60.,40);if(t<0.){o=vec4(sky(d),60.);return;}
         vec3 h=at.xyz+d*t,n=giGrad(h-d*uGiBoxN.w*.3);if(dot(n,d)>0.)n=-d;ivec3 c=ivec3((h-uGiBox)/uGiBoxN.w);vec4 m=texelFetch(tGiVox,c,0);if(m.a<.1){m=texelFetch(tGiVox,ivec3((h+d*uGiBoxN.w*.5-uGiBox)/uGiBoxN.w),0);}

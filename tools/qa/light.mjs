@@ -12,16 +12,16 @@ export const SCENES = {
   jour: ['q=2', 'day=1&weather=MET01'], nuit: ['q=2', N], pluie: ['q=2', 'day=6&weather=MET04'], brouillard: ['q=2', 'day=5&weather=MET06'], aube: ['q=2', 'day=10&weather=MET01'], titre: ['q=2', 'day=1&weather=MET01&mode=title'], eteint: ['q=2', `${N}&${dark}`],
   sans: [`q=2&${OFF}`, N], basse: ['q=0', `${N}&frames=2`], moyenne: ['q=1', N], cinema: ['q=3', N], jourbasse: ['q=0', 'day=1&weather=MET01&frames=2']
 };
-const list = (only ? only.split(',') : Object.keys(SCENES)).map(s => { const i = s.indexOf(':'); if (i < 0) return [s, ...SCENES[s]]; const [name, query] = [s.slice(0, i), s.slice(i + 1)], head = query.split('&').filter(k => /^(q|off|ids)=/.test(k)).join('&') || 'q=2'; return [name, head, query]; });
+const list = (only ? only.split(',') : Object.keys(SCENES)).map(s => { const i = s.indexOf(':'); if (i < 0) return [s, ...SCENES[s]]; const [name, query] = [s.slice(0, i), s.slice(i + 1)], head = query.split('&').filter(k => /^(q|off|ids|kind)=/.test(k)).join('&') || 'q=2'; return [name, head, query]; });
 const groups = new Map(); for (const [name, head, query] of list) groups.set(head, [...(groups.get(head) ?? []), [name, query]]);
-const start = Date.now(); await slot(); console.log('place obtenue après', Date.now() - start, 'ms'); const server = await createServer({ cacheDir: `${resolve(out)}/.vite`, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
+const box = q => (/kind=/.test(q) ? '' : 'kind=map&ids=M001&'), start = Date.now(); await slot(); console.log('place obtenue après', Date.now() - start, 'ms'); const server = await createServer({ cacheDir: `${resolve(out)}/.vite`, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 for (const [head, scenes] of groups) {
   const page = await browser.newPage({ viewport: { width: Number(width), height: Math.round(width * 0.5625) } }), errors = []; page.on('pageerror', e => errors.push(String(e.stack ?? e))); page.setDefaultTimeout(560000);
-  page.on('console', m => { const s = m.text(); if (m.type() === 'error' || (/THREE|shader|GL_|WebGL/i.test(s) && !/parallel_shader|ReadPixels/.test(s))) { errors.push(s.slice(0, 2600)); if (process.env.LIVE && errors.indexOf(errors.at(-1)) === errors.length - 1) console.log('!', s.slice(0, 2600)); } });
-  let t = Date.now(); await page.goto(`${server.resolvedUrls.local[0]}studio.html?kind=map&ids=M001&hold=1&${head}&${more}`); await page.waitForFunction(() => window.done).catch(e => errors.push(String(e))); console.log(head, 'chargé en', Date.now() - t, 'ms'); t = Date.now();
+  page.on('console', m => { const s = m.text(); if (process.env.LIVE && s.startsWith('étape')) console.log(s); if (m.type() === 'error' || (/THREE|shader|GL_|WebGL/i.test(s) && !/parallel_shader|ReadPixels/.test(s))) { errors.push(s.slice(0, 2600)); if (process.env.LIVE && errors.indexOf(errors.at(-1)) === errors.length - 1) console.log('!', s.slice(0, 2600)); } });
+  let t = Date.now(); await page.goto(`${server.resolvedUrls.local[0]}studio.html?${box(head)}hold=1&${head}&${more}`); await page.waitForFunction(() => window.done).catch(e => errors.push(String(e))); console.log(head, 'chargé en', Date.now() - t, 'ms'); t = Date.now();
   for (const [name, query] of scenes) {
-    const info = await page.evaluate(async q => { const i = await window.pose(q); return [i, window.png, window.app.post.passes]; }, `t=0.4&frames=16&${query}&${more}`).catch(e => { errors.push(String(e)); return null; });
+    const info = await page.evaluate(async q => { const i = await window.pose(q); return [i, window.png, window.app.post.passes]; }, `${query}&${more}&t=0.4&frames=16`).catch(e => { errors.push(String(e)); return null; });
     if (info?.[1]) writeFileSync(`${out}/${name}.jpg`, Buffer.from(info[1].split(',')[1], 'base64')); console.log(name, Date.now() - t, 'ms', info?.[0]?.join(' · '), `· passes d'image ${info?.[2]}`, errors.length ? '\n' + [...new Set(errors)].slice(0, 3).join('\n---\n') : '· aucune erreur'); bad += errors.length; errors.length = 0; t = Date.now();
   }
   await page.close();

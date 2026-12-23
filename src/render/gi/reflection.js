@@ -17,7 +17,7 @@ export class Reflection {
   finish(scene) { const next = this.pmrem.fromCubemap(this.cube.texture); this.env?.dispose(); this.env = next; this.mine = scene.environment = next.texture; this.age = 0; U.uGiEnvPos.value.set(this.at.x, this.at.y, this.at.z, 1); U.uGiEnvBox.value.copy(this.box); }
   // Une face par image. Relancée si le ciel change, si la plateforme avance, ou toutes les quelques secondes (un néon s'éteint, un générateur meurt).
   update(scene, spot, base, dt, { skip, voxels, every = 5, sync = false }) {
-    this.age += dt; this.base = base; if (scene.environment && scene.environment !== this.mine) { this.sky = scene.environment; if (this.env && this.face < 0) this.age = 1e9; if (this.env) scene.environment = this.mine; } if (!this.sky) return; this.skip = skip;
+    this.age += dt; this.base = base; if (scene.environment && scene.environment !== this.mine) { this.sky = scene.environment; if (this.env) scene.environment = this.mine; } if (!this.sky) return; this.skip = skip;
     if (this.face < 0 && (sync || this.age > every || this.at.distanceTo(spot) > 7)) { this.at.copy(spot); this.eye.position.copy(spot); this.eye.updateMatrixWorld(true); this.measure(voxels); this.face = 0; }
     if (this.face < 0) return; const on = U.uGiEnvPos.value.w; scene.environment = this.mine ?? this.sky; U.uGiEnvPos.value.w = 0; const flag = state.main; state.main = false;
     do this.shoot(scene, this.face++); while (sync && this.face < 6); U.uGiEnvPos.value.w = on; state.main = flag; if (this.face > 5) { this.face = -1; this.finish(scene); }
