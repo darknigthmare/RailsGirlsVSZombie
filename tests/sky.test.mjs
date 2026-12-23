@@ -5,6 +5,8 @@ import { sunAt, moonAt, moonAge, transmittance, radiance, skyState, sunForce, gl
 import { PLAN, PLACES, windowOf, timeline, goalHour, stepHour, heavens, hourText } from '../src/game/daycycle.js';
 import { bible } from '../src/sim/core.js';
 import { WEATHER_LOOK, wearOf } from '../src/game/atmosphere.js';
+import { Precipitation } from '../src/render/weather.js';
+import * as T from 'three';
 
 const finite = v => (Array.isArray(v) ? v.every(finite) : Number.isFinite(v)), MAPS = Object.keys(PLACES);
 test('chaque carte de la bible a une horloge', () => { for (const id of Object.keys(bible.maps)) assert.ok(PLACES[id], id); assert.equal(PLAN.length, 10); });
@@ -41,4 +43,8 @@ test('les dix états de météo sont complets et vraiment différents', () => {
   const ids = Object.keys(WEATHER_LOOK), keys = Object.keys(WEATHER_LOOK.MET01); assert.deepEqual(ids, Array.from({ length: 10 }, (_, i) => `MET${String(i + 1).padStart(2, '0')}`)); assert.equal(new Set(ids.map(i => JSON.stringify(WEATHER_LOOK[i]))).size, 10);
   for (const id of ids) { const w = WEATHER_LOOK[id]; assert.deepEqual(Object.keys(w), keys, id); for (const k of keys) assert.ok(finite(w[k]), `${id} ${k}`); assert.ok(w.seconds >= 20 && w.seconds <= 60 && w.sun >= 0.1 && w.cover <= 1, id); }
   assert.ok(WEATHER_LOOK.MET05.rain === 1 && WEATHER_LOOK.MET05.bolts && WEATHER_LOOK.MET08.snow === 1 && WEATHER_LOOK.MET09.sand === 1 && WEATHER_LOOK.MET10.ember === 1); assert.ok(wearOf({ day: 10, gens: [{ hp: 0 }] }) <= 1 && wearOf(null) === 0);
+});
+test('pluie : chaque filet montre sa face à la caméra, donc se dessine', () => {
+  const w = new Precipitation(new T.Scene(), 0), m = w.rain.material, [, sign] = m.vertexShader.match(/p\+=r\*position\.x[^;]*([+-])dir\*position\.y/); assert.match(m.vertexShader, /r=normalize\(cross\(dir,cameraPosition-p\)\)/); assert.equal(m.side, T.FrontSide);
+  const dir = new T.Vector3(0.1, -1, 0.05).normalize(), eye = new T.Vector3(1, 2, 8), r = dir.clone().cross(eye), up = dir.clone().multiplyScalar(sign === '+' ? 1 : -1); assert.ok(r.cross(up).dot(eye) > 0); w.dispose();
 });

@@ -12,7 +12,7 @@ const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // 
 // Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
 const still = mesh => {
   if (mesh.userData.still !== undefined) return; mesh.userData.still = false; const move = mesh.updateMatrixWorld, sk = mesh.skeleton, up = sk.update;
-  mesh.updateMatrixWorld = function (force) { if (!this.userData.still) { move.call(this, force); return; } if (this.matrixAutoUpdate) this.updateMatrix(); this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); }; sk.update = function () { if (!mesh.userData.still) up.call(this); };
+  mesh.updateMatrixWorld = function (force) { if (!this.userData.still) { move.call(this, force); return; } if (this.matrixAutoUpdate) this.updateMatrix(); this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); }; sk.update = function () { if (!mesh.userData.still) up.call(this); else this.settle?.(); };
 };
 export class Foes {
   constructor(stream) { this.stream = stream; this.fades = new Fades(16); this.levels = true; this.tier = 2; this.stats = { full: 0, simple: 0, far: 0, hidden: 0, posed: 0, saved: 0 }; this.ghosts = new Map(); this.frame = 0; }
