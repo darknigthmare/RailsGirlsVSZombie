@@ -31,3 +31,35 @@ test('contenu adulte : l’habillage et la fiche passent par levelFor, même si 
   const seen = [], pilot = { dress: (h, c, o) => seen.push(o.level) }, app = { options: off('Glamour'), profile: { data: { heroes: { Ashley: { costume: 'C161', level: 30 } } } } };
   assert.equal(lookOf(app, 'Ashley').level, 'Tactical'); wear(pilot, 'Ashley', { costume: 'C161', level: 'Ecchi' }, app.options); wear(pilot, 'Ashley', { costume: 'C001', level: 'Ecchi' }, app.options); wear(pilot, 'Ashley', { costume: 'C161', level: 'Tactical' }, on('Ecchi')); assert.deepEqual(seen, ['Tactical', 'Glamour', 'Ecchi']);
 });
+
+// Une interface réduite à ce que les écrans appellent, pour jouer les vrais boutons sans navigateur.
+import { SCREENS } from '../src/ui/screens/index.js';
+import { Profile } from '../src/meta/profile.js';
+import * as economy from '../src/meta/economy.js';
+import * as catalog from '../src/meta/catalog.js';
+import { provide } from '../src/ui/meta.js';
+import { PAGES } from '../src/ui/settings.js';
+provide('economy', economy); provide('catalog', catalog);
+function fake(o = {}) {
+  const went = [], ui = { stack: [1, 2], went, app: { options: { ...defaults(), ...o }, profile: new Profile(), option(k, v) { this.options[k] = v; }, imageNow: () => ({ w: 1, h: 1, fps: 60 }), sound: { play() {} } }, toast() {}, draw() {}, pop() { went.push('pop'); }, title() { went.push('title'); }, go(id, p) { went.push([id, p?.from]); } };
+  ui.html = (id, p = {}) => { SCREENS[id].enter?.(ui, p); return SCREENS[id].view(ui, p).raw; }; return ui;
+}
+
+test('contenu adulte : la page exige la case des 18 ans, l’interrupteur coupe sans rien demander', () => {
+  const ui = fake({ level: 'Glamour' }), o = ui.app.options, p = { from: 'options' }, on = SCREENS.adult.on, content = SCREENS.options.on;
+  content.input(ui, 'adult', true, null, {}); assert.equal(o.adult, false); assert.deepEqual(ui.went.pop(), ['adult', 'options']);
+  assert.match(ui.html('adult', p), /data-act="open"[^>]*disabled/); on.open(ui, null, null, p); assert.equal(o.adult, false, 'sans la case, rien ne s’ouvre');
+  on.input(ui, 'sure', true, null, p); assert.doesNotMatch(SCREENS.adult.view(ui, p).raw, /data-act="open"[^>]*disabled/); on.open(ui, null, null, p); assert.equal(o.adult, true); assert.equal(ui.went.pop(), 'pop');
+  o.level = 'Ecchi'; content.input(ui, 'adult', false, null, {}); assert.equal(o.adult, false); assert.equal(o.level, 'Glamour'); assert.equal(ui.went.length, 0);
+});
+
+test('contenu adulte : les écrans ne proposent que les niveaux ouverts, et disent quand une tenue est couverte', () => {
+  const ui = fake(), page = () => SCREENS.options.view(ui, { tab: 'content' }).raw, style = () => ui.html('wardrobe', { tab: 'level' }), dress = () => ui.html('wardrobe', { tab: 'costume', look: { costume: 'C161' } });
+  for (const s of [page(), style(), ui.html('first')]) { assert.match(s, /Glamour/); assert.doesNotMatch(s, /Ecchi/); } assert.equal((dress().match(/class="cover"/g) ?? []).length, 80); assert.match(ui.html('market', { shop: 'rose', n: 999 }), /class="cover"/);
+  Object.assign(ui.app.options, adultOn(ui.app.options)); for (const s of [page(), style()]) assert.match(s, /Ecchi accentué/); assert.doesNotMatch(dress(), /class="cover"/); assert.ok(PAGES.content.findIndex(f => f.k === 'adult') < PAGES.content.findIndex(f => f.k === 'level'));
+});
+
+test('contenu adulte : la question ne vient qu’une fois, et « continuer sans » y répond', () => {
+  const ui = fake(); ui.app.save = () => {}; SCREENS.first.on.start(ui); assert.deepEqual(ui.went.pop(), ['adult', 'first']); SCREENS.adult.on.keep(ui, null, null, { from: 'first' }); assert.equal(ui.went.pop(), 'title'); assert.equal(ui.app.options.adult, false);
+  SCREENS.first.on.start(ui); assert.equal(ui.went.pop(), 'title'); const old = fake({ level: 'Glamour', heldLevel: 'Ecchi' }); assert.match(old.html('title'), /data-act="hush"/); SCREENS.title.on.hush(old); assert.doesNotMatch(old.html('title'), /data-act="hush"/);
+});

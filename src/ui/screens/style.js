@@ -1,5 +1,5 @@
 // Dressing et studio photo : les seuls écrans, avec la victoire et le QG, où l'image met les tenues en valeur.
-import { h, raw, button, tabs, choice, download } from '../dom.js';
+import { h, raw, button, tabs, choice, download, embedded } from '../dom.js';
 import { t, tr, lang, num, dec } from '../text.js';
 import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy } from './common.js';
@@ -166,7 +166,8 @@ export const photo = {
     },
     export(ui, a, el, p) {
       const k = Math.min(2, devicePixelRatio), [w, v] = !p.size || p.size === 'screen' ? [Math.round(innerWidth * k), Math.round(innerHeight * k)] : p.size.split('x').map(Number);
-      ui.app.stage.shoot(w, v, filterOf(p.filter)).toBlob(b => { if (!b) { ui.toast(t('photo.failed'), 'bad'); return; } download(`dead-siege-${p.list.map(e => e.hero.toLowerCase()).join('-')}.png`, b); ui.toast(t('photo.done', { w: num(w), h: num(v) }), 'good'); }, 'image/png');
+      ui.app.stage.shoot(w, v, filterOf(p.filter)).toBlob(b => { if (!b) { ui.toast(t('photo.failed'), 'bad'); return; } const file = `dead-siege-${p.list.map(e => e.hero.toLowerCase()).join('-')}.png`;
+        if (embedded()) { if (ui.now === photo) ui.go('keepsake', { blob: b, name: file, names: p.list.map(e => e.hero).join(', '), w, h: v }); return; } download(file, b); ui.toast(t('photo.done', { w: num(w), h: num(v) }), 'good'); }, 'image/png');
     }
   }
 };
