@@ -8,7 +8,7 @@ export const STREET = /* glsl */`
         big=fbm2(vW.xz*.11+2.);float grain=mix(.5,h21(floor(vW.xz*90.)),smoothstep(.9,.25,fwidth(vW.x*90.)));
         diffuseColor.rgb*=.55+.5*big+.22*grain;gDetail=gDetail*.5+grain*.35;
         // Fissures et rustines.
-        float cr=abs(fbm2(vW.xz*.55+fbm2(vW.xz*1.3)*1.6)-.47);float crack=smoothstep(.012,.0,cr);diffuseColor.rgb*=1.-.7*crack;gDetail-=crack*1.4;
+        float cr=abs(fbm2(vW.xz*.55+fbm2(vW.xz*1.3)*1.6)-.47);float crack=smoothstep(.012,.0,cr);diffuseColor.rgb*=1.-.7*crack;gDetail-=crack*.45*smoothstep(26.,6.,distance(cameraPosition,vW));
         vec2 pc=floor(vW.xz/vec2(5.,7.));float patch_=step(.8,h21(pc))*step(abs(fract(vW.x/5.)-.5),.36)*step(abs(fract(vW.z/7.)-.5),.4);diffuseColor.rgb*=1.-.38*patch_;
         // Marquage usé.
         float worn=smoothstep(.34,.6,fbm2(vW.xz*2.6));
@@ -20,23 +20,24 @@ export const STREET = /* glsl */`
 `;
 
 export class Ground {
-  constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground' }) {
-    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; const q = quality, size = [384, 768, 1024][q];
+  // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
+  constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
+    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [384, 768, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 } };
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
-      key: key + surface.length, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
-      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch;float gPud,gHot;vec2 gRip;
+      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
+      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch;float gPud,gHot,gPol=0.;vec2 gRip;
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
         float ballast=0.,big=fbm2(vW.xz*.11+2.);
         ${surface}
         // Flaques : elles grandissent avec la pluie.
-        float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet);
+        float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
         gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW));
         gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;
-        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);
+        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
       rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);',
@@ -45,9 +46,9 @@ export class Ground {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
           {vec4 mp=uMirror*vec4(vW,1.);vec2 uv=mp.xy/mp.w;vec3 v=normalize(cameraPosition-vW);
           float fres=.03+.97*pow(1.-max(v.y,0.),5.);float film=gWet*(1.-gPud)*.55;
-          uv+=gRip*.55+(gDetail-.5)*.05*film*vec2(.4,1.);
-          float lod=mix(uMips*.62,.4,gPud);
-          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(fres*1.5+.10),film*(fres*1.7+.045)),0.,1.);
+          float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,big));uv+=gRip*.55+(gDetail-.5)*.05*max(film,wax*.35)*vec2(.4,1.);
+          float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
+          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);
           outgoingLight=mix(outgoingLight,r,amt);}
           #include <opaque_fragment>`);
       }
@@ -57,13 +58,13 @@ export class Ground {
 
   // Seconde vue, symétrique par rapport au sol : la rue se reflète vraiment dans ses flaques.
   reflect(camera, hidden) {
-    if (G.uWet.value < 0.03) return;
+    if (G.uWet.value < 0.03 && !this.polish) return;
     const c = this.mirrorCam, r = this.renderer; camera.updateMatrixWorld();
     const p = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), f = camera.getWorldDirection(new T.Vector3());
-    c.position.set(p.x, -p.y, p.z); c.up.set(0, 1, 0);
-    c.lookAt(p.x + f.x, -(p.y + f.y), p.z + f.z); c.projectionMatrix.copy(camera.projectionMatrix); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    c.position.set(p.x, 2 * this.mesh.position.y - p.y, p.z); c.up.set(0, 1, 0);
+    c.lookAt(p.x + f.x, 2 * this.mesh.position.y - (p.y + f.y), p.z + f.z); c.projectionMatrix.copy(camera.projectionMatrix); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     // Plan de coupe : rien de ce qui est sous la rue n'apparaît.
-    const plane = new T.Plane(new T.Vector3(0, 1, 0), 0.0).applyMatrix4(c.matrixWorldInverse), v = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = c.projectionMatrix.elements;
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), -this.mesh.position.y).applyMatrix4(c.matrixWorldInverse), v = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = c.projectionMatrix.elements;
     const s = new T.Vector4((Math.sign(v.x) + e[8]) / e[0], (Math.sign(v.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); v.multiplyScalar(2 / v.dot(s));
     e[2] = v.x; e[6] = v.y; e[10] = v.z + 1; e[14] = v.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.mirrorMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(c.matrixWorldInverse);
