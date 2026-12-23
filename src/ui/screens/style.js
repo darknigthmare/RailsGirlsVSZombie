@@ -6,7 +6,7 @@ import { head, purse, has, buyBox, buy, beside } from './common.js';
 import { bible } from '../../sim/core.js';
 import { meta } from '../meta.js';
 import { coverTag, covered } from './adult.js';
-import { costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
+import { ahead, costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
 import { SETS } from '../sets.js';
 import { FILTERS, filterOf } from '../filters.js';
 import { DEFAULT_LIGHTS, boundView } from '../stage.js';
@@ -60,7 +60,7 @@ export const wardrobe = {
     return h`<div class="filters"><input type="search" data-in="f:q" placeholder="${t('dress.search')}" aria-label="${t('dress.search')}" value="${f.q ?? ''}">${pick('col', t('dress.collection'), Object.values(bible.collections).map(c => c.name), f.col)}
       ${pick('hue', t('dress.hue'), Object.keys(HUES), f.hue, v => t('hue.' + v))}${pick('mat', t('dress.matter'), MATTERS, f.mat, matter)}${meta('catalog').sourcesOf && pick('src', t('dress.source'), SOURCE, f.src, v => t('src.' + v))}
       ${[['own', 'dress.owned'], ['fav', 'dress.fav'], ['sig', 'dress.sig']].map(([k, n]) => h`<label class="chip"><input type="checkbox" data-in="${'f:' + k}" ${f[k] ? raw('checked') : ''}>${t(n)}</label>`)}</div><p class="note" role="status">${t('dress.count', { n: all.length })}</p>
-      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
+      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" data-hover="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
       ${!all.length && h`<p>${t('dress.nothing')} ${button('clear', t('dress.clear'), { cls: 'ghost small' })}</p>`}</div>`;
   },
   hair(ui, p) {
@@ -83,6 +83,8 @@ export const wardrobe = {
       <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}</div>
       ${!own && buyBox(ui, 'costumes', c.id)}${hair && !hairOk && h`<h3>${bible.hair[hair]?.name}</h3>${buyBox(ui, 'hair', hair)}`}`;
   },
+  // S'arrêter un instant sur une tenue suffit à la coudre : le clic la pose aussitôt.
+  hover(ui, id, p) { clearTimeout(this.wait); if (id && id !== p.look.costume) this.wait = setTimeout(() => ahead(p.hero, { ...p.look, costume: id }, ui.app.options), 90); },
   redo(ui, p) { ui.app.scene3d(this.stage(ui, p)); ui.draw(); },
   on: {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); }, buy(ui, arg) { buy(ui, arg); }, clear(ui, a, el, p) { p.f = {}; ui.draw(); },
