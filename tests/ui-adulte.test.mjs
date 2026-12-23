@@ -63,3 +63,7 @@ test('contenu adulte : la question ne vient qu’une fois, et « continuer sans 
   const ui = fake(); ui.app.save = () => {}; SCREENS.first.on.start(ui); assert.deepEqual(ui.went.pop(), ['adult', 'first']); SCREENS.adult.on.keep(ui, null, null, { from: 'first' }); assert.equal(ui.went.pop(), 'title'); assert.equal(ui.app.options.adult, false);
   SCREENS.first.on.start(ui); assert.equal(ui.went.pop(), 'title'); const old = fake({ level: 'Glamour', heldLevel: 'Ecchi' }); assert.match(old.html('title'), /data-act="hush"/); SCREENS.title.on.hush(old); assert.doesNotMatch(old.html('title'), /data-act="hush"/);
 });
+
+test('Elysium habille aussi ses pilotes par levelFor, jamais par le niveau d’expérience', async () => {
+  const { readFileSync } = await import('node:fs'); for (const f of ['scene', 'services']) { const s = readFileSync(new URL(`../src/ui/elysium/${f}.js`, import.meta.url), 'utf8'), calls = s.split('\n').filter(l => /\b[ps]\.dress\(/.test(l)); assert.ok(calls.length, f); for (const l of calls) assert.match(l, /level: levelFor\((this|h)\.app\.options, /, f); }
+});
