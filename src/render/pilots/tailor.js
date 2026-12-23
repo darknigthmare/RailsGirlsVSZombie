@@ -37,7 +37,7 @@ export function hull(y, a) {
     hullTable = new Float32Array((HY + 1) * HN);
     for (let j = 0; j <= HY; j++) { const yy = HY0 + (HY1 - HY0) * j / HY, r = []; for (let i = 0; i < HN; i++) { const t = i / HN * 6.28319, s = Math.sin(t), c = Math.cos(t); let lo = 0.002, hi = 0.215; for (let q = 0.215; q > 0.004; q -= 0.012) if (Math.abs(s * q) < HX(yy) + (yy < 1.24 ? 0.05 : 0) && skinAt(s * q, yy, c * q - 0.008) < 0) { lo = q; hi = q + 0.012; break; } for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (skinAt(s * m, yy, c * m - 0.008) < 0) lo = m; else hi = m; } r.push(lo); }
       // Enveloppe convexe en polaire, puis léger lissage.
-      const h = r.slice(); for (let i = 0; i < HN; i++) for (let d = 1; d < HN / 3; d++) for (let e = 1; e < HN / 3 && d + e < HN / 2; e++) { const A = r[(i - d + HN) % HN], B = r[(i + e) % HN], ta = d / HN * 6.28319, tb = e / HN * 6.28319, v = A * B * Math.sin(ta + tb) / (A * Math.sin(ta) + B * Math.sin(tb)); if (v > h[i]) h[i] = v; }
+      const h = r.slice(); for (let i = 0; i < HN; i++) for (let d = 1; d < HN / 2; d++) for (let e = 1; d + e < HN / 2; e++) { const A = r[(i - d + HN) % HN], B = r[(i + e) % HN], ta = d / HN * 6.28319, tb = e / HN * 6.28319, v = A * B * Math.sin(ta + tb) / (A * Math.sin(ta) + B * Math.sin(tb)); if (v > h[i]) h[i] = v; }
       hullTable.set(h, j * HN); }
   }
   const f = Math.min(1, Math.max(0, (y - HY0) / (HY1 - HY0))) * HY, j = Math.min(HY - 1, f | 0), g = ((a / 6.28319 % 1 + 1) % 1) * HN, i = g | 0, k = g - i, l = f - j, A = (n, m) => hullTable[n * HN + m % HN];
