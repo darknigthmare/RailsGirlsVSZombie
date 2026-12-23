@@ -7,7 +7,7 @@ import { Work, until, budgetFor } from '../src/render/stream/schedule.js';
 import { linePlan, gridPlan, ringPlan, evictable, ringOf, ChunkStream } from '../src/render/stream/chunks.js';
 import { Shelf, Scope } from '../src/render/stream/cache.js';
 import { Occlusion, occludersOf } from '../src/render/stream/occlusion.js';
-import { decide, start, guessTier, MIN_SCALE, floorOf, postTier } from '../src/render/stream/quality.js';
+import { decide, start, guessTier, MIN_SCALE, floorOf } from '../src/render/stream/quality.js';
 import { pickLevel, pickSize, rateFor, levelsOf, screenSize } from '../src/render/stream/lod.js';
 import { Quad, levelFor } from '../src/render/stream/textures.js';
 import { RECIPES } from '../src/render/stream/recipes.js';
@@ -108,6 +108,5 @@ test('définition : une seule réduction à la fois, relative au palier de la ch
   const got = [], taa = make({ cfg: { taa: true, scale: 0.77 }, setScale: v => (got.push(v), true) }); taa.rescale(); assert.equal(got.length, 0, 'rien à faire au départ'); taa.quality.scale = 0.9; taa.rescale(); assert.ok(Math.abs(got[0] - 0.693) < 1e-6, 'jamais au-dessus du palier'); assert.equal(taa.app.ratio, 1.5); assert.equal(taa.app.resized, 0);
   // Anticrénelage coupé dans les réglages : la réduction passe sur l'affichage, puis revient.
   taa.app.post.cfg.taa = false; taa.rescale(); assert.ok(Math.abs(taa.app.ratio - 1.35) < 1e-9); assert.equal(taa.app.resized, 1); taa.app.post.cfg.taa = true; taa.rescale(); assert.equal(taa.app.ratio, 1.5); assert.equal(taa.app.resized, 2); taa.quality.scale = 1; taa.rescale(); assert.equal(got.at(-1), 0.77);
-  assert.equal(floorOf(0.77), 0.78); assert.equal(floorOf(1), 0.6); const s = start(2); for (let i = 0; i < 1800; i++) decide(s, { cpu: 4, gpu: 40, frame: 40 }, 1 / 60, { min: 0.78 }); assert.equal(s.scale, 0.78); assert.ok(Object.values(s.cut).some(c => c > 0), 'au plancher, les systèmes prennent le relais');
-  const cut = { gi: 1, volumes: 1, reflections: 1, shadows: 0 }; assert.equal(postTier(3, cut), 3); cut.shadows = 1; assert.equal(postTier(3, cut), 2); for (const k in cut) cut[k] = 3; assert.equal(postTier(3, cut), 1); assert.equal(postTier(0, cut), 0);
+  assert.equal(floorOf(0.77), 0.65); assert.equal(floorOf(1), MIN_SCALE); const s = start(2); for (let i = 0; i < 1800; i++) decide(s, { cpu: 4, gpu: 40, frame: 40 }, 1 / 60, { min: 0.78 }); assert.equal(s.scale, 0.78); assert.ok(Object.values(s.cut).some(c => c > 0), 'au plancher, les systèmes prennent le relais');
 });

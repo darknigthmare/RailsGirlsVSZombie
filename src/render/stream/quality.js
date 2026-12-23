@@ -8,12 +8,9 @@ export const SYSTEMS = {
 export const ORDER = Object.keys(SYSTEMS), MIN_SCALE = 0.55, STEP = 0.07;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-// Définition interne : part du réglage du palier (base) et descend jusqu'au plancher de la chaîne d'image, 0,6.
-export const POST_MIN = 0.6;
+// Définition interne : part du réglage du palier (base) et descend jusqu'au plancher de la chaîne d'image, 0,5.
+export const POST_MIN = 0.5;
 export const floorOf = base => Math.round(Math.max(MIN_SCALE, POST_MIN / base) * 100) / 100;
-// Niveau donné à la chaîne d'image : ses coûts suivent un niveau entier, il baisse donc quand la lumière, la brume, les reflets et les ombres ont tous perdu un cran.
-// Jamais jusqu'à 0 : ce niveau-là change le format des images et recompile toutes les matières.
-export const postTier = (tier, cut) => (tier < 2 ? tier : Math.max(1, tier - Math.min(cut.gi, cut.volumes, cut.reflections, cut.shadows)));
 export const start = tier => ({ tier, scale: 1, cut: Object.fromEntries(ORDER.map(k => [k, 0])), cpu: 0, gpu: 0, frame: 0, over: 0, under: 0, hold: 2.5, patience: 6, sinceUp: 1e9, log: [] });
 // m : { cpu, gpu (null si inconnu), frame } en millisecondes, dt en secondes, goal en images/s. boss : combat de boss en cours. fixed : systèmes réglés à la main.
 // Rend ce qui change : { scale?, system?, delta? } ou null.

@@ -33,7 +33,7 @@ import { compile, prime, Uploader } from './warm.js';
 import { fadeOf } from './fade.js';
 import { forge, forget, trim, deliver, wanted } from './foundry.js';
 import { shelves, shareBudget, shelf } from './cache.js';
-import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf, postTier } from './quality.js';
+import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf } from './quality.js';
 import { measure } from './geometry.js';
 import { percentile } from './limits.js';
 import { screenSize } from './lod.js';
@@ -86,7 +86,9 @@ export class Stream {
     try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
     for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
-    if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); while (on) { this.work.run(24); await until0(); } } report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
+    // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.
+    if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); const stop = performance.now() + 5000; while (on && performance.now() < stop) { this.work.run(24); await until0(); } }
+    report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
     this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
@@ -135,9 +137,10 @@ export class Stream {
   push() {
     this.pending = false; const { app, quality: q } = this, asked = app.options?.graphics ?? {}, base = this.base ?? { tier: q.tier }, g = { ...base }; for (const k of ORDER) { const own = base[k] ?? base.tier ?? q.tier; g[k] = asked[k] !== undefined && asked[k] !== 'auto' ? own : Math.max(0, own - q.cut[k]); } this.graphics = app.graphics = g; const n = (k, l) => l[Math.min(l.length - 1, g[k])];
     for (const m of [app.sky, app.post, app.world, app.fx, app.horde]) { try { m?.setGraphics?.(g); } catch (e) { console.warn('réglages', e); } }
-    if (app.post?.choose) { app.post.choose({ ...g, tier: postTier(base.tier ?? q.tier, q.cut) }); this.rescale(); } this.foes.tier = Math.min(3, g.crowd); this.foes.sharp = n('crowd', [1.3, 1.05, 0.9, 0.7]); this.foes.bias = n('crowd', [1.5, 1.2, 1, 0.7]); if (app.horde) { app.horde.fullCorpses ??= app.horde.maxCorpses; app.horde.maxCorpses = Math.round(app.horde.fullCorpses * less(q.cut.effects)); }
+    this.rescale();
+    this.foes.tier = Math.min(3, g.crowd); this.foes.sharp = n('crowd', [1.3, 1.05, 0.9, 0.7]); this.foes.bias = n('crowd', [1.5, 1.2, 1, 0.7]); if (app.horde) { app.horde.fullCorpses ??= app.horde.maxCorpses; app.horde.maxCorpses = Math.round(app.horde.fullCorpses * less(q.cut.effects)); }
     if (app.fx && !app.fx.setGraphics) { app.fx.fullScale ??= app.fx.scale; app.fx.scale = app.fx.fullScale * less(q.cut.effects); } if (app.sky && !app.sky.setGraphics) { app.sky.fullEvery ??= app.sky.every; app.sky.every = app.sky.fullEvery * (1 + q.cut.clouds); } this.mirrorEvery = 1 + Math.min(2, q.cut.reflections);
-    const sun = app.sun?.shadow, want = n('shadows', [1024, 2048, 4096, 4096]); if (sun && !app.post?.setGraphics && !app.post?.choose && q.cut.shadows + (this.shadowCut ?? 0) && sun.mapSize.x !== want) { sun.mapSize.setScalar(want); sun.map?.dispose(); sun.map = null; } this.shadowCut = q.cut.shadows; for (const b of this.scenery?.batches ?? []) b.bias = n('crowd', [1.7, 1.3, 1, 0.75]);
+    const sun = app.sun?.shadow, want = n('shadows', [1024, 2048, 4096, 4096]); if (sun && !app.post?.setGraphics && q.cut.shadows + (this.shadowCut ?? 0) && sun.mapSize.x !== want) { sun.mapSize.setScalar(want); sun.map?.dispose(); sun.map = null; } this.shadowCut = q.cut.shadows; for (const b of this.scenery?.batches ?? []) b.bias = n('crowd', [1.7, 1.3, 1, 0.75]);
   }
   // Reflet du sol : redessiné moins souvent quand le palier baisse. main.js : if (stream.mirror()) world.reflect(...).
   mirror() { return this.tick % (this.mirrorEvery ?? 1) === 0; }
