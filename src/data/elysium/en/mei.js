@@ -230,8 +230,8 @@ V: And the boxes?
 V: In words. And a cable.
 - May I… Apparently one asks. I've read about it.
 V: Yes.
-[adulte] * She climbs up on the bench to be at the right height. She kisses you with a great deal of attention, as if powering something up for the first time. “I knew it,” says Number 91. She switches him off, without turning round, with one fingertip.
-[sobre] * She climbs up on the bench to be at the right height. She puts her arms around you with a great deal of attention, as if powering something up for the first time. “I knew it,” says Number 91. She switches him off, without turning round, with one fingertip.
+[adulte] * She puts her remote control down on the bench, out of reach. She kisses you with a great deal of attention, as if powering something up for the first time. “I knew it,” says Number 91. She switches him off, without turning round, with one fingertip.
+[sobre] * She puts her remote control down on the bench, out of reach. She puts her arms around you with a great deal of attention, as if powering something up for the first time. “I knew it,” says Number 91. She switches him off, without turning round, with one fingertip.
 
 # EVT130 Q10
 * The laboratory has pushed back its walls. There are twenty workbenches, and behind each one, somebody: a nursing assistant, an old docker, two refugee sisters, Filou. It's the first class of the drone school.

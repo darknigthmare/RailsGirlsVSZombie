@@ -69,7 +69,7 @@ export const SHOTS = {
   },
   // Étiquettes : combien de noms se couvrent, avant et après leur placement.
   noms: async (page, shot) => {
-    await make(page, 20); await settle(page); const out = [], clash = up => page.evaluate(up => { const l = [...document.querySelectorAll('.pin')].map(n => { const r = n.getBoundingClientRect(), d = up ? 0 : parseFloat(n.style.getPropertyValue('--lift')) || 0; return [r.left, r.right, r.top + d, r.bottom + d]; }); let c = 0; l.forEach((a, i) => l.slice(i + 1).forEach(b => { if (a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]) c++; })); return `${c}/${l.length}`; }, up);
+    await make(page, 20); await settle(page); const out = [], clash = up => page.evaluate(up => { const l = [...document.querySelectorAll('.pin,.ebulle')].map(n => { const r = n.getBoundingClientRect(), d = up ? 0 : parseFloat(n.style.getPropertyValue('--lift')) || 0; return [r.left, r.right, r.top + d, r.bottom + d]; }); let c = 0; l.forEach((a, i) => l.slice(i + 1).forEach(b => { if (a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]) c++; })); return `${c}/${l.length}`; }, up);
     for (const id of ['Q15', 'Q17', 'Q30', 'Q01']) { await room(page, id); out.push(`${id} ${await clash(false)} puis ${await clash(true)}`); await shot('-' + id); } return out.join(', ');
   },
   touches: async (page, shot) => {

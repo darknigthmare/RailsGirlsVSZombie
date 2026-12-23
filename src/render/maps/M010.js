@@ -23,7 +23,7 @@ export default class Refinery extends Place {
     super('M010', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
 this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
   ambient: 0.6, env: 0.75, fog: 0.4, fogTop: 20, city: 0, stars: 0, moon: false, genesis: 0.12, rays: 0.55, clouds: { cover: 0.16, low: 0.3 }, look: {
-  shadow: [1.02, 0.96, 0.98], light: [1.06, 0.99, 0.9], sat: 1.12, exposure: 1.12 } };
+  shadow: [1.02, 0.96, 0.98], light: [1.06, 0.99, 0.9], sat: 1.12, exposure: 1.02 } };
     this.view = { shop: { pos: [-6.5, 3.7, 7.5], look: [1.5, 3.4, -18] } };
     const M = this.M = stock({ concrete: 0x6b635c, blocks: 0x5d5650, plate: 0x6f665d, silver: ['plate', 0x9a9186], steel: true, dark: true, rust: true, rubber: true, wood: true,
       hazard: true, grate: true, burnt: true, cloth: true, red: ['paint', 0x7c1c12], yellow: ['paint', 0xb0720f], green: ['paint', 0x27473a], glass: true }); M.rail = M.steel;

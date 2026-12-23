@@ -10,8 +10,8 @@ const column = () => new T.ShaderMaterial({ transparent: true, depthWrite: false
   vertexShader: 'varying vec2 q;varying vec3 n,v,p;void main(){q=uv;p=position;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}',
   fragmentShader: `varying vec2 q;varying vec3 n,v,p;uniform float uTime,uA,uK,uQ;uniform vec3 uC;${NOISE}
   void main(){float f=abs(dot(normalize(n),normalize(v))),an=atan(p.z,p.x),a=0.;vec3 col=uC;vec2 c=vec2(cos(an),sin(an))*2.;
-  if(uK<.5){float s=n2(vec2(an*9.,q.y*2.-uQ*4.));a=pow(1.-q.y,2.2)*(.6+.7*s);}
-  else if(uK<1.5){a=pow(f,1.6)*(.35+.65*n2(c*2.+q.y*3.-uTime))*(1.-q.y)*1.3;}
+  if(uK<.5){float s=n2(vec2(an*9.,q.y*2.-uQ*4.));a=pow(1.-q.y,2.2)*(.6+.7*s)*smoothstep(0.,.16,q.y)*1.25;}
+  else if(uK<1.5){a=pow(f,1.6)*(.35+.65*n2(c*2.+q.y*3.-uTime))*(1.-q.y)*1.3*smoothstep(0.,.03,q.y);}
   else if(uK<2.5){float s=fbm2(vec2(an*1.6+q.y*7.-uTime*6.,q.y*5.-uTime*4.));s=mix(s,fbm2(c+vec2(q.y*4.-uTime*5.)),.5);a=smoothstep(.36,.72,s)*(1.-q.y*.7)*smoothstep(0.,.08,q.y)*1.4;col=mix(vec3(1.6,.2,.02),vec3(3.6,1.9,.5),smoothstep(.45,.8,s));}
   else if(uK<3.5){float s=n2(vec2(an*5.,q.y*30.+uTime*16.));float g=pow(f,2.4);a=g*2.+s*g*1.6;col=mix(uC,vec3(3.4),pow(f,6.));}
   else if(uK<4.5){float s=n2(vec2(an*4.+sin(q.y*3.+uTime)*.6,uTime*.4)),k=n2(vec2(an*17.,q.y*2.+uTime*.7));a=smoothstep(.35,.8,s)*(1.-q.y)*(.5+k)*smoothstep(0.,.1,q.y);col=mix(uC,uC.gbr*.8+uC*.4,q.y);}
