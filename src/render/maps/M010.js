@@ -34,7 +34,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
         metal: 'roughnessFactor=mix(roughnessFactor,.12,gOil*.8);'
     });
     this.rails(k, M, { sleeper: 0.7 });
-    const deckY = 5.05, z0 = 3.4; k.box(M.grate, 21.4, 0.05, 3, 0, deckY, z0, 0, 0, 0, 0); for (const z of [z0 - 1.5, z0 + 1.5]) k.box(M.yellow, 21.6, 0.28, 0.14, 0, deckY - 0.1, z);
+    const deckY = 5.05, z0 = 3.4; k.box(M.grate, 21.4, 0.05, 3, 0, deckY, z0, 0, 0, 0, 0); for (const z of [z0 - 0.72, z0 + 0.72]) k.box(M.rust, 21.2, 0.14, 0.24, 0, deckY + 0.08, z, 0, 0, 0, 0); for (const z of [z0 - 1.5, z0 + 1.5]) k.box(M.yellow, 21.6, 0.28, 0.14, 0, deckY - 0.1, z);
     for (let x = -10.5; x <= 10.6; x += 1.75) k.box(M.dark, 0.1, 0.18, 3, x, deckY - 0.13, z0, 0, 0, 0, 0);
     for (const x of [-10.4, -4.6, 4.6, 10.4]) { k.box(M.rust, 0.34, 5.2, 0.34, x, 2.6, z0 + 5.4); k.box(M.concrete, 0.8, 0.4, 0.8, x, 0.2, z0 + 5.4);
       k.box(M.rust, 0.26, 0.34, 7, x, deckY - 0.34, z0 + 2); bar(k, M.rust, [x, 3.2, z0 + 5.4], [x, 4.7, z0 + 3], 0.07); }
@@ -192,9 +192,9 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     for (const [x, z] of [[-11.2, -9.4], [-6.3, -16.4], [10.7, -10.8]]) { s.add(new T.SphereGeometry(0.19, 12, 7, 0, 6.3, 0, 1.6), M.yellow, x, 0.02, z, 0, R() * 6, 0.15);
       s.rod(M.yellow, 0.25, 0.02, x, 0.03, z, 0, 0, 0.15); for (const e of [0.35, 0.55]) { s.rod(M.rubber, 0.08, 0.34, x + e, 0.19, z + 0.2);
       s.box(M.rubber, 0.13, 0.1, 0.28, x + e, 0.06, z + 0.28); } }
-    k.box(M.wood, 1.8, 0.07, 0.8, 16.3, 0.74, -10.9, 0, 0.3, 0); for (const e of [-0.7, 0.7]) k.box(M.wood, 0.08, 0.72, 0.7, 16.3 + e, 0.36, -10.9 - e * 0.3, 0, 0.3, 0);
-      for (const e of [-0.62, 0.62]) k.box(M.wood, 1.8, 0.06, 0.26, 16.3 + e * 0.3, 0.44, -10.9 + e, 0, 0.3, 0); for (let i = 0; i < 5;
-      i++) s.rod(i % 2 ? M.red : M.steel, 0.04, 0.13, 15.7 + i * 0.28, 0.84, -10.8 + (i % 2) * 0.24 - i * 0.08);
+    k.box(M.wood, 1.8, 0.07, 0.8, 22, 0.74, -14.2, 0, 0.3, 0); for (const e of [-0.7, 0.7]) k.box(M.wood, 0.08, 0.72, 0.7, 22 + e, 0.36, -14.2 - e * 0.3, 0, 0.3, 0);
+      for (const e of [-0.62, 0.62]) k.box(M.wood, 1.8, 0.06, 0.26, 22 + e * 0.3, 0.44, -14.2 + e, 0, 0.3, 0); for (let i = 0; i < 5;
+      i++) s.rod(i % 2 ? M.red : M.steel, 0.04, 0.13, 21.4 + i * 0.28, 0.84, -14.1 + (i % 2) * 0.24 - i * 0.08);
     // Câbles entre les racks, signalétique, chaînes.
     for (const [y, z, sag] of [[8.6, -12, 1.4], [9.4, -22, 2], [8.2, -29, 1.2], [9, -40, 1.6]]) cable(s, M.rubber, [-17, y, z], [24.4, y - 0.6, z - 2], sag, 0.04, 40); for (let i = 0;
       i < 6; i++) cable(s, M.rubber, [-16.6, 7.6, 6 - i * 6], [-16.6, 7.6, -i * 6], 0.7, 0.03);

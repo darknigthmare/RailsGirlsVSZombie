@@ -221,7 +221,7 @@ export default class ForgottenVillage extends Place {
       if (R() < 0.6) barrel(k, M.planks, M.rust, x + 0.62, 0.44, z + 0.25, R() * 6); } for (const [x, z] of [[-9.6, -29.4], [10, -13.6], [-10.2, -7.6]]) for (let i = 0; i < 7;
       i++) k.rod(M.wood, 0.09, 1.1, x + (i % 4) * 0.2 - 0.3 + (i > 3 ? 0.1 : 0), 0.1 + (i > 3 ? 0.17 : 0), z, Math.PI / 2, 0, 0.02, 0.09, 8); for (let i = 0; i < 6;
       i++) bundle(s, [M.red, M.blue, M.ochre][i % 3], (i % 2 ? 1 : -1) * (7.6 + R() * 2), -8 - R() * 22, 0.2, R() * 6);
-    for (const [x, z] of [[-10.2, -16], [10.4, -22.4]]) { cable(s, M.straw, [x, 2.5, z], [x, 2.5, z - 5], 0.3, 0.012); for (let i = 0; i < 5;
+    for (const [x, z] of [[-10.2, -16], [10.4, -22.4]]) { for (const d of [0, -5]) k.rod(M.wood, 0.06, 2.7, x, 1.35, z + d, 0, 0, 0, 0.05, 7); cable(s, M.straw, [x, 2.5, z], [x, 2.5, z - 5], 0.3, 0.012); for (let i = 0; i < 5;
       i++) s.box([M.blue, M.paper, M.red, M.cloth, M.ochre][i], 0.02, 0.8 + (i % 2) * 0.25, 0.6, x, 1.85 - (i % 2) * 0.1, z - 0.7 - i * 0.9, 0, 0, 0.04, 0); }
     this.plaque(-11.2, 2.9, -23.1, Math.PI / 2, 2.6, 0.7, 'AUBERGE', 'complet depuis onze ans', '#ffdca0', { back: '#2a1c12' });
       this.plaque(11, 3.2, -12.6, -Math.PI / 2, 2.6, 0.7, 'CORDERIE', 'on tresse, on tient', '#ffdca0', { back: '#2a1c12' });
