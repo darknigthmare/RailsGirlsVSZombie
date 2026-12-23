@@ -102,7 +102,7 @@ export default class Underground extends Place {
     // Voûtes : arcs extrudés, puis intrados en carreaux.
     const arch = (cx, r, z0, z1, m, holes = 0) => { const n = 14, depth = z1 - z0, rows = Math.round(depth / 3.5); for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
       if (holes && i > 4 && i < 10 && R() < holes) continue; const a = Math.PI * (i + 0.5) / n, w = Math.PI * r / n + 0.06;
-      k.box(m, w, 0.3, depth / rows, cx - Math.cos(a) * (r + 0.15), 5.7 + Math.sin(a) * (r + 0.15), z0 + (j + 0.5) * depth / rows, 0, 0, a - Math.PI / 2 + Math.PI, 0); } };
+      k.box(m, w, 0.3, depth / rows, cx - Math.cos(a) * (r + 0.15), 5.7 + Math.sin(a) * (r + 0.15), z0 + (j + 0.5) * depth / rows, 0, 0, Math.PI / 2 - a, 0); } };
     arch(0, NAVE - 0.7, BACK, -2, M.tiles, 0.12); for (const e of [-1, 1]) arch(e * 15.2, 6.5, BACK, -2, M.bricks);
     for (const z of [-2.4, -6, -13, -20, -27, -34, -40.6]) { for (const [cx, r] of [[0, 7.1], [-15.2, 6.35], [15.2, 6.35]]) { const pts = []; for (let i = 0; i <= 16; i++) {
       const a = Math.PI * i / 16; pts.push([cx - Math.cos(a) * r, 5.7 + Math.sin(a) * r]); } for (let i = 0; i < 16; i++) { const [a, b] = [pts[i], pts[i + 1]];
@@ -125,7 +125,7 @@ export default class Underground extends Place {
         s.add(new T.SphereGeometry(0.12, 10, 8), M.glass, e * (SIDE - 0.9), 2.95, z); }
       // Galeries latérales d'où sortent les infectés à partir du troisième jour.
       const x = e * 14.6; for (let i = 0; i < 9; i++) { const a = Math.PI * (i + 0.5) / 9;
-        k.box(M.green, 1.3, 0.5, 1, x - Math.cos(a) * 3.3, 3 + Math.sin(a) * 1.9, BACK + 0.4, 0, 0, a + Math.PI / 2, 0.06);
+        k.box(M.green, 1.3, 0.5, 1, x - Math.cos(a) * 3.3, 3 + Math.sin(a) * 1.9, BACK + 0.4, 0, 0, Math.PI / 2 - a, 0.06);
         } for (const d of [-3.4, 3.4]) k.box(M.green, 0.6, 3.2, 1, x + d, 1.6, BACK + 0.4, 0, 0, 0, 0.06); k.box(M.tiles, 4.4, 6.6, 0.6, e * 9.3, 3.3, BACK, 0, 0, 0, 0);
         k.box(M.tiles, 4.4, 6.6, 0.6, e * 20.3, 3.3, BACK, 0, 0, 0, 0); k.box(M.tiles, 14.4, 7.6, 0.6, e * 15.2, 8.9, BACK, 0, 0, 0, 0);
         s.box(g.cold, 5.6, 0.08, 0.08, x, 4.3, BACK - 4, 0, 0, 0, 0); k.box(M.dark, 8, 6, 0.4, x, 3, BACK - 9, 0, 0, 0, 0);

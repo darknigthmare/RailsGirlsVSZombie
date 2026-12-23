@@ -221,7 +221,7 @@ export default class LastTrain extends Place {
       k.rod(M.dark, 0.09, 5, e * 10.6, LOW + 3.9, e > 0 ? 3.75 : 18.75, 0, 0, 0, 0.06, 8); k.box(M.dark, 1, 0.1, 0.1, e * 10.1, LOW + 6.4, e > 0 ? 3.75 : 18.75, 0, 0, 0, 0.02);
         k.add(new T.SphereGeometry(0.22, 12, 9), g.warm, e * 9.7, LOW + 6.15, e > 0 ? 3.75 : 18.75); }
     k.box(M.stone, 15, 44, 5, 0, LOW - 23, 15, 0, 0, 0, 0.1); k.box(M.stone, 18, 2, 6.6, 0, LOW - 4.2, 15, 0, 0, 0, 0.1); for (let i = 0; i < 9; i++) {
-      const a = Math.PI * (i + 0.5) / 9; k.box(M.stone, 20, 1.2, 4.3, 0, LOW - 14.6 + Math.sin(a) * 12.4, 30 - Math.cos(a) * 12.4, -a + Math.PI / 2, 0, 0, 0); } if (v === 1) for (let i = 0;
+      const a = Math.PI * (i + 0.5) / 9; k.box(M.stone, 20, 1.2, 4.3, 0, LOW - 14.6 + Math.sin(a) * 12.4, 30 - Math.cos(a) * 12.4, a - Math.PI / 2, 0, 0, 0); } if (v === 1) for (let i = 0;
       i < 8; i++) k.add(rock(1, i + 3), M.stone, 9 + R() * 2.4, LOW - 0.1, 17 + R() * 4, R() * 6, R() * 6, 0, 0.3 + R() * 0.5);
   }
   // Ville abandonnée au bord des voies : façades serrées, quai couvert, château d'eau, quelques fenêtres encore chaudes.
@@ -257,7 +257,7 @@ export default class LastTrain extends Place {
     const geo = new T.CylinderGeometry(11.4, 11.4, 1, 36, 1, true, -Math.PI * 0.5 - 0.12, Math.PI + 0.24).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
       const tube = this.tube = this.mesh(geo, shell, 0, LOW - 0.2, 0); tube.frustumCulled = false; tube.receiveShadow = true;
     const rib = new Kit(); for (let i = 0; i < 14; i++) { const a = Math.PI * (i + 0.5) / 14;
-      rib.box(M.concrete, 2.6, 0.5, 0.7, -Math.cos(a) * 11.1, LOW - 0.2 + Math.sin(a) * 11.1, 0, 0, 0, a + Math.PI / 2, 0.06); } for (const e of [-1, 1]) { for (let j = 0; j < 4;
+      rib.box(M.concrete, 2.6, 0.5, 0.7, -Math.cos(a) * 11.1, LOW - 0.2 + Math.sin(a) * 11.1, 0, 0, 0, Math.PI / 2 - a, 0.06); } for (const e of [-1, 1]) { for (let j = 0; j < 4;
       j++) rib.box(j % 2 ? M.rubber : M.concrete, 0.09, 0.09, 5, e * 10.72, 2.2 + j * 0.26, 2.5, 0, 0, 0, 0); } const inst = (kit, n) => {
       const src = kit.build(new T.Group()), out = new T.Group(); out.count = n; const list = src.children.map(m => { const i = new T.InstancedMesh(m.geometry, m.material, n);
       i.frustumCulled = false; i.receiveShadow = true; out.add(i); return i; }); out.setMatrixAt = (i, x) => list.forEach(l => l.setMatrixAt(i, x)); out.instanceMatrix = {
@@ -270,7 +270,7 @@ export default class LastTrain extends Place {
       face.lineTo(17, 13.4); face.lineTo(17, LOW - 1); face.lineTo(r, LOW - 1); face.absarc(0, LOW - 0.2, r, 0, Math.PI, false); face.lineTo(-r, LOW - 1); k.add(new T.ExtrudeGeometry(face, {
       depth: 1.6, bevelSize: 0.15, bevelThickness: 0.15, bevelSegments: 2, curveSegments: 32 }), M.stone, 0, 0, -1.6);
     for (let i = 0; i < 21; i++) { const a = Math.PI * (i + 0.5) / 21; k.box(M.concrete, 1.6, 1.7, 1, -Math.cos(a) * (r + 0.75), LOW - 0.2 + Math.sin(a) * (r + 0.75),
-      0.25 + (i === 10 ? 0.25 : 0), 0, 0, a + Math.PI / 2, 0.09); } for (const e of [-1, 1]) { k.box(M.stone, 2.6, 17.4, 2.8, e * 15.6, LOW + 7.6, 0, 0, 0, 0, 0.12);
+      0.25 + (i === 10 ? 0.25 : 0), 0, 0, Math.PI / 2 - a, 0.09); } for (const e of [-1, 1]) { k.box(M.stone, 2.6, 17.4, 2.8, e * 15.6, LOW + 7.6, 0, 0, 0, 0, 0.12);
       k.box(M.concrete, 3.2, 0.7, 3.4, e * 15.6, LOW + 16.6, 0, 0, 0, 0, 0.1); k.box(snow, 3, 0.4, 3.2, e * 15.6, LOW + 17.1, 0, 0, 0, 0, 0.18);
       k.box(M.dark, 0.5, 0.9, 0.5, e * 13.4, 4.4, 0.6, 0, 0, 0, 0.08); k.box(g.warm, 0.34, 0.6, 0.34, e * 13.4, 4.4, 0.72, 0, 0, 0, 0);
       } k.box(M.concrete, 19, 0.6, 2.2, 0, 14.8, 0, 0, 0, 0, 0.1); k.box(snow, 18.6, 0.45, 2, 0, 15.3, 0, 0, 0, 0, 0.2);
