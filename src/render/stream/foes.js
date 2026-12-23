@@ -1,0 +1,62 @@
+// Horde : niveaux de détail, imposteurs, cadence d'animation, élagage et préparation des espèces. S'accroche à Horde sans en changer le code :
+// plug(horde) entoure pose() ; update() passe derrière horde.update(). Un corps sans maillage à os standard (boss à plusieurs pièces) est laissé tel quel.
+import * as T from 'three';
+import { levelsOf, pickLevel, rateFor } from './lod.js';
+import { Fades } from './fade.js';
+import { Impostors } from './impostor.js';
+import { until } from './schedule.js';
+
+const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // pixels de haut sous lesquels un imposteur suffit, par niveau de foule
+// Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
+const still = mesh => {
+  if (mesh.userData.still !== undefined) return; mesh.userData.still = false; const move = mesh.updateMatrixWorld, sk = mesh.skeleton, up = sk.update;
+  mesh.updateMatrixWorld = function (force) { if (!this.userData.still) { move.call(this, force); return; } if (this.matrixAutoUpdate) this.updateMatrix(); this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); }; sk.update = function () { if (!mesh.userData.still) up.call(this); };
+};
+export class Foes {
+  constructor(stream) { this.stream = stream; this.fades = new Fades(16); this.levels = true; this.tier = 2; this.stats = { full: 0, simple: 0, far: 0, hidden: 0, posed: 0, saved: 0 }; this.ghosts = new Map(); this.frame = 0; }
+  plug(horde) {
+    if (this.horde === horde) return; this.horde = horde; const pose = horde.pose, me = this; horde.distance = Infinity; // notre simplification remplace celle à distance fixe
+    horde.pose = function (e, dt, t, ...more) {
+      const s = e.st; if (!s || !me.on || s.rate <= 1 || !e.mesh?.isSkinnedMesh) { if (s) s.owed = 0; if (e.mesh?.userData.still) e.mesh.userData.still = false; me.stats.posed++; return pose.call(this, e, dt, t, ...more); }
+      s.owed += dt; if ((me.frame + s.phase) % s.rate === 0) { const q = s.owed; s.owed = 0; e.mesh.userData.still = false; me.stats.posed++; return pose.call(this, e, q, t, ...more); }
+      const f = e.foe; e.mesh.userData.still = true; me.stats.saved++; e.holder.position.set(f.x, f.y ?? 0, f.z);
+    };
+    const release = horde.release; horde.release = function (e) { me.reset(e); return release.call(this, e); };
+  }
+  get on() { return this.levels; }
+  reset(e) { const s = e.st; if (!s) return; if (e.mesh) { e.mesh.layers.mask = 1; e.mesh.userData.still = false; if (s.base && e.mesh.geometry !== s.base && s.level) e.mesh.geometry = s.base; } e.st = null; }
+  // Une fois par image, après horde.update et avant le rendu.
+  update(camera, dt, view) {
+    const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(camera);
+    const visit = (e, dead) => {
+      const m = e.mesh; if (!m?.isSkinnedMesh || e.own?.make) { S.full++; return; } const f = e.foe, size = e.s?.h ?? (e.s?.u ?? 1) * 1.78, scale = e.holder.scale.y || 1, h = scale * size, p = e.holder.position, s = e.st ??= { level: 0, rate: 1, phase: (f?.uid ?? 0) % 12, owed: 0, far: 0, base: null };
+      // Sphère large et fixe : trois.js élague alors le corps dans chaque passe, ombres et reflet compris, sans relire un seul sommet.
+      if (!m.boundingSphere || s.base === null) { still(m); m.boundingSphere = new T.Sphere(new T.Vector3(0, size * 0.5, 0), size * 1.05); m.frustumCulled = true; } if (!s.base || (m.geometry !== s.base && !s.list?.includes(m.geometry))) { s.base = m.geometry; s.level = 0; s.list = null; }
+      const y = p.y + h * 0.5, d = Math.hypot(p.x - ex, y - ey, p.z - ez), px = h * k / Math.max(0.5, d), boss = f?.boss; s.px = px; sphere.center.set(p.x, y, p.z); sphere.radius = h * 0.8; const seen = frustum.intersectsSphere(sphere), covered = seen && !boss && occlusion.hides(p.x, y, p.z, h * 0.62);
+      if (covered || !seen) S.hidden++; s.rate = boss ? 1 : !seen || covered ? 4 : f?.attack && px > 60 ? 1 : rateFor(px, this.bias ?? 1);
+      if (dead) { const calm = e.t > 3 && !e.burn; m.userData.still = calm && s.calm; s.calm = calm; }
+      const slot = imp && !boss && !dead && !f?.hidden && !f?.crawl && !f?.attack && !(e.s?.J && !e.s.J.hips && !e.s.J.legL) ? imp.get(e.key) : null, want = slot && px < FAR[this.tier] * (s.far ? 1.12 : 0.95); s.far += ((want ? 1 : 0) - s.far) * Math.min(1, dt * 60) * 0.12; if (Math.abs((want ? 1 : 0) - s.far) < 0.03) s.far = want ? 1 : 0;
+      if (s.far > 0 && slot && seen && !covered) imp.put(slot, p.x, p.y, p.z, scale, e.holder.rotation.y, e.walk ?? 0, Math.min(1, s.far * 2), e.state?.x ?? 0, e.state?.y ?? 1, 0);
+      // Cachée par un immeuble, ou remplacée par son image : le maillage ne passe plus dans aucune passe.
+      m.layers.mask = covered || s.far > 0.5 ? 0 : 1; if (s.far > 0.5) { S.far++; return; }
+      if (this.levels && px < 420) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); } } }
+      if (seen && !covered) S[s.level ? 'simple' : 'full']++;
+    };
+    for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); Object.assign(stats, S);
+  }
+  setImpostors(renderer, scene, tier) { this.impostors?.dispose(); this.impostors = null; if (renderer) this.impostors = new Impostors(renderer, scene, { tile: [48, 64, 80, 96][tier], rows: [10, 14, 16, 18][tier] }); }
+  // Photographie une espèce, à raison d'une vignette par image.
+  photograph(id, variant = 0) {
+    const { horde, impostors: imp, stream } = this; if (!imp || !horde || id[0] === 'B') return null; const e = horde.make(id, variant), me = this; if (!e.mesh?.isSkinnedMesh || e.own?.make || !e.s?.J?.legL) { horde.release(e); return null; } if (imp.slots.has(e.key)) { horde.release(e); return null; }
+    const h = e.s.h ?? e.s.u * 1.78, foe = { id, uid: -1, x: 0, y: 0, z: 0, seed: 0.5, heading: 0, state: 'walk', t: 0, tags: [], marks: {}, side: 1, hp: 1, max: 1 }; e.foe = foe; e.lx = e.lz = 0; e.vx = e.vz = e.speed = 0; e.size = 1; e.holder.scale.setScalar(1);
+    const pose = q => { e.walk = q * Math.PI * 2; e.vz = e.speed = 1.2; e.lx = foe.x; e.lz = foe.z; e.st = null; horde.pose(e, 0, 3); e.holder.position.set(0, 0, 0); e.holder.rotation.set(0, 0, 0); e.holder.visible = e.mesh.visible = true; e.mesh.layers.mask = 1; };
+    return stream.work.add(function* () { try { yield* imp.bake(e.key, e.holder, pose, h); } finally { me.reset(e); horde.release(e); } }, { key: 'photo:' + e.key, rank: 2 });
+  }
+  // Passage d'un niveau à l'autre : l'ancien maillage, tenu par le même squelette, s'efface par trame pendant que le nouveau se forme. Loin des yeux, le changement est net (il tient sous un pixel).
+  swap(mesh, geometry, px) {
+    const old = mesh.geometry; mesh.geometry = geometry; if (px < 70 || !this.fades.room(2) || !mesh.parent) return; const g = this.spare?.pop() ?? new T.SkinnedMesh(old, mesh.material); g.geometry = old; g.material = mesh.material; g.bindMode = mesh.bindMode; g.bind(mesh.skeleton, mesh.bindMatrix); g.castShadow = false; g.receiveShadow = true; g.boundingSphere = mesh.boundingSphere;
+    g.position.copy(mesh.position); g.quaternion.copy(mesh.quaternion); g.scale.copy(mesh.scale); mesh.parent.add(g); this.fades.run(g, -1, 0.25, () => { g.removeFromParent(); (this.spare ??= []).push(g); }); this.fades.run(mesh, 1, 0.25);
+  }
+  *prepareLevels(geometry) { yield* until(levelsOf(geometry).ready); }
+  clear() { this.fades.clear(); }
+}

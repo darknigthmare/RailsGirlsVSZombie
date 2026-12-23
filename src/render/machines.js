@@ -86,15 +86,17 @@ export class Generators {
     group.position.set(g.x, 0, g.z); group.rotation.y = 0.12 * (g.slot % 3 - 1); group.traverse(o => { if (o === core || o === bar) o.castShadow = false; }); this.scene.add(group);
     return { group, core, bar, u, id: g.id, tint: new T.Color(TINT[g.id]), last: g.hp, smoke: 0 };
   }
+  // Une partie nouvelle refait ses générateurs : les anciens rendent leurs tampons. Les matières communes restent.
+  drop(i) { this.scene.remove(i.group); i.group.traverse(o => o.geometry?.dispose()); i.core.material.dispose(); i.bar.material.dispose(); }
   update(gens, dt, t, active) {
     const seen = new Set();
     for (const g of gens) {
-      seen.add(g.slot); let i = this.items.get(g.slot); if (i && i.gen !== g) { this.scene.remove(i.group); i = null; } if (!i) { i = this.create(g); i.gen = g; this.items.set(g.slot, i); }
+      seen.add(g.slot); let i = this.items.get(g.slot); if (i && i.gen !== g) { this.drop(i); i = null; } if (!i) { i = this.create(g); i.gen = g; this.items.set(g.slot, i); }
       const l = g.hp / g.max; if (g.hp < i.last) i.u.uHit.value = Math.min(0.5, i.u.uHit.value + dt * 6); i.last = g.hp; i.u.uHit.value *= Math.exp(-dt * 6); i.u.uL.value = l * (active ? 1 : 0.55);
       i.u.uC.value.copy(l > 0.5 ? i.tint : new T.Color(l > 0.25 ? 0xffb02e : 0xff2a1c)); i.core.visible = l > 0; i.bar.visible = l > 0 && l < 0.999; i.group.rotation.z = l > 0 ? 0 : 0.09;
       if (l < 0.5 && (i.smoke -= dt) < 0) { i.smoke = l > 0 ? 0.16 : 0.09; this.fx.smoke(g.x + (Math.random() - 0.5) * 0.6, 1.5, g.z, l > 0 ? 0.5 : 0.85); if (l < 0.25) this.fx.sparks(g.x, 1.3, g.z, 2, 2.4); if (l === 0) this.fx.fire(g.x, 0.7, g.z, 1); }
     }
-    for (const [slot, i] of this.items) if (!seen.has(slot)) { this.scene.remove(i.group); this.items.delete(slot); }
+    for (const [slot, i] of this.items) if (!seen.has(slot)) { this.drop(i); this.items.delete(slot); }
     const lit = [...this.items.values()].filter(i => i.gen.hp > 0).slice(0, 5); this.lights.forEach((l, n) => { const i = lit[n]; if (!i) { l.intensity = 0; return; } l.position.set(i.gen.x, 1.5, i.gen.z + 0.9); l.color.copy(i.u.uC.value); l.intensity = 16 * (0.3 + i.u.uL.value) * (1 + 0.08 * Math.sin(t * 9 + n)); });
   }
 }
