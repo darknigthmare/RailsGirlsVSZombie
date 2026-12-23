@@ -1,4 +1,5 @@
 // Project Lazarus (M012) : hall blanc du laboratoire, trois sas, et derrière la verrière la cuve de Genesis qui bat comme un cœur.
+import { touch } from './touches.js';
 import { WALL, DOORS } from '../../sim/maps/M012.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, truss, cable, hose, suitcase, desk, chair,
   gurney } from './partsB.js';
@@ -49,7 +50,7 @@ export default class Lazarus extends Place {
     this.rails(k, M, { sleeper: 0.8 });
 
     this.wall(k, s, M, { lamp, violet, screen }, R); this.hall(k, s, M, { lamp, screen, alarm, violet }, R); this.chamber(k, s, M, { violet, lamp }, R); this.cryo(k, s, M, violet, R);
-      this.stories(k, s, M, screen, R);
+      this.stories(k, s, M, screen, R); touch('M012', this, s);
     this.build(k); this.build(s); this.doors(M); this.shutters(M);
 
     // --- Lumières ----------------------------------------------------------------------------------

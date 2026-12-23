@@ -1,4 +1,5 @@
 // Inferno Refinery (M010) : raffinerie en feu, torchère géante derrière la horde, tours de distillation, racks de tuyaux, passerelle haute.
+import { touch } from './touches.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
 import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable,
   hose } from './partsB.js';
@@ -111,7 +112,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       w.rod(M.steel, 0.09, 0.14, 0, 0, 0, Math.PI / 2); this.build(w, wheel); g.add(wheel); const b = beacon(this, 0xffb020, 0.1); b.position.set(0.66, 2, -0.16); g.add(b); this.add(g);
       return { g, wheel, b, turn: 0 }; });
     for (const l of LEAKS) { k.box(M.concrete, 1.7, 0.5, 1.7, l.x, 0.2, l.z); k.rod(M.burnt, 0.36, 0.9, l.x, 0.75, l.z, 0, 0, 0.3, 0.5, 12); }
-    const B = [[-9.2, -12.2], [-9.9, -12.6], [-9.4, -13], [8.6, -13.6], [9.3, -13.3], [15.2, -8.6], [-12.6, -6.4], [-13.2, -6], [12.6, -5.4], [-11.8, -29], [5, -21]];
+    const B = [[-9.2, -12.2], [-9.9, -12.6], [-9.4, -13], [9.7, -14.4], [10.4, -14.1], [15.2, -8.6], [-12.6, -6.4], [-13.2, -6], [12.6, -5.4], [-11.8, -29], [5, -21]];
       B.forEach(([x, z], i) => barrel(s, i % 3 ? M.red : M.yellow, M.dark, x, 0.44, z, R() * 6, 0)); barrel(s, M.red, M.dark, -8.4, 0.3, -12.4, 0.6, 1.57);
       barrel(s, M.rust, M.dark, 6.2, 0.3, -22, 1.6, 1.57);
     for (const [x, z, r, n] of [[-12.6, -2.6, 0.2, 5], [12.4, -3.2, -0.15, 5]]) sandbags(s, M.cloth, x, z, r, n, 3, R);
@@ -136,7 +137,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     this.stage(board, { crack: 5, fall: 9, run: (n, v) => { n.rotation.z = -v * 0.9; n.position.y = 7.9 - v * 2.4; } });
     for (const [x, z] of [[-14.6, -4], [24.4, -15.5], [-14.6, -27], [18.8, -31]]) { k.rod(M.dark, 0.1, 6.6, x, 3.3, z, 0, 0, 0, 0.07, 8);
       s.box(M.dark, 1.2, 0.2, 0.5, x - Math.sign(x) * 0.5, 6.6, z); s.box(lamp, 1, 0.05, 0.36, x - Math.sign(x) * 0.5, 6.49, z); }
-    this.stories(k, s, M, alarm, R); this.build(k); this.build(s);
+    this.stories(k, s, M, alarm, R); touch('M010', this, s); this.build(k); this.build(s);
     this.scatter(rock(0.17, 3), M.concrete, 500, (o, r) => { const e = r() < 0.5 ? -1 : 1; o.position.set(r() < 0.5 ? e * (10 + r() * 6) : (r() - 0.5) * 30, 0.02, -2.4 - r() * 46);
       const v = 0.2 + Math.pow(r(), 5) * 2.4; o.scale.set(v * (0.6 + r()), v * 0.7, v); o.rotation.set(r() * 6, r() * 6, r() * 6); });
     this.scatter(new T.BoxGeometry(0.5, 0.02, 0.32), M.rust, 160, (o, r) => { o.position.set((r() - 0.5) * 30, 0.03, -2.4 - r() * 42);
@@ -189,7 +190,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       i++) k.box(i % 2 ? M.yellow : M.dark, 0.5, 0.9, 0.03, -13.2 + i * 0.52, 1.1, -22.15 - i * 0.29, 0, 0.5, 0); s.box(alarm, 0.5, 0.16, 0.16, -12.2, 1.95, -23.6, 0, 0.5, 0, 0);
     for (const e of [-0.22, 0.22]) bar(s, M.steel, [-15 + e, 0.05, -13], [-15.6 + e, 5, -16.4], 0.03); for (let i = 1; i < 14; i++) { const t = i / 14;
       bar(s, M.steel, [-15.22 - 0.6 * t, 0.05 + 4.95 * t, -13 - 3.4 * t], [-14.78 - 0.6 * t, 0.05 + 4.95 * t, -13 - 3.4 * t], 0.016, 5); }
-    for (const [x, z] of [[-11.2, -9.4], [-6.3, -16.4], [10.7, -10.8]]) { s.add(new T.SphereGeometry(0.19, 12, 7, 0, 6.3, 0, 1.6), M.yellow, x, 0.02, z, 0, R() * 6, 0.15);
+    for (const [x, z] of [[-12.4, -9.8], [-6.3, -16.4], [10.7, -10.8]]) { s.add(new T.SphereGeometry(0.19, 12, 7, 0, 6.3, 0, 1.6), M.yellow, x, 0.02, z, 0, R() * 6, 0.15);
       s.rod(M.yellow, 0.25, 0.02, x, 0.03, z, 0, 0, 0.15); for (const e of [0.35, 0.55]) { s.rod(M.rubber, 0.08, 0.34, x + e, 0.19, z + 0.2);
       s.box(M.rubber, 0.13, 0.1, 0.28, x + e, 0.06, z + 0.28); } }
     k.box(M.wood, 1.8, 0.07, 0.8, 22, 0.74, -14.2, 0, 0.3, 0); for (const e of [-0.7, 0.7]) k.box(M.wood, 0.08, 0.72, 0.7, 22 + e, 0.36, -14.2 - e * 0.3, 0, 0.3, 0);

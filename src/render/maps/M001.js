@@ -1,4 +1,5 @@
 // Dead Downtown : la rue de world.js, plus tout ce qui bouge avec la partie. Bus explosif, façade ouest qui se fissure puis s'ouvre, feux de voitures, foule au loin.
+import { touch } from './touches.js';
 import * as T from 'three';
 import { canopy, grow, hedge, ivy } from './flora.js';
 import { World } from '../world.js';
@@ -86,7 +87,7 @@ export default class extends World {
     // Végétation : pieds de murs, bordures, fissures ; lierre sur les façades de brique.
     grow(this, 'herbe', [...hedge(R, [[-17.6, 4, -17.6, -44, 0.5], [17.6, 4, 17.6, -44, 0.5], [-13.7, -3, -13.7, -40, 0.25], [13.7, -3, 13.7, -40, 0.25]], 3), ...hedge(R, [[-12, -30, 4, -34, 1.2], [3, -12, 5.4, -12.8, 0.7], [-7.8, -7.4, -5, -13, 0.6]], 1.2)]); grow(this, 'seche', hedge(R, [[-17.4, -20, -17.4, -50, 0.7], [17.4, -16, 17.4, -50, 0.7]], 1.4)); grow(this, 'ronce', hedge(R, [[-17.5, -24, -17.5, -40, 0.6], [17.5, -26, 17.5, -40, 0.6]], 1)); ivy(this, [[-17.9, 0, -25.5, Math.PI / 2, 4, 9], [17.9, 0, -30, -Math.PI / 2, 5, 11]], R);
     for (const m of canopy(this, crowns, R)) this.items.push({ g: m, when: () => this.wear === 0 });
-    this.finish();
+    touch('M001', this, this.k); this.finish();
   }
   tick(t, calm, dt, game) {
     super.tick(t, calm, dt, game); const burnt = game.decor?.bus === false ? 1 : 0; for (let i = 0; i < 4; i++) this.flames.set(this.busFire + i, burnt);
