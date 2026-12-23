@@ -23,12 +23,15 @@ export default {
   step(s, dt) {
     const o = s.site; let burnt = 0;
     for (const f of o.fires) {
-      if (f.wait < Infinity && (f.wait -= dt) <= 0) { f.wait = Infinity; say(s, 'leak', 'Fuite de gaz', { x: f.x, z: f.z }); s.telegraph({ kind: 'leak', x: f.x, z: f.z, r: 3, seconds: 2, run: () => { if (s.props.some(p => p.id === 'valve' + o.fires.indexOf(f))) { f.gas = true; f.r = 1.4; s.emit('explosion', { x: f.x, y: 0.6, z: f.z, r: 3, element: 'Feu', kind: 'gas' }); } } }); }
+      if (f.wait < Infinity && (f.wait -= dt) <= 0) { f.wait = Infinity; say(s, 'leak', 'Fuite de gaz', { x: f.x, z: f.z }); s.telegraph({
+        kind: 'leak', x: f.x, z: f.z, r: 3, seconds: 2, run: () => { if (s.props.some(p => p.id === 'valve' + o.fires.indexOf(f))) { f.gas = true; f.r = 1.4; s.emit('explosion', {
+        x: f.x, y: 0.6, z: f.z, r: 3, element: 'Feu', kind: 'gas' }); } } }); }
       f.r = f.gas ? Math.min(FIRE_MAX, f.r + (0.2 + 0.012 * s.day) * dt) : Math.max(0, f.r - 1.5 * dt); if (f.r <= 0.05) continue; burnt += f.r * f.r;
       for (const g of s.gens) if (g.hp > 0 && Math.hypot(g.x - f.x, g.z - f.z) < f.r) s.hurtGen(g, 1.4 * dt, f);
       // La passerelle est hors de portée des flammes.
       if (s.pilot.y < 3 && Math.hypot(s.pilot.x - f.x, s.pilot.z - f.z) < f.r) s.hurtPilot(5 * dt, f);
-      if ((f.tick = (f.tick ?? 0) + dt) >= 0.25) { for (const e of s.inRadius(f.x, f.z, f.r)) if (!(e.y > 2.5) && !e.immune?.includes('Feu')) s.hurt(e, 6 * f.tick, { source: 'tick', element: 'Feu' }); f.tick = 0; }
+      if ((f.tick = (f.tick ?? 0) + dt) >= 0.25) { for (const e of s.inRadius(f.x, f.z, f.r)) if (!(e.y > 2.5) && !e.immune?.includes('Feu')) s.hurt(e, 6 * f.tick, {
+        source: 'tick', element: 'Feu' }); f.tick = 0; }
     }
     o.safe = Math.max(0, 1 - burnt / 200);
   }

@@ -5,10 +5,12 @@ import { both, say } from './toolsB.js';
 export const HALF = 17, SIGHT = 16, FLARE = { life: 14, r: 11, top: 8.2 };
 export const PILLARS = [-6, -13, -20, -27, -34].flatMap(z => [{ x: -8, z, r: 0.7 }, { x: 8, z, r: 0.7 }]);
 const BOXES = [[-8, -20], [8, -20], [0, -30]];
-const box = (s, i) => ({ id: 'flare' + i, kind: 'flare', index: i, x: BOXES[i][0], y: 1.55, z: BOXES[i][1] + (i < 2 ? 0.85 : 0), r: 0.55, hp: 40, label: 'Caisse de fusées', drawn: true, on: (_, p) => {
+const box = (s, i) => ({ id: 'flare' + i, kind: 'flare', index: i, x: BOXES[i][0], y: 1.55, z: BOXES[i][1] + (i < 2 ? 0.85 : 0), r: 0.55, hp: 40, label: 'Caisse de fusées', drawn: true,
+  on: (_, p) => {
   s.site.flares.push({ x: p.x * 0.55, z: p.z + 2, y: 1.5, t: 0 }); say(s, 'flare', 'Fusée éclairante', { x: p.x, z: p.z }); for (const f of s.inRadius(p.x * 0.55, p.z + 2, FLARE.r)) s.stun(f, 0.7);
 } });
-export const lit = (s, f) => f.boss || f.burn || Math.hypot(f.x - s.pilot.x, f.z - s.pilot.z) < SIGHT || s.gens.some(g => g.hp > 0 && !g.off && Math.hypot(g.x - f.x, g.z - f.z) < 5) || (s.site?.flares ?? []).some(o => Math.hypot(o.x - f.x, o.z - f.z) < FLARE.r);
+export const lit = (s, f) => f.boss || f.burn || Math.hypot(f.x - s.pilot.x, f.z - s.pilot.z) < SIGHT || s.gens.some(g => g.hp > 0 && !g.off && Math.hypot(g.x - f.x,
+  g.z - f.z) < 5) || (s.site?.flares ?? []).some(o => Math.hypot(o.x - f.x, o.z - f.z) < FLARE.r);
 
 export default {
   tracks: [straight(13), straight(13, 0, 0, 5.6)], links: [...both(0, -10, 1, -10, -1), ...both(0, 10, 1, 10, -1)],
@@ -20,7 +22,9 @@ export default {
   props(s) { s.site = { flares: [], train: null, wait: 18, sight: SIGHT }; return BOXES.map((_, i) => box(s, i)); },
   start(s) { BOXES.forEach((_, i) => { if (!s.props.some(p => p.id === 'flare' + i)) s.addProp(box(s, i)); }); s.site.wait = 14 + s.combatRandom() * 8; s.site.flares = []; s.site.train = null; },
   step(s, dt) {
-    const o = s.site; for (const f of o.flares) { f.t += dt; f.y = f.t < 0.7 ? 1.5 + (FLARE.top - 1.5) * Math.sin(f.t / 0.7 * Math.PI / 2) : FLARE.top - (f.t - 0.7) / (FLARE.life - 0.7) * (FLARE.top - 0.9); for (const e of s.inRadius(f.x, f.z, FLARE.r)) if (!e.boss) s.slow(e, 0.15, 0.3); }
+    const o = s.site; for (const f of o.flares) { f.t += dt;
+      f.y = f.t < 0.7 ? 1.5 + (FLARE.top - 1.5) * Math.sin(f.t / 0.7 * Math.PI / 2) : FLARE.top - (f.t - 0.7) / (FLARE.life - 0.7) * (FLARE.top - 0.9);
+      for (const e of s.inRadius(f.x, f.z, FLARE.r)) if (!e.boss) s.slow(e, 0.15, 0.3); }
     if (o.flares.some(f => f.t >= FLARE.life)) o.flares = o.flares.filter(f => f.t < FLARE.life);
     if (o.train) {
       const t = o.train, z = s.map.tracks[t.track].at(0).z; t.t += dt; t.x = -t.side * (HALF + 30 - t.t * 42);

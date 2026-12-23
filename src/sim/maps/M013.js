@@ -20,14 +20,19 @@ export default {
       b.flash = Math.max(0, b.flash - dt * 2.5); b.raise += ((b.aim ? 1 : 0) - b.raise) * Math.min(1, dt * 3); if ((b.wait -= dt) > 0) continue;
       if (b.state === 'hacked') {
         // Retournée : elle vise le groupe le plus dense.
-        const f = s.foes.reduce((a, o) => { const n = s.inRadius(o.x, o.z, 3.5).length; return n > (a?.n ?? 0) ? { n, o } : a; }, null)?.o; b.wait = 5; if (!f) continue; b.aim = { x: f.x, z: f.z }; b.flash = 1;
-        s.telegraph({ kind: 'support', friendly: true, x: f.x, z: f.z, r: 3.5, seconds: 1, run: (_, t) => { b.aim = null; s.explode({ x: t.x, z: t.z, r: 3.5, damage: 80, source: 'map', kind: 'shell' }); } });
+        const f = s.foes.reduce((a, o) => { const n = s.inRadius(o.x, o.z, 3.5).length; return n > (a?.n ?? 0) ? { n, o } : a; }, null)?.o; b.wait = 5; if (!f) continue; b.aim = {
+          x: f.x, z: f.z }; b.flash = 1;
+        s.telegraph({ kind: 'support', friendly: true, x: f.x, z: f.z, r: 3.5, seconds: 1, run: (_, t) => { b.aim = null; s.explode({
+          x: t.x, z: t.z, r: 3.5, damage: 80, source: 'map', kind: 'shell' }); } });
       } else {
-        const gens = s.gens.filter(g => g.hp > 0), t = s.combatRandom() < 0.6 || !gens.length ? s.pilot : gens[Math.floor(s.combatRandom() * gens.length)], x = t.x, z = t.z; b.wait = Math.max(7, 15 - s.day * 0.7); b.aim = { x, z }; b.flash = 1;
+        const gens = s.gens.filter(g => g.hp > 0), t = s.combatRandom() < 0.6 || !gens.length ? s.pilot : gens[Math.floor(s.combatRandom() * gens.length)], x = t.x, z = t.z;
+          b.wait = Math.max(7, 15 - s.day * 0.7); b.aim = { x, z }; b.flash = 1;
         // Tir courbe : l'éclair part dans les nuages, l'obus met deux secondes à retomber.
         say(s, 'shell', '', { x, z }); s.telegraph({ kind: 'shell', x, z, r: 3, seconds: 2, run: () => {
-          b.aim = null; s.emit('explosion', { x, y: s.pilot.y > 2 && t === s.pilot ? s.pilot.y : 0.5, z, r: 3, element: null, kind: 'shell' }); if (Math.hypot(s.pilot.x - x, s.pilot.z - z) < 3) s.hurtPilot(16, b);
-          for (const g of gens) if (Math.hypot(g.x - x, g.z - z) < 3) s.hurtGen(g, 9, b); for (const f of s.inRadius(x, z, 3)) s.damage(f, 'torso', 1, { x: f.x, y: 1, z: f.z }, { x: 0, y: 1, z: 0 }, 12, { damage: 60, source: 'map', area: true });
+          b.aim = null; s.emit('explosion', { x, y: s.pilot.y > 2 && t === s.pilot ? s.pilot.y : 0.5, z, r: 3, element: null, kind: 'shell' });
+            if (Math.hypot(s.pilot.x - x, s.pilot.z - z) < 3) s.hurtPilot(16, b);
+          for (const g of gens) if (Math.hypot(g.x - x, g.z - z) < 3) s.hurtGen(g, 9, b); for (const f of s.inRadius(x, z, 3)) s.damage(f, 'torso', 1, { x: f.x, y: 1, z: f.z }, {
+            x: 0, y: 1, z: 0 }, 12, { damage: 60, source: 'map', area: true });
         } });
       }
     }

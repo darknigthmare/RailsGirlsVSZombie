@@ -30,13 +30,15 @@ export default {
       o.firing = true; say(s, 'surge', 'Décharge imminente', { x: g.x, z: g.z });
       s.telegraph({ kind: 'surge', x: g.x, z: g.z, r: 4.5, seconds: 2.5, run: () => {
         o.firing = false; if (o.heat < 60) return; o.heat = 45; o.surge = 1; o.at = { x: g.x, z: g.z }; s.emit('explosion', { x: g.x, y: 1.4, z: g.z, r: 4.5, element: 'Électricité', kind: 'surge' });
-        if (g.hp > 0) { s.hurtGen(g, g.max * 0.22, o); s.disableGen(g, 8); } for (const f of s.inRadius(g.x, g.z, 4.5)) s.damage(f, 'torso', 1, { x: f.x, y: 1, z: f.z }, { x: 0, y: 1, z: 0 }, 12, { damage: 60, source: 'map', element: 'Électricité', area: true });
+        if (g.hp > 0) { s.hurtGen(g, g.max * 0.22, o); s.disableGen(g, 8); } for (const f of s.inRadius(g.x, g.z, 4.5)) s.damage(f, 'torso', 1, { x: f.x, y: 1, z: f.z }, {
+          x: 0, y: 1, z: 0 }, 12, { damage: 60, source: 'map', element: 'Électricité', area: true });
       } });
     }
     // Au-dessus de la piscine, on ne marche que sur les passerelles.
     for (const f of s.foes) {
       if (f.boss || f.y > 0.5) continue; const r = Math.hypot(f.x, f.z); if (r < POOL.inner || r > POOL.outer) continue;
-      const a = near(Math.atan2(f.x, -f.z) * 180 / Math.PI, WALKS) * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a), along = f.x * dx + f.z * dz, across = clamp(f.x * -dz + f.z * dx, -POOL.half + f.r, POOL.half - f.r); f.x = dx * along - dz * across; f.z = dz * along + dx * across;
+      const a = near(Math.atan2(f.x, -f.z) * 180 / Math.PI, WALKS) * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a), along = f.x * dx + f.z * dz,
+        across = clamp(f.x * -dz + f.z * dx, -POOL.half + f.r, POOL.half - f.r); f.x = dx * along - dz * across; f.z = dz * along + dx * across;
     }
   }
 };

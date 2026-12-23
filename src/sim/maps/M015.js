@@ -11,8 +11,10 @@ const bell = s => ({ id: 'bell', kind: 'bell', ...BELL, r: 0.85, hp: 35, label: 
 } });
 function civilian(s) {
   const o = s.site, i = Math.floor(s.combatRandom() * HOMES.length), [x, z] = HOMES[i], [tx, tz] = SHELTERS[x < 0 ? 1 : 0];
-  const p = s.addProp({ id: 'civil' + o.count++, kind: 'civil', x, y: 0.95, z, r: 0.45, hp: 36, tx, tz, look: Math.floor(s.combatRandom() * 6), speed: 2.5 + s.combatRandom() * 0.7, heading: 0, age: 0, label: 'Habitant : ne pas tirer', friendly: true, drawn: true });
-  p.on = () => { o.hurt.push({ x: p.x, z: p.z, look: p.look, heading: p.heading, t: 0 }); o.lost++; if (p.byFoe) say(s, 'civilLost', 'Un habitant est blessé', { x: p.x, z: p.z }); else { s.credits = Math.max(0, s.credits - 60); s.energy = Math.max(0, s.energy - 15); say(s, 'civilShot', 'Vous avez touché un habitant : −60 crédits', { x: p.x, z: p.z }); } };
+  const p = s.addProp({ id: 'civil' + o.count++, kind: 'civil', x, y: 0.95, z, r: 0.45, hp: 36, tx, tz, look: Math.floor(s.combatRandom() * 6), speed: 2.5 + s.combatRandom() * 0.7,
+    heading: 0, age: 0, label: 'Habitant : ne pas tirer', friendly: true, drawn: true });
+  p.on = () => { o.hurt.push({ x: p.x, z: p.z, look: p.look, heading: p.heading, t: 0 }); o.lost++; if (p.byFoe) say(s, 'civilLost', 'Un habitant est blessé', { x: p.x, z: p.z });
+    else { s.credits = Math.max(0, s.credits - 60); s.energy = Math.max(0, s.energy - 15); say(s, 'civilShot', 'Vous avez touché un habitant : −60 crédits', { x: p.x, z: p.z }); } };
 }
 
 export default {
@@ -23,7 +25,8 @@ export default {
   mouth(random, day) { const m = day < 3 ? 0 : Math.floor(random() * 3) - 1; return m ? { x: m * 13, z: -31.5 - random() * 2 } : { x: (random() - 0.5) * 9, z: -38 }; },
   effects: [{ id: 'M015', stats: { foeSpeed: s => 0.15 * (1 - (s.site?.light ?? 1)) } }],
   props(s) { s.site = { lanterns: LANTERNS.map(l => ({ ...l, on: true })), light: 1, ring: 0, hide: 0, cool: 0, count: 0, saved: 0, lost: 0, hurt: [], due: [] }; return [bell(s)]; },
-  start(s) { const o = s.site, n = 2 + Math.ceil(s.day / 2); for (const l of o.lanterns) l.on = true; o.hurt = []; o.hide = 0; o.due = Array.from({ length: n }, (_, i) => s.left * (0.12 + 0.76 * i / n)); if (!s.props.some(p => p.id === 'bell')) s.addProp(bell(s)); },
+  start(s) { const o = s.site, n = 2 + Math.ceil(s.day / 2); for (const l of o.lanterns) l.on = true; o.hurt = []; o.hide = 0; o.due = Array.from({
+    length: n }, (_, i) => s.left * (0.12 + 0.76 * i / n)); if (!s.props.some(p => p.id === 'bell')) s.addProp(bell(s)); },
   end(s) { s.props = s.props.filter(p => p.kind !== 'civil'); },
   step(s, dt) {
     const o = s.site; o.ring = Math.max(0, o.ring - dt * 0.4); o.hide = Math.max(0, o.hide - dt); if (o.cool > 0 && (o.cool -= dt) <= 0) s.addProp(bell(s));

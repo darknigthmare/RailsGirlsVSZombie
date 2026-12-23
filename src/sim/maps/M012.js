@@ -16,7 +16,8 @@ export default {
   mouth(random, day) { const d = DOORS[day < 2 ? 1 : day < 4 ? 1 + Math.floor(random() * 2) : Math.floor(random() * 3)]; return { x: d.x + (random() - 0.5) * 6, z: -38 - random() * 2 }; },
   effects: [{ id: 'M012', stats: { foeSpeed: s => (s.site?.rush > 0 ? 0.25 : 0) } }],
   props(s) { s.site = { doors: DOORS.map(() => ({ closed: 0, cool: 0 })), lock: null, wait: 1e9, rush: 0, gas: 0 }; return DOORS.map((_, i) => panel(s, i)); },
-  start(s) { const o = s.site; o.wait = s.left * 0.38; o.lock = null; o.rush = 0; o.doors.forEach((d, i) => { d.closed = d.cool = 0; if (!s.props.some(p => p.id === 'airlock' + i)) s.addProp(panel(s, i)); }); },
+  start(s) { const o = s.site; o.wait = s.left * 0.38; o.lock = null; o.rush = 0; o.doors.forEach((d, i) => { d.closed = d.cool = 0;
+    if (!s.props.some(p => p.id === 'airlock' + i)) s.addProp(panel(s, i)); }); },
   end(s) { s.site.lock = null; for (const d of s.site.doors) d.closed = 0; },
   step(s, dt) {
     const o = s.site, p = s.pilot; o.rush = Math.max(0, o.rush - dt); o.gas += ((o.lock ? 1 : 0) - o.gas) * Math.min(1, dt * 1.5);
@@ -28,8 +29,10 @@ export default {
       if (l.left <= 0) { o.lock = null; o.rush = 4; o.wait = 42; for (const d of o.doors) d.closed = 0; }
     } else if ((o.wait -= dt) <= 0 && s.phase === 'combat') {
       o.wait = 1e9; say(s, 'lockdown', 'Confinement dans 3 secondes');
-      s.telegraph({ kind: 'lockdown', x: p.x, z: p.z, r: 3.4, seconds: 3, run: () => { const t = s.track; o.lock = { left: 11, track: p.track, u: p.u, min: Math.max(t.min, p.u - 3), max: Math.min(t.max, p.u + 3) }; DOORS.forEach((_, i) => seal(s, i, 11)); } });
+      s.telegraph({ kind: 'lockdown', x: p.x, z: p.z, r: 3.4, seconds: 3, run: () => { const t = s.track; o.lock = {
+        left: 11, track: p.track, u: p.u, min: Math.max(t.min, p.u - 3), max: Math.min(t.max, p.u + 3) }; DOORS.forEach((_, i) => seal(s, i, 11)); } });
     }
-    for (const f of [...s.foes]) { if (f.boss) continue; gate(f, WALL, 1.1, DOORS); if (f.y > 2.5 || f.z > WALL + 0.4) continue; const i = DOORS.reduce((a, d, n) => (Math.abs(d.x - f.x) < Math.abs(DOORS[a].x - f.x) ? n : a), 0); if (o.doors[i].closed > 0 && f.z > WALL - 1 - f.r) f.z = WALL - 1 - f.r; }
+    for (const f of [...s.foes]) { if (f.boss) continue; gate(f, WALL, 1.1, DOORS); if (f.y > 2.5 || f.z > WALL + 0.4) continue;
+      const i = DOORS.reduce((a, d, n) => (Math.abs(d.x - f.x) < Math.abs(DOORS[a].x - f.x) ? n : a), 0); if (o.doors[i].closed > 0 && f.z > WALL - 1 - f.r) f.z = WALL - 1 - f.r; }
   }
 };
