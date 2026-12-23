@@ -1,16 +1,14 @@
-// De vrais duels, dessinés : boss, annexes et objets suivent la simulation sans valeur invalide, et la chair fragile est là où l'on tire.
-import test from 'node:test';
+// Outils : de vrais duels, dessinés : boss, annexes et objets suivent la simulation sans valeur invalide, et la chair fragile est là où l'on tire.
 import assert from 'node:assert/strict';
 import { STEP } from '../src/sim/siege.js';
-import { BOSSES } from '../src/sim/bosses/index.js';
-import { BOSS_SPECIES, annexMesh, disposeBosses } from '../src/render/bosses.js';
+import { BOSS_SPECIES, annexMesh } from '../src/render/bosses.js';
 import { world, sane } from './bossbodies-kit.mjs';
 import { duel } from './robot.mjs';
 const V = (await import('three')).Vector3, q = new V();
 // Distance entre une sphère faible et la chair fragile la plus proche, en rayons de sphère.
 function gap(e, p) { const k = e.holder.scale.x; let best = 1e9; for (const w of e.body.weak) { if (w[0] === '*head' || e.gone.has(w[0])) continue; e.model(w[0], w[1], w[2], w[3], q).multiplyScalar(k); best = Math.min(best, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)); } return best / p.r; }
-const seen = new Set(), kinds = new Set();
-for (const id of Object.keys(BOSSES)) test('duel dessiné ' + id, () => {
+// Joue les trois phases du boss et rend les annexes et objets rencontrés.
+export function draw(id, seen = new Set(), kinds = new Set()) {
   const w = world(), live = new Map(), props = new Map(), far = []; let n = 0;
   for (const bossPhase of [1, 2, 3]) duel(id, { bossPhase, seconds: 20, seed: bossPhase, watch(s) {
     if (s.drawn) return; s.drawn = true; w.s = s; const step = s.step.bind(s); s.step = (...a) => {
@@ -23,5 +21,4 @@ for (const id of Object.keys(BOSSES)) test('duel dessiné ' + id, () => {
   } });
   for (const [f, e] of live) { for (let i = 0; i < 6; i++) BOSS_SPECIES[f.id].die(e, 0.4, w); sane(e, f.id + ' mort'); e.free(); } for (const m of props.values()) m.dispose();
   const wrong = far.filter(v => v[0] > 1.6); assert.ok(wrong.length <= far.length * 0.2, `${id} : ${wrong.length}/${far.length} hors sphère, ${[...new Set(wrong.map(v => v[1] + ' ' + v[0].toFixed(1)))].slice(0, 6)}`); BOSS_SPECIES[id].dispose();
-});
-test('annexes et objets rencontrés', () => { console.log('# annexes', [...seen].filter(k => k[0] === 'X').join(' '), '| objets', [...kinds].join(' ')); assert.ok([...seen].filter(k => k[0] === 'X').length >= 10); disposeBosses(); });
+}
