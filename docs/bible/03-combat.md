@@ -126,8 +126,8 @@ Un petit module posé derrière la tourelle, au choix, pour 15 points d'énergie
 | Support | Effet | Quand le prendre |
 |---|---|---|
 | Bras de réparation | Rend 0,35 point par seconde au générateur le plus abîmé. Ne relève jamais un générateur détruit, et reste inerte là où la réparation est interdite | On perd du réseau petit à petit |
-| Échangeur thermique | L'arme principale refroidit 12 % plus vite | Arme qui chauffe |
-| Bouclier d'appoint | Toutes les 15 s, un bouclier de 8 points pour la plateforme. Il ne s'accumule pas | Boss, tireurs, agrippes |
+| Échangeur thermique | L'arme principale refroidit 10 % plus vite | Arme qui chauffe |
+| Bouclier d'appoint | Toutes les 15 s, un bouclier de 6 points pour la plateforme. Il ne s'accumule pas | Boss, tireurs, agrippes |
 
 Valeurs choisies par cette édition ([D64](17-decisions.md)).
 
