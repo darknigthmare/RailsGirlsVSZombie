@@ -7,7 +7,7 @@ const { sin, cos, max, min, abs, PI } = Math, R = (b, x, y = 0, z = 0) => b && b
 const GAIT = { walk: { FL: 0, BR: 0.9, FR: PI, BL: PI + 0.9 }, trot: { FL: 0, BR: 0.2, FR: PI, BL: PI + 0.2 }, gallop: { FL: 0, FR: 0.7, BL: PI - 0.3, BR: PI + 0.5 } };
 function quad(e, dt, t) {
   const f = e.foe, b = e.b, g = e.S.gait, y0 = e.rest.y, st = f.state ?? 'walk', sd = f.seed * 6.28, fast = st === 'gallop' || st === 'charge' || e.speed > (g.gallop ?? 3), kind = fast ? 'gallop' : e.speed > (g.trot ?? 1.6) ? 'trot' : 'walk', move = e.speed > 0.1 ? 1 : 0.06, w = e.walk * (fast ? 0.75 : 1), amp = (fast ? 0.85 : kind === 'trot' ? 0.55 : 0.42) * (g.amp ?? 1) * move, ph = GAIT[kind], hurt = e.flinch;
-  let bob = fast ? sin(w + 0.6) * 0.07 : -abs(sin(w)) * 0.025, pitch = fast ? sin(w + 0.2) * 0.12 : 0, bend = fast ? cos(w) * 0.22 : 0, nx = sin(t * 1.3 + sd) * 0.05 + (g.neck ?? 0), hx = 0.08 + sin(t * 2 + sd) * 0.06 - hurt * 0.4, hy = sin(t * 0.8 + sd) * 0.3 * (fast ? 0.2 : 1), jaw = 0.18 + 0.12 * sin(t * 6 + sd) + hurt * 0.3, low = 0, roll = 0; const L = {};
+  let bob = fast ? sin(w + 0.6) * 0.07 : -abs(sin(w)) * 0.025, pitch = fast ? sin(w + 0.2) * 0.12 : 0, bend = fast ? cos(w) * 0.22 : 0, nx = sin(t * 1.3 + sd) * 0.05 + (g.neck ?? 0), hx = 0.08 + sin(t * 2 + sd) * 0.06 - hurt * 0.4, hy = sin(t * 0.8 + sd) * 0.3 * (fast ? 0.2 : g.calm ?? 1), jaw = 0.18 + 0.12 * sin(t * 6 + sd) + hurt * 0.3, low = 0, roll = 0; const L = {};
   for (const n of ['FL', 'FR', 'BL', 'BR']) { const s = sin(w + ph[n]), c = cos(w + ph[n]), k = max(0, -c) * amp; L[n] = n[0] === 'F' ? [s * amp, k * 1.25, -k * 0.9] : [s * amp * 0.9, k * 0.9, -k * 0.6]; }
   const sig = signal(f), q = progress(f), k = ease(q * 1.6), kd = f.act?.kind; e.flare = sig ? 1 + q * 2 : 1;
   if (f.attack && !sig) { const a = t * (g.heavy ? 4.5 : 9) + sd, u = max(0, sin(a)); nx += -0.25 + u * 0.55; hx = -0.2 + u * 0.35; jaw = 0.75 - u * 0.6; hy = sin(a * 0.5) * 0.4; low = u * 0.04; L.FL = [-0.25 * u, 0.15, 0]; L.FR = [0.1, 0.1, 0]; }
@@ -57,7 +57,8 @@ function blob(e, dt, t) {
 // Mimic : plié dans sa caisse, puis il en jaillit.
 function mimic(e, dt, t, h) {
   const f = e.foe, b = e.b, hide = f.state === 'disguise', show = f.act?.kind === 'reveal'; human(e, dt, t); const k = hide ? 0 : show ? ease(progress(f) * 1.3) : 1, box = hide || show, peek = max(0, sin(t * 0.7 + f.seed * 6) - 0.93);
-  for (const n of ['spine', 'legL', 'legR']) b[n].scale.setScalar(max(0.001, k)); if (box) { b.hips.rotation.set(0, 0, 0); b.hips.position.y = e.rest.y; b.disguise.scale.setScalar(1); b.lid.rotation.x = show ? -k * 1.9 : -peek * 2.2; b.disguise.rotation.z = show ? sin(t * 40) * 0.03 : 0; e.boxed = true; e.flare = show ? 2 : 0.15 + peek * 8; }
+  const z = box ? max(0.02, k) : 1, at = e.base[e.s.names.indexOf('disguise')]; b.hips.scale.setScalar(z); b.disguise.position.copy(at).divideScalar(z); if (box) { // le corps se réduit, sa caisse garde sa taille et sa place
+    b.hips.rotation.set(0, 0, 0); b.hips.position.y = e.rest.y; b.disguise.scale.setScalar(1 / z); b.lid.rotation.x = show ? -k * 1.9 : -peek * 2.2; b.disguise.rotation.z = show ? sin(t * 40) * 0.03 : 0; e.boxed = true; e.flare = show ? 2 : 0.15 + peek * 8; }
   else { if (e.boxed) { e.boxed = false; h?.piece(e, 'lid', { x: 0.6, z: -1 }); h?.piece(e, 'disguise', { x: -0.4, z: 0.6 }); } b.disguise.scale.setScalar(0.001); }
   if (e.shade) { e.shade.visible = box; if (box) e.shade.material.uniforms.uT.value = t; }
 }
