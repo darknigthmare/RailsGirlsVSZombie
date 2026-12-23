@@ -68,14 +68,14 @@ export default {
   // Marche sur les murs, s'arrête à bonne distance et tire un fil qui colle le rail.
   Z040: {
     // Parasite nu : cherche un hôte à 12 m, s'y loge (+60 PV, plus vif), ou meurt au bout de six secondes.
-    tick(s, f) { if (!f.larva || f.lie > 0) return; f.host = nearest(allies(s, f, 12).filter(o => !o.host && !o.larva && !o.decoy && !elite(o)), f); if (f.host && gap(f.host, f) < f.host.r + 0.7) { const o = f.host; o.max += 60; o.hp += 60; o.speed *= 1.15; o.host = true; s.emit('foeAct', { foe: o, kind: 'infest', x: o.x, z: o.z }); leave(s, f, { silent: true }); } else if (f.age > 6.8) s.kill(f, 'torso', { x: f.x, y: 0.2, z: f.z }, { x: 0, y: 0, z: -1 }, 'self'); },
+    tick(s, f) { if (!f.larva || f.lie > 0) return; f.host = nearest(allies(s, f, 12).filter(o => !o.host && !o.larva && !o.decoy && !elite(o)), f); if (f.host && gap(f.host, f) < f.range + 0.6) { const o = f.host; o.max += 60; o.hp += 60; o.speed *= 1.15; o.host = true; s.emit('foeAct', { foe: o, kind: 'infest', x: o.x, z: o.z }); leave(s, f, { silent: true }); } else if (f.age > 6.8) s.kill(f, 'torso', { x: f.x, y: 0.2, z: f.z }, { x: 0, y: 0, z: -1 }, 'self'); },
     floats: true, spawn(s, f) { f.wall = (f.x || f.side) < 0 ? -1 : 1; },
-    acts: { web: { seconds: 0.8, wait: 5, first: 1.5, when: (s, f) => !f.larva && !f.brood && gap(f, s.pilot) < 16, go(s, f) { s.shoot(f, s.pilot, { kind: 'web', speed: 14, arc: 1, y: f.y + 0.5, onHit(o) { o.railJam = Math.max(o.railJam ?? 0, 0.7); o.buff('web', 2.5, { id: 'web', stats: { railSpeed: -0.4 } }); o.emit('web', { seconds: 2.5 }); } }); } } },
+    acts: { web: { seconds: 0.8, wait: 5, first: 1.5, when: (s, f) => !f.larva && !f.brood && gap(f, s.pilot) < 22, go(s, f) { s.shoot(f, s.pilot, { kind: 'web', speed: 14, arc: 1, y: f.y + 0.5, onHit(o) { o.railJam = Math.max(o.railJam ?? 0, 0.7); o.buff('web', 2.5, { id: 'web', stats: { railSpeed: -0.4 } }); o.emit('web', { seconds: 2.5 }); } }); } } },
     walk(s, f, dt) {
       if (f.larva && f.host) { drop(s, f, dt); go(s, f, f.host, dt); return true; }
       const g = goalOf(s, f), x = f.wall * (s.map.bounds.x - 0.4), ahead = Math.sign(g.z - f.z);
       if (f.larva || f.brood || f.landed || gap(g, f) < 7 || Math.abs(x - g.x) > 26) { f.landed = true; if (f.state === 'cling') set(f, 'walk'); drop(s, f, dt, 4); return false; }
-      if (f.state !== 'cling') { if (Math.abs(f.x - x) > 0.9) { go(s, f, { x, z: f.z + ahead * 3 }, dt); return true; } set(f, 'cling'); }
+      if (f.state !== 'cling') { if (Math.abs(f.x - x) > 1.6) { go(s, f, { x, z: f.z + ahead }, dt); return true; } set(f, 'cling'); }
       f.y = Math.min(floor(s, f) + 3, f.y + 2.5 * dt); f.x += (x - f.x) * Math.min(1, dt * 4); go(s, f, { x, z: g.z - 4 * ahead }, dt); if (Math.abs(g.z - f.z) < 6.5) f.landed = true; return true;
     },
     hit(s, f, c) { if (c.element === 'Feu') c.value *= 1.6; }

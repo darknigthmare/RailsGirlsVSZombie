@@ -81,9 +81,11 @@ export const FOE_IDS = Object.keys(bible.infected);
 //   eat         dévore un corps                          drink       boit la charge d'un générateur
 //   bind        tient le rail ou la plateforme           still       figé par la lumière
 //   blink       avance dans le noir                      sand        dissous en sable, intouchable
-//   spin        fonce de côté, esquive                   husk        armature qui marche sans son porteur
+//   spin        fonce de côté, esquive                   husk        l'armature se redresse sans son porteur (ensuite f.husk)
 //   fallen      pattes brisées, se traîne                sway        hésite sur place
+//   bite        gueule ouverte, mord à 0,7 s            gape        gueule fermée, souffle entre deux morsures
+// Pendant qu'un mourant ou un relevé reprend pied, f.lie > 0 (secondes restantes) et f.state vaut 'rise' ou 'husk'.
 // Autres champs lus par l'image : f.y, f.hidden, f.fade (0 visible, 1 invisible), f.scale (corps agrandi ou réduit, 1 par défaut), f.shield (bouclier frontal restant),
-//   f.plate, f.helmet, f.shell (carapace restante), f.count (rats debout), f.backward (avance à reculons), f.link (autre infecté lié), f.cloud (rayon du nuage),
+//   f.plate, f.helmet, f.shell (carapace restante), f.husk (armature sans porteur), f.bulk (épaississement), f.count (rats debout), f.backward (avance à reculons), f.link (autre infecté lié), f.cloud (rayon du nuage),
 //   f.blink (0 à 1, clignotement), f.host (porte un parasite), f.larva (parasite nu), f.decoy (copie sans sang), f.raised (relevé), f.traits (deux familles de l'Hybrid),
 //   f.adapted (élément auquel le Prototype résiste), f.ward (protégé par un Guardian), f.mutated (Lab Specimen transformé), f.lit (figé par la lumière), f.parts[i].off, f.weak[i].off.

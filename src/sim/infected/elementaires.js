@@ -36,7 +36,7 @@ export default {
   Z049: {
     hit(s, f, c) {
       if (c.element === 'Sonique') { c.value *= 2.2; return; } if (c.element !== 'Plasma' && c.weapon?.family !== 'Énergie') return;
-      if (s.time > (f.shine ?? 0)) { f.shine = s.time + 0.5; s.emit('arc', { kind: 'reflect', a: c.p, b: { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.8, z: s.pilot.z } }); if (c.source === 'main') s.hurtPilot(2, f); } block(s, f, c);
+      if (s.time > (f.shine ?? -1)) { f.shine = s.time + 0.5; s.emit('arc', { kind: 'reflect', a: c.p, b: { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.8, z: s.pilot.z } }); if (c.source === 'main') s.hurtPilot(2, f); } block(s, f, c);
     }
   },
   // Clignote de plus en plus vite. Tué à distance, il n'emporte que les siens.
