@@ -171,8 +171,8 @@ export class Sound {
   }
 
   // ——— Musique, silence
-  // L'écran ou la salle ouverte hors combat (menu, Q01 à Q35, « end:elysium »…) : il choisit le morceau tant qu'aucune partie ne joue.
-  scene(id = null) { this.sceneId = id; }
+  // L'écran ou la salle ouverte hors combat (menu, Q01 à Q35, « end:elysium »…) : il choisit le morceau tant qu'aucune partie ne joue. Un écran sans musique à lui garde celle d'avant.
+  scene(id = null) { if (id && !trackFor(id)) return; this.sceneId = id; this.scened = this.c?.currentTime ?? 0; }
   // Force un morceau (identifiant de TRACKS, carte, boss, salle…) ; sans argument, le jeu reprend la main.
   music(id = null) { this.forced = id && trackFor(id); if (this.ready && this.forced) this.player.set(this.forced); return this.forced; }
   beat() { return this.player?.beat() ?? null; }
@@ -192,7 +192,7 @@ export class Sound {
   // ——— À chaque image
   update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true, mode = 'fight', map, boss, heat = 0, game, room, weather, quality } = {}) {
     if (!this.ready) return; const c = this.c, t = c.currentTime, m = this.mixer, dt = Math.min(0.2, t - (this.before ?? t)); this.before = t; this.game = game; this.bossId = boss && (bible.bosses[boss] || boss === 'Z076P') ? boss : null; if (quality !== undefined) this.setQuality(quality);
-    room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
+    if (mode !== 'fight') room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
     // Réseau : s'il s'éteint, le silence.
     const gens = game?.gens ?? [], lit = gens.some(g => g.hp > 0); if (this.dead && (!/fight|end/.test(mode) || (lit && game !== this.lost))) this.revive(); if (fight && this.wasLit && gens.length && !lit) { this.lost = game; this.blackout(game.phase === 'defeat' || !['boss', 'judgment'].includes(game.phase)); } this.wasLit = fight && lit;
     const h = this.hushed && t >= this.hushed.from && t < this.hushed.until ? this.hushed.level : 1; if (this.hushed && t > this.hushed.until) this.hushed = null; const level_ = this.dead ? 0 : playing ? h : 0.4 * h; if (level_ !== this.loud) { m.world.gain.setTargetAtTime(level_, t, level_ === 0 ? 0.01 : 0.12); this.loud = level_; }
@@ -225,7 +225,7 @@ export class Sound {
     // Musique : le lieu choisit le morceau, la pression ouvre les couches.
     if (!this.dead) {
       const duel = fight && game.phase === 'boss', stage = near(0, 3, game?.boss?.stage ?? 0), combo = game?.combo ?? 0; if (fight && playing) this.chat.watch(combo, game.phase === 'combat' || duel, t); if (fight) this.guest = null; const weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (combo >= 50 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) + (duel ? stage : 0) + (duel && (this.fury === game || (game.boss?.hp ?? 1) < (game.boss?.max ?? 1) * 0.15) ? 5 : 0) - (game.phase === 'judgment' ? 3 : 0)); this.player.stage = duel ? stage : 0; this.player.star(fight || elysium ? this.guest ?? (game?.hero ? heroId(game.hero) : null) : null);
-      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (/^end:/.test(room ?? '') ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
+      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (room && this.scened > this.since ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
       if (fight && game.phase === 'combat' && game.day >= (game.lastDay ?? 10) - 1 && !this.primed) { this.primed = true; const b = Object.values(bible.bosses).find(o => o.arena === map)?.id; if (b) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${b}:${s}`); this.player.load(BOSS_THEME[b]); } } if (!fight || game.day < 2) this.primed = false;
     }
     if (live) for (const f of game.foes ?? []) if (!this.met.has(f)) { if (f.boss) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${f.id}:${s}`); } else for (const a of ['signal', 'approach:0', 'death:0', 'act', 'approach:1', 'death:1', ...(PULSE[f.id] ? ['pulse'] : [])]) this.bank.want(`foe:${f.id}:${a}`); this.met.add(f); }

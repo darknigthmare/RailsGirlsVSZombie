@@ -123,5 +123,5 @@ export const BOSS_THEME = { B001: 'B01', B002: 'B01', B003: 'B02', B011: 'B05', 
 // Salle d'Elysium → morceau.
 const ROOMS = [['E01', [1, 13, 15, 16, 31]], ['E02', [2, 3, 8, 20]], ['E03', [4, 5, 6, 7]], ['E04', [9, 11]], ['E05', [24, 25, 26, 27]], ['E06', [29, 30, 32]], ['E07', [14, 17, 18, 34, 35]], ['E08', [10, 28]], ['E09', [33]], ['N02', [19, 21, 22, 23]], ['E10', [12, 36]]];
 const ROOM = Object.fromEntries(ROOMS.flatMap(([t, l]) => l.map(n => ['Q' + String(n).padStart(2, '0'), t])));
-const MENU = { title: 'N01', home: 'N01', menu: 'N01', wardrobe: 'N02', dressing: 'N02', creator: 'N02', campaign: 'N03', map: 'N03', shop: 'N04', credits: 'N05', victory: 'N05', elysium: 'E01', hub: 'E01' };
+const MENU = { title: 'N01', home: 'N01', menu: 'N01', wardrobe: 'N02', dressing: 'N02', creator: 'N02', campaign: 'N03', map: 'N03', briefing: 'N03', loadout: 'N03', photo: 'N02', shop: 'N04', market: 'N04', credits: 'N05', victory: 'N05', elysium: 'E01', hub: 'E01' };
 export const trackFor = id => TRACKS[id] || FINALES[id] ? id : /^end:/.test(id) ? FIN[id.slice(4)] ?? null : TRACKS[String(id).replace(/^MUS[-_:]?/, '')] ? String(id).replace(/^MUS[-_:]?/, '') : BOSS_THEME[id] ?? ROOM[id] ?? MENU[id] ?? null;
