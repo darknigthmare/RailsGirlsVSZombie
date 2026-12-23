@@ -123,7 +123,7 @@ export class Stream {
   get inner() { const c = this.app.post?.cfg; return c?.taa && this.app.post.setScale ? c.scale : 0; }
   // Une seule des deux réductions agit : celle de la chaîne d'image, relative à son palier, ou à défaut celle de l'affichage. Appelé aussi après chaque changement de réglage, qui les remet à neuf.
   rescale() {
-    const { app, inner } = this, k = this.quality.scale; if (this.quality.scale === 1 && this.scaled === undefined) return; this.scaled = k; const ratio = inner ? this.top : this.top * k; if (inner) app.post.setScale(inner * k);
+    const { app, inner } = this, k = this.quality.scale; if (this.quality.scale === 1 && this.scaled === undefined) return; this.scaled = k; const ratio = inner ? this.top : this.top * k; if (inner) app.post.setScale(k);
     if (Math.abs(app.ratio - ratio) > 1e-3) { app.ratio = ratio; app.resize?.(); }
   }
   get top() { return this.app.top ?? Math.min(devicePixelRatio, [1, 1.25, 1.75][this.app.quality] ?? 1.5); }
