@@ -3,10 +3,11 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { carve, fuse, toGeometry, rgb } from '../sculpt.js';
 import { hide } from './relief.js';
+import { taste } from './taste.js';
 
-// Matière d'une pièce : [lueur (1 = fixe, 2 = pulse), tissu, dureté (0,5 = plastique, 1 = métal), brillant].
+// Matière d'une pièce : [lueur (1 = fixe, 2 = pulse), tissu, dureté (0,5 = plastique, 1 = métal, négative = pelage), brillant].
 export const M = {
-  SKIN: [0, 0, 0, 0], WET: [0, 0, 0, 1], CLOTH: [0, 1, 0, 0], LEATHER: [0, 0, 0.42, 0.35], RUBBER: [0, 0, 0.46, 0.25], PLASTIC: [0, 0, 0.5, 0.6], METAL: [0, 0, 1, 0.35], IRON: [0, 0, 0.92, 0],
+  SKIN: [0, 0, 0, 0], WET: [0, 0, 0, 1], FUR: [0, 0, -0.6, 0], CLOTH: [0, 1, 0, 0], LEATHER: [0, 0, 0.42, 0.35], RUBBER: [0, 0, 0.46, 0.25], PLASTIC: [0, 0, 0.5, 0.6], METAL: [0, 0, 1, 0.35], IRON: [0, 0, 0.92, 0],
   BONE: [0, 0, 0.3, 0.25], GLASS: [0, 0, 0.5, 1], GLOW: [1, 0, 0, 0.5], PULSE: [2, 0, 0, 0.6], DIM: [0.25, 0, 0, 0.6], ICE: [0.12, 0, 0.5, 1]
 };
 export const P = (bone, color, a, b, ra, rb = ra, k = 0.04, more) => ({ bone, color, a, b, ra, rb, k, ...more });
@@ -24,11 +25,13 @@ const boxes = new Map(), m4 = new T.Matrix4(), m3 = new T.Matrix3(), qt = new T.
 const RIGHT = /^(leg|shin|foot)R$/, LEFT = /^(leg|shin|foot)L$/;
 function limbs(parts) { const all = parts.flat(3), right = all.filter(q => RIGHT.test(q.bone)); return right.length && all.some(q => LEFT.test(q.bone)) ? [all.filter(q => !RIGHT.test(q.bone)), right] : [parts]; }
 
+// Une plaie : creux humide et rouge, peinture de sang, ou pièce marquée gore. Le corps propre s'en passe ; la bouche et les narines restent.
+const raw = p => p.gore || ((p.cut || p.paint) && p.m === M.WET && !(p.bone === 'head' && p.color === 0x1d0706) && red(p.color)), red = c => { if (c === undefined) return false; const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r > 1.25 * Math.max(g, b); };
 export class Model {
   // h : taille de référence du modèle ; low : hauteur quand il rampe toujours.
-  constructor(h = 1.78) { this.h = h; this.J = {}; this.patches = []; this.raw = []; }
+  constructor(h = 1.78) { this.h = h; this.clean = taste.clean; this.J = {}; this.patches = []; this.raw = []; }
   bone(name, parent, x, y, z) { this.J[name] = [parent, x, y, z]; return this; }
-  flesh(cell, parts, opts = {}) { this.patches.push({ cell, parts: parts.flat(3), opts }); return this; }
+  flesh(cell, parts, opts = {}) { parts = parts.flat(3); if (this.clean) { parts = parts.filter(p => !raw(p)); if (opts.under) opts = { ...opts, under: opts.under.filter(p => !raw(p)) }; if (!parts.some(p => !p.cut && !p.paint && p.fold === undefined && p.ripple === undefined && p.rough === undefined)) return this; } this.patches.push({ cell, parts, opts }); return this; }
   // shape : nom d'une forme commune, [l, h, p, arrondi] pour une boîte, ou une géométrie. fine : absent de la version lointaine.
   hard(bone, shape, color, pos, rot = 0, scale = 1, m = M.METAL, fine = false) {
     let g = shape; if (typeof shape === 'string') g = made[shape] ??= prims[shape](); else if (Array.isArray(shape)) { const k = shape.join(); if (!boxes.has(k)) { const [w, h, d, b = Math.min(w, h, d) * 0.22] = shape; boxes.set(k, b > 0.003 ? new RoundedBoxGeometry(w, h, d, 1, b) : new T.BoxGeometry(w, h, d)); } g = boxes.get(k); }

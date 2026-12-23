@@ -86,7 +86,7 @@ Luna: C'est des clous DANS MON CŒUR !
 * Luna attrape la guitare. Elle fait un seul accord, le mauvais, à pleine puissance, et reste la bouche ouverte devant l'énormité de ce qui vient de sortir de ses doigts.
 Luna: … C'est à moi, ça ? C'est moi qui ai fait ça ?
 - Ouais. Ça fait peur, hein ? Refais-le.
-? C'est à Roxanne. Une chanson à couettes. Trois minutes de sucre. Elle a le prompteur, et une tête d'enterrement.
+? C'est à Roxanne. Une chanson à paillettes. Trois minutes de sucre. Elle a le prompteur, et une tête d'enterrement.
 > sincere | Fais-la sérieusement. Comme si elle était triste. | Roxanne a chanté « Bonbon Laser » comme une chanson de rupture. Luna pleurait. Le barman aussi.
 - Triste ? « Bonbon Laser » ?
 V: Elle dit « reviens » onze fois.
@@ -187,12 +187,12 @@ V: Toi. On te dit ce qu'il y a. Tu dis où ça va.
 * Metal Festival. Trois scènes, neuf groupes, aucun survivant. Au premier rang, Luna a fait installer une rangée de caisses vides, retournées : on s'assoit dessus, et on sent les basses. Au-dessus de la scène, un écran affiche les paroles, en direct. En signes.
 Luna: C'est moi, sur l'écran ! J'ai répété ! « Guerre », c'est comme ça. « Éternité », c'est comme ça. « Baston », je l'ai inventé !
 - T'as fait… pour tout le festival ?
-Luna: Il y a trois autres personnes dans la salle. Un grand-père, et deux filles du dépôt. Elles étaient au fond, d'habitude. Elles n'osaient pas venir.
+Luna: Il y a trois autres personnes dans la salle. Un grand-père, et deux femmes du dépôt. Elles étaient au fond, d'habitude. Elles n'osaient pas venir.
 * Roxanne se penche au bord de la scène. Au premier rang, un vieux monsieur, la main à plat sur sa caisse, bat la mesure avec ravissement.
 ? Dernier morceau. Elle a le micro. Elle a deux mille mots sur la langue, et l'air de n'en trouver aucun.
 > dire | Dis-leur. | Roxanne a dit au micro qu'elle était sourde d'une oreille. Elle l'a dit tout bas. On l'a entendue jusqu'au fond.
 - Euh. Salut. Bon. J'entends rien à droite. Voilà. Depuis un moment. Donc, si vous me parlez et que je réponds pas, c'est pas que j'suis une peau de vache. Enfin, pas toujours.
-* Une seconde. Le vieux monsieur lève les deux mains et les agite en l'air. Deux filles l'imitent. Puis dix, puis trois cents. Un tonnerre d'applaudissements, sans un bruit.
+* Une seconde. Le vieux monsieur lève les deux mains et les agite en l'air. Deux femmes l'imitent. Puis dix, puis trois cents. Un tonnerre d'applaudissements, sans un bruit.
 - … Oh. Celui-là, je l'ai entendu en entier.
 > signer | Montre-leur un signe. Un seul. | Roxanne a appris à trois cents personnes à signer « plus fort ». La salle entière l'a fait en même temps.
 - UN SIGNE ! TOUT LE MONDE ! REGARDEZ LUNA !

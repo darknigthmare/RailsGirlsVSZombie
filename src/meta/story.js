@@ -1,5 +1,6 @@
 // Scènes de campagne. Pour chaque chapitre : briefing (avant), radio (pendant : day = journée où l'appel tombe), outro (après la victoire).
-// Une réplique : { who, text, if? }. if : 'partie' (une pilote est partie seule), 'absente' (elle manque encore), 'revenue', 'fermé' (personne n'est parti).
+// Une réplique : { who, text, if? }. if : 'partie' (une pilote est partie seule), 'absente' (elle manque encore), 'revenue', 'fermé' (personne n'est parti),
+// ou « choix:option » (voir ECHOES) : la réplique n'existe que si la décision a été prise.
 import { bible } from '../sim/core.js';
 
 const say = lines => lines.map(([who, text, cond]) => ({ who, text, ...(cond && { if: cond }) }));
@@ -285,11 +286,49 @@ export const STORY = {
     ['Raven', '… Raven. Présente.']
   ])
 };
+// Suites des choix : des répliques qui reviennent plus tard, à côté de leurs effets (src/sim/modes/aftermath.js). n : [clé, voix, texte], ajoutées au briefing.
+export const ECHOES = {
+  6: [['mall:leave', 'Martha', 'J’ai fermé la galerie à clé, comme vous l’avez demandé. Cette nuit, quelqu’un a ouvert de l’intérieur.']],
+  7: [['mall:stay', 'Martha', 'La galerie vous envoie deux bricoleurs et un cageot de tomates. Vous pouvez garder les tomates.']],
+  8: [
+    ['radio:open', 'Marcus', 'Un auditeur nous laisse des colis au bord de la voie. Il signe « le type du quatorzième ». Personne ne sait qui c’est.'],
+    ['radio:closed', 'Victoria', 'Canal chiffré ouvert. Trois obus de mortier, à ma demande. Pas un de plus, je les ai comptés.']],
+  9: [
+    ['cells:open', 'Raven', 'Le médecin de l’aile C dort enfin. L’incendiaire demande où se mettre. J’ai dit : devant.'],
+    ['cells:shut', 'Raven', 'L’aile C ne frappe plus. La porte a cédé de l’intérieur. Je connais leurs visages. Laissez-moi tirer la première.']],
+  11: [['mall:leave', 'Carmen', 'Mes livreurs évitent la galerie, maintenant. On y entend marcher deux cents personnes. On en avait évacué deux cents.']],
+  12: [
+    ['mall:stay', 'Martha', 'Les bricoleurs reviennent. Ils disent que chez vous au moins, les choses cassent pour une bonne raison.'],
+    ['radio:closed', 'Victoria', 'La ville ne sait pas que nous sommes ici. Le mortier, lui, le sait. J’avais dit que ce serait efficace. Je n’ai pas dit que ce serait gai.'],
+    ['truth:publish', 'Akira', 'J’ai diffusé les noms, le mien compris. Aeternum a répondu : une équipe de confinement est en route. Elle ne confine plus grand-chose.'],
+    ['truth:trade', 'Rebecca', 'Phoenix nous rend les archives en médicaments. Deux de leurs soignants montent sur le quai. Ils savent où sont les pansements, eux.']],
+  14: [
+    ['truth:publish', 'Akira', 'Les dockers ont lu les archives. Tous. Ils ont laissé un colis et un mot. Je garde le mot, vous pouvez prendre le colis.'],
+    ['steel:sign', 'Steel', 'J’ai signé, je paie. Trois de mes hommes sur votre quai. Ne leur demandez pas de sourire.'],
+    ['steel:take', 'Roxanne', 'La garnison avait pris la route du port. On disait qu’elle n’était jamais arrivée. Si. Vous allez l’entendre marcher au pas.']],
+  16: [
+    ['radio:open', 'Marcus', 'Le type du quatorzième a encore laissé un colis. En pleine forêt. Il faudra vraiment que je lui trouve une chaise.'],
+    ['cells:open', 'Raven', 'L’incendiaire connaît le bois. Il a passé huit ans à en rêver. Il brûlera où je dis, quand je dis.'],
+    ['truth:trade', 'Iris', 'Phoenix a relu mes notes. Ils y ont trouvé une erreur, et un remède à côté. Ils arrivent avec le remède.'],
+    ['village:tell', 'Luna', 'Je leur ai dit au micro, sans musique. Ils ont pleuré. Ensuite ils ont décroché la cloche. Elle est pour nous.']],
+  17: [
+    ['cells:shut', 'Raven', 'Il en reste cinq de l’aile C. J’ai leurs noms. Je les dirai avant de tirer.'],
+    ['village:wait', 'Luna', 'Father Ash m’a remerciée pour ma patience. Depuis, le village est vide. Tous les lits sont faits.']],
+  18: [['truth:publish', 'Akira', 'Dernière équipe d’Aeternum. Après elle, il n’y a plus personne pour nous faire taire. J’ai vérifié deux fois.']],
+  20: [
+    ['steel:sign', 'Steel', 'Une section sur votre anneau, commandante. Je voulais ce satellite pour moi seul. Je préfère finalement être plusieurs.'],
+    ['steel:take', 'Victoria', 'La garnison de Steel est dans la horde. Nous avons pris leur mur. Je l’ai noté, à côté du pont.'],
+    ['village:tell', 'Luna', 'Le village monte la cloche sur l’anneau. Quand elle sonne, ils hésitent. Moi aussi, mais je chante quand même.'],
+    ['village:wait', 'Iris', 'Les fidèles de Father Ash marchent avec eux. Ils ont dit oui, un par un. Nous n’avions rien proposé d’autre.'],
+    ['omega:refuse', 'Aurora', 'Il a entendu votre non. Il ne crie pas. Il fait monter le vent.'],
+    ['omega:accept', 'Aurora', 'Vous avez dit oui, alors il écarte les siens. Il ne comprend pas pourquoi nous montons quand même la garde. Je n’ai pas su lui répondre.']]
+};
 // Scènes prêtes à lire : nom de l'absente rempli, répliques conditionnelles choisies.
 export function storyOf(n, profile = null) {
   const s = STORY[n]; if (!s) return { briefing: [], radio: [], outro: [] }; const name = profile?.data.campaign.away?.name ?? null, back = !!name && Object.values(profile.data.heroes[name].events).some(Boolean);
+  const choices = profile?.data.campaign.choices ?? {}, echo = (ECHOES[n] ?? []).filter(([key]) => { const [id, option] = key.split(':'); return choices[id] === option; }).map(([key, who, text]) => ({ who, text, echo: key }));
   const keep = l => (!l.if ? true : l.if === 'partie' ? !!name : l.if === 'absente' ? !!name && !back : l.if === 'revenue' ? back : !name), read = list => list.filter(keep).map(({ if: _, ...l }) => ({ ...l, text: l.text.replaceAll('{absente}', name ?? '') }));
   // Une pilote partie ne parle pas : ses répliques tombent, les autres continuent sans elle.
   const gone = n === 19 || (n === 20 && !back) ? name : null, here = l => !gone || l.who !== gone;
-  return { number: n, title: bible.chapters[n - 1].name, briefing: read(s.briefing).filter(here), radio: s.radio.filter(here).map(r => ({ ...r })), outro: read(s.outro).filter(here) };
+  return { number: n, title: bible.chapters[n - 1].name, briefing: [...read(s.briefing), ...echo].filter(here), radio: s.radio.filter(here).map(r => ({ ...r })), outro: read(s.outro).filter(here) };
 }

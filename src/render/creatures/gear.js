@@ -1,6 +1,7 @@
 // Équipement des métiers et excroissances des mutants. Chaque fonction ajoute des pièces à un Model humanoïde.
 import * as T from 'three';
 import { M, Q, seeded } from './build.js';
+import { skinPoint } from './relief.js';
 
 const shell = new Map();
 // Coque cylindrique partielle : plaques, visières. t0 et t1 en radians, 0 = devant.
@@ -88,9 +89,44 @@ export function tentacle(m, id, parent, pts, r, color, { bones = 4, tip, m: mat 
   return names;
 }
 // Cage thoracique ouverte : la chair est creusée, les côtes traversent le vide.
-export const cavity = (f, { y = 1.24, r = 0.085, color = 0x3a0a0a, x = 0 } = {}) => [Q('chest', color, [x, y, f.cz + 0.1], r, 0.015, { cut: true, m: M.WET, w: 1.15 })];
-export function ribcage(m, f, { n = 6, y0 = 1.12, dy = 0.045, w = 0.118, d = 0.112, color = 0xc4b48c, open = 0.16, only } = {}) { for (let i = 0; i < n; i++) for (const s of only ? [only] : [-1, 1]) { const y = y0 + i * dy, k = Math.sin((i + 1.2) / (n + 1) * 2.6) * 0.25 + 0.8, z = f.cz * (0.4 + i / n * 0.6); m.tube('chest', color, [[s * 0.02, y + 0.035, z - d * 0.9], [s * w * k, y + 0.02, z - 0.02], [s * w * k * 0.9, y - 0.005, z + d * 0.55], [s * w * open * 1.6, y - 0.02, z + d * k * 1.02]], u => 0.0088 * (1.1 - u * 0.35), { m: M.BONE, sides: 5, seg: 8 }); } }
+export const cavity = (f, { y = 1.24, r = 0.085, color = 0x3a0a0a, x = 0 } = {}) => [Q('chest', color, [x, y, f.cz + 0.1], r, 0.015, { cut: true, gore: true, m: M.WET, w: 1.15 })];
+export function ribcage(m, f, { n = 6, y0 = 1.12, dy = 0.045, w = 0.118, d = 0.112, color = 0xc4b48c, open = 0.16, only } = {}) { if (m.clean) return; for (let i = 0; i < n; i++) for (const s of only ? [only] : [-1, 1]) { const y = y0 + i * dy, k = Math.sin((i + 1.2) / (n + 1) * 2.6) * 0.25 + 0.8, z = f.cz * (0.4 + i / n * 0.6); m.tube('chest', color, [[s * 0.02, y + 0.035, z - d * 0.9], [s * w * k, y + 0.02, z - 0.02], [s * w * k * 0.9, y - 0.005, z + d * 0.55], [s * w * open * 1.6, y - 0.02, z + d * k * 1.02]], u => 0.0088 * (1.1 - u * 0.35), { m: M.BONE, sides: 5, seg: 8 }); } }
 export function spine(m, f, { n = 8, y0 = 1.02, r = 0.02, color = 0xc4b48c, out = 0.05 } = {}) { for (let i = 0; i < n; i++) { const y = y0 + i * 0.052; m.hard(y < 1.15 ? 'spine' : 'chest', 'cone', color, [0, y, f.cz * (i / n) - 0.115 - out * 0.3], [-2.1, 0, 0], [r, out + 0.03, r * 0.8], M.BONE); } }
-export function guts(m, bone, pts, { r = 0.02, color = 0x8a3238 } = {}) { m.tube(bone, color, pts, u => r * (1 + 0.18 * Math.sin(u * 60)), { sides: 6, seg: pts.length * 7 }); }
+export function guts(m, bone, pts, { r = 0.02, color = 0x8a3238 } = {}) { if (m.clean) return; m.tube(bone, color, pts, u => r * (1 + 0.18 * Math.sin(u * 60)), { sides: 6, seg: pts.length * 7 }); }
 export function cable(m, bones, pts, { r = 0.009, color = 0x141518, glow } = {}) { m.tube(bones, color, pts, r, { m: glow ? M.GLOW : M.RUBBER, sides: 5 }); }
 export function rock(m, bone, list, color = 0x5d5850) { list.forEach(([x, y, z, r], i) => m.hard(bone, 'rock', color, [x, y, z], [i * 2.1, i * 1.3, i], [r, r * 0.8, r * 0.95], [0, 0, 0.3, 0])); }
+
+// --- Posé sur la peau sculptée -------------------------------------------------------------------
+// surf(from, dir, bones) rend le point de peau (m.skinAt chez l'humanoïde, hide chez les bêtes).
+export const hide = m => { const all = m.patches.flatMap(p => p.parts); return (from, dir, bones) => skinPoint(all, from, dir, bones); };
+const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// Poils et plumes : chaque brin part de la peau, se couche vers lay et s'effile. list : { from, dir, bone, bones, lay, l, w, lift, c, fine }.
+export function pelt(m, surf, list, { m: mat = [0, 0.6, 0, 0.12], blunt = 1, nv = 2, keel = 0, off = 0, tip } = {}) {
+  for (const { from, dir, bone, bones, lay, l, w, lift = 0.2, c, fine } of list) {
+    const p = surf(from, dir, bones ?? [bone]), N = unit(dir), k = lay[0] * N[0] + lay[1] * N[1] + lay[2] * N[2], L = unit(lay.map((v, i) => v - N[i] * k)), S = cross(N, L);
+    m.sheet(c, keel ? 2 : 1, nv, (u, v) => { const x = (u - 0.5) * w * (1 - v ** blunt * 0.9), y = off - 0.003 + l * lift * v * (1.2 - v * 0.5) + (keel ? (0.5 - Math.abs(u - 0.5)) * w * keel : 0); return p.map((q, i) => q + L[i] * l * v + S[i] * x + N[i] * y); }, bone, { m: mat, fine, hem: tip });
+  }
+}
+// Sangle ou bande qui épouse le corps : elle tourne autour de from, dans le plan de u et v, large de wide le long de across.
+export function band(m, surf, { from, u, v, across, wide = 0.04, off = 0.005, bone, bones, color, a0 = 0, a1 = 6.283, n = 24, mat = M.LEATHER, tilt = 0, hem, fine }) {
+  m.sheet(color, n, 1, (s, t) => { const a = a0 + (a1 - a0) * s, c = Math.cos(a), d = Math.sin(a), o = (t - 0.5) * wide + tilt * d, dir = u.map((q, i) => q * c + v[i] * d), p = surf(from.map((q, i) => q + across[i] * o), dir, bones ?? [bone]), N = unit(dir); return p.map((q, i) => q + N[i] * off); }, bone, { m: mat, hem, fine });
+}
+// Trait qui court sur la peau : couture, veine, racine, câble. pts : [from, dir] ; off peut varier.
+export function vein(m, surf, bone, color, pts, r, { bones, off = 0.002, mat = M.WET, sides = 5, fine } = {}) { m.tube(bone, color, pts.map(([from, dir]) => { const p = surf(from, dir, bones ?? [bone].flat()), N = unit(dir); return p.map((q, i) => q + N[i] * off); }), r, { m: mat, sides, fine }); }
+// Cloque posée sur la peau : dôme aplati, pointe claire, collet enflammé. Tailles et places irrégulières à la charge de la fiche.
+export function blister(m, surf, list, { skin, pus, mat = [0.05, 0, 0, 0.85], cell = 0.0125 } = {}) {
+  m.flesh(cell, list.flatMap(([bone, from, dir, r, bones]) => { const p = surf(from, dir, bones ?? [bone]), N = unit(dir), at = k => p.map((q, i) => q + N[i] * r * k); return [Q(bone, skin, at(-0.35), r * 1.25, r * 0.5), Q(bone, pus, at(0.05), r * 0.86, r * 0.22, { m: mat })]; }), { soft: 70 });
+}
+// Lambeaux qui pendent de la peau : list = [from, dir, longueur, largeur, couleur].
+export function rags(m, surf, bone, list, { bones, hem, seed = 3, mat = M.CLOTH } = {}) {
+  const R = seeded(seed * 83 + 7); for (const [from, dir, l, w, c] of list) { const p = surf(from, dir, bones ?? [bone].flat()), N = unit([dir[0], 0, dir[2] || 1e-3]), ph = R() * 6, tw = (R() - 0.5) * 0.06; m.sheet(c, 2, 5, (u, t) => { const x = (u - 0.5) * w * (1 - t * (0.35 + 0.3 * Math.sin(u * 9 + ph) ** 2)), o = 0.008 + t * 0.03 + Math.sin(t * 5 + ph) * 0.01 * t; return [p[0] + N[0] * o + x * N[2] + tw * t, p[1] - l * t * (0.86 + 0.14 * Math.sin(u * 7 + ph)), p[2] + N[2] * o - x * N[0]]; }, [bone].flat()[0], { m: mat, hem }); }
+}
+// Usure d'un bouclier : griffures, vitre étoilée, grille soudée, chocs, coulures. at(u, v) rend un point de la face, u et v de -1 à 1.
+export function battered(m, f, { bone = 'shield', w = 0.62, h = 1.12, x = -0.12, y = 0.98, z = 0.42, seed = 5, grid = true } = {}) {
+  const R = seeded(seed * 59 + 3), Z = f.cz + z - 0.6, at = (u, v, o = 0) => { const a = Math.asin(Math.max(-0.99, Math.min(0.99, u * 0.497))); return [x + Math.sin(a) * w * (1 + o), y + v * h / 2, Z + 0.605 * Math.cos(a) + o + 0.012]; };
+  for (let k = 0; k < 4; k++) { const u = -0.7 + R() * 1.1, v = -0.65 + R() * 0.9, l = 0.3 + R() * 0.35, q = 0.25 + R() * 0.5; for (let i = 0; i < 4; i++) m.tube(bone, i % 2 ? 0x8b9198 : 0xa8adb2, [0, 0.5, 1].map(t => at(u + i * 0.075 + t * q * 0.5, v - t * l + i * 0.03 * (i % 2), 0.002)), t => 0.0036 * Math.sin(0.25 + t * 2.7), { m: M.METAL, sides: 4, fine: i > 1 }); }
+  const cu = -0.25 + R() * 0.5, cv = 0.5; for (let i = 0; i < 9; i++) { const a = i * 0.7 + R() * 0.4, l = 0.12 + R() * 0.2, b = a + (R() - 0.5) * 0.6; m.tube(bone, 0xc8d4da, [at(cu, cv, 0.006), at(cu + Math.cos(a) * l * 0.55, cv + Math.sin(a) * l * 0.32, 0.006), at(cu + Math.cos(b) * l * 1.25, cv + Math.sin(b) * l * 0.6, 0.006)], t => 0.0026 * (1.15 - t), { m: M.GLASS, sides: 3, fine: i > 4 }); }
+  if (grid) { for (let i = 0; i < 6; i++) { const u = -0.75 + i * 0.3; m.tube(bone, 0x3d4247, [at(u, 0.3, 0.02), at(u, 0.52, 0.03), at(u, 0.78, 0.02)], 0.0075, { m: M.IRON, sides: 5 }); } for (const v of [0.4, 0.66]) m.tube(bone, 0x3d4247, [-0.84, -0.4, 0, 0.4, 0.84].map(u => at(u, v, 0.034)), 0.0065, { m: M.IRON, sides: 5 }); }
+  for (let i = 0; i < 7; i++) { const u = -0.8 + R() * 1.6, v = -0.85 + R() * 1.05, r = 0.012 + R() * 0.02; m.hard(bone, 'ball', 0x0e1013, at(u, v, 0), 0, [r, r, 0.006], M.RUBBER, true); m.hard(bone, new T.TorusGeometry(1, 0.2, 5, 12), 0x7f868c, at(u, v, 0.003), 0, r * 1.05, M.METAL, true); }
+  for (let i = 0; i < 9; i++) { const u = -0.9 + R() * 1.8, v = -0.95 + R() * 0.12, l = 0.12 + R() * 0.3; m.sheet([0x3a3228, 0x4a4032][i % 2], 1, 4, (p, t) => at(u + (p - 0.5) * 0.1 * (1 - t * 0.8), v + l * t, 0.003), bone, { m: [0, 0.5, 0.1, 0.05], fine: i > 5 }); }
+}
