@@ -2,6 +2,7 @@
 import { Blueprint, around } from './blueprint.js';
 import { GUNS } from './guns.js';
 import { HEAVY } from './heavy.js';
+import { finish } from './finish.js';
 import { EXOTIC } from './exotic.js';
 import { DEFAULT_PAINT } from './mats.js';
 
@@ -15,7 +16,7 @@ const EVOLUTION = {
 };
 export function weaponPlan(id, evolution) {
   const key = id + (evolution ? '-' + String(evolution).slice(-3) : ''), def = WEAPON_MODELS[id] ?? WEAPON_MODELS.W001;
-  if (!plans.has(key)) { const b = new Blueprint(); def.build(b); if (evolution) EVOLUTION[String(evolution).slice(-3)]?.(b, Math.min(...b.muzzles.map(m => m[2]))); plans.set(key, b.bake()); }
+  if (!plans.has(key)) { const b = new Blueprint(); def.build(b); finish(b, id); if (evolution) EVOLUTION[String(evolution).slice(-3)]?.(b, Math.min(...b.muzzles.map(m => m[2]))); plans.set(key, b.bake()); }
   return plans.get(key);
 }
 export const weaponPaint = (id, paint) => ({ ...DEFAULT_PAINT, ...WEAPON_MODELS[id]?.paint, ...paint });

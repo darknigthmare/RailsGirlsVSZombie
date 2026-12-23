@@ -33,6 +33,8 @@ export class Blueprint extends Pieces {
   constructor() { super(); this.moving = []; this.muzzles = [[0, 0.04, -1.8]]; this.eject = null; this.lights = []; }
   // Pièce mobile. type : voir move() ci-dessous. at = pivot ; les pièces se posent dans son repère.
   part(type, more = {}) { const k = new Pieces(); this.moving.push({ type, at: [0, 0, 0], axis: 'z', amount: 0.08, rate: 1, index: 0, ...more, k }); return k; }
+  slab(m, points, w, x = 0, o = {}) { (this.slabs ??= []).push({ m, points: points.map(p => [p[0] + (o.z ?? 0), p[1] + (o.y ?? 0)]), w, x, turned: !!(o.ry || o.rz || o.holes?.length) }); return super.slab(m, points, w, x, o); }
+  box(m, w, h, l, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, ...more) { if (w >= 0.12 && h >= 0.12 && l >= 0.22) (this.slabs ??= []).push({ m, points: [[z - l / 2, y - h / 2], [z + l / 2, y - h / 2], [z + l / 2, y + h / 2], [z - l / 2, y + h / 2]], w, x, turned: !!(rx || ry || rz) }); return super.box(m, w, h, l, x, y, z, rx, ry, rz, ...more); }
   bake() { const fuse = k => [...k.sets].map(([role, list]) => ({ role, geometry: mergeGeometries(list.map(edgeField)) })); this.fixed = fuse(this); this.sets.clear(); for (const p of this.moving) { p.meshes = fuse(p.k); p.k = null; } return this; }
   dispose() { for (const m of [...this.fixed, ...this.moving.flatMap(p => p.meshes)]) m.geometry.dispose(); }
 }
