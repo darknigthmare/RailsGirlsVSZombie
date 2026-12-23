@@ -53,7 +53,7 @@ function stains(S, r) { const man = S.kind === undefined || S.kind === 'human' |
 const SWAP = { L: 'R', R: 'L' }; // la simulation nomme L le côté x > 0, le modèle le côté x < 0
 export class Horde {
   constructor(scene, fx, quality) {
-    this.scene = scene; this.fx = fx; this.quality = quality; this.live = new Map(); this.pool = {}; this.corpses = []; this.pieces = []; this.queue = []; this.away = new Set(); this.eye = new T.Vector3(0, 2.5, 4);
+    this.scene = scene; this.fx = fx; this.quality = quality; this.live = new Map(); this.pool = {}; this.corpses = []; this.pieces = []; this.queue = []; this.away = new Set(); this.back = []; this.eye = new T.Vector3(0, 2.5, 4);
     this.maxCorpses = [40, 80, 150][quality]; this.gore = true; this.calm = false; this.phobia = { insects: false, rats: false }; this.distance = [9, 14, 20][quality];
     this.pieceMaterial = skinMaterial(); this.pieceMaterial.userData.u.uState.value.y = 0.6; this.links = new Links(scene);
   }
@@ -69,14 +69,15 @@ export class Horde {
   // Le corps en cours avance d'une pièce de chair ; fini, il remplace la version provisoire sur tous ceux qui la portent.
   // Avec des Workers, le corps complet se sculpte derrière ; ici il ne reste que la remise de la géométrie.
   step() {
-    if (!this.job && this.queue.length && !pool.dead && this.away.size < 2) { if (this.send()) return; }
+    this.job ??= this.back.shift(); // rendu par un Worker en échec : sculpté ici, par tranches
+    if (!this.job && this.queue.length && !pool.dead && (this.away.size > 1 || this.send())) return; // deux corps en route : on attend, sans sculpter ici
     if (!this.job) { const [id, v, l = 0] = this.queue.shift() ?? []; if (!id || (l && this.distance === Infinity)) return; if (!ROSTER[id]) { species(id, v); return; } const s = model(id, v, false, true); if (l ? s.lods[l] : !s.draft) return; this.job = { s, l, g: s.m.slices(l) }; return; }
     const { s, l, g } = this.job, t = clock(), r = g.next(); timing.slice = Math.max(timing.slice ?? 0, clock() - t); if (!r.done) return; this.job = null; this.settle(s, l, r.value);
   }
 
   send() {
     const [id, v, l = 0] = this.queue[0]; if (!ROSTER[id] || (l && this.distance === Infinity)) return false; const s = model(id, v, false, true), k = `${id}.${v}.${l}`; this.queue.shift(); if ((l ? s.lods[l] : !s.draft) || this.away.has(k)) return true;
-    this.away.add(k); pool.run('foe', { id, variant: v, level: l, clean: s.m.clean }, { rank: l ? 2 : 0 }).then(r => { if (!r) throw new Error('atelier absent'); return toGeometry(r); }).then(g => { if (this.gone) g.dispose(); else this.settle(s, l, g); }, () => { if (!this.gone) this.job ??= { s, l, g: s.m.slices(l) }; }).finally(() => this.away.delete(k)); return true;
+    this.away.add(k); pool.run('foe', { id, variant: v, level: l, clean: s.m.clean }, { rank: l ? 2 : 0 }).then(r => { if (!r) throw new Error('atelier absent'); return toGeometry(r); }).then(g => { if (this.gone) g.dispose(); else this.settle(s, l, g); }, () => { if (!this.gone) this.back.push({ s, l, g: s.m.slices(l) }); }).finally(() => this.away.delete(k)); return true;
   }
   settle(s, l, g) {
     if (l) { if (s.lods[l]) g.dispose(); else s.lods[l] = g; return; } if (!s.draft) { g.dispose(); return; }
@@ -84,7 +85,7 @@ export class Horde {
   }
   // Gore coupé ou rendu en pleine partie : mêmes os, autre chair. Les corps présents passent d'abord par la forme légère, puis par la complète.
   recast() {
-    taste.clean = !this.gore; this.job = null; this.queue = []; for (const p of this.gore ? [] : this.pieces.splice(0)) this.scene.remove(p.m); for (const e of [...this.live.values(), ...this.corpses]) this.redress(e);
+    taste.clean = !this.gore; this.job = null; this.queue = []; this.back = []; for (const p of this.gore ? [] : this.pieces.splice(0)) this.scene.remove(p.m); for (const e of [...this.live.values(), ...this.corpses]) this.redress(e);
   }
   redress(e) {
     if (!e.s?.m || e.plain || e.own?.make || e.s.m.clean === taste.clean) return; const v = Number(e.key.split('.')[1]), old = e.s, s = e.s = model(e.id, v, false, true); s.fit ??= old.fit; e.lodOn = 0; e.mesh.geometry = s.geometry; if (s.draft && !this.queue.some(q => q[0] === e.id && q[1] === v && !q[2])) this.queue.push([e.id, v, 0]);
