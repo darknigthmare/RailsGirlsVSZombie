@@ -19,7 +19,7 @@ const DECKING = /* glsl */`
   float rust=smoothstep(.5,.72,fbm2(dq*.55+13.)+seam*.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.075,.035)*(.5+.8*grain),rust*.75);gIron*=1.-rust*.7;
   if(ax>6.9&&ax<8.05){float pk=lz/.32,id=floor(pk);float gp=smoothstep(.43,.49,abs(fract(pk)-.5));float w=n2(vec2(vW.x*3.,id*9.));
     diffuseColor.rgb=mix(vec3(.12,.075,.045),vec3(.21,.14,.085),w)*(.6+.5*h11(id*3.1))*(1.-gp*.8);gDetail=.4+w*.4-gp;gIron=0.;}
-  float hz=step(8.05,ax)+step(abs(lz-${(DECK.cut + 0.35).toFixed(2)}),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
+  float hz=step(8.05,ax)+step(abs(lz-(${(DECK.cut + 0.35).toFixed(2)})),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02),vec3(.66,.43,.03),step(.5,fract((vW.x+lz)*1.1))),clamp(hz,0.,1.)*worn*.9);
   float gut=step(abs(ax-4.55),.16);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.09*step(.5,fract(lz*6.)),gut);gDetail-=gut*step(fract(lz*6.),.5);
     ballast=step(abs(vW.z),1.5)*step(ax,8.05);diffuseColor.rgb*=1.-.35*ballast;`;
@@ -38,11 +38,11 @@ export default class LastTrain extends Place {
       hours: [[1, { sun: [-0.2, 0.3, -1], sunColor: [0.9, 1.15, 1.7], zenith: [0.012, 0.026, 0.062], horizon: [0.10, 0.17, 0.30], night: 0.85 }], [6, {
         sun: [-0.05, 0.12, -1], sunColor: [2.4, 1.05, 0.6], zenith: [0.03, 0.05, 0.11], horizon: [0.46, 0.25, 0.22], night: 0.3 }], [10, {
         sun: [0.12, 0.2, -1], sunColor: [1.9, 1.45, 1.0], zenith: [0.07, 0.12, 0.22], horizon: [0.5, 0.46, 0.46], night: 0.05 }]],
-      light: 1.15, fill: 0.55, fillColor: [0.6, 0.75, 1], ambient: 0.85, env: 1, fog: 0.7, fogTop: 22, city: 0, moon: true, stars: 1, genesis: 0, wind: 1.5, rays: 0.7, ground: 0,
+      light: 1.15, fill: 0.55, fillColor: [0.6, 0.75, 1], ambient: 0.85, env: 1, fog: 0.4, fogTop: 22, city: 0, moon: true, stars: 1, genesis: 0, wind: 1.5, rays: 0.7, ground: 0,
         shadow: 24, frontFrom: [0, 1], floor: [0.06, 0.08, 0.12], shelter: [],
       look: { shadow: [0.94, 1.0, 1.1], light: [1.05, 1.0, 0.94], sat: 1.12, exposure: 1.15 }
     };
-    this.view = { shop: { pos: [5.4, 3.4, 5.2], look: [-1.6, 1.8, -20] } }; this.open = { light: 1.15, fill: 0.55, ambient: 0.85, env: 1, fog: 0.7 };
+    this.view = { shop: { pos: [5.4, 3.4, 5.2], look: [-1.6, 1.8, -20] } }; this.open = { light: 1.15, fill: 0.55, ambient: 0.85, env: 1, fog: 0.4 };
     const M = this.M = stock({
       plate: 0x5b6468, green: ['plate', 0x3d4d46], silver: ['plate', 0x8a9297], steel: true, dark: true, rust: true, rubber: true, wood: 0x3a2c22, planks: 0x5a412d, hazard: true,
         grate: true, cloth: 0x5e5a45, coat: ['cloth', 0x743b2e], red: ['paint', 0x8c2018], yellow: ['paint', 0xb0790f],
@@ -52,7 +52,7 @@ export default class LastTrain extends Place {
     this.uS = { value: 0 }; this.uTail = { value: 0 }; this.uVia = { value: new T.Vector2(1e9, 1e9) }; this.inside = 0;
 
     // --- Wagons ------------------------------------------------------------------------------------
-    this.floor(DECKING, { size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: {
+    this.floor(DECKING, { dirt: 0.25, size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: {
       uTail: this.uTail }, metal: 'metalnessFactor=gIron;' }); this.rails(k, M, { sleeper: 0.9 });
     this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
 
@@ -64,7 +64,7 @@ export default class LastTrain extends Place {
 
     // --- Lumières qui passent, fumée de la locomotive, neige soulevée -----------------------------------
     this.passing = [0, 1, 2].map(() => this.point(0xffa850, 0, 24, 0, 6, 0)); this.tailLight = this.point(0xff2a14, 60, 12, 0, 2.4, DECK.cut - 1.5);
-      this.mastLight = [-1, 1].map(e => this.point(0xffc07a, 120, 18, e * 6.6, 4.6, -11.5));
+      this.mastLight = [-1, 1].map(e => this.point(0xffc07a, 45, 18, e * 6.6, 4.6, -11.5));
     this.smoke = this.add(plumes([{ x: -3, y: 8.5, z: 12, r: 1.8, h: 5, n: q ? 26 : 14, dx: 4, dz: -95, lit: 0xff7a2e, power: 0.22, dark: 0x1c2029, speed: 0.17, grow: 3.4 }], {
       opacity: 0.42 })); this.add(motes({ count: q ? 150 : 70, at: [0, 5, -24], box: [22, 9, 70], size: 0.05, color: [1, 0.42, 0.1], power: 4.5, vel: [0.3, 0.2, -22], sway: 0.5,
       twinkle: 0.6 }));
@@ -82,8 +82,7 @@ export default class LastTrain extends Place {
       for (let n = first; n <= last; n++) { const r = regionAt(n * CHUNK + 1); if (r.kind === 'tunnel') { tun = r; continue; } if (r.kind === 'viaduct') via = r;
         const pool = this.pools[r.kind], v = pool.variants, want = ((n * 7) % v + v) % v; let o = pool.find(c => !c.visible && c.variant === want) ?? pool.find(c => !c.visible);
         if (!o) continue; o.visible = true; o.position.z = n * CHUNK - S; used[r.kind]++; }
-      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via; if (via) {
-        this.valley.position.z = (via.start + via.end) / 2 - S; }
+      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via;
       const T0 = this.tube; T0.visible = !!tun; if (tun) { const a = tun.start - S, b = tun.end - S; T0.position.z = b; T0.scale.z = tun.end - tun.start; this.gate.visible = b < 14;
         this.gate.position.z = b; this.back.visible = a > -FAR; this.back.position.z = a; this.sky.shelter = [[-12, a, 12, b, 10]]; const n0 = Math.ceil((tun.start + 0.1) / 5); for (let i = 0;
         i < this.ribs.count; i++) { const m = Math.floor((S - 175) / 5) + i, on = m >= n0 && m * 5 < tun.end - 0.5; this.hold.position.set(0, on ? 0 : -500, m * 5 - S);
@@ -97,7 +96,7 @@ export default class LastTrain extends Place {
         this.powder.visible = i < 0.6;
       // Trois lumières courent d'une lampe à l'autre : la salle pulse au rythme du train.
       const gap = here.kind === 'tunnel' ? 10 : 30, lampAt = Math.floor((S + 6) / gap); this.passing.forEach((l, j) => {
-        const D = (lampAt - j) * gap, r = regionAt(D), z = D - S, on = r.kind === 'tunnel' ? 260 : r.kind === 'town' ? 210 : r.kind === 'viaduct' ? 110 : 0;
+        const D = (lampAt - j) * gap, r = regionAt(D), z = D - S, on = r.kind === 'tunnel' ? 120 : r.kind === 'town' ? 90 : r.kind === 'viaduct' ? 55 : 0;
         l.position.set(r.kind === 'tunnel' ? 0 : D % 60 ? 11 : -11, r.kind === 'tunnel' ? 8 : 4, z); l.intensity = on * Math.min(1, Math.max(0, (z + 42) / 14)); });
       // Le convoi vit : tangage des chaînes et des lampes, secousse aux changements de région.
       const j = calm ? 0 : (site?.jolt ?? 0), live = site ? (site.moving ? 1 : 0.15) : 1;
@@ -306,7 +305,11 @@ export default class LastTrain extends Place {
     const floor = pbr({ color: 0xffffff, roughness: 0.9 }, { key: 'M007 vallée', bump: 0.02, vary: 0, grime: 0, pars: 'uniform float uS;', uniforms: {
       uS: this.uS }, color: `vec2 lp=vec2(vW.x,vW.z+uS);float river=abs(vW.x*.05+sin(lp.y*.03)*.6+fbm2(lp*.03)*2.-1.);float ice=smoothstep(.34,.26,river);
       float wood=smoothstep(.45,.62,fbm2(lp*.045))*smoothstep(.35,.6,n2(lp*.7));diffuseColor.rgb=mix(vec3(.50,.57,.70),vec3(.03,.045,.05),wood*.9);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); this.valley = this.mesh(new T.PlaneGeometry(520, 420).rotateX(-Math.PI / 2), floor, 0, -44, 0);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); const bowl = new T.PlaneGeometry(1100, 330, 60, 30).rotateX(-Math.PI / 2), bp = bowl.attributes.position;
+    // Cuvette fixe : le fond défile par la matière (uS), les bords remontent jusqu'au pied des montagnes.
+    const up = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < bp.count; i++) { const x = Math.abs(bp.getX(i)), z = 80 - bp.getZ(i); bp.setY(i, 46 * Math.max(up(120, 205, z), up(110, 330, x)) + Math.sin(x * 0.05 + z * 0.03) * 2.5); }
+    bowl.computeVertexNormals(); this.valley = this.mesh(bowl, floor, 0, -44, -80);
       this.valley.visible = false;
   }
 }

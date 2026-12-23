@@ -13,7 +13,9 @@ function prepared() {
   parts = baseBody().map(p => {
     const V = p.pos.length / 3, q = new Array(V);
     for (let v = 0; v < V; v++) { const x = p.pos[v * 3], y = p.pos[v * 3 + 1], z = p.pos[v * 3 + 2], [u, k, w] = armCoord(x, y, z); q[v] = { x, ax: Math.abs(x), y, z, u, k, w, s: x < 0 ? -1 : 1, arm: p.part === 1 ? 1 : Math.abs(x) - HX(y), nz: p.nor[v * 3 + 2], ny: p.nor[v * 3 + 1], nx: Math.abs(p.nor[v * 3]), part: p.part }; }
-    return { ...p, V, q };
+    // Occlusion du corps : distance libre au-dessus de la peau.
+    const ao = new Float32Array(V); for (let v = 0; v < V; v++) { let o = 0; for (const [d, w] of [[0.03, 0.55], [0.075, 0.45]]) { const f = skinAt(p.pos[v * 3] + p.nor[v * 3] * d, p.pos[v * 3 + 1] + p.nor[v * 3 + 1] * d, p.pos[v * 3 + 2] + p.nor[v * 3 + 2] * d) / d; o += w * Math.min(1, Math.max(0, 0.92 - f) * 1.25); } ao[v] = o; }
+    return { ...p, V, q, ao };
   });
   return parts;
 }
@@ -68,13 +70,13 @@ function toeCap(t, off, from, o) {
 }
 // Bande fine : la zone est redécoupée plus finement, sinon une couture de deux millimètres se perd entre deux sommets.
 function refine(p, mask, m, levels) {
-  const near = 0.0095, ids = new Map(), V = [], tri = [], T3 = p.idx; const take = v => { let k = ids.get(v); if (k === undefined) { ids.set(v, k = V.length); V.push({ q: p.q[v], m: m[v], n: [p.nor[v * 3], p.nor[v * 3 + 1], p.nor[v * 3 + 2]], w: [0, 1, 2, 3].filter(c => p.sw[v * 4 + c] > 0).map(c => [p.si[v * 4 + c], p.sw[v * 4 + c]]) }); } return k; };
+  const near = 0.0095, ids = new Map(), V = [], tri = [], T3 = p.idx; const take = v => { let k = ids.get(v); if (k === undefined) { ids.set(v, k = V.length); V.push({ q: p.q[v], m: m[v], ao: p.ao[v], n: [p.nor[v * 3], p.nor[v * 3 + 1], p.nor[v * 3 + 2]], w: [0, 1, 2, 3].filter(c => p.sw[v * 4 + c] > 0).map(c => [p.si[v * 4 + c], p.sw[v * 4 + c]]) }); } return k; };
   for (let i = 0; i < T3.length; i += 3) if (Math.min(m[T3[i]], m[T3[i + 1]], m[T3[i + 2]]) < near) tri.push(take(T3[i]), take(T3[i + 1]), take(T3[i + 2])); if (!tri.length) return null; let cur = tri;
   for (let l = 0; l < levels; l++) {
-    const mids = new Map(), next = [], lim = near * 0.55 ** (l + 1), mid = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let c = mids.get(k); if (c !== undefined) return c; const A = V[a], B = V[b], n = [0, 1, 2].map(i => A.n[i] + B.n[i]), L = Math.hypot(...n) || 1, x = (A.q.x + B.q.x) / 2, y = (A.q.y + B.q.y) / 2, z = (A.q.z + B.q.z) / 2, w = A.w.map(e => [e[0], e[1] / 2]); for (const e of B.w) { const h = w.find(r => r[0] === e[0]); if (h) h[1] += e[1] / 2; else w.push([e[0], e[1] / 2]); } const [u, kk, ww] = armCoord(x, y, z), q = { x, ax: Math.abs(x), y, z, u, k: kk, w: ww, s: x < 0 ? -1 : 1, arm: p.part === 1 ? 1 : Math.abs(x) - HX(y), nz: n[2] / L, ny: n[1] / L, nx: Math.abs(n[0] / L), part: p.part }; c = V.length; V.push({ q, m: mask(q), n: n.map(e => e / L), w }); mids.set(k, c); return c; };
+    const mids = new Map(), next = [], lim = near * 0.55 ** (l + 1), mid = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let c = mids.get(k); if (c !== undefined) return c; const A = V[a], B = V[b], n = [0, 1, 2].map(i => A.n[i] + B.n[i]), L = Math.hypot(...n) || 1, x = (A.q.x + B.q.x) / 2, y = (A.q.y + B.q.y) / 2, z = (A.q.z + B.q.z) / 2, w = A.w.map(e => [e[0], e[1] / 2]); for (const e of B.w) { const h = w.find(r => r[0] === e[0]); if (h) h[1] += e[1] / 2; else w.push([e[0], e[1] / 2]); } const [u, kk, ww] = armCoord(x, y, z), q = { x, ax: Math.abs(x), y, z, u, k: kk, w: ww, s: x < 0 ? -1 : 1, arm: p.part === 1 ? 1 : Math.abs(x) - HX(y), nz: n[2] / L, ny: n[1] / L, nx: Math.abs(n[0] / L), part: p.part }; c = V.length; V.push({ q, m: mask(q), ao: (A.ao + B.ao) / 2, n: n.map(e => e / L), w }); mids.set(k, c); return c; };
     for (let i = 0; i < cur.length; i += 3) { const a = cur[i], b = cur[i + 1], c = cur[i + 2], d = mid(a, b), e = mid(b, c), f = mid(c, a); for (const [x, y, z] of [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]) if (Math.min(V[x].m, V[y].m, V[z].m) < lim) next.push(x, y, z); } cur = next;
   }
-  const n = V.length, o = { part: p.part, V: n, q: V.map(v => v.q), idx: cur, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), si: new Uint16Array(n * 4), sw: new Float32Array(n * 4) }, mm = new Float32Array(n);
+  const n = V.length, o = { part: p.part, V: n, q: V.map(v => v.q), idx: cur, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), si: new Uint16Array(n * 4), sw: new Float32Array(n * 4), ao: Float32Array.from(V, v => v.ao) }, mm = new Float32Array(n);
   V.forEach((v, i) => { mm[i] = v.m; o.pos[i * 3] = v.q.x; o.pos[i * 3 + 1] = v.q.y; o.pos[i * 3 + 2] = v.q.z; for (let k = 0; k < 3; k++) o.nor[i * 3 + k] = v.n[k]; const w = v.w.sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, e) => a + e[1], 0); w.forEach((e, k) => { o.si[i * 4 + k] = e[0]; o.sw[i * 4 + k] = e[1] / s; }); });
   return cur.length ? { p: o, m: mm } : null;
 }
@@ -112,12 +114,12 @@ export class Tailor {
 
   carve(s, all) {
     const { p, m } = s, V = p.V, over = all.filter(o => o !== s && o.p === p && o.cover && o.layer > s.layer + 0.0005), hidden = new Uint8Array(V);
-    for (const o of over) for (let v = 0; v < V; v++) if (o.m[v] < -0.011) hidden[v] = 1;
+    const shade = p.ao.slice(); for (const o of over) { const deep = 0.012 + Math.min(0.012, o.layer - Math.max(0, s.layer)); for (let v = 0; v < V; v++) { const k = o.m[v]; if (k < -0.011) hidden[v] = 1; else if (k < deep) { const a = 0.85 * (1 - Math.max(0, k) / deep); if (a > shade[v]) shade[v] = a; } } }
     let inside = V; if (m) { inside = 0; for (let v = 0; v < V; v++) if (m[v] < 0.002) inside++; } const cap = Math.min(Math.ceil(V * (V < 3000 ? 3 : 1.3)), inside * 3 + 1500) + 600, C = { pos: new Float32Array(cap * 3), nor: new Float32Array(cap * 3), rest: new Float32Array(cap * 3), edge: new Float32Array(cap * 4), si: new Uint16Array(cap * 4), sw: new Float32Array(cap * 4), sway: new Float32Array(cap * 2), idx: [], n: 0 };
     const map = new Int32Array(V).fill(-1), cuts = new Map(), hems = [], src = [];
     const push = (a, b, t) => {
       if (C.n >= cap - 2) throw new Error('Atelier : réserve de sommets dépassée'); const n = C.n++, i = n * 3, j = n * 4, A = a * 3, B = b * 3; for (let k = 0; k < 3; k++) { C.pos[i + k] = C.rest[i + k] = p.pos[A + k] + (p.pos[B + k] - p.pos[A + k]) * t; C.nor[i + k] = p.nor[A + k] + (p.nor[B + k] - p.nor[A + k]) * t; }
-      const l = Math.hypot(C.nor[i], C.nor[i + 1], C.nor[i + 2]) || 1; C.nor[i] /= l; C.nor[i + 1] /= l; C.nor[i + 2] /= l; C.edge[j] = m ? -(m[a] + (m[b] - m[a]) * t) : 0; C.edge[j + 1] = s.tw; C.edge[j + 2] = s.stitch; C.edge[j + 3] = s.scallop ?? 0;
+      const l = Math.hypot(C.nor[i], C.nor[i + 1], C.nor[i + 2]) || 1; C.nor[i] /= l; C.nor[i + 1] /= l; C.nor[i + 2] /= l; C.edge[j] = m ? -(m[a] + (m[b] - m[a]) * t) : 0; C.edge[j + 1] = s.tw; C.edge[j + 2] = s.stitch; C.edge[j + 3] = (s.scallop ? 2 : 0) + 0.98 * (shade[a] + (shade[b] - shade[a]) * t);
       if (t < 0.001) for (let k = 0; k < 4; k++) { C.si[j + k] = p.si[a * 4 + k]; C.sw[j + k] = p.sw[a * 4 + k]; } else { const w = []; for (const [v, q] of [[a, 1 - t], [b, t]]) for (let k = 0; k < 4; k++) { const e = p.sw[v * 4 + k] * q; if (!e) continue; const h = w.find(r => r[0] === p.si[v * 4 + k]); if (h) h[1] += e; else w.push([p.si[v * 4 + k], e]); } w.sort((x, y) => y[1] - x[1]); let sum = 0; for (let k = 0; k < 4 && k < w.length; k++) sum += w[k][1]; for (let k = 0; k < 4 && k < w.length; k++) { C.si[j + k] = w[k][0]; C.sw[j + k] = w[k][1] / sum; } }
       src.push(t > 0.5 ? b : a); return n;
     };

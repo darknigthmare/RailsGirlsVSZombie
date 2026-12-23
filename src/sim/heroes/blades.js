@@ -20,12 +20,12 @@ export default {
     passive: { on: { kill: (s, c) => { if (c.foe.burn) for (const f of targetable(s)) if (f !== c.foe && gap(f, c.foe) < 2 + f.r && !f.burn) ignite(s, f, 26, 3); } } },
     active: { start: (s, input) => {
       const p = local(s, aimPoint(s, input)), angle = Math.atan2(p.side, p.front), length = 20, half = 0.42, w = s.pilot; s.emit('cone', { x: w.x, z: w.z, yaw: w.yaw - angle, length, angle: half, element: 'Feu' });
-      for (const f of targetable(s)) { const q = local(s, f), l = Math.hypot(q.front, q.side), off = Math.atan2(q.side, q.front) - angle; if (l > length + f.r || Math.abs(off) > half + f.r / Math.max(1, l)) continue; strike(s, f, 130 * skillPower(s), { source: 'skill' }); if (f.hp > 0) { ignite(s, f, 60 * skillPower(s), 4); shove(s, f, w, 3); } }
+      for (const f of targetable(s)) { const q = local(s, f), l = Math.hypot(q.front, q.side), off = Math.atan2(q.side, q.front) - angle; if (l > length + f.r || Math.abs(off) > half + f.r / Math.max(1, l)) continue; strike(s, f, 160 * skillPower(s), { source: 'skill' }); if (f.hp > 0) { ignite(s, f, 75 * skillPower(s), 4); shove(s, f, w, 3); } }
     } },
     // Le mur barre toute la largeur, entre la horde et le réseau.
     signature: { seconds: 7, start: s => { const p = ahead(s, 15.5); K(s).inferno = { ...p, yaw: s.pilot.yaw }; s.emit('wall', { ...p, yaw: s.pilot.yaw, width: 34, seconds: s.signature, element: 'Feu' }); }, step: (s, dt) => {
       if (!every(s, 'fireline', 0.25, dt)) return; const w = K(s).inferno; if (!w) return;
-      for (const f of targetable(s)) { const dx = f.x - w.x, dz = f.z - w.z, depth = -dx * Math.sin(w.yaw) - dz * Math.cos(w.yaw); if (Math.abs(depth) > 1.8 + f.r) continue; s.hurt(f, 26 * signaturePower(s) * (f.boss && !f.open ? 0.4 : 1), { source: 'tick', element: 'Feu' }); if (f.hp > 0) { ignite(s, f, 30 * signaturePower(s), 4); s.slow(f, 0.35, 0.5); } }
+      for (const f of targetable(s)) { const dx = f.x - w.x, dz = f.z - w.z, depth = -dx * Math.sin(w.yaw) - dz * Math.cos(w.yaw); if (Math.abs(depth) > 1.8 + f.r) continue; s.hurt(f, 34 * signaturePower(s) * (f.boss && !f.open ? 0.4 : 1), { source: 'tick', element: 'Feu' }); if (f.hp > 0) { ignite(s, f, 30 * signaturePower(s), 4); s.slow(f, 0.35, 0.5); } }
     } },
     defense: { damage: 400, text: 'gant incendiaire, embrase autour', use: (s, f, p) => burst(s, f, 3, 50 * p, { source: 'defend', push: 1.5, element: 'Feu', each: o => ignite(s, o, 30, 4) }) }
   },
@@ -35,7 +35,7 @@ export default {
       on: { kill: (s, c) => { const left = (c.foe.crimson ?? 0) - s.time; if (left <= 0.2) return; const f = targetable(s).filter(o => o !== c.foe && !crimson(s, o)).sort((a, b) => gap(a, c.foe) - gap(b, c.foe))[0]; if (f && gap(f, c.foe) < 4) mark(s, f, left); } } },
     active: { seconds: 6, start: (s, input) => { const f = aimFoe(s, input); if (f) mark(s, f, s.active.left * skillPower(s)); } },
     // Dégâts nets : ni résistance, ni plaque.
-    signature: { seconds: 8, start: s => s.emit('rain', { seconds: s.signature, element: 'Corrosion', kind: 'crimson' }), step: (s, dt) => { if (every(s, 'curse', 0.5, dt)) for (const f of targetable(s)) { f.marks.Corrosion = 4; if (f.plate > 0) f.plate = Math.max(0, f.plate - 12); s.hurt(f, 5 * signaturePower(s) * (f.boss && !f.open ? 0.6 : 1), { source: 'tick', element: 'Corrosion' }); } } },
+    signature: { seconds: 8, start: s => s.emit('rain', { seconds: s.signature, element: 'Corrosion', kind: 'crimson' }), step: (s, dt) => { if (every(s, 'curse', 0.5, dt)) for (const f of targetable(s)) { f.marks.Corrosion = 4; if (f.plate > 0) f.plate = Math.max(0, f.plate - 12); s.hurt(f, 6 * signaturePower(s) * (f.boss && !f.open ? 0.6 : 1), { source: 'tick', element: 'Corrosion' }); } } },
     defense: { damage: 520, text: 'fente qui transperce et marque', use: (s, f) => { mark(s, f, 6); for (const o of s.inRadius(f.x, f.z, 3)) if (o !== f) { strike(s, o, 160, { source: 'defend' }); if (o.hp > 0) mark(s, o, 4); } } }
   },
   Carmen: {
