@@ -329,6 +329,12 @@ Section de la Brotherhood = Brotherhood section
 Veilleurs du village = Village watchers
 Colis : à ouvrir d’un tir = Parcel: shoot it open
 Ne tirez pas encore = Hold your fire
+Emplacement inconnu = Unknown slot
+Réservé à la campagne terminée = For a finished campaign only
+Emplacement occupé = Slot already taken
+Pas assez de place à côté = Not enough room beside it
+Le rail doit rester libre = The rail must stay clear
+La horde n’aurait plus aucun chemin = The horde would have no path left
 Il se cache parmi les survivants. Attendez qu’il se découvre = It is hiding among the survivors. Wait until it shows itself
 `);
 // Phrases composées : [modèle français, anglais].

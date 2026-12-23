@@ -1,6 +1,6 @@
 // Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
 import { h, $, $$, clamp } from './dom.js';
-import { say, t, num, tr, lang } from './text.js';
+import { say, t, num, tr, lang, dec } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
@@ -90,7 +90,7 @@ export class Hud {
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
     const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
-    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.tutorial.frame(s, dt);
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
@@ -98,6 +98,12 @@ export class Hud {
     c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
     const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+  }
+  // Les défaites s'annoncent avant d'arriver : dernier générateur debout, dernier jour sans assez de charge. L'enrage du boss a déjà son annonce, trente secondes avant.
+  stakes(s) {
+    if (s.phase !== 'combat' || s.config.training) return; const key = s.day; if (this.stake?.of !== s || this.stake.day !== key) this.stake = { of: s, day: key, last: false, window: false }; const k = this.stake, up = s.gens.filter(g => g.hp > 0), T = s.rules.chargeTarget;
+    if (!k.last && up.length === 1 && s.gens.length > 1) { k.last = true; this.say(t('stake.gen'), t('stake.gen.x'), 3); this.alert({ kind: 'gen', label: t('stake.gen'), x: up[0].x, z: up[0].z, level: 'danger', seconds: 5 }); }
+    if (!k.window && s.day >= s.lastDay && s.dayTime > 3.4 && T < 1e6 && s.rules.noCharge !== true && !s.rush) { k.window = true; const need = Math.max(0, T - s.sum('launchEarly') - s.charge); if (need > 0) { const most = up.reduce((n, g) => n + s.genCharge(g), 0), pc = v => dec(Math.round(v / T * 1000) / 10); this.say(t(most >= need ? 'stake.window' : 'stake.short', { n: pc(need) }), t(most >= need ? 'stake.window.x' : 'stake.short.x', { n: pc(most) }), 4.5); } }
   }
   text(n, v) { if (n.textContent !== v) n.textContent = v; }
   boss(b, s) {

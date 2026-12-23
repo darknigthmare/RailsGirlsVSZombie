@@ -14,7 +14,7 @@ export const BUSES = ['master', 'music', 'sfx', 'weapons', 'foes', 'voice', 'amb
 export const defaults = (reduced = false, touch = false) => ({
   seen: false, lang: 'fr', theme: 'pink', hud: 'full', text: 100, contrast: false, palette: 'standard', reticle: 'cross', reticleColor: '#ffffff', reticleSize: 100, outline: false, outlineColor: '#ffcc66',
   subtitles: true, subtitleSize: 100, subtitleBox: true, soundRadar: false,
-  gore: 1, adult: false, adultAsked: false, heldLevel: null, level: 'Tactical', physics: 2, wear: true, phobiaInsects: false, phobiaRats: false,
+  gore: 1, adult: false, adultAsked: false, heldLevel: null, level: 'Tactical', physics: 2, wear: true, cardArt: 'symbols', phobiaInsects: false, phobiaRats: false,
   quality: 'auto', graphics: { gi: 'auto', reflections: 'auto', clouds: 'auto', shadows: 'auto', water: 'auto', volumes: 'auto', aa: 'auto', scale: 'auto', fps: 60 }, motion: reduced ? 0.35 : 1, shake: reduced ? 20 : 100, hitstop: 100, fov: 55, camera: 'CAM001', blur: !reduced, calm: false, clear: false,
   speed: 100, autoFire: touch, aimAssist: touch ? 35 : 0, holdFire: 'hold', holdAim: 'hold', holdGuard: 'hold', oneHand: 'off', padSpeed: 100, touchSize: 62, touchOpacity: 70, layout: 'azerty', hints: true, bindings: {},
   master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8,
@@ -25,7 +25,7 @@ export const defaults = (reduced = false, touch = false) => ({
 const pick = (k, list) => ({ k, kind: 'pick', list }), range = (k, min, max, step, unit = '%') => ({ k, kind: 'range', min, max, step, unit }), flag = k => ({ k, kind: 'flag' }), color = k => ({ k, kind: 'color' });
 export const PAGES = {
   game: [pick('lang', ['fr', 'en']), pick('theme', THEMES), pick('hud', ['full', 'reduced', 'minimal']), pick('camera', CAMERAS), flag('hints'), range('speed', 70, 100, 5)],
-  content: [pick('gore', [0, 1, 2, 3]), { k: 'adult', kind: 'gate' }, pick('level', LEVELS), pick('physics', [0, 1, 2]), flag('wear'), flag('phobiaInsects'), flag('phobiaRats')],
+  content: [pick('gore', [0, 1, 2, 3]), { k: 'adult', kind: 'gate' }, pick('level', LEVELS), pick('physics', [0, 1, 2]), flag('wear'), pick('cardArt', ['symbols', 'pilot']), flag('phobiaInsects'), flag('phobiaRats')],
   view: [range('text', 100, 200, 10), flag('contrast'), pick('palette', ['standard', 'redgreen', 'blueyellow']), flag('outline'), color('outlineColor'), pick('reticle', ['cross', 'dot', 'circle', 'chevron']), color('reticleColor'), range('reticleSize', 60, 200, 10)],
   hearing: [flag('subtitles'), range('subtitleSize', 80, 200, 10), flag('subtitleBox'), flag('soundRadar'), ...BUSES.map(k => ({ ...range(k, 0, 100, 5), scale: 100 }))],
   motion: [pick('motion', [1, 0.35, 0]), range('shake', 0, 100, 5), range('hitstop', 0, 100, 10), range('fov', 40, 80, 1, '°'), flag('blur'), flag('calm'), flag('clear')],

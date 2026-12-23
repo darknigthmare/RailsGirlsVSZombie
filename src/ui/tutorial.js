@@ -12,7 +12,8 @@ const STEPS = [
   { id: 'climb', when: s => s.map.links?.some(l => l.track === s.pilot.track && Math.abs(l.u - s.pilot.u) < 2), done: (s, e) => e?.type === 'switch' },
   { id: 'chest', when: s => s.props.some(p => p.kind === 'chest'), done: s => !s.props.some(p => p.kind === 'chest') }
 ];
-export const LESSONS = STEPS.map(s => s.id);
+// repair et build se donnent à la boutique : voir lesson() dans screens/evening.js.
+export const LESSONS = [...STEPS.map(s => s.id), 'repair', 'build'];
 export class Tutorial {
   constructor(app, hud) { this.app = app; this.hud = hud; this.now = null; }
   get learned() { return this.app.options.learned; }

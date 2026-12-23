@@ -3,6 +3,7 @@ import { h, button, tabs, meter } from '../dom.js';
 import { t, tr } from '../text.js';
 import { head, crisisName } from './common.js';
 import { gate } from './adult.js';
+import { deckButton } from './deck.js';
 import { levelsFor } from '../look.js';
 import { PAGES, valueOf, ACTIONS, bindingsOf, keyName, assisted } from '../settings.js';
 import { bible } from '../../sim/core.js';
@@ -36,7 +37,7 @@ export const options = {
     pick(ui, arg, el, p) { const [k, i] = arg.split(':'); ui.app.option(k, find(k).list[i]); ui.draw(); },
     input(ui, k, v, el) {
       const f = find(k); if (f.kind === 'gate') { if (v) ui.go('adult', { from: 'options' }); else { gate(ui, false); ui.draw(); } return; }
-       if (f.kind === 'pick') v = f.list[v]; if (f.kind === 'range') { v = Number(v) / (f.scale ?? 1); const out = el.parentNode.querySelector('output'); out.textContent = `${el.value} ${f.unit}`; el.setAttribute('aria-valuetext', out.textContent); } ui.app.option(k, v); if (f.kind !== 'range' && f.kind !== 'color') ui.draw(); },
+       if (f.kind === 'pick') v = f.list[v]; if (f.kind === 'range') { v = Number(v) / (f.scale ?? 1); const out = el.parentNode.querySelector('output'); out.textContent = `${el.value} ${f.unit}`; el.setAttribute('aria-valuetext', out.textContent); } ui.app.option(k, v); if (k === 'hints' && v) ui.app.option('learned', {}); if (f.kind !== 'range' && f.kind !== 'color') ui.draw(); },
     // Une touche déjà prise change de place avec l'ancienne : aucune action ne se retrouve muette.
     bind(ui, arg, el, p) {
       const [action, i] = arg.split(':'), c = ui.app.controls, o = ui.app.options; p.wait = arg; ui.draw(); ui.tell(t('keys.press'));
@@ -54,8 +55,8 @@ export const pause = {
   view(ui) {
     const { app } = ui, g = app.game, goal = g.mode.objective?.(g), text = typeof goal === 'string' ? goal : goal?.text, c = app.controls, keys = ['fire', 'reload', 'skill', 'signature', 'defend', 'swap', 'duo', 'super'];
     return h`<div class="column"><h1>${t('pause.title')}</h1><p class="lead">${bible.modes[g.mode.id]?.name}, ${bible.maps[g.map.id]?.name}. ${t('crisis.is', { name: crisisName(g.crisis) })}</p>
-      <nav class="row">${button('resume', t('pause.resume'), { cls: 'go', focus: true })}${button('go', t('menu.options'), { arg: 'options' })}${button('restart', t('pause.restart'))}${button('quit', t('pause.quit'))}</nav>
-      <section class="panel"><h2>${t('pause.goal')}</h2><p>${text || t(g.phase === 'boss' ? 'pause.boss' : 'pause.charge')}</p>${!text && g.phase !== 'boss' && h`${meter(g.charge / g.rules.chargeTarget, t('charge'), 'rose')}<p class="note">${t('hud.charge', { n: Math.floor(g.charge) })}</p>`}</section>
+      <nav class="row">${button('resume', t('pause.resume'), { cls: 'go', focus: true })}${button('go', t('menu.options'), { arg: 'options' })}${deckButton(g)}${button('restart', t('pause.restart'))}${button('quit', t('pause.quit'))}</nav>
+      <section class="panel"><h2>${t('pause.goal')}</h2><p>${text || t(g.phase === 'boss' ? 'pause.boss' : 'pause.charge')}</p>${g.rules.chargeTarget < 1e6 && g.rules.gens.length > 0 && g.phase !== 'boss' && h`${meter(g.charge / g.rules.chargeTarget, t('charge'), 'rose')}<p class="note">${t('hud.charge', { n: Math.floor(g.charge / g.rules.chargeTarget * 100) })}</p>`}</section>
       ${c.device !== 'touch' && !(app.touch && c.device === 'mouse') && h`<section class="panel"><h2>${t('keys.title')}</h2><div class="keys small">${keys.map(k => h`<div class="key"><span>${t('act.' + k)}</span><kbd>${c.key(k)}</kbd></div>`)}</div></section>`}${app.tooLong && h`<p class="note">${t('resume.long')}</p>`}</div>`;
   },
   on: {

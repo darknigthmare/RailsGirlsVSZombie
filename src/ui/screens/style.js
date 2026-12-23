@@ -1,12 +1,14 @@
 // Dressing et studio photo : les seuls écrans, avec la victoire et le QG, où l'image met les tenues en valeur.
 import { h, raw, button, tabs, choice, download, embedded } from '../dom.js';
-import { t, tr, lang, num, dec } from '../text.js';
+import { t, tr, lang, num, dec, say } from '../text.js';
+import { studioName } from '../text/en/studio.js';
+import { ENGLISH, grave } from '../faces.js';
 import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy, beside } from './common.js';
 import { bible } from '../../sim/core.js';
 import { meta } from '../meta.js';
 import { coverTag, covered } from './adult.js';
-import { ahead, costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
+import { ahead, mature, costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
 import { SETS } from '../sets.js';
 import { FILTERS, filterOf } from '../filters.js';
 import { DEFAULT_LIGHTS, boundView } from '../stage.js';
@@ -35,7 +37,7 @@ const SOURCE = ['shop', 'boss', 'chapter', 'mastery', 'affinity', 'minigame', 'f
 export function filtered(ui, p) {
   const f = p.f ?? {}, w = store(ui), sig = f.sig ? signatures(p.hero) : null, from = id => (meta('catalog').sourcesOf?.('costumes', id) ?? []).some(s => s.type === f.src);
   return Object.values(bible.costumes).filter(c => (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase())) && (!f.col || c.collection === f.col) && (!f.hue || traits(c.id).hues.includes(f.hue)) && (!f.mat || traits(c.id).matters.includes(f.mat))
-    && (!f.src || from(c.id)) && (!f.fav || w.fav.includes(c.id)) && (!f.own || has(ui, 'costumes', c.id)) && (!sig || sig.includes(c.id)));
+    && (!f.lv || (f.lv === 'adult') === mature(c.id)) && (!f.src || from(c.id)) && (!f.fav || w.fav.includes(c.id)) && (!f.own || has(ui, 'costumes', c.id)) && (!sig || sig.includes(c.id)));
 }
 const pick = (key, label, all, value, name = v => v) => h`<label class="pickone"><select data-in="${'f:' + key}" aria-label="${label}"><option value="">${label}</option>${all.map(v => h`<option value="${v}" ${v === value ? raw('selected') : ''}>${name(v)}</option>`)}</select></label>`;
 const matter = m => tr('mat.' + m) ?? m;
@@ -58,7 +60,7 @@ export const wardrobe = {
   costume(ui, p, w) {
     const f = p.f ??= {}, all = filtered(ui, p);
     return h`<div class="filters"><input type="search" data-in="f:q" placeholder="${t('dress.search')}" aria-label="${t('dress.search')}" value="${f.q ?? ''}">${pick('col', t('dress.collection'), Object.values(bible.collections).map(c => c.name), f.col)}
-      ${pick('hue', t('dress.hue'), Object.keys(HUES), f.hue, v => t('hue.' + v))}${pick('mat', t('dress.matter'), MATTERS, f.mat, matter)}${meta('catalog').sourcesOf && pick('src', t('dress.source'), SOURCE, f.src, v => t('src.' + v))}
+      ${pick('hue', t('dress.hue'), Object.keys(HUES), f.hue, v => t('hue.' + v))}${pick('mat', t('dress.matter'), MATTERS, f.mat, matter)}${pick('lv', t('dress.lv'), ['open', 'adult'], f.lv, v => t('dress.lv.' + v))}${meta('catalog').sourcesOf && pick('src', t('dress.source'), SOURCE, f.src, v => t('src.' + v))}
       ${[['own', 'dress.owned'], ['fav', 'dress.fav'], ['sig', 'dress.sig']].map(([k, n]) => h`<label class="chip"><input type="checkbox" data-in="${'f:' + k}" ${f[k] ? raw('checked') : ''}>${t(n)}</label>`)}</div><p class="note" role="status">${t('dress.count', { n: all.length })}</p>
       <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" data-hover="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
       ${!all.length && h`<p>${t('dress.nothing')} ${button('clear', t('dress.clear'), { cls: 'ghost small' })}</p>`}</div>`;
@@ -109,7 +111,7 @@ const SPOTS = [[[0, 0, 0]], [[-0.42, 0, 0.12], [0.42, 0, -0.12]], [[-0.8, 0, 0.1
 const place = p => p.list.forEach((e, i) => { const [x, z, turn] = SPOTS[p.list.length - 1][i]; Object.assign(e, { x: e.dx ?? x, z: e.dz ?? z, turn: e.dt ?? turn }); });
 const DEG = 180 / Math.PI, VIEW = [['yaw', -180, 180, 1], ['pitch', -34, 68, 1], ['dist', 0.55, 7, 0.05], ['y', 0.95, 2.4, 0.01], ['x', -2, 2, 0.02], ['fov', 15, 75, 1]];
 const slide = (id, label, a, b, s, v, unit = '') => h`<label class="field"><span class="name">${label}</span><span class="slide"><input type="range" min="${a}" max="${b}" step="${s}" value="${v}" data-in="${id}" data-unit="${unit}"><output>${dec(v)}${unit}</output></span></label>`;
-const name = x => x.name?.[lang()] ?? x.name;
+const name = x => (typeof x.name === 'string' && lang() === 'en' ? studioName(x.name) ?? ENGLISH[x.name] ?? say(x.name) : x.name?.[lang()] ?? x.name);
 const grid = (all, act, value, more = '') => h`<div class="grid tight">${more}${all.map(x => h`<button class="tile" data-act="${act}" data-arg="${x.id}" aria-pressed="${String(x.id === value)}"><b>${name(x)}</b>${x.kind && h`<small>${x.kind}</small>`}</button>`)}</div>`;
 const radios = (label, act, all, value) => h`<div class="seg wide" role="radiogroup" aria-label="${label}">${all.map(([v, n]) => h`<button role="radio" aria-checked="${String(v === value)}" data-act="${act}" data-arg="${v}">${n}</button>`)}</div>`;
 export const photo = {
@@ -139,7 +141,7 @@ export const photo = {
   },
   natural: (act, value) => h`<button class="tile" data-act="${act}" data-arg="" aria-pressed="${String(!value)}"><b>${t('photo.natural')}</b></button>`,
   pose(ui, p) { const all = poses(), v = p.list[p.at].pose; return h`${this.who(p)}${grid(all, 'pose', v, this.natural('pose', v))}${!all.length && h`<p class="note">${t('photo.none')}</p>`}`; },
-  face(ui, p) { const all = expressions(), v = p.list[p.at].expression; return h`${this.who(p)}${grid(all, 'expression', v, this.natural('expression', v))}${!all.length && h`<p class="note">${t('photo.none')}</p>`}`; },
+  face(ui, p) { const all = expressions(), v = p.list[p.at].expression; return h`${this.who(p)}${grave(v) && h`<p class="note">${t('photo.grave')}</p>`}${grid(all, 'expression', v, this.natural('expression', v))}${!all.length && h`<p class="note">${t('photo.none')}</p>`}`; },
   set: (ui, p) => grid(SETS, 'set', p.set),
   filter: (ui, p) => grid(FILTERS, 'filter', p.filter),
   light(ui, p) {

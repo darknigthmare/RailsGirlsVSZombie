@@ -61,10 +61,13 @@ export const menu = {
   back(ui) { ui.title(); }
 };
 
+// Avant de remplacer ou d'effacer, la progression en cours est mise de côté. Un seul cran : revenir en arrière échange les deux.
+const BEFORE = 'dead-siege-profile-precedente';
+const kept = () => { try { return localStorage.getItem(BEFORE); } catch { return null; } }, keep = text => { try { localStorage.setItem(BEFORE, text); return true; } catch { return false; } };
 // Remplace la progression, après confirmation. Rend vrai si c'est fait.
 async function bring(ui, text, name) {
   if (!await ui.ask({ title: t('save.import'), text: t('save.import.sure', { name }), yes: t('save.import.yes') })) return false; let ok = true;
-  try { ui.app.profile.import(text); ui.app.dress(); ui.toast(t('save.imported'), 'good'); } catch { ok = false; ui.toast(t('save.bad'), 'bad'); } if (ok) ui.draw(); return ok;
+  const old = ui.app.profile.export(); try { ui.app.profile.import(text); keep(old); ui.app.dress(); ui.toast(t('save.imported'), 'good'); } catch { ok = false; ui.toast(t('save.bad'), 'bad'); } if (ok) ui.draw(); return ok;
 }
 export const save = {
   id: 'save', title: 'menu.save',
@@ -73,6 +76,7 @@ export const save = {
       <dl class="facts"><div><dt>${t('save.runs')}</dt><dd>${num(d.stats.runs)}</dd></div><div><dt>${t('save.wins')}</dt><dd>${num(d.stats.wins)}</dd></div><div><dt>${t('save.kills')}</dt><dd>${num(d.stats.kills)}</dd></div></dl>
       <section class="panel"><h2>${t('save.export')}</h2><p>${t('save.export.x')}</p>${button('export', t('save.export'), { cls: 'go' })}${p.text && h`<p class="note">${t('save.copy.x')}</p><textarea readonly data-copy aria-label="${t('save.export')}">${p.text}</textarea>${button('copy', t('save.copy'))}`}</section>
       <section class="panel"><h2>${t('save.import')}</h2><p>${t('save.import.x')}</p><label class="ghost file">${t('save.pick')}<input type="file" accept=".json,application/json" data-in="file"></label> ${button('paste', t('save.paste'), { cls: 'ghost' })}${p.paste && h`<textarea data-paste placeholder="${t('save.paste.x')}" aria-label="${t('save.paste')}"></textarea>${button('use', t('save.import.yes'), { cls: 'go' })}`}</section>
+      ${kept() && h`<section class="panel"><h2>${t('save.before')}</h2><p>${t('save.before.x')}</p>${button('before', t('save.before.go'))}</section>`}
       <section class="panel"><h2>${t('save.erase')}</h2><p>${t('save.erase.x')}</p>${button('erase', t('save.erase'), { cls: 'danger' })}</section></div>`;
   },
   on: {
@@ -84,6 +88,7 @@ export const save = {
     async copy(ui) { const n = ui.menu.querySelector('[data-copy]'); n.select(); let ok = false; try { await navigator.clipboard.writeText(n.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { /* reste la sélection */ } } ui.toast(t(ok ? 'save.copied' : 'save.nocopy'), ok ? 'good' : 'bad'); },
     paste(ui, a, el, p) { p.paste = !p.paste; ui.draw(); ui.menu.querySelector('[data-paste]')?.focus(); },
     async use(ui, a, el, p) { const text = ui.menu.querySelector('[data-paste]').value.trim(); if (text && await bring(ui, text, t('save.pasted'))) { p.paste = false; ui.draw(); } },
-    async erase(ui) { if (!await ui.ask({ title: t('save.erase'), text: t('save.erase.sure'), yes: t('save.erase.yes'), danger: true })) return; ui.app.profile.reset(); ui.app.abandon(); ui.toast(t('save.erased')); }
+    async before(ui) { const text = kept(); if (text) await bring(ui, text, t('save.before').toLowerCase()); },
+    async erase(ui) { if (!await ui.ask({ title: t('save.erase'), text: t('save.erase.sure'), yes: t('save.erase.yes'), danger: true })) return; keep(ui.app.profile.export()); ui.app.profile.reset(); ui.app.abandon(); ui.toast(t('save.erased')); }
   }
 };

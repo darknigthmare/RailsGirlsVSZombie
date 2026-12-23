@@ -61,7 +61,7 @@ PAUSE depuis COMBAT et FINAL_ASSAULT
 MAIN_MENU ↔ ELYSIUM, WARDROBE, PHOTO_MODE
 ```
 
-Toute transition absente de cette liste est une erreur levée en test.
+Toute transition absente de cette liste est une erreur levée en test (`tests/ui-manques.test.mjs`, pour les états d'une partie).
 
 ## Données
 
@@ -71,7 +71,7 @@ Validation à chaque build : identifiants uniques, références résolues, aucun
 
 ## Sauvegarde
 
-- `schemaVersion` + migrations testées ; la sauvegarde précédente est gardée.
+- `schemaVersion` + migrations testées ; la sauvegarde précédente est gardée. Un import ou un effacement met de côté la progression en cours ; l'écran Sauvegarde permet d'y revenir.
 - Trois blocs : profil, partie en cours, options. Sauvegarde en nuage par la plateforme.
 - Écriture à chaque intermission. Reprise au début de la boutique, avec l'état des graines : recharger ne change pas les offres.
 - Un achat est une transaction : solde vérifié, débit et objet écrits ensemble, identifiant unique.
