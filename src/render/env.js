@@ -83,6 +83,9 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvO=position;vON=normal;vWear=aWear.xy;vUvM=uv;${count > 1 ? 'vBlend=aBlend;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
+        #ifdef USE_BATCHING
+        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;vO+=batchingMatrix[3].xyz*.37;
+        #endif
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
         #endif
