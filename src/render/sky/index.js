@@ -28,8 +28,8 @@ const V = (x = 0, y = 0, z = 0) => ({ value: new T.Vector3(x, y, z) }), F = (n =
 const SH_W = 48, SH_H = 16;
 
 export class Sky {
-  constructor(renderer, quality) {
-    this.renderer = renderer; const gl = renderer.getContext(); this.floats = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); this.type = this.floats ? T.HalfFloatType : T.UnsignedByteType; const defines = this.floats ? {} : { LDR: 1 };
+  constructor(renderer, quality = 0, ldr = false) {
+    this.renderer = renderer; const gl = renderer.getContext(); this.floats = !ldr && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); this.type = this.floats ? T.HalfFloatType : T.UnsignedByteType; const defines = this.floats ? {} : { LDR: 1 };
     this.level = clamp(quality | 0, 0, 3); this.camera = null; this.still = 0;
     this.uniforms = {
       uTime: F(), uCover: F(0.5), uDense: F(1), uFlash: F(), uHole: F(), uGenesis: F(0.15), uGenesisSize: F(0.8), uNight: F(), uLow: F(), uVeil: F(0.3), uAurora: F(), uCity: F(0), uRoom: F(0), uDrift: { value: new T.Vector2() }, uShear: { value: new T.Vector2(0.2, 0.1) },
@@ -71,7 +71,7 @@ export class Sky {
     const a = sunForce(e), b = glowForce(e), m = moonForce(moon.elevation, moon.lit) * (showMoon ? 1 : 0.85), day = Math.max(a, b), moonlit = m * 0.82 > day; const dayC = mix3(glowC, sunC, a / Math.max(1e-4, a + b)), force = Math.max(0.55, moonlit ? m : a + b * (1 - clamp(a)));
     // Nuages : le soleil les éclaire encore quand la rue est déjà dans l'ombre.
     const high = pullTo(lightColor(e, 2.4, haze), 0.4), cloudSun = smooth(-3.2, 5, e) * 0.86 + 0.12 * smooth(5, 40, e), cloudMoon = 0.088 * moonForce(moon.elevation, moon.lit) * (1 - smooth(-6, -2.5, e)), byMoon = cloudMoon > cloudSun, cl = byMoon ? scale3([0.8, 0.92, 1.2], cloudMoon) : scale3(high, cloudSun);
-    put('uLightDir', byMoon ? moon.dir : [sun.dir[0], Math.max(sun.dir[1], 0.02), sun.dir[2]]); u.uLightDir.value.normalize(); put('uLightCol', air(cl).map(v => v * (0.55 + 0.45 * sunlight))); put('uCirrusCol', air(e > -7 ? scale3(pullTo(lightColor(e + 2, 8, haze), 0.4), 0.62 * smooth(-6.5, 3, e)) : scale3(moonC, 0.03)));
+    put('uLightDir', byMoon ? moon.dir : [sun.dir[0], Math.max(sun.dir[1], 0.02), sun.dir[2]]); u.uLightDir.value.normalize(); put('uLightCol', air(cl).map(v => v * (0.28 + 0.72 * sunlight))); put('uCirrusCol', air(e > -7 ? scale3(pullTo(lightColor(e + 2, 8, haze), 0.4), 0.62 * smooth(-6.5, 3, e)) : scale3(moonC, 0.03)));
     put('uAmbUp', mix3(scale3(z, 1.55), h, 0.3)); put('uAmbLow', mix3(scale3(z, 0.55), h, 0.42)); put('uSunDisc', sunC); put('uMoonColor', mix3([1.0, 0.62, 0.36], [0.82, 0.92, 1.12], smooth(1, 16, moon.elevation)));
     // Les étoiles tournent autour du pôle, une fois par jour.
     const ax = starAxis(lat), q = new T.Quaternion().setFromAxisAngle(new T.Vector3(...ax), -hour / 24 * Math.PI * 2), M = new T.Matrix4().makeRotationFromQuaternion(q); u.uStarRot.value.setFromMatrix4(M);
@@ -88,8 +88,10 @@ export class Sky {
   }
   // wideOnly : sans l'image de la caméra, pour préparer lumière et reflets.
   render(force, wideOnly) {
+    // Après un arrêt ou une image très longue, l'historique ne vaut plus rien : on retrace les quatre points d'un coup.
+    const now = this.uniforms.uTime.value, late = Math.abs(now - (this.drawn ?? now)) > 0.2; this.drawn = now;
     this.gather(); const r = this.renderer, info = r.info.autoReset; r.info.autoReset = false; const u = this.uniforms, s = u.uSunTrue.value, m = u.uNightDir.value; this.atmosphere.update(this.haze, [s.x, s.y, s.z, m.x * u.uMoonE.value * 9, m.y * u.uMoonE.value * 9, Math.log2(u.uGain.value + 1e-3) * 0.2], force);
-    if (u.uRoom.value < 0.999) { const round = this.clouds.panorama(!!force); if (round) this.rounds = (this.rounds ?? 0) + 1; if (wideOnly) { r.info.autoReset = info; return; } if (this.camera?.isPerspectiveCamera && this.clouds.L.view) { const size = r.getDrawingBufferSize(this.sizeOf ??= new T.Vector2()), old = this.near.value; this.near.value = this.clouds.view(this.camera, size.x, size.y, force ? 16 : 1) ?? old; this.fresh = true; } else this.fresh = false; }
+    if (u.uRoom.value < 0.999) { const round = this.clouds.panorama(!!force); if (round) this.rounds = (this.rounds ?? 0) + 1; if (wideOnly) { r.info.autoReset = info; return; } if (this.camera?.isPerspectiveCamera && this.clouds.L.view) { const size = r.getDrawingBufferSize(this.sizeOf ??= new T.Vector2()), old = this.near.value; this.near.value = this.clouds.view(this.camera, size.x, size.y, force ? 16 : late ? 8 : 1) ?? old; this.fresh = true; } else this.fresh = false; }
     r.info.autoReset = info;
   }
   setGraphics(g) { const l = clamp((g?.clouds ?? this.level) | 0, 0, 3); if (l === this.level) return; this.level = l; this.clouds.set(l); this.pano.value = this.clouds.pano.texture; this.near.value = this.pano.value; this.fresh = false; this.clouds.panorama(true); }
@@ -105,7 +107,9 @@ export class Sky {
   // Relit une image de 48 × 16 points et en tire harmoniques et anneau d'air. now : sans attendre ; sinon le résultat arrive une ou deux images plus tard, sans bloquer.
   sense(now) {
     if (this.reading && !now) return; this.sheetPass.render(this.sheet); const r = this.renderer, b = this.buffer, f = this.floor.material.color, use = () => { const px = new Float32Array(b.length); for (let i = 0; i < b.length; i++) px[i] = this.floats ? half(b[i]) : (b[i] / 255) ** 2 * 12; const l = lum([this.uniforms.uHorizon.value.x, this.uniforms.uHorizon.value.y, this.uniforms.uHorizon.value.z]); this.sh = projectSH(px, SH_W, SH_H, [f.r + l * 0.05, f.g + l * 0.05, f.b + l * 0.052]); this.ring = projectRing(px, SH_W, SH_H); this.sensed = (this.sensed ?? 0) + 1; };
-    if (now || !r.readRenderTargetPixelsAsync) { r.readRenderTargetPixels(this.sheet, 0, 0, SH_W, SH_H, b); use(); return; } this.reading = true; r.readRenderTargetPixelsAsync(this.sheet, 0, 0, SH_W, SH_H, b).then(use, () => {}).finally(() => { this.reading = false; });
+    if (now || !r.readRenderTargetPixelsAsync) { r.readRenderTargetPixels(this.sheet, 0, 0, SH_W, SH_H, b); use(); return; } this.reading = true;
+    // three laisse le tampon de lecture branché pendant l'attente : on le débranche, sinon la prochaine lecture directe échoue, chez nous comme ailleurs.
+    r.readRenderTargetPixelsAsync(this.sheet, 0, 0, SH_W, SH_H, b).then(use, () => {}).finally(() => { this.reading = false; }); const gl = r.getContext(); if (gl.PIXEL_PACK_BUFFER) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }
   // Compte honnête du travail par image : rayons tracés, pas au plus, lectures de texture au plus.
   stats() { const L = LEVELS[this.level], c = this.clouds, view = L.view ? c.traced : 0, pano = c.pano.width * c.pano.height / L.bands, per = (steps, cone) => steps * 5 + steps * 0.45 * cone * 4; return { level: this.level, rays: Math.round(view + pano), steps: L.steps, readsMax: Math.round((view * per(L.steps, L.cone) + pano * per(L.panoSteps, 3)) / 1e6), shadow: Math.round(L.shade * L.shade / L.shadeEvery) }; }
