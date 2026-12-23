@@ -78,7 +78,7 @@ shape('B008', 'colosse', 3.8, 1.1, 0.34, [...upright(3.8, 0.8, 0.34), p('crown',
   ...pair('massLow', 'weak', 0.65, 1.75, 0.4, 0.5, { off: true })], {
   stalk: ['walk', 'Marche, couronne d’os'], raise: ['windup', 'Lève les deux bras'], slumped: ['kneel', 'Coup donné, ouverture'], splitUp: ['idle',
     'Séparé en quatre : lui et trois morceaux'], balanced: ['kneel', 'Les quatre corps également blessés : ouverture'], swell: ['channel', 'Fusion instable : quatre masses enflent'],
-    stable: ['kneel', 'Masses résorbées, ouverture'], back: ['walk', 'Recule'] }, { annexes: ['morceau'],
+    stable: ['kneel', 'Masses résorbées, ouverture'] }, { annexes: ['morceau'],
     notes: 'Phase II : b et ses trois morceaux ont foe.taken (dégâts reçus) et foe.lag = true sur le corps à viser, foe.fury = true sur celui qu’on a trop frappé. Phase III : part.load 0 à 1 = gonflement de la masse.' });
 
 shape('B009', 'humanoide', 3.6, 0.9, 0.29, [...upright(3.6, 0.7, 0.29), p('core', 'weak', 0, 2.55, 0.5, 0.36, { off: true }), ...pair('extra', 'arm', 1.25, 2.1, -0.2, 0.36, { off: true }),
@@ -96,9 +96,9 @@ shape('B010', 'colosse', 7, 2.2, 0.6, [p('head', 'head', 0, 6.3, 0.5, 0.6), p('c
 
 const dog = [...beast(2, 0.55, 2.4, 0.34)];
 shape('B011', 'meute', 2.2, 0.9, 0.34, [...dog, ...pair('sideHead', 'head', 0.8, 1.75, 1.35, 0.34, { off: true }), p('collar', 'weak', 0, 1.25, 1.15, 0.3, { off: true })], {
-  prowl: ['run', 'La meute tourne'], crouch: ['windup', 'Un ou plusieurs chiens se ramassent avant de bondir'], pounce: ['strike', 'Bond'], down: ['down',
+  prowl: ['run', 'La meute tourne'], crouch: ['windup', 'Un ou plusieurs chiens se ramassent avant de bondir'], down: ['down',
     'Ce chien est à terre, il se relèvera'], packDown: ['down', 'Les trois à terre ensemble, ouverture'], merged: ['run', 'Un seul corps à trois têtes'], bite: ['windup',
-    'Les trois têtes visent'], dazed: ['kneel', 'Trois têtes assommées ensemble, ouverture'], back: ['walk', 'Recule'] }, { annexes: ['chien'],
+    'Les trois têtes visent'], dazed: ['kneel', 'Trois têtes assommées ensemble, ouverture'] }, { annexes: ['chien'],
     notes: 'b.vigor / b.vigorMax : souffle du chien ; b.fallen = à terre. Phase III : b.merged = true, échelle visuelle 1,7 (sphères comprises), sideHeadL/R visibles ; head et sideHead ont .stun > 0 quand elles sont assommées.' });
 
 shape('B012', 'bete', 3, 1.5, 0.45, [...beast(3, 1.05, 3.4, 0.45), p('barkBack', 'plate', 0, 3.35, 0.6, 0.8, { hp: 1000, off: true }), p('barkHead', 'plate', 0, 2.65, 2.55, 0.5,
@@ -122,7 +122,7 @@ shape('B014', 'reptile', 1.9, 1.6, 0.4, [p('snout', 'torso', 0, 0.95, 3.1, 0.6),
 
 shape('B015', 'insecte', 3, 1.7, 0.4, [p('head', 'head', 0, 2.2, 1.9, 0.42), p('chest', 'torso', 0, 1.9, 0.8, 0.8), p('abdomen', 'torso', 0, 1.9, -1.2, 1.3), p('belly', 'weak', 0, 1.05, 0.5,
   0.5), ...pair('claw', 'arm', 1.2, 1.5, 1.8, 0.42), ...pair('leg', 'leg', 1.5, 0.8, 0.2, 0.42), ...pair('hindleg', 'leg', 1.6, 0.8, -1.3, 0.42)], {
-  brood: ['idle', 'Couchée sur ses œufs'], sweep: ['windup', 'Pince levée'], grief: ['roar', 'Un œuf détruit : elle se redresse, ventre offert, ouverture'], lay: ['channel',
+  brood: ['idle', 'Couchée sur ses œufs'], grief: ['roar', 'Un œuf détruit : elle se redresse, ventre offert, ouverture'], lay: ['channel',
     'Pond, ventre offert, ouverture'], migrate: ['walk', 'Marche vers un générateur'], nest: ['channel', 'S’enroule autour du générateur'], thrown: ['down',
     'Décrochée, sur le dos, ouverture'] }, { annexes: ['oeuf', 'rejeton'] });
 
@@ -141,14 +141,14 @@ shape('B017', 'insecte', 3.6, 1.2, 0.32, [p('head', 'head', 0, 3.2, 0.5, 0.32), 
 
 shape('B018', 'coeur', 5, 2.1, 0.5, [p('heart', 'torso', 0, 2.6, 0, 1.6), p('core', 'weak', 0, 2.7, 1.3, 0.65, { off: true }), ...pair('lobe', 'torso', 1.5, 3.5, 0, 0.85), ...pair('valve',
   'plate', 0.55, 2.7, 1.5, 0.62), p('roots', 'leg', 0, 0.6, 0, 1.1)], {
-  warded: ['idle', 'Quatre nœuds le protègent'], laid: ['stuck', 'Les quatre nœuds détruits, ouverture'], rhythm: ['channel', 'Bat en rythme : contraction, relâchement'], systole: ['windup',
+  warded: ['idle', 'Quatre nœuds le protègent'], laid: ['stuck', 'Les quatre nœuds détruits, ouverture'], systole: ['windup',
     'Contracté : l’onde va partir'], gape: ['stuck', 'Valves écartées entre deux battements, ouverture'] }, { annexes: ['noeud'],
     notes: 'b.beat = 0 à 1 dans la mesure, b.period = secondes. Événement beat { strong } à chaque battement. valve off et core visible quand le cœur est ouvert.' });
 
 shape('B019', 'tour', 9, 1.7, 0.6, [p('base', 'torso', 0, 1, 0, 1.4), ...pair('root', 'weak', 1.7, 0.5, 0.9, 0.5, { hp: 1100 }), p('floor1', 'torso', 0, 2.8, 0, 1.25), p('floor2', 'torso',
   0, 4.6, 0, 1.1), p('floor3', 'torso', 0, 6.3, 0, 0.95), p('top', 'head', 0, 7.7, 0.3, 0.6), ...[1, 2,
   3].map(i => p('limb' + i, 'arm', i === 2 ? -1.8 : 1.8, 1.2 + i * 1.75, 0.6, 0.5, { off: true, hp: 1300 })), ...pair('flank', 'weak', 1.15, 4.4, 0.7, 0.6, { off: true })], {
-  growing: ['rise', 'Grandit, étage après étage'], raise: ['windup', 'Abat sa cime sur un tronçon'], starved: ['kneel', 'Racines coupées, ouverture'], tiers: ['idle',
+  growing: ['rise', 'Grandit, étage après étage'], starved: ['kneel', 'Racines coupées, ouverture'], tiers: ['idle',
     'Un appendice par étage'], limp: ['stuck', 'Appendices tranchés, ouverture'], lean: ['idle', 'Penche : tirer sur un flanc la pousse de l’autre côté'], falling: ['strike', 'Elle tombe'],
     felled: ['down', 'Couchée, ouverture'], rebuild: ['rise', 'Se redresse'] }, {
     notes: 'b.grow = 0,55 à 1,1 : hauteur (les sphères suivent en y). b.lean = -1 à 1 : inclinaison vers x ; b.fallAt = { x, z }.' });
@@ -176,8 +176,8 @@ shape('B022', 'humanoide', 2.6, 0.6, 0.2, [...upright(2.6, 0.44, 0.2), p('core',
 shape('B023', 'machine', 3.7, 0.9, 0.28, [...upright(3.7, 0.66, 0.28), p('shield', 'plate', 0, 2, 0.4, 1.75), p('antenna', 'weak', 0.3, 4.1, -0.2, 0.32, { hp: 1500, off: true }),
   p('reactor', 'weak', 0, 2.55, 0.52, 0.34, { off: true })], {
   coded: ['channel', 'Derrière un bouclier d’une couleur et d’un symbole'], punish: ['windup', 'Mauvaise couleur ou temps écoulé : décharge'], decoded: ['kneel',
-    'Bouclier tombé, réacteur à nu, ouverture'], swarm: ['channel', 'Ses drones portent le bouclier'], hack: ['channel', 'Antenne déployée, il pirate l’affichage'], strike: ['windup',
-    'Frappe annoncée'], rebooting: ['down', 'Antenne détruite, redémarrage, ouverture'] }, { annexes: ['drone'], props: ['emitter'],
+    'Bouclier tombé, réacteur à nu, ouverture'], swarm: ['channel', 'Ses drones portent le bouclier'], hack: ['channel', 'Antenne déployée, il pirate l’affichage'], rebooting: ['down',
+      'Antenne détruite, redémarrage, ouverture'] }, { annexes: ['drone'], props: ['emitter'],
     notes: 'b.code = 0 cyan ●, 1 ambre ▲, 2 rouge ■ (jamais violet) ; props emitter : prop.code. Événement hudHack { on }.' });
 
 shape('B024', 'machine', 4.6, 1.9, 0.4, [p('hull', 'torso', 0, 2, 0, 1.4), p('turret', 'torso', 0, 3.4, 0, 0.9), p('eye', 'head', 0, 3.6, 0.95, 0.32), p('modGun', 'plate', 1.9, 2.8, 0.7,
@@ -210,12 +210,14 @@ shape('B027', 'leviathan', 7, 2, 0.8, [p('head', 'head', 0, 5.4, 1.6, 1), p('jaw
 
 shape('B028', 'colosse', 6.2, 1.9, 0.45, [...upright(6.2, 1.3, 0.45), p('core', 'weak', 0, 4.2, 1.2, 0.6, { off: true }), ...pair('cell', 'plate', 1, 5.1, -0.4, 0.6)], {
   drink: ['channel', 'Boit le réacteur, l’énergie monte'], discharge: ['windup', 'Trop plein : décharge'], starve: ['windup', 'Trop vide : il se jette sur un générateur'], sated: ['kneel',
-    'Énergie bien dosée : il s’engourdit, ouverture'], warp: ['channel', 'Tord la gravité, la plateforme dérive'], overload: ['channel', 'Surcharge, l’énergie s’emballe'], slam: ['windup',
-    'Frappe annoncée'] }, { props: ['controlRod'], notes: 'b.energy = 0 à 100, zone juste [40, 70] = b.band. b.gravity = -1 à 1 : dérive latérale.' });
+    'Énergie bien dosée : il s’engourdit, ouverture'], warp: ['channel', 'Tord la gravité, la plateforme dérive'], overload: ['channel', 'Surcharge, l’énergie s’emballe'], }, {
+      props: ['controlRod'], notes: 'b.energy = 0 à 100, zone juste [40, 70] = b.band. b.gravity = -1 à 1 : dérive latérale.' });
 
-shape('B029', 'horde', 6, 2.6, 0.7, [p('head', 'head', 0, 5.4, 0.6, 0.7), p('chest', 'torso', 0, 3.9, 0.1, 1.5), p('belly', 'torso', 0, 2.2, 0.1, 1.5), p('knot', 'weak', 0, 3.4, 1.6, 0.6, { off: true }),
+shape('B029', 'horde', 6, 2.6, 0.7, [p('head', 'head', 0, 5.4, 0.6, 0.7), p('chest', 'torso', 0, 3.9, 0.1, 1.5), p('belly', 'torso', 0, 2.2, 0.1, 1.5), p('knot', 'weak', 0, 3.4, 1.6, 0.6,
+  { off: true }),
   ...pair('arm', 'arm', 2.2, 3.7, 0.5, 0.75), ...pair('fist', 'arm', 2.7, 2, 1.1, 0.7), ...pair('foot', 'leg', 0.95, 0.6, 0.1, 0.8)], {
-  horde: ['hidden', 'Pas de corps : la horde entière est le boss'], swarm2: ['hidden', 'Même chose, horde mutée'], thinned: ['hidden', 'Écran vidé : la foule vacille, ouverture'], mutating: ['hidden', 'La horde change de nature'],
+  horde: ['hidden', 'Pas de corps : la horde entière est le boss'], swarm2: ['hidden', 'Même chose, horde mutée'], thinned: ['hidden', 'Écran vidé : la foule vacille, ouverture'],
+    mutating: ['hidden', 'La horde change de nature'],
     gather: ['rise', 'Les corps s’entassent et se dressent'], colossus: ['walk', 'Un géant fait de corps'], raise: ['windup', 'Lève un bras de corps mêlés'], shed: ['stuck',
     'Il se défait, le nœud à nu, ouverture'] }, { notes: 'b.hidden et b.untouchable en phases I et II. Les infectés de la horde ont foe.horde = true (vrais Z0xx). b.wave = numéro de vague, b.mass = 0 à 1.' });
 
@@ -267,3 +269,20 @@ export const PROP_KINDS = {
     module: 'B024 — module arraché ; tiré, il fait feu sur la machine (prop.module)', container: 'B027 — conteneur pendu à une grue, on tire le câble',
     controlRod: 'B028 — barre de contrôle, chaque tir au but l’enfonce', flare: 'Z076P — fusée éclairante', puddle: 'Z076P — flaque (décor, intouchable)'
 };
+// Dangers annoncés (s.telegraphs, événement 'telegraph'). Toujours une seconde au moins entre l'annonce et le coup.
+//   rail = { track, u0, u1 } : tronçon de voie visé (x, y, z = son milieu, r = sa demi-longueur) ; side = -1 ou 1 s'il couvre une moitié ; goal = générateur visé ; sinon cercle x, z, r.
+//   t / seconds = avancement ; hurt = dégâts à la pilote ; lob = un projectile en cloche l'accompagne dans s.shotsInFlight. Annulé : 'strikeOff' { x, z } au lieu de 'slam' { x, z, kind, r }.
+// Une zone qui dure (s.zones, hostile) porte aussi rail et kind : 'crack' 'flesh' 'gnaw' 'sinkhole' 'quicksand' 'embers' 'enrage'.
+export const TELEGRAPH_KINDS = {
+  slam: 'coup au sol', mark: 'cible simple', claw: 'griffes', fist: 'poing géant', hand: 'main qui s’abat', baton: 'matraque', bash: 'bouclier abattu', cleaver: 'hachoir',
+    hook: 'crochet lancé', bite: 'morsure', jaws: 'gueule', pounce: 'bond', charge: 'charge en ligne', ram: 'éperon', tail: 'queue', coil: 'anneaux qui serrent',
+  lash: 'fouet de chair', limb: 'appendice', grip: 'étreinte sur un générateur', root: 'racines', spike: 'pointes', web: 'soie', nest: 'nid qui se referme', swarm: 'essaim',
+    stampede: 'ruée', wave: 'onde ou vague sur une moitié du rail', pulse: 'impulsion', roar: 'cri', song: 'fin du chant', judge: 'sentence d’Omega', signature: 'signature retournée',
+  laser: 'visée puis tir droit', gun: 'rafale lourde', rocket: 'roquette', mortar: 'obus de mortier', artillery: 'artillerie, longue annonce', acid: 'crachat', spit: 'jet d’eau',
+    water: 'eau qui monte', feathers: 'pluie de plumes', meat: 'quartier de viande', debris: 'débris', plate: 'plaque lancée', rock: 'rocher', cinder: 'braises', burst: 'masse qui éclate',
+  shadow: 'ombre qui grossit avant la chute', fall: 'chute de la tour', step: 'pas du Behemoth', burrow: 'sable qui gonfle', sand: 'sable qui file', drain: 'aspiration',
+    wagon: 'wagon lancé', crush: 'écrasement général', crack: 'faille', flesh: 'chair', gnaw: 'rail rongé', sinkhole: 'entonnoir', quicksand: 'sable mouvant', embers: 'brasier'
+};
+// Autres événements des boss : bossState, bossStage, bossEnrage { seconds }, bossHeal { value }, partBreak { part, p }, bossSound { kind: growl whistle song heartbeat rumble, x, z, near 0 à 1, decoy? }, propOut { prop },
+// et ceux nommés dans les notes ou parlant d'eux-mêmes : cellsOpen civilianHit rescued sear regrow fury massBurst mutate devoured dogDown dogUp headStun fogLift found drain hatch graveOpen silence songEnd freed hostLost turretBack beat spasm
+// steam wreck fakeDeath revive mirrorFire mirrorSignature code hudHack reboot disarm refit adapt habitBroken kneeDown sectorDown arrived containerFall rod gravity hordeWave screenClear memory bossVoice radio lastHope flare ripple thump pushBack.

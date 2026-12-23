@@ -61,19 +61,24 @@ export const part = (b, id) => b.parts.find(p => p.id === id);
 export const show = (b, on, ...ids) => { for (const p of b.parts) if (ids.includes(p.id)) p.off = !on; };
 export const parts = (b, start) => b.parts.filter(p => p.id.startsWith(start));
 // Change la taille du corps : les sphères de touche suivent.
-export function scale(b, wide, tall = wide) { b.parts.forEach((p, i) => { const o = b.base[i]; p.x = o.x * wide; p.z = o.z * wide; p.y = o.y * tall; p.r = o.r * Math.min(wide, tall); }); b.h = b.bodyH * tall; b.r = b.bodyR * wide; }
+export function scale(b, wide, tall = wide) { b.parts.forEach((p, i) => { const o = b.base[i]; p.x = o.x * wide; p.z = o.z * wide; p.y = o.y * tall; p.r = o.r * Math.min(wide, tall); });
+  b.h = b.bodyH * tall; b.r = b.bodyR * wide; }
 // Une explosion n'a pas de partie touchée : elle use la pièce exposée la plus abîmée parmi celles proposées.
 export const struck = (c, list) => (c.part && list.includes(c.part) ? c.part : c.area ? list.filter(p => !p.off && p.hp > 0).sort((a, z) => a.hp - z.hp)[0] : null);
 // Use une pièce ; renvoie true quand elle cède.
-export function wear(s, b, p, value) { if (!p || p.off || p.hp <= 0) return false; p.hp -= value; p.hurtAt = s.time; if (p.hp > 0) return false; p.hp = 0; p.off = true; s.emit('partBreak', { foe: b, part: p.id, p: s.local(b, p.x, p.y, p.z) }); return true; }
+export function wear(s, b, p, value) { if (!p || p.off || p.hp <= 0) return false; p.hp -= value; p.hurtAt = s.time; if (p.hp > 0) return false; p.hp = 0; p.off = true; s.emit('partBreak',
+  { foe: b, part: p.id, p: s.local(b, p.x, p.y, p.z) }); return true; }
 
 // --- Dangers annoncés. Rien ne blesse la pilote ou le réseau sans passer par ici. -------------------
-const onRail = (s, rail, u = s.pilot.u, track = s.pilot.track) => { if (!rail || rail.track !== track) return false; const t = s.map.tracks[track], c = (rail.u0 + rail.u1) / 2; return Math.abs(gap(t, u, c)) <= (rail.u1 - rail.u0) / 2; };
+const onRail = (s, rail, u = s.pilot.u, track = s.pilot.track) => { if (!rail || rail.track !== track) return false; const t = s.map.tracks[track], c = (rail.u0 + rail.u1) / 2;
+  return Math.abs(gap(t, u, c)) <= (rail.u1 - rail.u0) / 2; };
 export const threatens = (s, t, u) => onRail(s, t.rail, u) && t.hurt > 0;
 // La place u de la voie actuelle est-elle menacée ? Sert aux robots d'essai et peut servir à une aide à l'esquive.
-const swept = (s, u) => { const side = s.waves[0]?.side ?? (s.boss?.id === 'B001' && s.boss.state === 'raise' ? s.boss.side : 0), x = side && s.track.at(clamp(u, s.track.min, s.track.max)).x; return !!side && Math.sign(x || 1) === side && Math.abs(x) > 0.5; };
+const swept = (s, u) => { const side = s.waves[0]?.side ?? (s.boss?.id === 'B001' && s.boss.state === 'raise' ? s.boss.side : 0),
+  x = side && s.track.at(clamp(u, s.track.min, s.track.max)).x; return !!side && Math.sign(x || 1) === side && Math.abs(x) > 0.5; };
 export const inDanger = (s, u) => swept(s, u) || s.telegraphs.some(t => threatens(s, t, u)) || s.zones.some(z => threatens(s, z, u));
-const railShape = (s, u0, u1) => { const track = s.pilot.track, m = s.track.at(s.track.loop ? wrap(s.track, (u0 + u1) / 2) : clamp((u0 + u1) / 2, s.track.min, s.track.max)); return { rail: { track, u0, u1 }, x: m.x, y: m.y ?? 0, z: m.z ?? 0, r: (u1 - u0) / 2 }; };
+const railShape = (s, u0, u1) => { const track = s.pilot.track, m = s.track.at(s.track.loop ? wrap(s.track, (u0 + u1) / 2) : clamp((u0 + u1) / 2, s.track.min, s.track.max)); return {
+  rail: { track, u0, u1 }, x: m.x, y: m.y ?? 0, z: m.z ?? 0, r: (u1 - u0) / 2 }; };
 export const segment = (s, u, half) => railShape(s, u - half, u + half);
 export const zoneRail = (s, k0, k1) => { const { mid, half } = span(s); return railShape(s, mid + k0 * half, mid + k1 * half); };
 export const sideRail = (s, side) => ({ ...(side > 0 ? zoneRail(s, 0.04, 1.05) : zoneRail(s, -1.05, -0.04)), side });
@@ -83,7 +88,8 @@ export function hitPilot(s, b, value) { if (s.sum('evade') > s.combatRandom()) r
 // strike(s, b, { kind, ...segment() | x, z, r, seconds, hurt (pilote), gen (générateurs dans le cercle), goal (un générateur précis), harm, lob (projectile en cloche), cancel, run })
 export function strike(s, b, o) {
   const seconds = Math.max(1, o.seconds ?? 1.3);
-  if (o.lob) { const at = { x: o.x, z: o.z }; s.shoot(b, at, { kind: o.lob, damage: 0, y: (b.y ?? 0) + b.h * 0.7, arc: o.arc ?? 5, speed: Math.max(0.01, Math.hypot(at.x - b.x, at.z - b.z) / seconds), onHit: () => {} }); }
+  if (o.lob) { const at = { x: o.x, z: o.z }; s.shoot(b, at, { kind: o.lob, damage: 0, y: (b.y ?? 0) + b.h * 0.7, arc: o.arc ?? 5, speed: Math.max(0.01,
+    Math.hypot(at.x - b.x, at.z - b.z) / seconds), onHit: () => {} }); }
   return s.telegraph({ kind: 'slam', hurt: 0, ...o, seconds, owner: b.uid, run(_, t) {
     if (o.cancel?.(s, t)) return s.emit('strikeOff', { x: t.x, z: t.z }); s.emit('slam', { x: t.x, z: t.z, kind: t.kind, r: t.r }); let got = false;
     if (t.hurt && onRail(s, t.rail)) got = hitPilot(s, b, t.hurt);
@@ -96,11 +102,13 @@ export const anyGen = s => { const a = alive(s); return a.length ? a[Math.floor(
 export const closest = (s, o) => alive(s).sort((a, c) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(c.x - o.x, c.z - o.z))[0] ?? null;
 export const strikeGen = (s, b, g, o = {}) => strike(s, b, { kind: 'mark', x: g.x, z: g.z, r: 2.2, goal: g, harm: 40, seconds: 1.6, ...o });
 // Menace le réseau s'il en reste ; sinon, tout pour la pilote.
-export function menace(s, b, o = {}) { const g = anyGen(s); return g ? strikeGen(s, b, g, o) : strike(s, b, { kind: 'mark', ...segment(s, s.pilot.u, 3.4), hurt: 30, seconds: 1.4, ...(o.run ? { run: o.run } : {}), ...(o.lob ? { lob: o.lob } : {}) }); }
+export function menace(s, b, o = {}) { const g = anyGen(s); return g ? strikeGen(s, b, g, o) : strike(s, b, { kind: 'mark', ...segment(s, s.pilot.u, 3.4), hurt: 30, seconds: 1.4,
+  ...(o.run ? { run: o.run } : {}), ...(o.lob ? { lob: o.lob } : {}) }); }
 // Danger qui dure : annoncé, puis reste au sol. dps sur la pilote par demi-seconde.
 export function hazard(s, b, o) {
   return strike(s, b, { ...o, hurt: o.hurt ?? 0.001, run: (_, t) => {
-    s.zone({ hostile: true, kind: o.kind, x: t.x, y: t.y, z: t.z, r: t.r, rail: { ...t.rail }, life: o.life ?? 8, hurt: o.dps, owner: b.uid, wait: 0, step(_, z, dt) { o.drift?.(s, z, dt); if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, o.dps / 2); } } } }); o.then?.(s, t);
+    s.zone({ hostile: true, kind: o.kind, x: t.x, y: t.y, z: t.z, r: t.r, rail: { ...t.rail }, life: o.life ?? 8, hurt: o.dps, owner: b.uid, wait: 0, step(_, z, dt) { o.drift?.(s, z, dt);
+      if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, o.dps / 2); } } } }); o.then?.(s, t);
   } });
 }
 export const calm = (s, b) => { s.telegraphs = s.telegraphs.filter(t => t.owner !== b.uid || (s.emit('strikeOff', { x: t.x, z: t.z }), false)); s.zones = s.zones.filter(z => z.owner !== b.uid); };
@@ -112,20 +120,23 @@ for (const [key, a] of Object.entries(ANNEXES)) {
   hidden(BEHAVIOURS, 'X_' + key, { step(s, f, dt) { f.act?.(s, f, dt); return true; }, hit: (s, f, c) => f.onHit?.(s, f, c), death: (s, f, c) => f.onDeath?.(s, f, c) });
 }
 export function annexe(s, b, key, at, more = {}) {
-  const { x, z, ...set } = { ...at, ...more }, f = s.spawn('X_' + key, x, z, { annexe: key, free: true, cost: 0, owner: b.uid, noStun: true, heavy: true, y: ANNEXES[key].fly ?? 0, parts: copy(ANNEXES[key].parts, b.k), heading: Math.atan2(s.pilot.x - x, s.pilot.z - z), ...set });
+  const { x, z, ...set } = { ...at, ...more }, f = s.spawn('X_' + key, x, z, { annexe: key, free: true, cost: 0, owner: b.uid, noStun: true, heavy: true, y: ANNEXES[key].fly ?? 0,
+    parts: copy(ANNEXES[key].parts, b.k), heading: Math.atan2(s.pilot.x - x, s.pilot.z - z), ...set });
   return f;
 }
 export const annexes = (s, b, key) => s.foes.filter(f => f.annexe && f.owner === b.uid && (!key || f.annexe === key));
 export const mob = (s, b, id, at, more = {}) => s.spawn(id, at.x, at.z, { free: true, minion: b.uid, ...more });
 export const minions = (s, b) => s.foes.filter(f => f.minion === b.uid);
-export function dismiss(s, b, ...keys) { for (const f of annexes(s, b)) if (!keys.length || keys.includes(f.annexe)) { s.foes = s.foes.filter(o => o !== f); f.gone = true; s.emit('death', { foe: f, silent: true, dir: { x: 0, y: 0, z: -1 } }); } }
+export function dismiss(s, b, ...keys) { for (const f of annexes(s, b)) if (!keys.length || keys.includes(f.annexe)) { s.foes = s.foes.filter(o => o !== f); f.gone = true; s.emit('death',
+  { foe: f, silent: true, dir: { x: 0, y: 0, z: -1 } }); } }
 export const prop = (s, b, kind, at, more = {}) => s.addProp({ kind, boss: true, owner: b.uid, y: 1, r: 0.8, hp: 600, id: kind, ...at, ...more });
 export const propsOf = (s, b, kind) => s.props.filter(p => p.owner === b.uid && (!kind || p.kind === kind));
 export function clearProps(s, b, kind) { for (const p of propsOf(s, b, kind)) { s.props = s.props.filter(o => o !== p); s.emit('propOut', { prop: p }); } }
 
 // Zone de rail tenue à jour par le boss (chair, sable, eau). L'annonce est à la charge de l'appelant.
 export function seep(s, b, kind, k0, k1, dps, life = 1e9) {
-  const at = zoneRail(s, k0, k1); return s.zone({ hostile: true, kind, ...at, hurt: dps, life, owner: b.uid, wait: 0, step(_, z, dt) { if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, dps / 2); } } } });
+  const at = zoneRail(s, k0, k1); return s.zone({ hostile: true, kind, ...at, hurt: dps, life, owner: b.uid, wait: 0, step(_, z, dt) {
+    if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, dps / 2); } } } });
 }
 export const reshape = (s, z, k0, k1) => { Object.assign(z, zoneRail(s, k0, k1)); };
 // Vrai une seule fois, quand b.t franchit l'instant donné. every : toutes les n secondes.
@@ -139,7 +150,8 @@ export const chance = (s, p) => s.hordeRandom() < p;
 export const pick = (s, list) => list[Math.floor(s.hordeRandom() * list.length)];
 // Élan vers un générateur (ou vers la pilote s'il n'en reste plus) : annonce, course, choc à l'arrivée. b.rush = l'annonce en cours.
 export function rush(s, b, { windup = 1.5, speed = 8, harm = 60, hurt = 32, half = 3.6, kind = 'charge', goal = anyGen(s), run } = {}) {
-  const spot = goal ? { x: goal.x, z: goal.z } : world(s, pilotU(s), 1.6), far = Math.hypot(spot.x - b.x, spot.z - b.z), seconds = windup + far / speed; b.goal = goal; b.spot = spot; b.tripped = false; b.rushSpeed = speed;
+  const spot = goal ? { x: goal.x, z: goal.z } : world(s, pilotU(s), 1.6), far = Math.hypot(spot.x - b.x, spot.z - b.z), seconds = windup + far / speed; b.goal = goal; b.spot = spot;
+    b.tripped = false; b.rushSpeed = speed;
   b.rush = strike(s, b, { kind, ...(goal ? { x: goal.x, z: goal.z, r: 2.4, goal, harm } : { ...segment(s, s.pilot.u, half), hurt }), seconds, windup, cancel: () => b.tripped, run }); return b.rush;
 }
 export const rushing = (s, b, dt) => { go(s, b, b.spot, b.rushSpeed * 1.05, dt, 1.7); return b.rush.done; };
@@ -153,22 +165,26 @@ export function wound(s, b, share, zone = 'torso') {
 }
 // Dégâts qui traversent une annexe vers le boss (corps multiples), déjà calculés.
 export const pass = (s, b, value) => wound(s, b, value / b.max / 0.75);
-export const mend = (s, b, share) => { const top = b.stage ? b.max * b.def.limits[b.stage - 1] : b.max, before = b.hp; b.hp = Math.min(top, b.hp + share * b.max); if (b.hp > before) s.emit('bossHeal', { foe: b, value: b.hp - before }); };
+export const mend = (s, b, share) => { const top = b.stage ? b.max * b.def.limits[b.stage - 1] : b.max, before = b.hp; b.hp = Math.min(top, b.hp + share * b.max);
+  if (b.hp > before) s.emit('bossHeal', { foe: b, value: b.hp - before }); };
 export function set(s, b, name) {
-  const st = b.def.states[name]; b.def.states[b.state]?.out?.(s, b); b.state = name; b.t = 0; b.run = !!st.run; b.lasts = typeof st.time === 'function' ? st.time(s, b) : st.time ?? 0; b.open = !!st.open; if (st.open) b.openings = (b.openings ?? 0) + 1;
+  const st = b.def.states[name]; b.def.states[b.state]?.out?.(s, b); b.state = name; b.t = 0; b.run = !!st.run; b.lasts = typeof st.time === 'function' ? st.time(s, b) : st.time ?? 0;
+    b.open = !!st.open; if (st.open) b.openings = (b.openings ?? 0) + 1;
   st.in?.(s, b); if (b.state === name) s.emit('bossState', { state: name, side: b.side, seconds: b.lasts, open: b.open, foe: b });
 }
 export function next(s, b) { const list = b.def.cycle[b.stage]; b.turn = (b.turn + 1) % list.length; set(s, b, list[b.turn]); }
 // Force le passage à la phase suivante, sans toucher aux PV si le boss y arrive autrement.
 export function shift(s, b) {
-  b.stage++; calm(s, b); s.healPilot(34); b.turn = -1; b.untouchable = false; b.hidden = false; b.def.onPhase?.[b.stage]?.(s, b); s.emit('bossStage', { stage: b.stage, foe: b }); set(s, b, b.def.shift?.[b.stage] ?? 'roar');
+  b.stage++; calm(s, b); s.healPilot(34); b.turn = -1; b.untouchable = false; b.hidden = false; b.def.onPhase?.[b.stage]?.(s, b); s.emit('bossStage', { stage: b.stage, foe: b }); set(s, b,
+    b.def.shift?.[b.stage] ?? 'roar');
 }
 export function make(def) {
   def.states = { enter: { time: 2.6, step(s, b, dt) { home(s, b, 0, def.depth ?? 20, 6, dt); } }, roar: { time: 1.8 }, ...def.states };
   return {
     ...def,
     setup(s, b) {
-      Object.assign(b, { def: this, k: b.max / (def.unit ?? 30000), bodyH: b.h, bodyR: b.r, parts: copy(b.parts, b.max / (def.unit ?? 30000)), base: copy(b.parts), turn: -1, lasts: 0, openings: 0, y: 0, hidden: false, untouchable: false }); s.waves = [];
+      Object.assign(b, { def: this, k: b.max / (def.unit ?? 30000), kp: Math.min(1, b.max / (def.unit ?? 30000)), bodyH: b.h, bodyR: b.r, parts: copy(b.parts, b.max / (def.unit ?? 30000)),
+        base: copy(b.parts), turn: -1, lasts: 0, openings: 0, y: 0, hidden: false, untouchable: false }); s.waves = [];
       put(s, b, 0, (def.depth ?? 20) + 12); b.heading = Math.atan2(s.pilot.x - b.x, s.pilot.z - b.z); def.setup?.(s, b); set(s, b, 'enter');
     },
     hit(s, b, c) {
@@ -180,13 +196,16 @@ export function make(def) {
       const st = this.states[b.state], now = b.state, turnNo = b.t; def.each?.(s, b, dt); if (b.state !== now || b.t < turnNo) return;
       if (!st.run && st.face !== false && !b.open) face(s, b, dt);
       const done = st.step?.(s, b, dt); if (b.state !== now || b.t < turnNo || b.hp <= 0) return;
-      if (done || (b.lasts && b.t >= b.lasts)) { if (st.to) { const to = typeof st.to === 'function' ? st.to(s, b) : st.to; if (to) return set(s, b, to); } if (b.state === now && b.t >= turnNo) next(s, b); }
+      if (done || (b.lasts && b.t >= b.lasts)) { if (st.to) { const to = typeof st.to === 'function' ? st.to(s, b) : st.to; if (to) return set(s, b, to);
+        } if (b.state === now && b.t >= turnNo) next(s, b); }
     },
-    death(s, b) { calm(s, b); dismiss(s, b); clearProps(s, b); for (const f of minions(s, b)) { s.foes = s.foes.filter(o => o !== f); s.emit('death', { foe: f, silent: true, dir: { x: 0, y: 0, z: -1 } }); } def.end?.(s, b); }
+    death(s, b) { calm(s, b); dismiss(s, b); clearProps(s, b); for (const f of minions(s, b)) { s.foes = s.foes.filter(o => o !== f); s.emit('death',
+      { foe: f, silent: true, dir: { x: 0, y: 0, z: -1 } }); } def.end?.(s, b); }
   };
 }
 // Point à viser, pour les robots d'essai et une éventuelle aide : { foe, part } ou { prop }, null = retenir son tir.
-export function aimPoint(s, a) { if (!a) return null; if (a.prop) return { x: a.prop.x, y: a.prop.y, z: a.prop.z }; const q = a.part; return q ? s.local(a.foe, q.x, q.y, q.z) : { x: a.foe.x, y: (a.foe.y ?? 0) + a.foe.h * 0.65, z: a.foe.z }; }
+export function aimPoint(s, a) { if (!a) return null; if (a.prop) return { x: a.prop.x, y: a.prop.y, z: a.prop.z }; const q = a.part; return q ? s.local(a.foe, q.x, q.y, q.z) : { x: a.foe.x,
+  y: (a.foe.y ?? 0) + a.foe.h * 0.65, z: a.foe.z }; }
 export function defaultAim(s, b) {
   if (!b.parts) return { foe: b, head: b.open };
   const p = b.parts, q = p.find(o => o.hot && !o.off) ?? (b.open ? p.find(o => o.zone === 'weak' && !o.off) ?? p.find(o => o.zone === 'head' && !o.off) : undefined) ?? p.find(o => o.id === 'chest' && !o.off) ?? p.find(o => !o.off); return b.untouchable ? null : { foe: b, part: q };
