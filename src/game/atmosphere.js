@@ -32,7 +32,7 @@ const DEFAULTS = { fog: 1, fogTop: 16, light: 1, ambient: 1, fill: 1, env: 1, wi
 const EAVES = { M001: [[-16.7, 11, -16.7, -27, 3.35], [16.7, 11, 16.7, -27, 3.35]] };
 const ease = k => k * k * (3 - 2 * k), late = k => ease(clamp((k - 0.62) / 0.38)), grey = c => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, act = id => Math.ceil(Number(id.slice(1)) / 4) || 1;
 // Ce que le front apporte n'arrive qu'avec lui ; le reste du ciel change avant.
-const LATE = new Set(['rain', 'hail', 'snow', 'ash', 'sand', 'fog', 'bank', 'frost', 'lens', 'mix', 'blow', 'ember', 'bolts']), OMEN = 40, FAR = 30000, NEAR = 9000, GONE = -14000;
+const LATE = new Set(['rain', 'hail', 'snow', 'ash', 'sand', 'fog', 'bank', 'frost', 'lens', 'mix', 'blow', 'ember', 'bolts']), OMEN = 40, FAR = 30000, NEAR = 6500, GONE = -14000;
 function blend(from, to, k) { const o = {}; for (const n of Object.keys(CALM)) { const q = LATE.has(n) && to.wall ? late(k) : ease(k); o[n] = Array.isArray(CALM[n]) ? mix3(from[n], to[n], q) : from[n] + (to[n] - from[n]) * q; } return o; }
 
 function begin(S, weather) { S.from = S.now ?? WEATHER_LOOK[weather] ?? CALM; S.weather = weather; S.k = 0; S.start = S.omen > 0.02 ? mix(FAR, NEAR, S.omen) : FAR; S.sign0 = S.omen ?? 0; S.omen = 0; }
