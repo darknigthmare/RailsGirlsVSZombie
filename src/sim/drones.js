@@ -24,7 +24,8 @@ export function stepDrones(s, dt) {
     if (go) {
       const f = s.focus?.hp > 0 && s.foes.includes(s.focus) ? s.focus : d.goal?.hp > 0 && s.foes.includes(d.goal) && d.t % 1 > dt ? d.goal : (d.goal = threat(s, targetable(s)));
       if (f) goal = d.kind === 'falcon' ? { x: f.x, y: (f.y ?? 0) + f.h, z: f.z } : { x: rest.x + (f.x - rest.x) * 0.35, y: rest.y, z: rest.z + (f.z - rest.z) * 0.35 };
-      if (f && (d.cooldown -= dt) <= 0) { d.cooldown += go.every; if (d.cooldown < 0) d.cooldown = 0; s.emit('drone', { drone: d, act: 'shoot', a: { x: d.x, y: d.y, z: d.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); strike(s, f, go.damage * power, { source: d.kind === 'neon' ? 'secondary' : 'drone', from: d }); }
+      // Le Scout Drone de Mei reste un éclaireur : il ne tire pas au-delà de 18 m.
+      if (f && !(d.hero && gap(f, s.pilot) > 18) && (d.cooldown -= dt) <= 0) { d.cooldown += go.every; if (d.cooldown < 0) d.cooldown = 0; s.emit('drone', { drone: d, act: 'shoot', a: { x: d.x, y: d.y, z: d.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); strike(s, f, go.damage * power, { source: d.kind === 'neon' ? 'secondary' : 'drone', from: d }); }
     } else if (d.kind === 'repair') {
       const g = weakest(s); if (g && g.hp < g.max) { goal = { x: g.x, y: 2.6, z: g.z }; if (gap(d, g) < 2.5) { s.healGen(g, power * dt); if (every(s, 'drone' + d.uid, 1, dt)) s.emit('drone', { drone: d, act: 'heal', target: g }); } }
     } else if (d.kind === 'harvest') { const at = K(s).lastKill; if (at && s.time - at.t < 2) goal = { ...at, y: 1.2 }; }

@@ -27,7 +27,7 @@ export default class IronFortress extends Place {
     this.sky = {
       hours: [[1, { sun: [0.25, 0.34, -1], sunColor: [1.05, 1.1, 1.3], zenith: [0.018, 0.022, 0.036], horizon: [0.17, 0.13, 0.11], night: 0.8 }], [10, {
         sun: [-0.2, 0.12, -1], sunColor: [2.3, 1.1, 0.55], zenith: [0.05, 0.06, 0.09], horizon: [0.42, 0.24, 0.15], night: 0.2 }]],
-      light: 0.95, fill: 0.45, fillColor: [1, 0.78, 0.55], ambient: 0.7, env: 0.85, fog: 0.8, fogTop: 20, fogColor: [0.17, 0.105, 0.055], fogMix: 0.4, clouds: {
+      light: 0.95, fill: 0.45, fillColor: [1, 0.78, 0.55], ambient: 0.7, env: 0.85, fog: 0.45, fogTop: 20, fogColor: [0.17, 0.105, 0.055], fogMix: 0.4, clouds: {
         cover: 0.3, low: 0.35 }, city: 0.8, cityColor: [0.42, 0.21, 0.06], genesis: 0, moon: false, rays: 0.6, shadow: 30, floor: [0.05, 0.035, 0.02],
       look: { shadow: [0.95, 0.99, 1.07], light: [1.06, 1.0, 0.92], sat: 1.08, exposure: 1.15 }
     };
@@ -43,7 +43,7 @@ export default class IronFortress extends Place {
       this.guns(M); this.flags(M);
 
     // --- Lampes au sodium, projecteurs, braseros, vapeur --------------------------------------------------
-    this.lamps = MASTS.map(([x, z]) => this.point(0xff9430, 300, 30, x - Math.sign(x) * 1.2, 8.4, z)); this.gate = this.point(0xffa040, 620, 40, 0, 7, -52);
+    this.lamps = MASTS.map(([x, z]) => this.point(0xff9430, 190, 30, x - Math.sign(x) * 1.2, 8.4, z)); this.gate = this.point(0xffa040, 400, 40, 0, 7, -52);
       this.muzzle = this.point(0xffc890, 0, 60, 0, 8, -34);
     const cones = MASTS.map(([x, z]) => ({ from: [x - Math.sign(x) * 1.4, 9, z], to: [x - Math.sign(x) * 5, 0, z + 1.5], r0: 0.3, r: 5, color: 0xff9a38, power: 2 })); for (let i = 0;
       i < 4; i++) cones.push({ from: [0, 30, -80], to: [0, 90, -120], r0: 0.8, r: 9, color: 0xffe2b8, power: 5 }); for (const x of [-9, 9]) cones.push({
@@ -59,7 +59,7 @@ export default class IronFortress extends Place {
 
     this.ticks.push((t, calm, dt, game, site) => {
       const day = game?.day ?? 1; this.lamps.forEach((l, i) => { const dying = day >= 6 && i === 2;
-        l.intensity = l.base * (dying && !calm ? 0.45 + 0.55 * Math.sign(Math.sin(t * 17) + Math.sin(t * 7.1) + 0.6) : 0.97 + 0.03 * Math.sin(t * 40 + i)); this.beams.set(i, l.intensity / 150);
+        l.intensity = l.base * (dying && !calm ? 0.45 + 0.55 * Math.sign(Math.sin(t * 17) + Math.sin(t * 7.1) + 0.6) : 0.97 + 0.03 * Math.sin(t * 40 + i)); this.beams.set(i, l.intensity / 95);
         });
       for (let i = 0; i < 4; i++) { const a = t * (calm ? 0.05 : 0.16) * (i % 2 ? 1 : -1) + i * 1.7, x = [-8, 8, -30, 30][i], z = [-74, -74, -58, -58][i], y = i < 2 ? 38 : 16;
         this.beams.aim(MASTS.length + i, [x, y, z], [x + Math.sin(a) * 55, y + 62, z - 12 + Math.cos(a) * 24]);

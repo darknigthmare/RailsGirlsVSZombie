@@ -85,6 +85,9 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvO=position;vON=normal;vWear=aWear.xy;vUvM=uv;${count > 1 ? 'vBlend=aBlend;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
+        #ifdef USE_BATCHING
+        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;vO+=batchingMatrix[3].xyz*.37;
+        #endif
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
         #endif
@@ -93,7 +96,7 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2;${NOISE}${FOG}${COVER}
         #define vSN ${world ? 'vWN' : 'vON'}
         vec3 bumpN(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p);float f=gl_FrontFacing?1.:-1.;vec3 r1=cross(b,n),r2=cross(n,a);float det=dot(a,r1)*f;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
+        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.),gUx=vec2(1.,0.),gUy=vec2(0.,1.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${lobes ? LIGHT : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
@@ -129,7 +132,7 @@ export function pbr(opts = {}, detail = {}) {
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
-        ${lobes ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
+        ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
       .replace('#include <fog_fragment>', '')
