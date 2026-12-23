@@ -227,7 +227,7 @@ V: Ça va faire beaucoup de silences.
 * Un sac postal est arrivé avec le convoi du matin. Martha l'a posé sur le canapé, au milieu des mascottes, sans un mot de plus.
 Martha: C'est pour toi, Ashley. On a retrouvé leurs adresses. Enfin, leurs nouvelles adresses.
 - Pour moi ? Je ne reçois jamais rien. Les factures ont disparu avec le reste.
-* Il y a vingt-six enveloppes. Sur la première, une écriture penchée : « À la jeune femme en rose, stand 42. De la part d'Odile. »
+* Il y a vingt-six enveloppes. Sur la première, une écriture penchée : « À la dame en rose, stand 42. De la part d'Odile. »
 - « Vous m'avez demandé de courir. Je n'avais pas couru depuis 1998. Je cours tous les matins, depuis. »
 - C'est le lapin. Régul, c'est le lapin qui m'écrit.
 @ami

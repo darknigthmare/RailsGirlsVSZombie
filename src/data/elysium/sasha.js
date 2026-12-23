@@ -132,7 +132,7 @@ Bianca: J'ai la boîte noire du vol. Elle était dans la tour. Tu veux que je te
 Bianca: Ça veut dire que j'ai écouté. Et que ça se dit, ou que ça ne se dit pas. C'est toi, le commandant de bord.
 ? La bobine pèse cinquante kilos. Elle ne pense pas à la poser.
 > poser | Pose la bobine d'abord. | Vous avez fait poser la bobine à Sasha avant qu'elle entende. Elle s'est assise dessus.
-* Elle la pose. Elle s'assoit dessus. Elle a l'air très grande et très jeune capitaine.
+* Elle la pose. Elle s'assoit dessus. Elle a l'air très grande, et très capitaine.
 - Vas-y.
 > main | Prendre l'autre bout de la bobine. | Vous avez porté la bobine avec Sasha pendant que Bianca parlait. À deux, on tient mieux.
 * Vous prenez l'autre poignée. La charge se partage d'un coup.

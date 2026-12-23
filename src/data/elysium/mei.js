@@ -9,7 +9,7 @@ export default {
 # EVT121 Q10
 * Un petit drone vert menthe se pose sur votre épaule. Il vous examine avec un œil bleu, puis tousse. Il a un haut-parleur grand comme une pièce de monnaie.
 - « Bonjour. Je suis Numéro 91. Mei va arriver. Elle est timide, mais il ne faut pas le dire. » … Oh non. Il l'a dit.
-* Au bout du couloir, une petite femme au double chignon se tient à moitié derrière une porte, une télécommande contre la poitrine et des poches partout.
+* Au bout du couloir, une femme au double chignon se tient à moitié derrière une porte, une télécommande contre la poitrine et des poches partout.
 - Bonjour. Mei. Docteure en robotique. Je lui avais écrit un texte plus sobre.
 V: Il se débrouille bien.
 - Il improvise. C'est un problème de caractère. Il l'a pris du numéro 74.
@@ -197,7 +197,7 @@ Carmen: Mesdames, messieurs : Docteure Mei !
 - Il y en a une pour toi. Rien ne t'oblige à appuyer. C'est seulement si tu… C'est comme un drone, mais à l'envers : ça ne va nulle part, et quelqu'un sait que tu es là.
 ? Elle a déjà appuyé sur la sienne. La vôtre est allumée, dans votre main, vert menthe.
 > appuyer | Appuyer. | Vous avez une boîte qui s'allume quand Mei pense à vous. Elle s'allume souvent vers trois heures du matin, accompagnée d'un plan.
-* La sienne s'allume. Elle pousse un petit cri et la montre à Numéro 91.
+* La sienne s'allume. Elle en a le souffle coupé, et la montre à Numéro 91.
 - Ça marche ! C'est toi ! C'est toi, là, dans la boîte !
 V: Je suis à côté de toi.
 - Oui ! Et EN PLUS dans la boîte !

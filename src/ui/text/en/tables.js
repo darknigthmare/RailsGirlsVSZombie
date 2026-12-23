@@ -44,6 +44,7 @@ import { AMBIENT, read } from '../../../data/elysium/ambiance.js';
 import { AFTERMATH } from '../../../sim/modes/aftermath.js';
 import { AFTERMATH_EN, ECHOES_EN, EPILOGUE_EN } from './aftermath.js';
 import { AMBIENT_EN } from './elysium-ambiance.js';
+import { bindScenes } from './elysium-scenes.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -124,6 +125,7 @@ table('homes', homes.map(b => b[0]).join('\n'), CAST, ['home.style', 'home.text'
 table('decor', homes.flatMap(([top, ...l]) => l.map((q, i) => `${top.split('|')[0]}-D${i + 1}|${q}`)).join('\n'), by(Object.values(CAST).flatMap(c => c.decor)), ['name', 'text']);
 table('objects', E.OBJECTS, Object.fromEntries(Object.values(CAST).flatMap(c => Object.entries(c.objects ?? {}).flatMap(([id, o]) => Object.entries(o).map(([k, v]) => [`${id} ${k}`, v])))), ['0', '1']);
 { const en = read(AMBIENT_EN), list = (id, a, b) => a.forEach((_, i) => put('ambiance', id, String(i), a, i, b?.[i])); for (const [n, l] of Object.entries(AMBIENT.solo)) list(n, l, en.solo[n]); AMBIENT.place.forEach((q, i) => list(`${q.room}-${q.from}`, q.lines, en.place[i]?.lines)); AMBIENT.pairs.forEach((q, i) => q.lines.forEach((l, j) => put('ambiance', q.pair.join('+') + i, String(j), l, 'text', en.pairs[i]?.lines[j]?.text))); }
+bindScenes(put);
 for (const d of TALKS2) if (d.title.includes(' et ')) put('duos elysium', d.id, 'title', d, 'title', d.title.replace(' et ', ' and '));
 
 // Le récit : un bloc « # chapitre », des parties « @briefing », puis une réplique par ligne, dans l'ordre du français.

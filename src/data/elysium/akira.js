@@ -239,7 +239,7 @@ Iris: Publiez.
 > seule | C'est ton bouton. Je suis juste derrière. | Akira a appuyé seule. Vous étiez juste derrière.
 - Juste derrière. D'accord. … Envoyé.
 =
-Martha: Il faudra du temps, petite.
+Martha: Il faudra du temps, ma chère.
 - Je sais. J'ai arrêté de calculer combien.
 * Plus tard, son poignet clignote encore. Le nombre à six chiffres a disparu. Il y en a un autre, petit, qui monte : ceux qui ont reçu le message.
 - Regarde. Quarante et un. Quarante-deux. Ils sont en train de lire. Il y a des gens, Régul. Il y a des gens partout.
@@ -254,7 +254,7 @@ V: Tu recalculeras tous les soirs ?
 V: C'est toi.
 - Bien. Que quelqu'un le sache. Envoyé.
 =
-Martha: Il faudra du temps, petite.
+Martha: Il faudra du temps, ma chère.
 - J'en ai. C'est nouveau. D'habitude, j'ai de la bande passante.
 * Chez elle, tous les écrans sont noirs. Pas en veille : noirs. Seule la lampe-nuage éclaire le plafond.
 V: Tu avais dit : un écran allumé la nuit.
