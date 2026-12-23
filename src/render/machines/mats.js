@@ -1,6 +1,7 @@
 // Matières des machines. Un modèle nomme ses matières par rôle ('paint', 'steel', 'g:6fd8ff:3'…) ; la peinture choisie décide de la couleur réelle.
 import * as T from 'three';
 import { pbr as plainPbr, glow } from '../env.js';
+import { matter } from '../matter/index.js';
 import { EDGE_PARS, EDGE_ROUGH, EDGE_METAL, edgeColor, edgePatch } from './edges.js';
 
 // Toute matière de machine connaît ses arêtes. wear : métal mis à nu sur les angles ; seam : liseré gravé.
@@ -57,10 +58,10 @@ const paintable = (base, accent, pattern, { chip = 0.5, rough = 0.46, metal = 0.
     float burn=smoothstep(1.02-uDmg*.85,1.12-uDmg*.8,fbm3(vO*2.3+4.)+.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.015,.014),burn*step(.01,uDmg));`, key: 'paint' });
 
 const FIXED = {
-  dark: () => pbr({ color: 0x1f2126, roughness: 0.48, metalness: 0.7 }, { ...obj, wear: 0.8, seam: 0.7 }), black: () => pbr({ color: 0x0b0c0f, roughness: 0.34, metalness: 0.35 }, { ...obj, grime: 0.2, wear: 0.55, seam: 0.6 }), rubber: () => pbr({ color: 0x141416, roughness: 0.88 }, { ...obj, wear: 0 }),
+  dark: () => pbr({ color: 0x1f2126, roughness: 0.48, metalness: 0.7 }, { ...obj, wear: 0.8, seam: 0.7 }), black: () => pbr({ color: 0x0b0c0f, roughness: 0.34, metalness: 0.35 }, { ...obj, grime: 0.2, wear: 0.55, seam: 0.6 }), rubber: () => matter('rubber'),
   brass: () => pbr({ color: 0xb98638, roughness: 0.28, metalness: 1 }, { ...obj, grime: 0.15 }), gold: () => pbr({ color: 0xe0a63e, roughness: 0.2, metalness: 1 }, { ...obj, grime: 0.12, vary: 0.15 }), copper: () => pbr({ color: 0xb8623a, roughness: 0.3, metalness: 1 }, { ...obj, grime: 0.25 }),
-  chrome: () => pbr({ color: 0xd9dde2, roughness: 0.12, metalness: 1 }, { ...obj, grime: 0.08, vary: 0.1 }), white: () => pbr({ color: 0xdfe2e6, roughness: 0.34, metalness: 0.08 }, { ...obj, grime: 0.22, vary: 0.12, wear: 0.6, seam: 0.9 }), wood: () => pbr({ color: 0x5f3820, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb*=.65+.7*n2(vec2(vO.z*3.,(vO.y+vO.x)*60.));', key: 'wood', wear: 0.5, bare: 'vec3(.34,.2,.11)' }),
-  leather: () => pbr({ color: 0x38211a, roughness: 0.62 }, { ...obj, wear: 0, bump: 0.012 }), bone: () => pbr({ color: 0xc9bc9f, roughness: 0.6 }, { ...obj, wear: 0 }), canvas: () => pbr({ color: 0x6b6246, roughness: 0.95 }, { ...obj, wear: 0, bump: 0.014 }), stone: () => pbr({ color: 0x4a4542, roughness: 0.92 }, { ...obj, wear: 0, bump: 0.03, vary: 0.7 }),
+  chrome: () => matter('chrome'), white: () => pbr({ color: 0xdfe2e6, roughness: 0.34, metalness: 0.08 }, { ...obj, grime: 0.22, vary: 0.12, wear: 0.6, seam: 0.9 }), wood: () => matter('wood'),
+  leather: () => matter('leather'), bone: () => matter('bone', { blood: [0, 0] }), canvas: () => matter('canvas'), stone: () => pbr({ color: 0x4a4542, roughness: 0.92 }, { ...obj, wear: 0, bump: 0.03, vary: 0.7 }),
   magma: () => pbr({ color: 0x191312, roughness: 0.85 }, { ...obj, wear: 0, bump: 0.02, emissive: 'float mg=fbm3(vO*7.+vec3(0.,uTime*.05,0.));totalEmissiveRadiance+=vec3(4.2,.9,.1)*smoothstep(.06,.0,abs(mg-.48))*(1.+.4*sin(uTime*3.));', key: 'magma' }),
   hazard: () => pbr({ color: 0xffffff, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb=mix(vec3(.025),vec3(.72,.4,.02),step(.5,fract((vO.x+vO.y)*3.4)));', key: 'hzo' }),
   glass: () => new T.MeshPhysicalMaterial({ color: 0xbfe6f2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide }), ice: () => pbr({ color: 0x9fdcf5, roughness: 0.12, metalness: 0.1 }, { ...obj, wear: 0, grime: 0, bump: 0.01, emissive: 'totalEmissiveRadiance+=vec3(.05,.22,.34)*(.4+gDetail);', key: 'ice' }),
@@ -81,4 +82,4 @@ export function material(role, paint = DEFAULT_PAINT, own = {}) {
 // Métal du canon : rougit depuis la bouche (z = tip) jusqu'à start. heat est un uniforme partagé par l'arme.
 export const hotMetal = (heat, start, tip, color = 0x53565c) => pbr({ color: hex(color), roughness: 0.35, metalness: 0.95 }, { ...obj, uniforms: { uHeat: heat, uTip: { value: new T.Vector2(start, tip) } }, pars: 'uniform float uHeat;uniform vec2 uTip;', emissive: 'float hh=clamp(uHeat*1.12,0.,1.)*smoothstep(uTip.x,uTip.y,vO.z);totalEmissiveRadiance+=mix(vec3(2.6,.18,.02),vec3(5.,1.9,.5),hh)*pow(hh,2.4);', key: 'hot2' });
 export const damagePaint = (paint, damage) => paintable(paint.base, paint.accent, paint.pattern, { damage });
-export function disposeMaterials() { for (const m of shared.values()) m.dispose(); shared.clear(); }
+export function disposeMaterials() { for (const m of shared.values()) if (!m.userData.matter) m.dispose(); shared.clear(); }
