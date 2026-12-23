@@ -1,6 +1,7 @@
 // Promesses de la bible (pages 04, 08 et 11) qui n'avaient pas d'écran : chemins des héroïnes, monde, missions de faction, rescapés au travail, médailles, trains, festivals.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { bible } from '../src/sim/core.js';
 import { Siege } from '../src/sim/siege.js';
 import { Profile } from '../src/meta/profile.js';
@@ -42,6 +43,10 @@ test('trois médailles donnent une peinture de Prestige, une seule fois', () => 
   const p = fresh(), all = prestigePaints(p); assert.equal(all.length, 40); assert.equal(claimPaint(p, all[0].id), false); p.data.resources.R08 = 7; assert.equal(claimPaint(p, all[0].id), true); assert.equal(p.data.resources.R08, 7 - MEDAL_PRICE.R08); assert.equal(claimPaint(p, all[0].id), false); assert.equal(claimPaint(p, 'P001'), false); assert.equal(prestigePaints(p).filter(o => o.owned).length, 1);
 });
 test('Dimitri tient boutique dans la salle que sa fiche annonce', () => { const s = SHOPS.find(o => o.id === 'dimitri'); assert.equal(s.room, 'Q08'); assert.ok(ROOMS.find(r => r.id === 'Q08').text.includes('Dimitri')); assert.equal(RESIDENTS.find(r => r.name === 'Dimitri').where[0], 'Q08'); });
+test('l’annexe nomme exactement ce que le jeu contient', () => {
+  const events = Object.fromEntries(NAMES.flatMap(n => CAST[n].events.map(e => [e.id, e.name]))), list = [...readFileSync(new URL('../docs/bible/18-annexe-catalogues.md', import.meta.url), 'utf8').matchAll(/`([A-Z]+\d+)` ([^·\n]+)/g)].map(m => [m[1], m[2].trim()]);
+  assert.equal(list.length, 580); assert.deepEqual(list.filter(([id, name]) => (bible.costumes[id]?.name ?? bible.hair[id]?.name ?? events[id]) !== name), []);
+});
 test('le monde se raconte sans devancer la campagne', () => { assert.equal(DATES.length, 16); assert.equal(ANSWERS.length, 3); assert.equal(DATES.find(d => d.id === 'D05').after, 10); assert.equal(DATES.find(d => d.id === 'D06').after, 12); });
 test('chaque festival pose ses objets dans trois salles, sans rien déplacer ni alourdir', () => {
   for (const f of FESTIVALS) for (const id of ['Q01', 'Q15', 'Q17']) {
