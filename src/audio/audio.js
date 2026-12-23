@@ -131,7 +131,7 @@ export class Sound {
       case 'reaction': return play(`reaction:${e.id}`);
       case 'explosion': return play(e.element ? `explosion:${e.element}` : 'explosion');
       case 'arc': return play(e.element ? `element:${e.element}` : 'ricochet');
-      case 'zone': return e.zone?.warn || e.zone?.delay ? play('telegraph') : null;
+      case 'zone': return e.zone?.element ? play(`element:${e.zone.element}`) : null;
       case 'super': return play(`super:${e.id}`);
       case 'judgment': return play('judgment');
       case 'skill': case 'signature': return play(`${e.type}:${heroId(e.hero ?? this.game?.hero?.id ?? this.game?.hero ?? 'H001')}`);
