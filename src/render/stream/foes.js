@@ -33,7 +33,7 @@ export class Foes {
   update(camera, dt, view) {
     const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(); this.doubled ??= []; for (const m of this.doubled) m.castShadow = true; this.doubled.length = 0; const casters = this.casters ??= []; casters.length = 0;
     const visit = (e, dead) => {
-      const m = e.mesh; if (!m?.isSkinnedMesh || e.own?.make) { S.full++; return; } const f = e.foe, size = e.s?.h ?? (e.s?.u ?? 1) * 1.78, scale = e.holder.scale.y || 1, h = scale * size, p = e.holder.position, s = e.st ??= { level: 0, rate: 1, phase: (f?.uid ?? 0) % 12, owed: 0, far: 0, base: null };
+      const m = e.mesh; if (!m?.isSkinnedMesh || e.own?.make) { if (this.levels) this.lighten(e, casters); S.full++; return; } const f = e.foe, size = e.s?.h ?? (e.s?.u ?? 1) * 1.78, scale = e.holder.scale.y || 1, h = scale * size, p = e.holder.position, s = e.st ??= { level: 0, rate: 1, phase: (f?.uid ?? 0) % 12, owed: 0, far: 0, base: null };
       // Un exemplaire en réserve depuis la version provisoire prend enfin la bonne chair.
       if (s.base === null && e.s?.m && !e.s.draft && e.s.geometry) { m.geometry = e.s.geometry; e.lodOn = 0; }
       // Sphère large et fixe : trois.js élague alors le corps dans chaque passe, ombres et reflet compris, sans relire un seul sommet.
@@ -53,6 +53,11 @@ export class Foes {
       if (seen && !covered) S[s.level ? 'simple' : 'full']++;
     };
     for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); Object.assign(stats, S);
+  }
+  // Corps bâti sur mesure (boss, cent mille triangles et plus) : rien ne change à l'image, seule son ombre se contente d'un maillage plus simple.
+  lighten(e, casters) {
+    if (e.heavy?.root !== e.mesh) { e.heavy = { root: e.mesh, list: [] }; e.holder?.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && !o.isBatchedMesh && !o.isInstancedMesh && o.castShadow && (o.geometry?.index?.count ?? 0) > 18000) e.heavy.list.push(o); }); }
+    const scale = e.holder?.scale.y || 1; for (const m of e.heavy.list) { const L = levelsOf(m.geometry); if (L.state !== 'prêt' || !L.list.length) continue; const at = cm => pickLevel(L.errors, 100 * scale / cm, 0, 1), a = at(1.5), b = at(5); if (b) casters.push({ m, now: m.geometry, near: a ? L.list[a - 1] : m.geometry, far: L.list[b - 1] }); }
   }
   // Appelé avant chaque tuile d'ombre : les vrais corps n'entrent que dans la première cascade, les cartes dans les autres ; ceux qui portent ombre prêtent un maillage plus simple. i négatif : c'est fini.
   tile(i, sun) { const real = i < 0 || (sun && i === 0); for (const m of this.doubled ?? []) m.castShadow = real; for (const c of this.casters ?? []) c.m.geometry = i < 0 ? c.now : sun && i === 0 ? c.near : c.far; if (this.impostors) this.impostors.shade.castShadow = !real; }
