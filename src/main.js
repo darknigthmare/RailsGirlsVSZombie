@@ -34,6 +34,8 @@ import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
 const STREAM = import.meta.glob('./render/stream/index.js'), HUB = import.meta.glob('./ui/elysium/index.js'); // chargé seulement quand on y entre
+// Premier lancement : le niveau vient d'un petit test de la machine, gardé ensuite. Sans lui, Haute sur ordinateur et Basse au tactile.
+async function startTier(renderer) { try { return (await Object.values(STREAM)[0]()).Stream.firstTier(renderer, touch); } catch { return touch ? 0 : 2; } }
 const query = new URLSearchParams(location.search), STORE = 'dead-siege-options', RUN = 'dead-siege-run', touch = matchMedia('(pointer:coarse)').matches;
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = s => { try { return JSON.parse(s ?? 'null'); } catch { return null; } };
@@ -58,8 +60,8 @@ class App {
   get saved() { return this.savedRun ??= parse(read(RUN)); }
 
   async init() {
-    this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? (touch ? 0 : 2) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
+    this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? await startTier(renderer) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     this.top = this.maxRatio(); this.ratio = Number(query.get('ratio')) || this.top; renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement); matterInit(renderer, q);
     renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.store(); this.fail(); });
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
