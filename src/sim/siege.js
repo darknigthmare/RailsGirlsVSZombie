@@ -18,7 +18,7 @@ import { schedule } from './director.js';
 import { BOSSES } from './bosses/index.js';
 import { MAPS } from './maps/index.js';
 import { MODES } from './modes/index.js';
-import { WEATHER_EFFECTS, rollWeather } from './weather.js';
+import { WEATHER_EFFECTS, rollWeather, visibility, seen } from './weather.js';
 import { DAY_EVENTS, rollDayEvent } from './dayevents.js';
 
 export { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, SHAPES, HEROES, rng };
@@ -26,9 +26,10 @@ export { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, SHAPES, HEROES, rng };
 export class Siege {
   // config : { seed, hero, partner, weapon, evolution, secondaries, platform, armor, superweapon, crisis, map, mode, boss, ...options du mode }
   constructor(config = {}) {
-    const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config }, seed = c.seed;
+    const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config };
+    this.mode = MODES[c.mode] ?? MODES.MODE001; this.mode.prepare?.(c, config); const seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
-    this.crisis = c.crisis; this.mode = MODES[c.mode] ?? MODES.MODE001; this.map = MAPS[c.map] ?? MAPS.M001;
+    this.crisis = c.crisis; this.map = MAPS[c.map] ?? MAPS.M001;
     this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', bossHp: data.boss.hp, enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
     this.fx = new Effects(this);
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
@@ -87,6 +88,10 @@ export class Siege {
   pickWeather(day) { return this.rules.forcedWeather?.(day, this) ?? rollWeather(this, day); }
   applyDay() { this.fx.set('weather', this.rules.weather ? [WEATHER_EFFECTS[this.weather]] : []); this.fx.set('event', DAY_EVENTS[this.dayEvent]?.effects ?? []); }
 
+  // Portée de vue en mètres (99 par temps clair) et cibles réellement visibles : pour le rendu et les tirs automatiques.
+  get visibility() { return visibility(this); }
+  seen(f) { return seen(this, f); }
+
   // --- Journée ---------------------------------------------------------------------
   startDay() {
     if (this.phase !== 'construction' && this.phase !== 'shop') return;
@@ -114,8 +119,8 @@ export class Siege {
     this.phase = 'shop'; this.rerolls = 0; this.cardTaken = !this.rules.freeCard; this.offers = this.rules.freeCard ? drawCards(this, 3 + this.sum('cardChoices')) : [];
     this.nextEvent = this.rules.events ? rollDayEvent(this, this.day + 1) : null; openShop(this); this.emit('shop');
   }
-  win() { if (this.phase === 'victory') return; this.clearField(); this.phase = 'victory'; this.emit('victory'); }
-  lose(reason) { if (this.phase === 'defeat' || this.phase === 'victory') return; this.phase = 'defeat'; this.reason = reason; this.emit('defeat', { reason }); }
+  win() { if (this.phase === 'victory') return; this.clearField(); this.phase = 'victory'; this.mode.finish?.(this); this.emit('victory'); }
+  lose(reason) { if (this.phase === 'defeat' || this.phase === 'victory') return; this.phase = 'defeat'; this.reason = reason; this.mode.finish?.(this); this.emit('defeat', { reason }); }
 
   // --- Boutique ----------------------------------------------------------------------
   pay(price) { if (this.credits < price) return false; this.credits -= price; return true; }
