@@ -47,7 +47,7 @@ void main(){
   if(kind<.5){col*=.88+.24*gr;h=fine*.10;rough=clamp(rough+(gr-.5)*.25,.05,1.);}
   else if(kind<1.5){vec2 w=an.x>.6?vP.zy:an.y>.6?vP.xz:vP.xy;float rings=n2(vec2(w.x*2.2,w.y*26.)+gr*2.);col*=.72+.5*rings;h=rings*.35;rough+=(.5-rings)*.2;}
   else if(kind<2.5){float s=n2(uv*vec2(3.,90.));col*=.8+.35*s;float wear=smoothstep(.62,.8,gr);col=mix(col,col*vec3(.55,.42,.34),wear*.5);rough=clamp(rough+(s-.5)*.22+wear*.3,.08,1.);h=s*.12;}
-  else if(kind<3.5){vec2 w=uv*230.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;}
+  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;}
   else if(kind<4.5){vec2 q=uv*vec2(3.3);float g=max(line(q.x,.03),line(q.y,.03));float v=h21(floor(q+.5));col*=.86+.24*v;col=mix(col,col*.45,g);h=-g*.8;rough=mix(rough,.8,g);}
   else if(kind<5.5){float s=n3(vP*13.);col*=.72+.5*gr;float holes=smoothstep(.80,.86,s);col*=1.-.3*holes;float form=line(uv.x*.8,.012);col*=1.-.25*form;h=gr*.8-holes*.5;}
   else if(kind<6.5){vec2 q=an.x>.6?vP.zy:vP.xy;float v=h21(floor(vC.xy*50.));float mode=floor(v*4.);vec3 k=vC;if(mode<1.)emi=glyphs(fract(q*1.3),k,uTime);else if(mode<2.){float y=.5+.28*sin(q.x*9.+uTime*2.)*n2(vec2(q.x*4.+uTime,1.));emi=k*(smoothstep(.05,.0,abs(fract(q.y*1.4)-y))+.12+.12*line(q.x*6.,.04)+.12*line(q.y*6.,.04));}
