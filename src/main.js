@@ -91,7 +91,7 @@ class App {
   advance(dt) {
     if (this.paused) return; const g = this.game; this.dt = dt;
     if (this.later && (this.later.t -= dt) <= 0) { const run = this.later.run; this.later = null; run(); }
-    if (this.mode === 'fight') { const input = this.input(); this.firingNow = input.fire && g.gun.ammo > 0 && !g.gun.locked && g.gun.reload <= 0 && ['combat', 'boss'].includes(g.phase); this.stop -= dt; if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; g.step(STEP, input); input.reload = input.skill = input.ultimate = false; } } this.consume(); } else this.firingNow = false;
+    if (this.mode === 'fight') { const input = this.input(); this.precise = !!input.precise; this.firingNow = input.fire && g.gun.ammo > 0 && !g.gun.locked && g.gun.reload <= 0 && ['combat', 'boss'].includes(g.phase); this.stop -= dt; if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; g.step(STEP, input); input.reload = input.skill = input.ultimate = false; } } this.consume(); } else this.firingNow = false;
     this.time += dt;
   }
 
