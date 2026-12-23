@@ -1,11 +1,7 @@
 // Poses procédurales des humanoïdes, par état de la simulation. Rotation x négative d'un bras ou d'une cuisse : vers l'avant.
+import { KIND } from '../../sim/posture.js';
 const { sin, cos, max, min, abs, PI } = Math;
 export const ease = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); };
-const SIGNAL = {
-  crouch: ['leap', 'mount', 'pounce', 'dash', 'ambush', 'emerge', 'surge', 'gallop'], scream: ['scream', 'howl', 'rustle', 'spawnlings', 'command', 'wake'], raise: ['order'], radio: ['radio'],
-  over: ['baton', 'axe', 'maul', 'crush', 'smash', 'slam', 'uproot', 'rocks', 'bash'], stomp: ['stomp'], throw: ['vial'], spit: ['spit', 'spray', 'spores', 'web'], reach: ['bind', 'yank', 'revive', 'absorb', 'grab', 'latch', 'claw', 'rend', 'erupt'], glow: ['discharge', 'jam', 'adapt', 'mutate', 'fuse', 'reveal'], charge: ['charge']
-}, KIND = Object.fromEntries(Object.entries(SIGNAL).flatMap(([k, l]) => l.map(n => [n, k])));
-
 // Avancement du signal d'attaque, 0 à 1 ; au moins un peu, pour que le premier instant se voie déjà.
 export const progress = f => (f.act ? 1 - f.act.left / (f.act.seconds || 1) : min(1, f.t ?? 0));
 export const signal = f => (f.state === 'windup' || f.act ? KIND[f.act?.kind] ?? 'glow' : null);

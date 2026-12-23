@@ -17,7 +17,7 @@ const pin = (f, x, z) => { f.x = x; f.z = z; };
 
 test('chaque corps se touche là où il se voit', () => {
   for (const id of FOE_IDS) {
-    const s = arena(), f = s.spawn(id, 0, -12); pin(f, 0, -12); f.y = 0; f.heading = 0; f.crawl = false;
+    const s = arena(), f = s.spawn(id, 0, -12); pin(f, 0, -12); f.y = 0; f.heading = 0; f.crawl = false; f.state = 'walk'; // debout : Z010 naît couché, sa tête est alors au sol
       for (const [o, zone] of f.parts ? f.parts.filter(p => !p.off).map(p => [p, p.zone]) : [[{ x: 0, y: f.h * 0.65, z: 0 }, 'torso'], [{ x: 0, y: f.h - f.head, z: 0 }, 'head']]) {
       const h = s.trace({ x: o.x, y: o.y, z: 0 }, ahead); assert.ok(h?.foe === f, `${id} ${o.id ?? zone}`); }
   }
