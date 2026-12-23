@@ -1,5 +1,5 @@
 // Outils communs aux cartes M009, M014 et M016 à M020. État de la carte : s.site. Annonces : événement « map » { map, what, text, x, z }.
-export const say = (s, what, text = '', more = {}) => s.emit('map', { map: s.map.id, what, text, ...more });
+export const say = (s, what, text = '', more = {}) => s.emit('map', { map: s.map.id, what, title: text || undefined, text: '', ...more });
 // Objet interactif dessiné par le décor (drawn). back : secondes avant son retour.
 export const prop = (id, kind, x, y, z, r, hp, label, on, more = {}) => ({ id, kind, x, y, z, r, hp, label, on, drawn: true, map: true, ...more });
 export function after(s, seconds, run) { s.site.later.push({ at: s.time + seconds, run }); }
