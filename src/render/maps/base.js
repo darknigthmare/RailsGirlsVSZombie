@@ -53,7 +53,8 @@ export class Decor {
   // Repère de lumière pour une surface qui brille (tube, écran, vitre) : aucun coût de rendu direct.
   glowAt(color, power, radius, x, y, z) { const o = new T.Object3D(); o.position.set(x, y, z); o.userData.light = { color, power, radius }; return this.add(o); }
   // Enseigne au néon. rate : tendance à grésiller.
-  sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { const m = neon(text, color, w, h, opt); m.position.set(x, y, z); m.rotation.y = ry; m.userData.light = { color, power: opt.power ?? 5, radius: Math.max(w, h) * 1.6 }; this.signs.push({ m, rate: opt.rate ?? 0.1, on: 1 }); return this.add(m); }
+  sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { const m = neon(text, color, w, h, opt); m.position.set(x, y, z); m.rotation.y = ry; const s = { m, rate: opt.rate ?? 0.1, on: 1, now: 1 };
+    m.userData.light = { color, power: opt.power ?? 5, radius: Math.max(w, h) * 1.6, on: () => s.now }; this.signs.push(s); return this.add(m); }
   // Pièce répétée : fill(kit) la dessine une fois, places donne [x, y, z, ry, échelle, rx, rz] pour chaque copie. Une matière = un appel de dessin.
   many(fill, places, { cast = true } = {}) {
     if (!places.length) return []; const k = new Kit(), g = new T.Group(); fill(k); k.build(g); const o = new T.Object3D();
