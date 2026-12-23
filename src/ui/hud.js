@@ -92,7 +92,8 @@ export class Hud {
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
-    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; c.hidden = !showCharge && fill === null;
+    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
+    c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
     const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
   }

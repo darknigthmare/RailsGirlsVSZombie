@@ -29,12 +29,14 @@ export class Stage {
     el.addEventListener('pointermove', e => { if (!this.on || !this.held) return; if (this.held === 'lift') this.lift(e.movementY * 0.004); else this.orbit(e.movementX, e.movementY); });
     this.scene.add(this.key, this.key.target, this.fill, this.fill.target, this.rim, this.rim.target, this.soft); this.lights(DEFAULT_LIGHTS); this.models = new T.Group(); this.scene.add(this.models); this.margin = { left: 0, right: 0 };
   }
-  lights(l) { this.lamp = l; for (const k of ['key', 'fill', 'rim']) { const o = l[k], a = o.angle * Math.PI / 180, n = this[k]; n.color.set(o.color); n.intensity = o.power * (k === 'key' ? 16 : 1); n.position.set(Math.sin(a) * 4, o.height, Math.cos(a) * 4); n.target.position.set(0, 1.1, 0); n.target.updateMatrixWorld(); } }
+  // La chaîne d'image récente (elle a un cfg) étalonne plus clair : les lampes de l'atelier s'y adaptent.
+  get gain() { return this.app.post?.cfg ? 0.45 : 1; }
+  lights(l) { this.soft.intensity = 0.5 * this.gain; this.lamp = l; for (const k of ['key', 'fill', 'rim']) { const o = l[k], a = o.angle * Math.PI / 180, n = this[k]; n.color.set(o.color); n.intensity = o.power * (k === 'key' ? 16 : 1) * this.gain; n.position.set(Math.sin(a) * 4, o.height, Math.cos(a) * 4); n.target.position.set(0, 1.1, 0); n.target.updateMatrixWorld(); } }
   // want : { kind: 'pilot' | 'turret' | 'creature' | 'gen', set, list, view, margin, ... }. Ne reconstruit que ce qui change.
   show(want) {
     if (!this.on) { this.saved = { fog: G.uFog.value, wet: G.uWet.value, rain: G.uRain.value, scorch: G.uScorch.value.w }; this.on = true; } this.want = want; this.margin = { left: 0, right: 0, ...want.margin }; this.free = !!want.free;
     if (this.setId !== (want.set ?? 'ink')) { this.set?.dispose(); this.setId = want.set ?? 'ink'; this.set = buildSet(this.setId); this.scene.add(this.set.group); } if (want.view && this.viewKey !== want.viewKey) { this.viewKey = want.viewKey; Object.assign(this.view, want.view); if (!want.glide) this.at = boundView(this.view, this.free); }
-    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5;
+    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5 * this.gain;
   }
   hide() { if (!this.on) return; this.on = false; G.uFog.value = this.saved.fog; G.uWet.value = this.saved.wet; G.uRain.value = this.saved.rain; G.uScorch.value.w = this.saved.scorch; this.swap(this.app.scene, this.app.camera); for (const e of this.pilots) e.holder.visible = false; this.foe?.clear(); this.last = null; this.viewKey = null; }
   only(kind) { for (const e of this.pilots) e.holder.visible = kind === 'pilots'; if (this.mount) this.mount.visible = kind === 'turret'; if (this.genBox) this.genBox.visible = kind === 'gen'; if (kind !== 'foe' && this.last) { this.foe.clear(); this.last = null; } this.kindNow = kind; }
