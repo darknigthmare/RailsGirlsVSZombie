@@ -86,6 +86,12 @@ test('reprise : le journal rejoue exactement la même partie, sinon il refuse', 
   const d = JSON.parse(text); d.config.seed = 12; await assert.rejects(replay(JSON.stringify(d), make, STEP));
 });
 
+test('missions : le jeu garde l’allié, le duel et la règle de la mission, pas seulement l’objectif', () => {
+  const profile = new Profile(), start = id => { const g = new Siege(live(profile, prepare(profile, { seed: 5, hero: 'Ashley', weapon: 'W001', mode: 'MODE001', mission: { id } }))); g.startDay(); return g; };
+  assert.deepEqual(start('MIS039').site.batteries.map(b => b.state), ['hacked', 'hacked', 'hostile']); const g = start('MIS027'), direct = new Siege({ seed: 5, ...campaign.missionConfig('MIS027', profile) }); assert.equal(g.rules.bossHp, direct.rules.bossHp); assert.ok(g.rules.bossHp < 15000);
+  g.startBoss('B017', { hp: g.rules.bossHp }); assert.ok(g.sum('pilotDamage') < -0.5);
+});
+
 test('campagne : les 20 chapitres et toutes les missions donnent une partie jouable et rejouable', () => {
   const profile = new Profile(); for (let i = 1; i <= 20; i++) profile.data.campaign.done[i] = { score: 60, rank: 'B', crisis: '0', times: 1 }; for (const n in profile.data.heroes) profile.data.heroes[n].unlocked = true;
   for (const c of [...bible.chapters.map(c => ({ mode: 'MODE002', chapter: c.number, map: c.map })), ...missions.MISSIONS.map(m => ({ mode: 'MODE001', map: m.map, mission: { id: m.id } }))]) {

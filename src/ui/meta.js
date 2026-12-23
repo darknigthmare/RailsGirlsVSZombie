@@ -6,7 +6,7 @@ export const meta = name => by[name] ?? {};
 export const provide = (name, module) => { by[name] = module; };
 // Ce que la progression apporte à une partie est figé au départ : visiter le garage entre deux sessions ne change pas une partie en cours.
 const KEPT = ['version', 'heroes', 'weapons', 'research', 'factions', 'packed', 'supplies', 'shopLevel', 'campaign'];
-const GEAR = ['hero', 'partner', 'weapon', 'evolution', 'secondaries', 'platform', 'armor', 'superweapon', 'superVariant', 'copy', 'secondWeapon', 'secondEvolution', 'profile'];
+const GEAR = ['hero', 'partner', 'weapon', 'evolution', 'secondaries', 'support', 'platform', 'armor', 'superweapon', 'superVariant', 'copy', 'secondWeapon', 'secondEvolution', 'profile'];
 // Configuration simple et complète : chapitre ou mission résolus par la campagne, sans aucune fonction, donc prête pour le journal.
 export function prepare(profile, config) {
   const { chapterConfig, missionConfig } = meta('campaign'), gear = Object.fromEntries(GEAR.filter(k => config[k] !== undefined && !(k === 'superweapon' && config.chapter === 20)).map(k => [k, config[k]])); let c = config;
@@ -15,7 +15,7 @@ export function prepare(profile, config) {
 }
 // Configuration vivante, avec les effets permanents et la règle de mission. Même entrée, même partie : la reprise en dépend.
 export function live(profile, plain) {
-  const { basis, ...config } = plain, { siegeConfig } = meta('economy'), { missionEffect } = meta('missionrules'), mission = config.mission && meta('missions').missionById?.(config.mission.id);
-  const c = { ...config, perks: mission && missionEffect ? [missionEffect(mission)] : [] }; return siegeConfig ? siegeConfig(basis ? new profile.constructor(basis) : profile, c) : c;
+  const { basis, ...config } = plain, { siegeConfig } = meta('economy'), { missionPerks } = meta('campaign'), mission = config.mission && meta('missions').missionById?.(config.mission.id);
+  const c = { ...config, perks: mission && missionPerks ? missionPerks(mission) : [] }; return siegeConfig ? siegeConfig(basis ? new profile.constructor(basis) : profile, c) : c;
 }
 export const PLAY_NOTHING = ['MODE008', 'MODE019']; // Sandbox et Laboratoire : aucune récompense
