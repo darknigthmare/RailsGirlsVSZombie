@@ -403,7 +403,7 @@ export class Siege {
       if (f.hp <= 0 || f.boss) continue; f.slow = Math.max(0, f.slow - dt); if (f.stun > 0) { f.stun -= dt; continue; } if (f.aboard) continue;
       if (f.mutation) MUTATIONS[f.mutation].step?.(this, f, dt); if (!f.target || f.target.hp <= 0) this.retarget(f);
       const goal = f.target ?? this.pilot; f.attack = Math.hypot(goal.x - f.x, goal.z - f.z) <= f.range + 0.5;
-      if (!(f.silenced > 0) && BEHAVIOURS[f.id]?.step?.(this, f, dt)) continue;
+      if ((!(f.silenced > 0) || BEHAVIOURS[f.id]?.hushed) && BEHAVIOURS[f.id]?.step?.(this, f, dt)) continue;
       f.attack = this.walk(f, goal, dt);
       if (!f.attack) {
         // Les corps se poussent, ils ne se traversent pas.
