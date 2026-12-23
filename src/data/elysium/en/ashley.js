@@ -222,7 +222,7 @@ V: That's going to mean a lot of silences.
 * A mailbag came in with the morning convoy. Martha put it on the sofa, right in the middle of the mascots, without another word.
 Martha: It's for you, Ashley. We found their addresses. Well, their new addresses.
 - For me? I never get anything. The bills went the way of everything else.
-* There are twenty-six envelopes. On the first, in slanting handwriting: “To the young woman in pink, stand 42. From Odile.”
+* There are twenty-six envelopes. On the first, in slanting handwriting: “To the lady in pink, stand 42. From Odile.”
 - “You asked me to run. I hadn't run since 1998. I have run every morning since.”
 - It's the rabbit. Control, the rabbit's writing to me.
 @ami

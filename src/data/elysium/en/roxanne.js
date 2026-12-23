@@ -75,13 +75,13 @@ V: It was very stylish.
 
 # EVT184 Q30
 * “THE CLASH”, says the poster. Roxanne versus Luna, one song each, then a swap: the metal star sings pop, the pop idol plays metal. The nightclub is bursting at the seams.
-Luna: I put studs on my pigtails!
+Luna: I put studs on my twin tails!
 - Those are stickers.
 Luna: They're studs IN MY HEART!
 * Luna grabs the guitar. She plays one single chord, the wrong one, at full power, and stands there with her mouth open at the sheer size of what just came out of her fingers.
 Luna: … Is that mine? Did I do that?
 - Yeah. Scary, huh? Do it again.
-? Now it's Roxanne. A song in pigtails. Three minutes of sugar. She has the autocue, and a face like a funeral.
+? Now it's Roxanne. A song with glitter on it. Three minutes of sugar. She has the autocue, and a face like a funeral.
 > sincere | Play it straight. As if it was a sad one. | Roxanne sang “Laser Candy” like a break-up song. Luna was crying. So was the bartender.
 - Sad? “Laser Candy”?
 V: It says “come back” eleven times.
@@ -121,7 +121,7 @@ V: Thank you for telling me.
 V: No.
 - … Good. Good. People clap. And me, I hear half of it.
 =
-- Don't say “hero”. I'm a girl who forgot her headphones.
+- Don't say “hero”. I'm a woman who forgot her headphones.
 V: Okay.
 - And don't tell the others, about the ear. They'll start e-nun-ci-a-ting.
 V: Luna knows. Mia knows. Marcus moved your seat at the council, last month. To the right of the table.

@@ -170,7 +170,7 @@ V: It's always your watch. One hour.
 - When a team disappears, they say it's been struck off. As if someone had been holding a pencil.
 V: And you?
 - I make the beds.
-* By candlelight, her face is ten years lighter and a hundred years older. She walks you to the door and stays behind it, on the threshold, until you've turned the corner.
+* By candlelight, her face has put down its pack. She walks you to the door and stays behind it, on the threshold, until you've turned the corner.
 
 # EVT018 Q30
 * The gala has turned the nightclub into a ballroom. Dimitri is wearing a bow tie. And a woman in black is coming down the stairs without her armour, one hand on the banister as if it were a lifeline.

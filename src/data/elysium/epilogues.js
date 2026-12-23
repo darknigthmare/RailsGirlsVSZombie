@@ -577,7 +577,7 @@ V: Et moi, j'ai un nœud papillon ?
 - Oui. Il est là. Je l'ai fait à ta taille. J'ai estimé ton tour de cou de mémoire. J'ai une très bonne mémoire de ton cou.
 [129=entends] - Tu te rappelles, « à celle de toutes les machines » ? J'ai refait le test ce matin. Résultat stable.
 [129=lumiere] - Ta boîte est restée allumée huit heures, cette nuit. Tu dormais dessus. J'ai laissé la mienne contre ma joue.
-* Elle vous le noue. Elle est très près, très concentrée, le bout de la langue entre les dents. Ses doigts sentent le métal et la mandarine.
+* Elle vous le noue. Elle est très près, très concentrée, les sourcils froncés. Ses doigts sentent le métal et la mandarine.
 ? Elle a fini. Elle ne recule pas. Elle vérifie le nœud une quatrième fois.
 > verifier | Il est droit, là ? | Mei a vérifié votre nœud papillon sept fois. À la huitième, elle a reconnu que le nœud n'était pas le sujet.
 - Oui. Il était droit à la première. C'est moi qui… je cherche des prétextes. Je ne suis pas très bonne en prétextes.
@@ -750,7 +750,7 @@ V: Alors on vole à deux.
 V: Des rideaux. Pour ceux qui arrivent.
 - … Une valise pour rester. Tu viens de casser un truc dans ma tête. Un truc qui avait besoin d'être cassé.
 =
-- Le gamin qui avait peur du vide m'a demandé comment on fait pour ne plus avoir peur. Je lui ai dit qu'on ne fait pas. On prévient la tour, et la tour répond.
+- Le type qui avait peur du vide m'a demandé comment on fait pour ne plus avoir peur. Je lui ai dit qu'on ne fait pas. On prévient la tour, et la tour répond.
 V: Il a dit quoi ?
 - Il a dit : « C'est qui, ma tour ? » J'ai dit : « Choisis bien. » J'ai pensé à toi. C'est tout. Fin de transmission.
 @romance
