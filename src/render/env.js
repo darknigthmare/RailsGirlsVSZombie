@@ -137,6 +137,8 @@ export function pbr(opts = {}, detail = {}) {
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
+        // Relief plus fin que le pixel (fissure, gravier) : il élargit le reflet au lieu de semer des points brillants colorés.
+        {vec3 nx=dFdx(normal),ny=dFdy(normal);roughnessFactor=sqrt(sqrt(pow(roughnessFactor,4.)+min(.3*(dot(nx,nx)+dot(ny,ny)),.3)));}
         ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)

@@ -68,6 +68,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D72 | « La suite » | Dix moments par héroïne | Un onzième moment par héroïne, deux soirs après le dixième, en version amitié et en version romance. Il cite les choix déjà faits. Les 200 événements de la bible ne changent pas | Un arc a besoin d'un lendemain ; il donne au palier A5 plus qu'une seule scène | À confirmer |
 | D75 | Silhouettes des pilotes | Huit gabarits partagés | Chaque héroïne garde son gabarit MOR et reçoit ses propres écarts de carrure, taille, hanches et membres, plus une attente et une victoire à elle | Trois héroïnes d'un même gabarit se confondaient de loin ; toujours adultes, sans effet en jeu | À confirmer |
 | D76 | Gore à 0 | Le réglage coupe le sang, sans dire ce que deviennent les corps déjà ouverts | À 0, infectés et boss prennent un « corps propre » : pas de plaie, de côte à nu ni de viscère, chair rouge ternie, braises rouges passées à l'ambre. Mêmes os, mêmes volumes de touche, même score ; changement possible en pleine partie | Un réglage à 0 doit vraiment tout enlever | À confirmer |
+| D77 | Décalage des couleurs à l'écran | Aberration légère en permanence, plus forte sur les bords | Aucun décalage en temps normal ; il n'apparaît que lorsque l'héroïne est blessée, et s'efface avec la blessure | En continu, il frangeait de couleur les silhouettes et les bords d'objets, surtout en qualité basse et moyenne ; réservé à la blessure, il redevient un signal | Tranché |
 
 ## Ce que cette édition a inventé
 
