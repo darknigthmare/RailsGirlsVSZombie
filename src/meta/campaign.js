@@ -86,9 +86,12 @@ export function completeChapter(profile, game) {
 
 // --- Missions ------------------------------------------------------------------------------------------------------
 export function missionsOf(profile, map) { return MISSIONS.filter(m => !map || m.map === map).map(m => ({ ...m, state: profile.data.campaign.missions[m.id] ? 'done' : !profile.data.campaign.done[m.chapter] ? 'locked' : m.hero && !profile.has('heroes', m.hero) ? 'locked' : 'open' })); }
+// Un seul jour pour s'équiper avant ces trois boss : PV propres à la mission et dégâts reçus réduits pendant le duel seulement. La mécanique du boss ne change pas.
+const DUELS = { B017: { hp: 7500, armor: 0.5 }, B025: { hp: 12500, armor: 0.4 }, B018: { hp: 16000, armor: 0.2 } };
+const duelEffect = m => { const d = DUELS[m.rule.boss]; return d ? [{ id: m.id + '-duel', stats: { pilotDamage: s => (s.phase === 'boss' ? -d.armor : 0) }, on: { setup(s) { s.rules.bossHp = d.hp; } } }] : []; };
 // Configuration de Siege d'une mission. Sans profil, la mission se joue avec l'équipement de base.
 export function missionConfig(id, profile = null, crisis = '0', more = {}) {
-  const m = missionById(id); if (!m) return null; const config = { mode: 'MODE001', map: m.map, crisis, mission: { id: m.id, name: m.name, type: m.type, goal: m.goal }, ...(m.rule.boss && { boss: m.rule.boss }), ...more, perks: [missionEffect(m), ...(more.perks ?? [])] };
+  const m = missionById(id); if (!m) return null; const config = { mode: 'MODE001', map: m.map, crisis, mission: { id: m.id, name: m.name, type: m.type, goal: m.goal }, ...(m.rule.boss && { boss: m.rule.boss }), ...more, perks: [missionEffect(m), ...duelEffect(m), ...(more.perks ?? [])] };
   if (m.hero && (!profile || profile.has('heroes', m.hero))) { if (m.type === 'Personnelles' || !config.hero) config.hero = m.hero; } return profile ? siegeConfig(profile, config) : config;
 }
 export function completeMission(profile, game) {

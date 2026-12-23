@@ -1,38 +1,74 @@
-// Image finale : HDR, occlusion ambiante, rayons, halo, étalonnage, pluie sur l'objectif, lissage.
+// Chaîne d'image. La scène est dessinée une seule fois, dans plusieurs tampons (couleur, normale, vitesse, profondeur) ; tout le reste se calcule à partir d'eux.
+// new Post(renderer, scene, camera, qualité 0 à 3, options.graphics) ; render(dt, t, direction du soleil, force des rayons) ; resize(w, h) ; focus : portrait ; grade.uniforms : étalonnage.
 import * as T from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { NOISE } from './glsl.js';
+import { gi } from './gi/index.js';
+import { U, state } from './gi/inject.js';
+import { G } from './env.js';
+import { draw, rt, counter } from './gi/pass.js';
+import { Screen } from './gi/screen.js';
+import { Volume } from './gi/volume.js';
+import { raysPass, composePass, taaPass, exposurePass, blurPass, dofPass, downPass, upPass, gradePass } from './gi/image.js';
 
-const vertexShader = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter };
+
+// Réglages du menu (paliers 0 à 3, anticrénelage) traduits pour la chaîne d'image. La définition est déjà réglée par main.js.
+export const wishes = g => (g && 'tier' in g ? { gi: g.gi > 0, ssgi: g.gi > 0, reflections: g.reflections > 0, ssr: g.reflections > 1, volumes: g.volumes > 0, localShadows: g.shadows > 0, taa: g.aa === 'taa' } : g);
+
 export class Post {
-  constructor(renderer, scene, camera, quality) {
-    this.camera = camera; const size = renderer.getDrawingBufferSize(new T.Vector2());
-    const target = new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, samples: [2, 4, 4][quality] });
-    this.composer = new EffectComposer(renderer, target); this.composer.setPixelRatio(1); this.composer.setSize(size.x, size.y);
-    this.composer.addPass(new RenderPass(scene, camera));
-    if (quality === 2) { this.ao = new GTAOPass(scene, camera, size.x, size.y); this.ao.blendIntensity = 0.85; this.ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12 }); this.composer.addPass(this.ao); }
-    this.rays = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSun: { value: new T.Vector2(0.5, 0.7) }, uAmt: { value: 0.4 }, uTime: { value: 0 } }, vertexShader, fragmentShader: `varying vec2 vUv;uniform sampler2D tDiffuse;uniform vec2 uSun;uniform float uAmt,uTime;${NOISE}void main(){vec4 c=texture2D(tDiffuse,vUv);if(uAmt>.001){vec2 d=(uSun-vUv)/float(N)*.86;vec2 p=vUv+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<N;i++){vec4 t=texture2D(tDiffuse,p);s+=min(t.rgb,vec3(3.))*clamp(1.-t.a,0.,1.)*w;w*=.955;p+=d;}c.rgb+=s*uAmt/float(N)*1.5;}gl_FragColor=c;}` }); this.rays.material.defines = { N: [12, 22, 36][quality] }; this.composer.addPass(this.rays);
-    this.bloom = new UnrealBloomPass(new T.Vector2(size.x / 2, size.y / 2), 0.42, 0.62, 0.95); this.composer.addPass(this.bloom);
-    this.grade = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExposure: { value: 1.12 }, uLens: { value: 0 }, uHurt: { value: 0 }, uWhite: { value: 0 }, uAspect: { value: 1.7 }, uTexel: { value: new T.Vector2() }, uFocus: { value: 0 }, uHeat: { value: 0 } }, vertexShader,
-      fragmentShader: `varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uTime,uExposure,uLens,uHurt,uWhite,uAspect,uFocus,uHeat;uniform vec2 uTexel;${NOISE}
-      vec3 aces(vec3 v){v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
-      vec2 drops(vec2 uv,float s,float sp){vec2 g=uv*vec2(uAspect,1.)*s;float col=floor(g.x);g.y+=uTime*sp*(.4+h11(col)*.8);vec2 id=floor(g),f=fract(g)-.5;float r=h21(id);if(r<.80)return vec2(0.);vec2 o=(vec2(h21(id+3.),h21(id+7.))-.5)*.5;vec2 d=f-o;float R=.08+.20*h21(id+11.);float l=length(d*vec2(1.,.8));return l<R?-d*(1.-l/R)*.55/s*3.:vec2(0.);}
-      void main(){vec2 uv=vUv,c=uv-.5;if(uLens>.01)uv+=(drops(uv,9.,.05)+drops(uv+3.7,17.,.02))*uLens;
-      if(uHeat>.01){vec2 h=uv-vec2(.5,.36);uv+=vec2(n2(uv*42.+uTime*vec2(1.,-6.))-.5,0.)*.006*uHeat*smoothstep(.2,.0,length(h*vec2(uAspect,.8)));}
-      float ca=.0016*dot(c,c)*4.+uHurt*.005;vec3 v=vec3(texture2D(tDiffuse,uv-c*ca).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv+c*ca).b);
-      vec3 bl=(texture2D(tDiffuse,uv+vec2(uTexel.x,0.)).rgb+texture2D(tDiffuse,uv-vec2(uTexel.x,0.)).rgb+texture2D(tDiffuse,uv+vec2(0.,uTexel.y)).rgb+texture2D(tDiffuse,uv-vec2(0.,uTexel.y)).rgb)*.25;v=max(vec3(0.),v+clamp(v-bl,-.12,.12)*.45);
-      v*=uExposure;v=aces(v*1.05);float l=dot(v,vec3(.2126,.7152,.0722));v=mix(vec3(l),v,1.12);v=mix(v,v*vec3(.93,.98,1.10),smoothstep(.45,.0,l)*.6);v=mix(v,v*vec3(1.05,1.,.95),smoothstep(.4,1.,l)*.6);
-      float vg=1.-smoothstep(.28,.95,length(c*vec2(1.,.86))*1.25)*.62;v*=vg;v=mix(v,vec3(.42,.02,.03),uHurt*smoothstep(.22,.75,length(c)));v=mix(v,vec3(1.,.95,.98),uWhite);
-      v=mix(v*12.92,1.055*pow(max(v,1e-5),vec3(1./2.4))-.055,step(.0031308,v));v+=(h21(gl_FragCoord.xy+fract(uTime)*917.)-.5)*.022;gl_FragColor=vec4(v,1.);}`
-    }); this.composer.addPass(this.grade); this.resize(size.x, size.y);
+  constructor(renderer, scene, camera, quality, graphics) {
+    this.renderer = renderer; this.scene = scene; this.camera = camera; this.focus = null; this.hidden = []; this.frame = 0; this.jitter = new T.Vector2(); this.vp = new T.Matrix4(); this.old = new T.Matrix4(); this.steady = 1; this.grade = gradePass();
+    this.asked = JSON.stringify([quality, wishes(graphics)]); this.setQuality(quality, wishes(graphics));
   }
-  resize(w, h) { this.composer.setSize(w, h); this.grade.uniforms.uAspect.value = w / h; this.grade.uniforms.uTexel.value.set(1 / w, 1 / h); }
-  render(dt, t, sunDir, rays) {
-    const p = sunDir.clone().multiplyScalar(200).add(this.camera.position).project(this.camera), u = this.rays.uniforms; u.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); u.uAmt.value = p.z < 1 ? rays * Math.max(0, 1 - Math.max(0, Math.hypot(p.x, p.y) - 0.9)) : 0; u.uTime.value = t; this.grade.uniforms.uTime.value = t % 1000; this.composer.render(dt);
+  // Choix du joueur, à chaud. Rien n'est reconstruit si le résultat est le même.
+  choose(g) { const key = JSON.stringify([g.tier, wishes(g)]); if (key === this.asked) return; this.asked = key; this.setQuality(g.tier, wishes(g)); }
+  // Change de niveau en cours de partie : reconstruit les tampons et, si besoin, recompile les matières.
+  setQuality(quality, graphics) {
+    this.free(); const recompile = gi.configure(quality, graphics), c = this.cfg = gi.cfg, r = this.renderer; this.scale = c.scale; if (recompile) this.scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; });
+    this.rays = c.godrays ? raysPass(c.godrays) : null; this.compose = c.mrt ? composePass() : null; this.taa = c.taa ? taaPass() : null; this.meter = c.exposure ? exposurePass() : null; this.blur = c.motionBlur ? blurPass(c.motionBlur) : null; this.dof = c.dof ? dofPass() : null; this.down = c.bloom ? downPass() : null; this.up = c.bloom ? upPass() : null;
+    this.screen = c.mrt ? new Screen(r, c) : null; this.volume = c.volume ? new Volume(r, c, G) : null; if (this.meter) this.light = [0, 1].map(() => rt(1, 1, near)); this.lit = false;
+    const u = this.grade.uniforms; u.uEdge.value = c.taa ? 0 : 1; u.uSharp.value = c.sharpen; u.uGrain.value = c.grain; u.uVignette.value = c.vignette; u.uAuto.value = c.exposure ? 1 : 0; const s = r.getDrawingBufferSize(new T.Vector2()); this.resize(s.x, s.y);
   }
+  // Résolution adaptative : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
+  setScale(v) { if (!this.cfg.taa) return false; v = Math.round(Math.max(0.6, Math.min(1, v)) * 20) / 20; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
+  // Autre scène, autre caméra (portrait, studio photo) avec la même chaîne.
+  view(scene, camera) { if (scene === this.scene && camera === this.camera) return; this.scene = scene; this.camera = camera; this.cut(); }
+  // Coupe franche : l'image d'avant ne sert plus.
+  cut() { this.fresh = true; if (this.screen) this.screen.fresh = true; if (this.volume) this.volume.fresh = true; }
+  resize(w, h) {
+    this.w = w; this.h = h; const c = this.cfg, iw = this.iw = Math.max(16, Math.round(w * this.scale)), ih = this.ih = Math.max(16, Math.round(h * this.scale)); this.drop();
+    const depth = new T.DepthTexture(iw, ih, T.UnsignedIntType), t = this.target = new T.WebGLRenderTarget(iw, ih, { type: T.HalfFloatType, samples: c.msaa, count: c.mrt ? 3 : 1, depthTexture: depth }); if (c.mrt) { Object.assign(t.textures[1], near, { type: T.UnsignedByteType }); Object.assign(t.textures[2], near, { type: T.HalfFloatType, format: T.RGFormat }); }
+    this.half = c.godrays ? rt(iw / 2, ih / 2) : null; this.mixed = c.mrt ? rt(iw, ih) : null; this.past = c.taa ? [0, 1].map(() => rt(w, h)) : null; this.extra = c.motionBlur || c.dof ? [0, 1].map(() => rt(w, h)) : null; this.chain = []; for (let i = 0, a = w / 2, b = h / 2; i < c.bloom && b > 4; i++, a /= 2, b /= 2) this.chain.push([rt(a, b), rt(a, b)]);
+    this.screen?.resize(iw, ih); this.volume?.resize(iw, ih); const u = this.grade.uniforms; u.uAspect.value = w / h; u.uTexel.value.set(1 / w, 1 / h); if (this.dof) this.dof.uniforms.uAspect.value = w / h; U.uGiView.value.set(iw, ih, 0, 0); this.cut();
+  }
+
+  render(dt, t, sunDir, rays = 0) {
+    const { renderer: r, scene, camera, cfg: c, target } = this, tex = target.texture, g = this.grade.uniforms; if (!gi.ticked) gi.update({ renderer: r, scene, camera }, dt); gi.ticked = false; counter.passes = 0; this.frame++; r.shadowMap.enabled = c.cascades > 0; if (c.cascades && r.shadowMap.type !== T.PCFShadowMap) r.shadowMap.type = T.PCFShadowMap;
+    // Décalage inférieur au point, différent à chaque image : c'est lui qui fabrique le détail de l'anticrénelage.
+    camera.updateMatrixWorld(); const e = camera.projectionMatrix.elements, e8 = e[8], e9 = e[9], P = this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), n = Math.round(8 / (this.scale * this.scale)), k = this.frame % n + 1, J = this.jitter; camera.userData.flat = (camera.userData.flat ?? new T.Matrix4()).copy(camera.projectionMatrix); if (this.fresh) this.old.copy(P);
+    // Une coupe de caméra se voit à la distance parcourue : on repart d'une image neuve plutôt que de traîner l'ancienne.
+    const at = (this.spot ??= new T.Vector3()), now = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), look = camera.getWorldDirection(new T.Vector3()); if (!this.fresh && (at.distanceTo(now) > 2.5 || (this.dir ??= look.clone()).dot(look) < 0.8)) { this.cut(); this.old.copy(P); } at.copy(now); (this.dir ??= new T.Vector3()).copy(look);
+    if (c.taa) { J.set((halton(k, 2) - 0.5) / this.iw, (halton(k, 3) - 0.5) / this.ih); e[8] -= J.x * 2; e[9] -= J.y * 2; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); } else J.set(0, 0);
+    U.uGiView.value.set(this.iw, this.ih, J.x, J.y); U.uGiPrev.value.copy(this.old); U.uGiInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uGiReproj.value.multiplyMatrices(this.old, U.uGiInv.value); const on = U.uGiOn.value, ok = this.screen?.ready && !this.fresh; on.y = ok && c.ssgi ? 1 : 0; on.z = ok && c.ssr ? 1 : 0; on.w = ok && c.contact ? 1 : 0;
+    // La brume est éclairée par la grille : la lueur unique de la version simple s'efface.
+    if (this.volume) G.uGlowCol.value.setRGB(0, 0, 0); const focus = this.dof && this.focus?.amount > 0.01 ? this.focus : null; target.resolveDepthBuffer = c.mrt || !!focus;
+    const auto = r.autoClear; r.autoClear = true; state.main = c.mrt; r.setRenderTarget(target); r.render(scene, camera); state.main = false; r.autoClear = auto; on.y = on.z = on.w = 0; this.calls = r.info.render.calls;
+    e[8] = e8; e[9] = e9; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); this.old.copy(P);
+    let image = tex; const depth = target.depthTexture, [, g0, g1] = target.textures; if (this.screen) this.screen.render({ color: tex, depth, g0, g1 }, camera, gi.sunDir);
+    // Rayons venus du ciel, seulement si l'astre est près du cadre.
+    let shine = 0; if (this.rays) { const p = new T.Vector3().copy(sunDir).multiplyScalar(200).add(now).project(camera); shine = p.z < 1 ? rays * Math.max(0, 1 - Math.max(0, Math.hypot(p.x, p.y) - 0.9)) * (this.volume ? 0.6 : 1) : 0; if (shine > 0.001) { this.rays.uniforms.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); this.rays.uniforms.uGiFrame.value = U.uGiFrame.value; this.rays.uniforms.tColor.value = tex; draw(r, this.rays, this.half); } }
+    if (this.volume) this.volume.render(depth, camera, gi.sunE);
+    if (this.compose) { const u = this.compose.uniforms; u.tColor.value = tex; u.tBeam.value = this.volume?.beam.texture ?? null; u.tRays.value = this.half?.texture ?? null; u.tDepth.value = depth; u.uClip.value.set(camera.near, camera.far); u.uBeam.value = this.volume ? 1 : 0; u.uRays.value = shine; draw(r, this.compose, this.mixed); image = this.mixed.texture; shine = 0; }
+    if (this.meter) { const u = this.meter.uniforms; u.tHalf.value = this.screen.half[0].texture; u.tPast.value = this.light[0].texture; u.uStep.value = this.lit ? 1 - Math.exp(-dt / 1.6) : 1; u.uGiFrame.value = state.frame % 64; draw(r, this.meter, this.light[1]); this.light.reverse(); this.lit = true; g.tExposure.value = this.light[0].texture; }
+    if (this.taa) { const u = this.taa.uniforms; u.tColor.value = image; u.tPast.value = this.past[0].texture; u.tG1.value = g1; u.tDepth.value = depth; u.uJit.value.copy(J); u.uKeep.value = this.fresh ? 0 : 0.91; draw(r, this.taa, this.past[1]); this.past.reverse(); image = this.past[0].texture; }
+    if (this.blur && !this.fresh && this.steady > 0.5) { const u = this.blur.uniforms; u.tColor.value = image; u.tG1.value = g1; u.uAmt.value = 0.45 * Math.min(1.5, (1 / 60) / Math.max(dt, 1 / 240)); u.uGiFrame.value = U.uGiFrame.value; draw(r, this.blur, this.extra[0]); image = this.extra[0].texture; }
+    if (focus) { const u = this.dof.uniforms; u.tColor.value = image; u.tDepth.value = depth; u.uClip.value.set(camera.near, camera.far); u.uAt.value = focus.at; u.uAmt.value = focus.amount; draw(r, this.dof, this.extra[1]); image = this.extra[1].texture; }
+    if (this.down) {
+      const n = this.chain.length, d = this.down.uniforms, u = this.up.uniforms; let from = image; for (let i = 0; i < n; i++) { d.tColor.value = from; d.uFirst.value = i ? 0 : 1; draw(r, this.down, this.chain[i][0]); from = this.chain[i][0].texture; }
+      for (let i = n - 2; i >= 0; i--) { u.tColor.value = i === n - 2 ? this.chain[i + 1][0].texture : this.chain[i + 1][1].texture; u.tBase.value = this.chain[i][0].texture; u.uMix.value = 0.85; draw(r, this.up, this.chain[i][1]); } g.tBloom.value = this.chain[0][n > 1 ? 1 : 0].texture;
+    }
+    g.uBloom.value = this.down ? 0.2 * c.bloomPower : 0; g.tColor.value = image; g.tRays.value = this.half?.texture ?? null; g.uRays.value = shine; g.uTime.value = t % 1000; draw(r, this.grade, null); r.shadowMap.autoUpdate = true; this.fresh = false; this.passes = counter.passes;
+  }
+  drop() { for (const o of [this.target, this.target?.depthTexture, this.half, this.mixed, ...(this.past ?? []), ...(this.extra ?? []), ...(this.chain ?? []).flat()]) o?.dispose(); }
+  free() { this.drop(); this.target = this.half = this.mixed = this.past = this.extra = this.chain = null; this.screen?.dispose(); this.volume?.dispose(); for (const o of this.light ?? []) o.dispose(); for (const k of ['rays', 'compose', 'taa', 'meter', 'blur', 'dof', 'down', 'up']) this[k]?.dispose(); }
+  dispose() { this.free(); this.grade.dispose(); gi.dispose(); }
 }

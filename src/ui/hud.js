@@ -1,0 +1,149 @@
+// Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
+import { h, $, $$, clamp } from './dom.js';
+import { t, num, tr, lang } from './text.js';
+import { icon, foeIcon, PATHS } from './icons.js';
+import { Tutorial } from './tutorial.js';
+import { duoFor } from '../sim/duos.js';
+import { bible } from '../sim/core.js';
+import { meta } from './meta.js';
+
+const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
+// Formes du réticule. Chacune garde un centre net.
+const RETICLE = { cross: 'M-11 0H-4M4 0H11M0-11V-4M0 4V11', dot: 'M-1.5 0h3', circle: 'M0-7a7 7 0 1 0 .01 0M-1 0h2', chevron: 'M-9 8 0 0 9 8M-1 0h2' };
+// Sons montrés par le radar : seulement ce qui renseigne.
+const HEARD = { brute: ['brute', 'enemy'], spitter: ['spitter', 'enemy'], groan: ['horde', 'enemy'], critical: ['gen', 'danger'], roar: ['boss', 'danger'], raise: ['boss', 'danger'], drag: ['boss', 'danger'], slam: ['blast', 'danger'], boom: ['blast', 'danger'], thunder: ['weather', 'calm'] };
+const WARN = { spit: 1, warn: 1 };
+
+export class Hud {
+  constructor(app, root) {
+    this.app = app; this.root = root; this.last = {}; this.alerts = []; this.sounds = []; this.subs = []; this.tutorial = new Tutorial(app, this); this.x = innerWidth / 2; this.y = innerHeight / 2;
+    root.innerHTML = `<canvas id="marks" aria-hidden="true"></canvas>
+    <header class="h-top"><div class="h-day"><span id="h-d"></span><b id="h-t"></b><small id="h-w"></small></div>
+      <div class="h-mid"><div class="h-charge" id="h-c"><span></span><div class="bar"><i></i></div></div><div class="h-goal" id="h-goal" hidden></div>
+        <div class="h-boss" id="h-boss" hidden><b></b><div class="bar"><i></i></div><small></small></div></div>
+      <div class="h-cr"><span id="h-cr"></span><small id="h-crl"></small><b id="h-co"></b></div></header>
+    <div id="h-say" role="status"></div><div id="h-hint" role="status"></div><div id="h-subs"></div><div id="h-edge" aria-hidden="true"></div>
+    <div class="h-gens" id="h-gens" role="list"></div><div class="h-skills" id="h-skills"></div>
+    <div id="cross" aria-hidden="true"><svg viewBox="-90 -90 180 180" fill="none">
+      ${ring('x-back', 31)}${ring('x-heat', 31, 'transform="rotate(-90)"')}${ring('x-win', 31, 'transform="rotate(-90)"')}<g id="x-aim"></g><path id="x-lock" d="M-21-21 21 21"/><path id="x-mark" d="M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10"/>
+      <g id="x-pips"></g><g id="x-dirs"></g><g id="x-sound"></g><g id="x-grip" hidden>${ring('x-grip-t', 17, 'transform="rotate(-90)"')}<text text-anchor="middle" dy="6"></text></g></svg><div id="x-ammo"></div></div>`;
+    this.marks = $('#marks'); this.ctx = this.marks.getContext('2d'); this.el = Object.fromEntries($$('[id]', root).map(n => [n.id, n]));
+  }
+  settings() {
+    const o = this.app.options, e = this.el; if (!e['x-aim']) return; e['x-aim'].innerHTML = `<path d="${RETICLE[o.reticle]}" style="stroke:${o.reticleColor}" transform="scale(${o.reticleSize / 100})"/>`; this.last = {}; e['h-crl'].textContent = t('credits'); this.root.dataset.density = o.hud;
+  }
+  set(id, v) { if (this.last[id] !== v) { this.last[id] = v; this.el[id].textContent = v; } }
+  html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
+  cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
+  mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.classList.add('on', kind); }
+  say(text, sub = '', s = 1.8) { const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  fly(p, text) { if (!p || p.behind || this.app.options.hud === 'minimal') return; const n = document.createElement('div'); n.className = 'fly'; n.textContent = text; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; this.root.append(n); setTimeout(() => n.remove(), 700); }
+  reset() { this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly', this.root).forEach(n => n.remove()); }
+
+  // --- Alertes : une flèche au bord, un repère court contre le réticule ------------------------------
+  alert({ kind = 'event', label = '', x, y = 2, z, foe = null, seconds = 1.8, level = 'warn' }) {
+    if (foe && this.alerts.some(a => a.foe === foe)) return; if (this.alerts.length > 6) this.drop(this.alerts[0]);
+    const n = document.createElement('div'); n.className = 'edge ' + level; n.innerHTML = h`${icon(kind)}<span>${label}</span>`.raw; this.el['h-edge'].append(n); this.alerts.push({ kind, x, y, z, foe, left: seconds, n, level });
+  }
+  drop(a) { a.n.remove(); this.alerts = this.alerts.filter(o => o !== a); }
+  // Ancienne porte d'entrée, gardée pour les autres modules : ignorée si l'événement vient d'être annoncé.
+  arrow(p, text) { if (this.warned) return; const n = document.createElement('div'); n.className = 'edge warn'; n.textContent = text; n.style.transform = `translate(${clamp(p.x, 90, innerWidth - 90)}px,${clamp(p.y, 120, innerHeight * 0.6)}px)`; this.el['h-edge'].append(n); setTimeout(() => n.remove(), 1700); }
+  // Angle à l'écran entre le réticule et un point du monde ; les points derrière la caméra sont ramenés sur le côté.
+  angle(p) { const q = this.app.project(p.x, p.y, p.z), x = q.behind ? innerWidth - q.x : q.x, y = q.behind ? innerHeight + 200 : q.y; return { q: { x, y, behind: q.behind }, a: Math.atan2(y - this.y, x - this.x) }; }
+  side(x) { const p = this.app.game.pilot, d = (x - p.x) * Math.cos(p.yaw) - 0; return d < -2.5 ? 'left' : d > 2.5 ? 'right' : 'front'; }
+
+  // --- Sous-titres et radar des sons -------------------------------------------------------------------
+  subtitle({ who = '', text, x = null, seconds = Math.max(2, text.length * 0.065) }) {
+    if (!this.app.options.subtitles || !text) return; const last = this.subs.at(-1); if (last && last.text === text && last.left > 0.3) return; const n = document.createElement('p'), dir = x == null ? '' : { left: '◀ ', right: '', front: '' }[this.side(x)], end = x != null && this.side(x) === 'right' ? ' ▶' : '';
+    n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
+  }
+  heard(name, x = 0) {
+    const s = HEARD[name] ?? HEARD[/growl|scream|roar|moan|hiss|howl/.test(name) ? 'groan' : name]; if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s[0] && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s[0], tone: s[1], x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
+    const key = 'snd.' + name; if (this.app.options.subtitles && this.app.options.soundCaptions !== false && tr(key) && (this.captionAt ?? 0) < performance.now()) { this.captionAt = performance.now() + 1500; this.subtitle({ text: '[' + t(key) + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 }); }
+  }
+  // Événements de la simulation : ce que l'interface doit dire, sans toucher au jeu.
+  event(e) {
+    const g = this.app.game; this.warned = false; this.tutorial.event(e);
+    switch (e.type) {
+      case 'warn': { const f = e.foe; this.alert({ kind: foeIcon(f ?? { id: e.kind }), label: f?.name ?? bible.infected[e.kind]?.name ?? '', x: e.x, z: e.z ?? -38, foe: f, seconds: 2.4 }); this.warned = true; break; }
+      case 'telegraph': this.alert({ kind: e.kind && PATHS[e.kind] ? e.kind : 'zone', label: e.label ?? '', x: e.x ?? (e.side ?? 0) * 7, z: e.z ?? 0, y: 0.5, seconds: e.seconds + 0.2, level: 'danger' }); break;
+      case 'critical': this.alert({ kind: 'gen', label: t('hud.critical'), x: e.gen.x, z: e.gen.z, level: 'danger' }); break;
+      case 'genDown': this.alert({ kind: 'cross', label: t('hud.genDown', { name: e.gen.name }), x: e.gen.x, z: e.gen.z, level: 'danger', seconds: 2.5 }); break;
+      case 'genOff': this.alert({ kind: 'gen', label: t('hud.genOff', { n: Math.ceil(e.seconds) }), x: e.gen.x, z: e.gen.z }); break;
+      case 'board': this.alert({ kind: 'grip', label: t('hud.board'), x: g.pilot.x + (e.foe.side ?? 1) * 4, z: g.pilot.z, level: 'danger', seconds: e.seconds, foe: e.foe }); break;
+      case 'propIn': if (e.prop.kind === 'chest') this.alert({ kind: 'chest', label: e.prop.label ?? '', x: e.prop.x, y: e.prop.y, z: e.prop.z, seconds: 3, level: 'good' }); break;
+      case 'loot': this.app.ui.toast(t('hud.loot'), 'good'); break;
+      case 'objective': this.say(e.line, '', 1.6); break;
+      case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name} : ${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)} : ${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
+      case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
+      case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: e.text, x: e.x, z: e.z ?? 0 }); break;
+      case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
+    }
+  }
+
+  // --- Image par image ---------------------------------------------------------------------------------------
+  frame(s, dt = 1 / 60) {
+    const { app, el } = this, o = app.options, g = s.gun, boss = s.phase === 'boss' && s.boss, less = o.hud !== 'full'; if (this.app.paused) return;
+    const left = boss ? Math.max(0, s.rules.enrage - s.bossTime) : s.left ?? 0, sec = Math.ceil(left); this.set('h-d', boss ? t('hud.final') : s.phase === 'judgment' ? '' : t('day', { n: s.day })); this.set('h-t', s.phase === 'judgment' ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); el['h-t'].classList.toggle('low', left < 10);
+    if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
+    for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
+    const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.tutorial.frame(s, dt);
+    for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
+  }
+  meter(s, goal, target) {
+    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
+    c.hidden = !showCharge && fill === null;
+    if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
+    const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+  }
+  text(n, v) { if (n.textContent !== v) n.textContent = v; }
+  boss(b, s) {
+    const n = this.el['h-boss']; n.hidden = !b; if (!b) return; const phases = b.phases ?? bible.bosses[b.id]?.phases ?? [], count = Math.max(1, phases.length); if (n.dataset.id !== b.id + count) { n.dataset.id = b.id + count; n.style.setProperty('--n', count); }
+    this.text(n.children[0], b.name + (phases[b.stage] ? ` – ${phases[b.stage]}` : '')); n.querySelector('i').style.width = clamp(b.hp / b.max, 0, 1) * 100 + '%'; n.classList.toggle('open', !!b.open); this.text(n.children[2], b.shield > 0 ? t('hud.shield') : b.open ? t('hud.open') : b.hint ?? t('hud.closed'));
+  }
+  gun(s, g) {
+    const { el, app } = this, heat = el['x-heat'], reload = g.reload > 0, v = reload ? 1 - g.reload / (g.reloadFull || s.reloadTime) : g.heat / 100; heat.style.strokeDasharray = `${clamp(v, 0, 1) * 100} 100`; const cls = reload ? 'reload' : g.locked || g.heat > 80 ? 'hot' : g.heat > 50 ? 'warm' : ''; if (cls !== this.last.heat) { this.last.heat = cls; heat.setAttribute('class', cls); }
+    const half = 0.1 * (1 + s.sum('perfectWindow')) / (g.reloadFull || 1); el['x-win'].style.strokeDasharray = reload ? `0 ${50 - half * 100} ${half * 200} 100` : '0 100'; const inside = reload && Math.abs(v - 0.5) <= half; el['x-win'].classList.toggle('now', inside);
+    el['x-lock'].style.visibility = g.locked || s.jam > 0 ? 'visible' : 'hidden'; const low = g.ammo <= s.magazine * 0.2; const text = reload ? (inside ? t('hud.now', { key: app.controls.key('reload') }) : t('hud.reload')) : g.locked ? t('hud.hot') : s.jam > 0 ? t('hud.jam') : `${g.ammo} / ${s.magazine}`; this.set('x-ammo', text); el['x-ammo'].classList.toggle('low', low && !reload);
+    const duo = s.partner && duoFor(s.hero, s.partner) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
+    this.html('x-pips', key, () => pips.map(([, on, i]) => (on ? `<path class="p${i}" d="M-4 0 0-4 4 0 0 4z" transform="translate(${-21 + i * 14} 64)"/>` : '')).join(''));
+  }
+  gens(s) {
+    const list = [...s.gens].sort((a, b) => a.x - b.x || a.z - b.z), key = list.map(o => `${o.uid}:${Math.ceil(o.hp)}:${o.off > 0 ? 1 : 0}`).join();
+    this.html('h-gens', key, () => list.map(o => { const p = Math.ceil(o.hp / o.max * 100), c = p <= 0 ? 'dead' : p < 25 ? 'crit' : p < 60 ? 'hurt' : 'fine'; return `<div class="gen ${c}${o.off > 0 ? ' off' : ''}" role="listitem" aria-label="${o.name} ${p} %"><i style="height:${Math.max(0, p)}%"></i><b>${p <= 0 ? '✕' : p}</b><s>${p > 0 && p < 25 ? '!' : o.off > 0 ? '‖' : ''}</s></div>`; }).join(''));
+  }
+  skills(s, less) {
+    const c = this.app.controls, hero = s.kit, list = [['skill', hero.active.name, s.active.left > 0 ? 1 : 1 - s.active.cooldown / hero.active.cooldown, s.active.left > 0], ['signature', hero.signature.name, s.signature > 0 ? 1 : s.energy / 100, s.signature > 0]];
+    if (s.defendCooldown != null || s.guard != null) list.push(['defend', t('act.defend'), 1 - (s.defendCooldown ?? 0) / (s.defendFull ?? 8)]); const duo = s.partner && duoFor(s.hero, s.partner); if (duo && !s.duoUsed) list.push(['duo', duo.name, s.duo / 100, s.duoLeft > 0]); if (s.rules.superCharge) list.push(['super', bible.supers[s.superweapon].name, s.superCharge / 100, !!s.super]);
+    const key = list.map(l => l[0] + Math.round(clamp(l[2], 0, 1) * 50) + (l[3] ? 'a' : '')).join() + Math.ceil(s.pilot.hp) + (s.secondaries?.length ?? 0) + c.device + s.weapon; this.html('h-skills', key, () => h`${list.map(([a, name, v, on]) => h`<div class="skill ${v >= 1 ? 'ready' : ''} ${on ? 'on' : ''}"><span>${less ? '' : name}</span><div class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></div><kbd>${c.key(a)}</kbd></div>`)}
+      <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>`);
+  }
+  // Flèches au bord de l'écran, puis repères à 66 px du réticule quand la menace est hors du regard.
+  edges(dt) {
+    const dirs = []; for (const a of [...this.alerts]) {
+      if ((a.left -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) { this.drop(a); continue; } const at = a.foe ? { x: a.foe.x, y: (a.foe.y ?? 0) + (a.foe.h ?? 2), z: a.foe.z } : a, { q, a: angle } = this.angle(at), off = q.behind || q.x < 70 || q.x > innerWidth - 70 || q.y < 90 || q.y > innerHeight - 110;
+      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); a.n.style.transform = `translate(${clamp(q.x, 70, innerWidth - 70)}px,${clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120)}px)`; if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
+    }
+    this.html('x-dirs', dirs.join(''), () => dirs.join(''));
+  }
+  radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }
+  grip(s) {
+    const i = s.invaders?.[0], n = this.el['x-grip']; if (!i) { n.setAttribute('hidden', ''); return; } n.removeAttribute('hidden'); const side = (i.foe.side ?? 1) > 0 ? 1 : -1; n.setAttribute('transform', `translate(${side * 60} -26)`); n.querySelector('circle').style.strokeDasharray = `${clamp(1 - i.t / i.limit, 0, 1) * 100} 100`; this.text(n.querySelector('text'), this.app.options.oneHand === 'mouse' ? '●' : this.app.controls.key('defend')); n.classList.toggle('guard', !!s.guarding);
+  }
+  // Points faibles, élites et objets à ramasser : dessinés sur un seul calque.
+  overlay(s) {
+    const { ctx, marks: c, app } = this, w = innerWidth, k = innerHeight; if (c.width !== w || c.height !== k) { c.width = w; c.height = k; } else ctx.clearRect(0, 0, w, k); const t0 = app.time, pulse = 0.65 + 0.35 * Math.sin(t0 * 7), css = this.colors ??= getComputedStyle(document.documentElement); ctx.lineWidth = 2;
+    const point = (x, y, z, draw) => { const p = app.project(x, y, z); if (!p.behind) draw(p); }, diamond = (p, r, color) => { ctx.strokeStyle = '#000a'; ctx.lineWidth = 4; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath(); ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = 2; } };
+    const amber = css.getPropertyValue('--amber').trim(), mint = css.getPropertyValue('--mint-t').trim(), rose = css.getPropertyValue('--rose').trim(), size = (f, r) => clamp(innerHeight * r / Math.max(2, Math.hypot(f.x - app.camera.position.x, f.z - app.camera.position.z)), 6, 42);
+    for (const f of s.foes) {
+      const parts = f.parts ?? f.weak; if (parts && (!f.boss || f.open !== false || f.weakAlways)) for (const p of parts) if (p.zone === 'weak' && !p.off) { const q = s.local(f, p.x, p.y, p.z); point(q.x, q.y, q.z, v => { ctx.globalAlpha = pulse; diamond(v, size(f, p.r * 1.4), amber); ctx.globalAlpha = 1; }); }
+      if (f.tags?.includes('Élites')) point(f.x, (f.y ?? 0) + f.h + 0.35, f.z, v => { ctx.fillStyle = rose; ctx.fillRect(v.x - 15, v.y, 30 * clamp(f.hp / f.max, 0, 1), 3); diamond({ x: v.x, y: v.y - 9 }, 5, rose); });
+    }
+    for (const p of s.props) if (p.kind === 'chest' || p.goal || p.kind === 'objective' || p.kind === 'beacon') point(p.x, p.y + 0.8, p.z, v => diamond({ x: v.x, y: v.y - 8 * pulse }, 7, p.kind === 'chest' ? rose : amber));
+    // Repères du mode : à abattre, à rejoindre, à garder ou à épargner. La forme et le mot disent quoi faire.
+    ctx.font = `700 ${13 * this.app.options.text / 100}px ${css.getPropertyValue('--ui')}`; ctx.textAlign = 'center'; for (const m of s.markers ?? []) point(m.x, (m.y ?? 0) + 1.6, m.z, v => { const save = m.kind === 'épargner' || m.kind === 'garder', color = save ? mint : amber; if (save) { ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v.x, v.y, 8, 0, TAU); ctx.stroke(); } else diamond(v, 8, color); if (m.text) { ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(m.text, v.x, v.y - 15); ctx.fillStyle = '#fff'; ctx.fillText(m.text, v.x, v.y - 15); } });
+    if (s.super || s.phase === 'judgment') { const b = s.beam; if (b) point(b.x, 0.1, b.z, v => { ctx.strokeStyle = rose; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(v.x, v.y, 46, 16, 0, 0, TAU); ctx.stroke(); }); }
+  }
+}
+export { WARN };
