@@ -8,7 +8,7 @@ vec2 cell3(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int k=0;k<27;k
 const COLOR = /* glsl */`
   int K=int(vKind+.5);float ao=vColor.a;gRim=0.;gEmber=0.;gCrack=0.;gVein=0.;diffuseColor.a=1.;
   if(uFx.w>0.&&h31(floor(vO*70.)+floor(uTime*6.))<uFx.w)discard;
-  gL0=K==0?vec4(.8,0.,0.,.12):K==12?vec4(.65,0.,0.,.8):K==1?vec4(0.,0.,.7,0.):K==3?vec4(.3,0.,0.,.1):K==5?vec4(.12,0.,0.,.45):K==7?vec4(0.,.75,0.,0.):K==10?vec4(0.,0.,.15,.3):K==11?vec4(0.,0.,0.,.7):vec4(0.);
+  gL0=K==0?vec4(.8,0.,0.,.12):K==14?vec4(.95,0.,.1,.14):K==12?vec4(.65,0.,0.,.8):K==1?vec4(0.,0.,.7,0.):K==3?vec4(.3,0.,0.,.1):K==5?vec4(.12,0.,0.,.45):K==7?vec4(0.,.75,0.,0.):K==10?vec4(0.,0.,.15,.3):K==11?vec4(0.,0.,0.,.7):vec4(0.);
   gL1=K==7?vec4(1.,.92,.8,.3):K==1?vec4(.8,.8,.85,.4):K==5||K==11?vec4(1.,.5,.3,.16):K==12?vec4(1.,.24,.14,.14):K==10?vec4(.7,.6,.5,.34):vec4(1.,.32,.18,.3);
   float ridge=clamp(vWear.x,0.,1.),fold0=clamp(-vWear.x,0.,1.);gThin=1.-vWear.y;
   float big=fbm3(vO*1.3+uState.w*31.),fine=n3(vO*23.);
@@ -33,20 +33,23 @@ const COLOR = /* glsl */`
   }else if(K==6){
     float r=abs(n3(vec3(vO.x*8.,vO.y*1.5,vO.z*8.)+big*2.)-.5)*2.;float g=smoothstep(.0,.35,r);diffuseColor.rgb*=mix(.25,1.15,g)*(.7+.6*fine);gDetail+=g*2.6;float moss=smoothstep(.5,.7,big)*clamp(wn.y+.4,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.085,.022)*(.6+fine),moss*.8);
   }else if(K==7){
-    float h=n3(vec3(vO.x*44.,vO.y*8.,vO.z*44.)+big*4.),h2=n3(vec3(vO.x*90.,vO.y*13.,vO.z*90.));diffuseColor.rgb*=.35+.85*h+.35*h2;gDetail+=(h-.5)*2.4+(h2-.5);gRim=.35;
+    float nr=1.-smoothstep(.005,.018,length(fwidth(vO)));float h=mix(.5,n3(vec3(vO.x*44.,vO.y*8.,vO.z*44.)+big*4.),nr),h2=mix(.5,n3(vec3(vO.x*90.,vO.y*13.,vO.z*90.)),nr);diffuseColor.rgb*=.35+.85*h+.35*h2;gDetail+=(h-.5)*2.4+(h2-.5);gRim=.35;
   }else if(K==10){
     float cr=1.-smoothstep(.05,.0,abs(n3(vO*11.+big*3.)-.5))*.7;float fold=n3(vec3(vO.x*5.,vO.y*1.4,vO.z*5.)+big*2.);diffuseColor.rgb*=(.5+.5*cr)*(.6+.8*fold);gDetail+=cr*.35+(fold-.5)*1.5;float bl=smoothstep(.56,.66,fbm3(vO*2.2+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.006,.005),bl*.8);
   }else if(K==11){
     float seam=smoothstep(.02,.0,abs(n3(vO*2.1)-.5));diffuseColor.rgb*=.92+.16*gDetail-seam*.35;float d=smoothstep(.55,.72,big);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.4,.36,.33),d*.7);gDetail=.5+(gDetail-.5)*.25-seam*.3;
   }else if(K==8){
     diffuseColor.rgb*=(.22+.4*gDetail)*(1.-.5*smoothstep(.04,.0,abs(n3(vO*6.)-.5)));gWet=max(gWet,.5);
+  }else if(K==14){
+    // Peau vivante : rougeurs légères, grain fin, un peu de saleté ; ni plaie ni veine.
+    diffuseColor.rgb*=.92+.14*fine;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.1,.84,.78),smoothstep(.5,.75,big)*.6);diffuseColor.rgb*=1.-.35*smoothstep(.62,.8,fbm3(vO*2.7+9.));gDetail=.5+(gDetail-.5)*.25+(fine-.5)*.12;
   }else if(K==13){
     float cr=smoothstep(.04,.0,abs(fbm3(vO*1.7)-.5));diffuseColor.rgb*=(.6+.7*gDetail)*(1.-cr*.6);gDetail=gDetail*1.6-cr*1.2;
   }
   // Robe des bêtes : dos sombre, ventre pâle, taches entre les deux.
   if(K==0||K==5||K==7){float bk=smoothstep(-.35,.85,vBack+(big-.5)*.8);diffuseColor.rgb*=mix(vec3(1.22,1.16,1.05),vec3(.62,.64,.72),bk);}
   // Creux gorgés de sang noir, arêtes tendues et pâlies par l'usure.
-  if(K!=4&&K!=8&&K!=9){vec3 deep=K==0||K==12?vec3(.34,.1,.08):K==1||K==10?vec3(.3,.26,.23):vec3(.36,.3,.25);diffuseColor.rgb*=mix(vec3(1.),deep,smoothstep(.12,.7,fold0)*.75);diffuseColor.rgb*=1.+ridge*(K==0?.45:K==1?.5:K==3||K==13||K==6?.7:.3);gDetail+=ridge*.12;}
+  if(K!=4&&K!=8&&K!=9){vec3 deep=K==0||K==12||K==14?vec3(.4,.16,.12):K==1||K==10?vec3(.3,.26,.23):vec3(.36,.3,.25);diffuseColor.rgb*=mix(vec3(1.),deep,smoothstep(.12,.7,fold0)*.75);diffuseColor.rgb*=1.+ridge*(K==0?.45:K==1?.5:K==3||K==13||K==6?.7:.3);gDetail+=ridge*.12;}
   diffuseColor.rgb*=mix(.42,1.,smoothstep(.0,.9,ao));
   if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.052,.008,c.y)*smoothstep(.42,.66,n3(vO*1.6+4.));}}
   float rg=uFx.y*(K==0||K==12||K==13||K==6||K==5||K==3?1.:0.);if(K!=2)gCrack*=step(.001,rg);diffuseColor.rgb*=1.-gCrack*rg*.7;
@@ -69,7 +72,7 @@ export function skin({ rage = 0xff5a14, open = 0xffb040, seed = 0.5 } = {}) {
   const m = pbr({ vertexColors: true, roughness: 0.6, side: T.DoubleSide }, {
     space: 'object', lobes: true, decals: false, cover: 0.6, wear: 0.12, micro: 'grain', scale: 2.2, bump: 0.034, vary: 0.35, grime: 0.35, wet: 0.7, key: 'boss-skin', uniforms: u, pars: PARS, color: COLOR, emissive: EMISSIVE,
     rough: 'roughnessFactor=clamp(vMat.y+(gDetail-.5)*.3+(int(vKind+.5)==2?gCrack*.45:0.),.05,1.);', metal: 'metalnessFactor=vMat.x*(int(vKind+.5)==2?1.-gCrack*.8:1.);',
-    patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;flat varying float vKind;varying vec4 vMat;varying float vBack;').replace('vO=position;', 'vO=position;vKind=aMat.w;vMat=aMat;vBack=normal.y;'); }
+    patch: s => { s.vertexShader = 'attribute vec4 aMat;flat varying float vKind;varying vec4 vMat;varying float vBack;\n' + s.vertexShader.replace('vO=position;', 'vO=position;vKind=aMat.w;vMat=aMat;vBack=normal.y;'); }
   });
   return { material: m, u };
 }

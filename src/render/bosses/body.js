@@ -3,12 +3,12 @@
 import * as T from 'three';
 
 // Matières : même numéro que dans skin.js.
-export const KIND = { flesh: 0, cloth: 1, metal: 2, bone: 3, glow: 4, scale: 5, bark: 6, fur: 7, weak: 8, eye: 9, leather: 10, smooth: 11, gland: 12, stone: 13 };
+export const KIND = { flesh: 0, cloth: 1, metal: 2, bone: 3, glow: 4, scale: 5, bark: 6, fur: 7, weak: 8, eye: 9, leather: 10, smooth: 11, gland: 12, stone: 13, living: 14 };
 const cache = new Map();
 // Peinture : p(couleur, matière, { m: métal, r: rugosité, g: lueur }).
 export function p(color, kind = 'flesh', o = {}) {
   const key = color + kind + (o.m ?? '') + '/' + (o.r ?? '') + '/' + (o.g ?? ''); if (cache.has(key)) return cache.get(key);
-  const c = new T.Color(color), metal = o.m ?? (kind === 'metal' ? 0.9 : 0), rough = o.r ?? ({ metal: 0.42, bone: 0.55, scale: 0.42, gland: 0.18, smooth: 0.3, eye: 0.15, leather: 0.5, flesh: 0.6, stone: 0.92 }[kind] ?? 0.82);
+  const c = new T.Color(color), metal = o.m ?? (kind === 'metal' ? 0.9 : 0), rough = o.r ?? ({ metal: 0.42, bone: 0.55, scale: 0.42, gland: 0.18, smooth: 0.3, eye: 0.15, leather: 0.5, flesh: 0.6, living: 0.52, stone: 0.92 }[kind] ?? 0.82);
   const v = { c: [c.r, c.g, c.b], k: KIND[kind], m: metal, r: rough, g: o.g ?? (kind === 'glow' || kind === 'weak' || kind === 'eye' ? 1 : 0) }; cache.set(key, v); return v;
 }
 
