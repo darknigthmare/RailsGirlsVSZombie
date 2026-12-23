@@ -82,8 +82,7 @@ export default class LastTrain extends Place {
       for (let n = first; n <= last; n++) { const r = regionAt(n * CHUNK + 1); if (r.kind === 'tunnel') { tun = r; continue; } if (r.kind === 'viaduct') via = r;
         const pool = this.pools[r.kind], v = pool.variants, want = ((n * 7) % v + v) % v; let o = pool.find(c => !c.visible && c.variant === want) ?? pool.find(c => !c.visible);
         if (!o) continue; o.visible = true; o.position.z = n * CHUNK - S; used[r.kind]++; }
-      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via; if (via) {
-        this.valley.position.z = (via.start + via.end) / 2 - S; }
+      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via;
       const T0 = this.tube; T0.visible = !!tun; if (tun) { const a = tun.start - S, b = tun.end - S; T0.position.z = b; T0.scale.z = tun.end - tun.start; this.gate.visible = b < 14;
         this.gate.position.z = b; this.back.visible = a > -FAR; this.back.position.z = a; this.sky.shelter = [[-12, a, 12, b, 10]]; const n0 = Math.ceil((tun.start + 0.1) / 5); for (let i = 0;
         i < this.ribs.count; i++) { const m = Math.floor((S - 175) / 5) + i, on = m >= n0 && m * 5 < tun.end - 0.5; this.hold.position.set(0, on ? 0 : -500, m * 5 - S);
@@ -306,7 +305,11 @@ export default class LastTrain extends Place {
     const floor = pbr({ color: 0xffffff, roughness: 0.9 }, { key: 'M007 vallée', bump: 0.02, vary: 0, grime: 0, pars: 'uniform float uS;', uniforms: {
       uS: this.uS }, color: `vec2 lp=vec2(vW.x,vW.z+uS);float river=abs(vW.x*.05+sin(lp.y*.03)*.6+fbm2(lp*.03)*2.-1.);float ice=smoothstep(.34,.26,river);
       float wood=smoothstep(.45,.62,fbm2(lp*.045))*smoothstep(.35,.6,n2(lp*.7));diffuseColor.rgb=mix(vec3(.50,.57,.70),vec3(.03,.045,.05),wood*.9);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); this.valley = this.mesh(new T.PlaneGeometry(520, 420).rotateX(-Math.PI / 2), floor, 0, -44, 0);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); const bowl = new T.PlaneGeometry(1100, 330, 60, 30).rotateX(-Math.PI / 2), bp = bowl.attributes.position;
+    // Cuvette fixe : le fond défile par la matière (uS), les bords remontent jusqu'au pied des montagnes.
+    const up = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < bp.count; i++) { const x = Math.abs(bp.getX(i)), z = 80 - bp.getZ(i); bp.setY(i, 46 * Math.max(up(120, 205, z), up(110, 330, x)) + Math.sin(x * 0.05 + z * 0.03) * 2.5); }
+    bowl.computeVertexNormals(); this.valley = this.mesh(bowl, floor, 0, -44, -80);
       this.valley.visible = false;
   }
 }
