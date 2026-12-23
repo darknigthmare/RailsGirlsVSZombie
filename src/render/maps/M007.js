@@ -168,8 +168,8 @@ export default class LastTrain extends Place {
   stories(k, s, M, g, R) {
     for (const [x, z, f] of [[-6.4, 3.6, 0], [-6.9, 2.6, 1], [-6.2, 2, 0], [6.6, 3.8, 0], [6.9, 2.9, 1], [6.2, -4.6, 0], [-6.8, -16.4, 1], [5.9, -18, 0]]) suitcase(s,
       R() < 0.4 ? M.coat : R() < 0.5 ? M.cloth : M.dark, M.steel, x, z, R() * 6, !!f); for (const [x, z] of [[-5.6, 3], [6.9, 1.6], [-7, -5.4]]) bundle(s, M.coat, x, z, 0.32, R() * 6);
-    k.box(M.wood, 0.5, 0.5, 0.5, -6.5, 0.26, -8.2, 0, 0.4, 0, 0.03); k.add(new T.SphereGeometry(0.17, 12, 9), M.coat, -6.5, 0.68, -8.2);
-      k.add(new T.SphereGeometry(0.12, 12, 9), M.coat, -6.5, 0.92, -8.18); for (const e of [-0.09, 0.09]) k.add(new T.SphereGeometry(0.045, 8, 6), M.coat, -6.5 + e, 1.02, -8.18);
+    k.box(M.wood, 0.5, 0.5, 0.5, -7.55, 0.26, -8.2, 0, 0.4, 0, 0.03); k.add(new T.SphereGeometry(0.17, 12, 9), M.coat, -7.55, 0.68, -8.2);
+      k.add(new T.SphereGeometry(0.12, 12, 9), M.coat, -7.55, 0.92, -8.18); for (const e of [-0.09, 0.09]) k.add(new T.SphereGeometry(0.045, 8, 6), M.coat, -7.55 + e, 1.02, -8.18);
     sandbags(k, M.cloth, -5.6, -5.2, 0.1, 4, 3, R); sandbags(k, M.cloth, 5.8, -5.4, -0.1, 4, 3, R); barrel(k, M.burnt, M.rust, 6.9, 0.44, -25.4, 0);
       s.add(new T.SphereGeometry(0.24, 10, 6), g.window, 6.9, 0.82, -25.4, 0, 0, 0, 1, 0.5, 1); this.add(halos([{ x: 6.9, y: 1, z: -25.4, size: 1.6, color: 0xff8a30, power: 1.6 }]));
     const p = this.plaque(-5.2, 0.98, -20.98 + 0.96, 0.12, 1.5, 0.5, 'POUDRE SÈCHE', 'merci de ne pas fumer', '#ffd27a', { back: '#2a1d12', power: 0.7 }); p.position.x = -3.3;
