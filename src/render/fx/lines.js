@@ -24,7 +24,7 @@ else if(k<5.5){a*=pow(e,1.6);}
 else if(k<6.5){a*=pow(e,2.);col=mix(col,vec3(3.),pow(e,6.)*.6);}
 else if(k<7.5){a*=pow(e,1.5)*(.25+.75*step(.5,fract(m*1.4-uTime*2.2)));}
 else if(k<8.5){float n=n2(vec2(m*3.,uTime*30.+i.x));a*=pow(e,4.)*(.5+n)+smoothstep(.75,1.,e)*3.*(1.-i.z);col=mix(col,vec3(4.),smoothstep(.85,1.,e));}
-else if(k<9.5){float n=n2(vec2(m*.9-uTime*18.,q.y*4.));a*=pow(e,1.7)*(.45+.6*n)+smoothstep(.55,.95,e)*2.2;col=mix(c.rgb,vec3(3.6,3.4,3.),smoothstep(.45,.95,e));}
+else if(k<9.5){float n=n2(vec2(m*.9-uTime*18.,q.y*4.));a*=pow(e,1.7)*(.45+.6*n)+smoothstep(.7,.98,e)*.8;col=mix(c.rgb*.55,vec3(3.,2.7,3.),smoothstep(.72,1.,e));}
 else if(k<10.5){a*=e*pow(abs(sin(m*3.-uTime*26.)),6.);}
 else{a*=e;}
 gl_FragColor=vec4(min(col,vec3(6.))*a,1.);}`;
