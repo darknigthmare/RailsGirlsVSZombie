@@ -19,6 +19,18 @@ const SURFACE = /* glsl */`
   ballast=smoothstep(1.35,1.2,abs(length(vW.xz-vec2(0.,24.))-24.))*step(vW.z,6.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.085,.07)*(.35+1.3*n2(vW.xz*16.)),ballast);
     gDetail+=ballast*n2(vW.xz*16.)*1.2;`;
 
+// Papier huilé : plus clair au cœur, nervures de bambou, capuchons sombres en haut et en bas.
+function lantern(color = 0xffffff, power = 1) {
+  const m = new T.MeshBasicMaterial({ fog: false }); m.color.set(color).multiplyScalar(power); m.customProgramCacheKey = () => 'lampion';
+  m.onBeforeCompile = c => {
+    c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying float vE;').replace('#include <project_vertex>',
+      '#include <project_vertex>\nvec3 ln=normal;\n#ifdef USE_INSTANCING\nln=mat3(instanceMatrix)*ln;\n#endif\nvL=uv;vE=abs(normalize(normalMatrix*ln).z);');
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying float vE;').replace('#include <opaque_fragment>',
+      'float rib=.62+.38*smoothstep(.0,.22,abs(fract(vL.y*9.)-.5));outgoingLight*=rib*(.42+.85*vE*vE)*smoothstep(.02,.10,vL.y)*smoothstep(.98,.90,vL.y);\n#include <opaque_fragment>');
+  };
+  return m;
+}
+
 export default class ForgottenVillage extends Place {
   constructor(ctx) {
     super('M015', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
@@ -31,8 +43,8 @@ export default class ForgottenVillage extends Place {
     };
     this.view = { shop: { pos: [4.8, 3.0, 5.0], look: [-1.5, 2.8, -20] } };
     const M = this.M = stock({
-      timber: ['wood', 0x3a2618], planks: 0x5b3f29, grey: ['planks', 0x5c544a], plaster: ['concrete', 0x9a8c74], stone: ['blocks', 0x605f5b], roof: ['tiles', 0x2c3138],
-        thatch: ['planks', 0x57482f], steel: true, dark: true, rust: true, wood: 0x35261b, hazard: true, brass: ['steel', 0x9a6b2c], rock: 0x55534e,
+      timber: ['wood', 0x3a2618], planks: 0x5b3f29, grey: ['planks', 0x5c544a], plaster: ['concrete', 0x9a8c74], stone: ['blocks', 0x605f5b], roof: ['slate', 0x3d444e],
+        thatch: ['slate', 0x6a5433], steel: true, dark: true, rust: true, wood: 0x35261b, hazard: true, brass: ['steel', 0x9a6b2c], rock: 0x55534e,
       cloth: 0x5d6470, red: ['cloth', 0x7a2c22], blue: ['cloth', 0x2c4258], ochre: ['cloth', 0x8a6428], straw: ['wood', 0x8a7038], bark: ['rock', 0x33271f], moss: ['rock', 0x3a4426],
         paper: ['cloth', 0xd8c7a0]
     }); M.rail = M.steel;
@@ -157,7 +169,7 @@ export default class ForgottenVillage extends Place {
       const p = tips[i % tips.length]; o.position.set(p.x + (R() - 0.5) * 3, p.y + (R() - 0.5) * 1.8, p.z + (R() - 0.5) * 3); o.rotation.set(R() * 6, R() * 6, R() * 6);
       o.scale.setScalar(0.7 + R() * 0.8); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } L.frustumCulled = false; this.add(L);
     // Lampions suspendus et rubans de vœux.
-    const body = [0.02, 0.16, 0.24, 0.26, 0.24, 0.16, 0.02].map((a, i) => new T.Vector2(a, -0.32 + i * 0.107)), hot = glow(0xffa445, 3.6), count = this.quality ? 210 : 110,
+    const body = [0.02, 0.16, 0.24, 0.26, 0.24, 0.16, 0.02].map((a, i) => new T.Vector2(a, -0.32 + i * 0.107)), hot = lantern(0xffa445, 3), count = this.quality ? 210 : 110,
       B = new T.InstancedMesh(new T.LatheGeometry(body, 12), hot, count), col = new T.Color(), spots = []; for (let i = 0; i < count; i++) {
       const p = tips[(i * 7) % tips.length], drop = 0.8 + R() * 3.4; o.position.set(p.x + (R() - 0.5) * 1.6, Math.max(2.6, p.y - drop), p.z + (R() - 0.5) * 1.6);
       o.rotation.set(0, R() * 6, 0); o.scale.setScalar(0.8 + R() * 1.1); o.updateMatrix(); B.setMatrixAt(i, o.matrix); B.setColorAt(i, col.setHSL(0.055 + R() * 0.05, 1, 0.42 + R() * 0.2));
@@ -177,11 +189,13 @@ export default class ForgottenVillage extends Place {
 
   // Sapins et collines autour, lanternes de pierre, haies : trois plans de profondeur.
   woods(k, M, R) {
-    const N = windy(pbr({ color: 0x17231c, roughness: 0.95 }, { scale: 2, bump: 0.05, vary: 0.9, key: 'sapin nuit' }), 0.004), near = new Kit(); for (let i = 0; i < 7; i++) {
-      const c = new T.ConeGeometry(1.5 * (1 - i * 0.12), 2.5, 9, 2, true), p = c.attributes.position; for (let n = 0; n < p.count; n++) {
-      const a = Math.atan2(p.getZ(n), p.getX(n)), l = 0.5 - p.getY(n) / 2.5, w = 1 + Math.sin(a * 5 + i * 2) * 0.2 * l;
-      p.setXYZ(n, p.getX(n) * w, p.getY(n) - Math.abs(Math.sin(a * 4.5 + i)) * 0.5 * l, p.getZ(n) * w); } c.computeVertexNormals(); near.add(c, N, 0, 1.9 + i * 1.12, 0, 0, i, 0);
-      } const geo = near.build().children[0].geometry; const spot = (o, r) => { const a = (r() - 0.5) * 3.7, d = 40 + r() * r() * 60, x = Math.sin(a) * d, z = -Math.cos(a) * d * 0.95 - 10;
+    const N = windy(pbr({ color: 0x17231c, roughness: 0.95 }, { scale: 2, bump: 0.05, vary: 0.9, key: 'sapin nuit' }), 0.004), near = new Kit(); for (let i = 0; i < 10; i++) {
+      // Étages de branches tombantes : bord découpé, creux entre les rameaux, taille un peu irrégulière.
+      const k0 = 1 - i / 10.6, c = new T.ConeGeometry(2.15 * k0 ** 0.9 * (0.88 + R() * 0.24), 1.5 + k0 * 0.5, 18, 2, true), h = c.parameters.height, p = c.attributes.position;
+      for (let n = 0; n < p.count; n++) { const a = Math.atan2(p.getZ(n), p.getX(n)), l = 0.5 - p.getY(n) / h, w = 1 + Math.sin(a * 9 + i * 2) * 0.24 * l;
+        p.setXYZ(n, p.getX(n) * w, p.getY(n) - Math.abs(Math.sin(a * 4.5 + i)) * 0.35 * l, p.getZ(n) * w); } c.computeVertexNormals(); near.add(c, N, 0, 1.5 + i * 0.88, 0, 0, i * 1.3, 0);
+    } near.rod(N, 0.2, 2, 0, 0.6, 0, 0, 0, 0, 0.17, 7);
+    const geo = near.build().children[0].geometry; const spot = (o, r) => { const a = (r() - 0.5) * 3.7, d = 40 + r() * r() * 60, x = Math.sin(a) * d, z = -Math.cos(a) * d * 0.95 - 10;
       o.position.set(Math.abs(x) < 26 && z > -72 ? Math.sign(x || 1) * (29 + r() * 14) : x, -0.4 + Math.max(0, d - 50) * 0.16, z); o.rotation.y = r() * 6; const v = 0.9 + r() * 1.3;
       o.scale.set(v, v * (0.9 + r() * 0.5), v); }; this.scatter(geo, N, this.quality ? 190 : 100, spot, { cast: false });
     const hill = pbr({ color: 0x161d1e, roughness: 1 }, { scale: 0.1, bump: 0.02, grime: 0 });
@@ -229,8 +243,7 @@ export default class ForgottenVillage extends Place {
 
   // Les quatorze lampions de la rue, chacun s'éteint seul.
   lights(M) {
-    const ribs = [0.04, 0.2, 0.29, 0.33, 0.33, 0.29, 0.2, 0.04].map((a, i) => new T.Vector2(a, -0.4 + i * 0.114)), hot = new T.MeshBasicMaterial({
-      fog: false }), n = LANTERNS.length, m = this.lampions = new T.InstancedMesh(new T.LatheGeometry(ribs, 16), hot, n), k = new Kit(); m.frustumCulled = false; this.add(m);
+    const ribs = [0.04, 0.2, 0.29, 0.33, 0.33, 0.29, 0.2, 0.04].map((a, i) => new T.Vector2(a, -0.4 + i * 0.114)), hot = lantern(), n = LANTERNS.length, m = this.lampions = new T.InstancedMesh(new T.LatheGeometry(ribs, 16), hot, n), k = new Kit(); m.frustumCulled = false; this.add(m);
       this.lampK = LANTERNS.map(() => 1); this.lampPos = LANTERNS.map((l, i) => new T.Vector3(l.x, 3.3 + (i % 3) * 0.12, l.z)); this.lampHalo = this.add(halos(this.lampPos.map(p => ({
       x: p.x, y: p.y, z: p.z, size: 1.9, color: 0xff9238, power: 1.6 })))); this.lampMarks = this.lampPos.map(p => this.lume(0xff9a40, 60, 9, p.x, p.y, p.z));
     LANTERNS.forEach((l, i) => { const e = Math.sign(l.x), px = l.x + e * 1.1, y = this.lampPos[i].y; k.rod(M.timber, 0.08, 4.6, px, 2.3, l.z, 0, 0, 0, 0.06, 8);
@@ -245,7 +258,7 @@ export default class ForgottenVillage extends Place {
       this.lampK[i] += ((on ? 1 : 0) - this.lampK[i]) * Math.min(1, dt * (on ? 1.5 : 7)); const v = this.lampK[i],
       f = v * (calm ? 1 : 0.92 + 0.08 * Math.sin(t * 9 + i * 2.1) * Math.sin(t * 5.3 + i)); o.position.copy(this.lampPos[i]);
       o.rotation.set(Math.sin(t * 1.3 + i) * 0.05, i, Math.sin(t * 1.1 + i * 1.7) * 0.07); o.updateMatrix(); this.lampions.setMatrixAt(i, o.matrix);
-      this.lampions.setColorAt(i, this.tint.setRGB(0.05 + 3.9 * f, 0.03 + 1.6 * f, 0.02 + 0.42 * f)); this.lampHalo.set(i, 1.6 * f); this.lampMarks[i].userData.light.power = 60 * f; sum += v;
+      this.lampions.setColorAt(i, this.tint.setRGB(0.05 + 3.1 * f, 0.03 + 1.25 * f, 0.02 + 0.3 * f)); this.lampHalo.set(i, 1.15 * f); this.lampMarks[i].userData.light.power = 60 * f; sum += v;
       }); this.lampions.instanceMatrix.needsUpdate = true; this.lampions.instanceColor.needsUpdate = true;
     this.pools.forEach(p => { let a = 0, w = 0; LANTERNS.forEach((l, i) => { const d = 1 / (1 + ((l.x - p.position.x) ** 2 + (l.z - p.position.z) ** 2) * 0.06); a += this.lampK[i] * d;
       w += d; }); p.intensity = p.base * a / w; }); this.heart.intensity = this.heart.base * (0.94 + 0.06 * Math.sin(t * 1.4)); this.heart.userData.light.power = this.heart.intensity;

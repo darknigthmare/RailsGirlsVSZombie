@@ -24,6 +24,10 @@ const BLOCKS = `float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 pq=vec2(su/2.4,vW.y/1.2);v
   float run=smoothstep(.4,.8,n2(vec2(su*2.6,vW.y*.2))*n2(vec2(su*9.,vW.y*.5))*2.2);diffuseColor.rgb*=1.-.5*run;`;
 const BRICKS = `float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 bq=vec2(su/.44,vW.y/.15);bq.x+=.5*mod(floor(bq.y),2.);vec2 bf=abs(fract(bq)-.5);
   float mo=max(smoothstep(.40,.48,bf.y),smoothstep(.45,.49,bf.x));diffuseColor.rgb*=mix(mix(.7,1.25,h21(floor(bq))),1.5,mo*.5);gDetail-=mo*.7;`;
+// Toiture d'ardoises ou de bardeaux : rangs qui se chevauchent, pièces inégales, mousse au bas de chaque rang. Le faîte suit z ou x.
+const ROOF = `float ru=abs(vWN.x)>abs(vWN.z)?vW.z:vW.x,rr=vW.y/.17,ri=floor(rr),rf=fract(rr);float rs=ru/.36+.5*mod(ri,2.)+h21(vec2(ri,3.))*.3,ra=h21(vec2(floor(rs),ri));
+  float re=smoothstep(.0,.2,rf-ra*.12)*smoothstep(.49,.44,abs(fract(rs)-.5));diffuseColor.rgb*=(.55+.75*ra)*mix(.3,1.,re);gDetail=.3+re*(.6-.35*rf)+ra*.12;
+  float rm=smoothstep(.5,.75,fbm2(vec2(ru,vW.y)*.8+7.)+(1.-rf)*.14);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.065,.022)*(.6+.8*n2(vW.xz*17.)),rm*.7);`;
 const TILES = `float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 tq=vec2(su/.32,vW.y/.16);tq.x+=.5*mod(floor(tq.y),2.);vec2 tf=abs(fract(tq)-.5);
   float mo=max(smoothstep(.44,.48,tf.y),smoothstep(.47,.49,tf.x));float lost=step(.955,h21(floor(tq)+3.))*step(.42,n3(vW*.5));
   diffuseColor.rgb=mix(diffuseColor.rgb*mix(.86,1.08,h21(floor(tq))),vec3(.16,.14,.12),max(mo*.7,lost));gDetail=gDetail*.4+.3-mo*.6-lost;
@@ -53,6 +57,8 @@ export function windy(m, k = 0.02) {
 const STOCK = {
   concrete: c => pbr({ color: c ?? 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 0.8, color: FOOT, key: 'béton' }), blocks: c => pbr({
     color: c ?? 0x6e6d6b, roughness: 0.92 }, { scale: 0.9, bump: 0.03, grime: 0.5, color: BLOCKS + FOOT, crack: 1, key: 'blocks' }),
+  slate: c => pbr({ color: c ?? 0x3a4048, roughness: 0.86 }, { scale: 0.8, bump: 0.03, grime: 0.2, wet: 0.45, cover: 1, color: ROOF,
+    rough: 'roughnessFactor=max(roughnessFactor,.46);', key: 'ardoises' }),
   bricks: c => pbr({ color: c ?? 0x5a2f25, roughness: 0.92 }, { scale: 0.8, bump: 0.03, grime: 0.6, color: BRICKS + FOOT, crack: 1, key: 'bricks' }), tiles: c => pbr({
     color: c ?? 0xa9a698, roughness: 0.28 }, { scale: 0.8, bump: 0.012, grime: 0.7, color: TILES + FOOT, crack: 0.8, key: 'tiles' }),
   plate: c => pbr({ color: c ?? 0x6c7076, roughness: 0.5, metalness: 0.75 }, { scale: 1.2, bump: 0.02, grime: 0.55, color: PLATE + FOOT, key: 'plate' }), steel: c => pbr({
