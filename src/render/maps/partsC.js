@@ -3,6 +3,7 @@ import * as T from 'three';
 import { G, FOG, pbr, glow } from '../env.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { railKit } from './rail.js';
 
 const TAU = Math.PI * 2;
@@ -54,6 +55,11 @@ const RECIPES = {
   warm: () => glow(0xffb469, 7), cold: () => glow(0xbfd8ff, 6), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
 };
 
+function quarters(kit) {
+  const out = [0, 1, 2, 3].map(() => new Kit()), c = new T.Vector3();
+  for (const [m, list] of kit.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); const q = out[(Math.round(Math.atan2(c.x, -c.z) / (Math.PI / 2)) + 4) % 4]; if (!q.sets.has(m)) q.sets.set(m, []); q.sets.get(m).push(g); }
+  return out.filter(k => k.sets.size);
+}
 const quad = () => new T.PlaneGeometry(1, 1);
 const BILL = 'vec3 rr=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),uu=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);';
 
@@ -61,13 +67,17 @@ const BILL = 'vec3 rr=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u
 export class Decor {
   constructor({ scene, renderer, quality = 1 }, seed = 1) {
     this.scene = scene; this.renderer = renderer; this.quality = quality; this.root = new T.Group(); scene.add(this.root); this.R = seeded(seed * 7919 + 13); this.kits = new Map(); this.ticks = []; this.own = []; this.mirrorOff = []; this.waters = []; this.props = new Map(); this.gore = true;
-    const made = {}; this.M = new Proxy(made, { get: (o, k) => (o[k] ??= RECIPES[k]()), set: (o, k, v) => { o[k] = v; return true; } });
+    const made = {}; this.M = new Proxy(made, { get: (o, k) => (o[k] ??= RECIPES[k]?.()), set: (o, k, v) => { o[k] = v; return true; } });
   }
   rnd(a, b) { return a + this.R() * (b - a); }
   pick(list) { return list[Math.floor(this.R() * list.length)]; }
   // Un lot regroupe ses pièces par matière. mirror:false : absent des reflets ; cast:false : pas d'ombre portée.
   kit(name = 'main', opt = {}) { if (!this.kits.has(name)) this.kits.set(name, Object.assign(new Kit(), { opt })); return this.kits.get(name); }
-  bake() { for (const k of this.kits.values()) { const g = new T.Group(); k.build(g, k.opt); this.root.add(g); if (k.opt.mirror === false) this.mirrorOff.push(g); } this.kits.clear(); }
+  // ring : découpe le lot en quatre quartiers autour du centre, pour ne dessiner que ceux que la caméra regarde (cartes circulaires).
+  bake() {
+    for (const k of this.kits.values()) for (const part of k.opt.ring ? quarters(k) : [k]) { const g = new T.Group(); part.build(g, k.opt); g.userData.chunk = true; this.root.add(g); if (k.opt.mirror === false) this.mirrorOff.push(g); }
+    this.kits.clear();
+  }
   // Pièce mobile : construite à part, renvoyée comme groupe.
   piece(make, parent = this.root, opt) { const k = new Kit(), g = new T.Group(); make(k); k.build(g, opt); parent.add(g); return g; }
   rail(track, opt = {}) { const M = this.M; railKit(this.kit('rail', { mirror: false }), track, { rail: M.steel, rust: M.rust, wood: opt.wood ?? M.wood, hazard: opt.hazard === false ? null : M.hazard }, { random: this.R, ...opt }); }
@@ -77,7 +87,7 @@ export class Decor {
     list.forEach((e, i) => { if (e.isMatrix4) m.setMatrixAt(i, e); else { const [x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0] = e; o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz, 'YXZ'); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } if (color) m.setColorAt(i, color(i)); });
     m.castShadow = cast; m.receiveShadow = receive; this.root.add(m); if (!mirror) this.mirrorOff.push(m); return m;
   }
-  point(color, intensity, distance, x, y, z, decay = 1.7) { const l = new T.PointLight(color, intensity, distance, decay); l.position.set(x, y, z); l.userData.i = intensity; this.root.add(l); return l; }
+  point(color, intensity, distance, x, y, z, decay = 1.7) { const l = new T.PointLight(color, intensity, distance, decay); l.position.set(x, y, z); l.userData.i = intensity; l.userData.light = { color, power: intensity, radius: distance }; this.root.add(l); return l; }
   tick(f) { this.ticks.push(f); }
   // Trois états de décor : la pièce n'existe qu'entre deux degrés d'usure (G.uDamage : 0 intact, 0,5 fissuré, 1 détruit).
   stage(from, to, make) { const g = this.piece(make); g.visible = from <= 0; this.tick(() => { const d = G.uDamage.value; g.visible = d >= from && d < to; }); return g; }
@@ -137,12 +147,12 @@ export class Decor {
   // Grand halo de contre-jour derrière la horde.
   backlight(x, y, z, w, h, color, power = 1) {
     const u = { ...G, uC: { value: new T.Color(color).multiplyScalar(power) } }, m = new T.Mesh(quad(), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 q;uniform vec3 uC;uniform float uTime;${NOISE}void main(){float r=length(q),a=pow(max(1.-r,0.),2.);a*=.8+.4*fbm2(q*2.+uTime*.03);gl_FragColor=vec4(uC*a,1.);}` }));
-    m.position.set(x, y, z); m.scale.set(w, h, 1); m.renderOrder = 4; this.root.add(m); m.userData.c = u.uC.value; return m;
+    m.position.set(x, y, z); m.scale.set(w, h, 1); m.renderOrder = 4; this.root.add(m); m.userData.c = u.uC.value; m.userData.light = { color, power: power * 20, radius: Math.max(w, h) }; return m;
   }
   // Feu : lames croisées animées. Renvoie un groupe, allumé par visible et power.
   flame(x, y, z, s = 1, color = [1, 0.42, 0.1]) {
     this.flameGeo ??= quad().translate(0, 0.5, 0); const u = { uTime: G.uTime, uS: { value: this.R() * 9 }, uK: { value: 1 }, uC: { value: new T.Vector3(...color) } }, m = new T.Mesh(this.flameGeo, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying vec2 q;void main(){q=uv;vec4 o=modelMatrix*vec4(0.,0.,0.,1.);float sx=length(modelMatrix[0].xyz),sy=length(modelMatrix[1].xyz);vec3 r=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);gl_Position=projectionMatrix*viewMatrix*vec4(o.xyz+normalize(r)*position.x*sx+vec3(0.,position.y*sy,0.),1.);}', fragmentShader: `varying vec2 q;uniform float uTime,uS,uK;uniform vec3 uC;${NOISE}void main(){vec2 p=vec2(q.x*2.-1.,q.y);float n=fbm2(vec2(p.x*2.2+uS*7.,p.y*2.6-uTime*2.3+uS)),w=fbm2(vec2(p.x*5.,p.y*5.-uTime*3.6)+uS);float d=abs(p.x+(n-.5)*.9*p.y)/(.95-.62*p.y);float f=smoothstep(1.,.15,d+n*.55)*smoothstep(1.,.25,p.y+w*.45)*smoothstep(0.,.1,q.y);gl_FragColor=vec4((uC*2.4+vec3(1.2,1.,.55)*pow(f,3.)*2.)*f*uK,1.);}` }));
-    m.position.set(x, y, z); m.scale.set(s, s * 1.7, s); m.renderOrder = 8; this.root.add(m); m.userData.k = u.uK; return m;
+    m.position.set(x, y, z); m.scale.set(s, s * 1.7, s); m.renderOrder = 8; this.root.add(m); m.userData.k = u.uK; m.userData.light = { color: new T.Color(...color).getHex(), power: 60 * s, radius: 7 * s }; return m;
   }
   // Objet lié à un prop de la simulation : show(prop présent, prop, t, dt).
   bind(id, group, show) { this.props.set(id, { group, show, k: 0 }); return group; }
@@ -160,7 +170,7 @@ export class Decor {
   splash(x, z, force = 1, kind = 'bullet') { for (const w of this.waters) { w.gore = this.gore; if (this.inWater?.(x, z, w) ?? true) w.splash(x, z, force, kind); } }
   update(t, calm, dt = 0.016, game = null) {
     this.calm = calm; this.shot = (this.shot ?? 0) * Math.exp(-dt * 12); if (game?.gun?.firing > 0) for (const w of this.waters) w.flash(0.5, 0.3, 0.12);
-    this.stepProps(game, t, dt); for (const f of this.ticks) f(t, dt, game, calm); for (const w of this.waters) { w.wade((game?.foes ?? []).filter(o => this.inWater?.(o.x, o.z, w) ?? true)); w.update(t, dt); }
+    this.stepProps(game, t, dt); for (const f of this.ticks) f(t, dt, game, calm); for (const w of this.waters) { w.weather = game?.weather ?? null; w.wade((game?.foes ?? []).filter(o => this.inWater?.(o.x, o.z, w) ?? true)); w.update(t, dt); }
   }
   reflect(camera, hidden = []) { const shared = this.waters.filter(w => w.share), off = [...this.mirrorOff, ...shared.map(w => w.mesh), ...shared.map(w => w.spray)], vis = off.map(o => o.visible), all = hidden; off.forEach(o => { o.visible = false; }); this.ground?.reflect(camera, all); for (const w of this.waters) w.reflect(camera, all); off.forEach((o, i) => { o.visible = vis[i]; }); }
   dispose() {
@@ -170,8 +180,8 @@ export class Decor {
 }
 
 // --- Géométries partagées -----------------------------------------------------------------------------
-// Rocher : icosaèdre bosselé.
-export function rock(R, r = 1, detail = 2) { const g = new T.IcosahedronGeometry(r, detail), p = g.attributes.position, v = new T.Vector3(), a = R() * 9, b = R() * 9, h = q => Math.sin(q.x * 2.1 + a) * Math.sin(q.y * 2.6 + b) * Math.sin(q.z * 2.3 + a * b); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + h(v.clone().multiplyScalar(1 / r)) * 0.28 + h(v.clone().multiplyScalar(2.7 / r)) * 0.1; v.multiplyScalar(k); v.y *= 0.72; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; }
+// Rocher : boule bosselée, taillée de quelques plans.
+export function rock(R, r = 1, detail = 2) { let g = new T.IcosahedronGeometry(r, detail + 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-3); const p = g.attributes.position, v = new T.Vector3(), a = R() * 9, b = R() * 9, cuts = [0, 1, 2, 3, 4, 5].map(i => { const t = i * 2.4 + R(), c = R() * 1.6 - 0.8, l = Math.sqrt(1 - c * c); return [Math.cos(t) * l, c, Math.sin(t) * l, 0.72 + R() * 0.2]; }), h = q => Math.sin(q.x * 2.1 + a) * Math.sin(q.y * 2.6 + b) * Math.sin(q.z * 2.3 + a * b); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + h(v.clone().multiplyScalar(1 / r)) * 0.28 + h(v.clone().multiplyScalar(2.7 / r)) * 0.1; v.multiplyScalar(k); for (const [x, y, z, d] of cuts) { const o = v.x * x + v.y * y + v.z * z - d * r; if (o > 0) { v.x -= x * o; v.y -= y * o; v.z -= z * o; } } v.y *= 0.72; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; }
 // Arbre : tronc et branches en tubes effilés. Renvoie { wood, tips } ; tips = points où poser le feuillage.
 export function tree(kit, material, x, y, z, { R, h = 9, r = 0.3, lean = 0.1, levels = 3, branches = 6, spread = 0.9, droop = 0, sides = 7, from = 0.35 } = {}) {
   const tips = [], limb = (a, d, l, r0, depth) => {
@@ -194,6 +204,11 @@ export function container(kit, M, material, x, y, z, ry = 0, { l = 6.06, open = 
   const c = Math.cos(ry), s = Math.sin(ry), at = (a, b, d) => [x + a * c + d * s, y + b, z - a * s + d * c]; kit.box(material, l, 2.5, 2.4, ...at(0, 1.32, 0), 0, ry, rz, 0.03);
   for (const a of [-1, 1]) for (const d of [-1, 1]) { kit.box(M.dark, 0.18, 2.62, 0.18, ...at(a * (l / 2 - 0.05), 1.32, d * 1.15), 0, ry, rz, 0.02); } for (const d of [-1, 1]) { kit.box(M.dark, l, 0.14, 0.12, ...at(0, 0.08, d * 1.18), 0, ry, rz, 0.01); kit.box(M.dark, l, 0.1, 0.12, ...at(0, 2.58, d * 1.18), 0, ry, rz, 0.01); }
   for (const d of [-0.75, -0.28, 0.28, 0.75]) kit.rod(M.steel, 0.022, 2.3, ...at(l / 2 + 0.04, 1.32, d), 0, 0, 0, 0.022, 5); if (open) kit.box(material, 0.06, 2.4, 1.15, ...at(l / 2 + 0.45, 1.3, 1.5), 0, ry + 1.1, 0, 0.01);
+}
+// Silhouettes au loin : bande de cimes ou de crêtes découpée sur le ciel, tout autour. cut : GLSL qui donne la hauteur (0 à 1) selon a, l'angle en radians.
+export function skyline(d, { r = 80, h = 20, y = 0, color = 0x05070a, cut = '.5+.3*n2(vec2(a*9.,1.))' } = {}) {
+  const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 64, 1, true).translate(0, h / 2 + y, 0), new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...G, uC: { value: new T.Color(color) } }, vertexShader: 'varying vec3 w;varying vec2 q;void main(){q=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;varying vec2 q;uniform vec3 uC;${NOISE}${FOG}void main(){float a=atan(w.x,-w.z);float top=${cut};if(q.y>top)discard;gl_FragColor=vec4(airFog(uC*(1.+uFlashLight),w,cameraPosition),1.);}` }));
+  m.frustumCulled = false; d.root.add(m); return m;
 }
 export const chain = (kit, m, a, b, sag = 0.4, r = 0.03) => kit.tube(m, [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2], b], r, 14);
 export const wall = (kit, m, a, b, h, d, y = 0) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.box(m, l, h, d, (a[0] + b[0]) / 2, y + h / 2, (a[1] + b[1]) / 2, 0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 0.02); };
