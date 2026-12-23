@@ -9,7 +9,7 @@ function hatch(s, b, q, n) {
   for (let i = 0; i < n; i++) annexe(s, b, 'rejeton', { x: q.x + (i - 1) * 0.7, z: q.z + 0.4 }, { hp: 130 * b.k, timer: 0, act(s, f, dt) {
     // Un petit file vers le générateur le plus proche, hésite une seconde, puis ronge.
     const g = closest(s, f), goal = g ?? world(s, pilotU(s), 1.4), l = Math.hypot(goal.x - f.x, goal.z - f.z); if (l > 1.4) { f.run = true; go(s, f, goal, 3.4, dt, 1.2); f.attack = false;
-      f.timer = 0; } else { f.attack = true; if ((f.timer += dt) > 1.5) { f.timer -= 0.5; if (g) s.hurtGen(g, 2, f); else hitPilot(s, f, 2); } }
+      f.timer = 0; } else { f.attack = true; if ((f.timer += dt) > 1.5) { f.timer -= 0.5; if (g) s.hurtGen(g, 2, f); else hitPilot(s, f, 1.5); } }
   } });
 }
 function lay(s, b, spots, seconds) { spots.forEach((k, i) => annexe(s, b, 'oeuf', place(s, b, k, 13.5 + (i % 2) * 2.5), { hp: 900 * b.k, ripe: 0,
@@ -36,7 +36,8 @@ export const B015 = make({
   onPhase: { 1: (s, b) => dismiss(s, b, 'oeuf'), 2: (s, b) => dismiss(s, b, 'oeuf') },
   // Dix pour cent de ses PV pendant qu'elle s'enroule : elle lâche prise.
   hit(s, b, c) { if ((b.state === 'nest' || b.state === 'migrate') && (b.shake += c.value) > b.max * 0.14) { wound(s, b, 0.02); set(s, b, 'thrown'); } },
-  aim(s, b) { const f = b.stage < 2 && !b.open && (young(s, b).sort((a, c) => a.hp - c.hp)[0] ?? eggs(s, b).sort((a, c) => c.ripe - a.ripe)[0]); return f ? { foe: f, part: f.parts[0] } : {
+  aim(s, b) { const bite = !b.open && young(s, b).find(o => o.attack && !alive(s).length); if (bite) return { foe: bite, part: bite.parts[0] };
+    const f = b.stage < 2 && !b.open && (young(s, b).sort((a, c) => a.hp - c.hp)[0] ?? eggs(s, b).sort((a, c) => c.ripe - a.ripe)[0]); return f ? { foe: f, part: f.parts[0] } : {
     foe: b, part: part(b, 'belly') }; },
   memory: (s, b) => { hatch(s, b, place(s, b, chance(s, 0.5) ? 0.6 : -0.6, 16), 2); strike(s, b, { kind: 'claw', ...segment(s, s.pilot.u, 3), hurt: 22, seconds: 1.4 }); }
 });
@@ -77,8 +78,9 @@ export const B016 = make({
 // --- B017 Parasite Queen : libérer sans détruire --------------------------------------------------------------
 const links = (s, b) => { b.links = annexes(s, b).filter(f => !f.freed).map(f => f.uid); };
 const held = (s, b, key) => annexes(s, b, key).filter(f => !f.freed);
-function release(s, b, f, key, share, then) { f.freed = true; f.untouchable = true; f.attack = false; s.emit('freed', { foe: f }); wound(s, b, share); links(s, b);
+function release(s, b, f, key, share, then) { f.freed = true; f.docile = true; f.untouchable = true; f.attack = false; s.emit('freed', { foe: f }); wound(s, b, share); links(s, b);
   if (!held(s, b, key).length) { then ? then() : set(s, b, 'severed'); } }
+const freeTurret = (s, b, f) => release(s, b, f, 'tourelle', 0.03, () => { s.emit('turretBack', { foe: f, target: b }); set(s, b, 'betrayed'); });
 const lash = (s, b) => strike(s, b, { kind: 'lash', ...segment(s, s.pilot.u, 3), hurt: 22, seconds: 1.4 });
 const glandOpen = { open: true, in: (s, b) => { show(b, true, 'gland'); part(b, 'gland').hot = true; }, out: (s, b) => { show(b, false, 'gland'); dismiss(s, b); links(s, b); } };
 export const B017 = make({
@@ -88,7 +90,7 @@ export const B017 = make({
       if (f.freed) return; const g = closest(s, f), goal = g ?? world(s, pilotU(s), 1.5); f.run = true; if (go(s, f, goal, 1.5, dt, 1.5)) { f.attack = true;
         if ((f.timer += dt) > 1.6) { f.timer -= 0.5; if (g) s.hurtGen(g, 4, f); else hitPilot(s, f, 3); } } else { f.attack = false; f.timer = 0; }
     }, onHit(s, f, c) { if (c.part?.id === 'parasite') { const v = c.value; c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v }); if (wear(s, f, c.part, v)) release(s, b,
-      f, 'hote', 0.018); } }, onDeath(s, f) { mend(s, b, 0.03); s.emit('hostLost', { foe: f }); f.freed = true; if (!held(s, b, 'hote').filter(o => o !== f).length) set(s, b, 'severed');
+      f, 'hote', 0.018); } }, onDeath(s, f) { mend(s, b, 0.012); s.emit('hostLost', { foe: f }); f.freed = true; if (!held(s, b, 'hote').filter(o => o !== f).length) set(s, b, 'severed');
       } })); links(s, b); },
       step(s, b, dt) { home(s, b, 0, 21, 5, dt); if (every(b, dt, 3.8, 1)) lash(s, b); } },
     severed: { time: 3.6, ...glandOpen },
@@ -98,15 +100,19 @@ export const B017 = make({
       for (const g of chosen) { const gen = g.gen ? g : null; if (gen) strikeGen(s, b, gen, { kind: 'web', harm: 6, seconds: 2.4 });
         annexe(s, b, 'cocon', { x: g.x, z: g.z }, { hp: 1e6, gripped: gen, timer: 0, act(s, f, dt) { if (f.freed) return; f.timer += dt;
           if (f.timer > 2.6 && Math.floor(f.timer) !== Math.floor(f.timer - dt)) { if (f.gripped?.hp > 0) s.hurtGen(f.gripped, 3, b); } },
-          onHit(s, f, c) { const v = c.value; c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v }); if (c.part?.id === 'knot' || c.area) {
-            if (wear(s, f, f.parts[0], v)) release(s, b, f, 'cocon', 0.018); } else if (f.gripped?.hp > 0) s.hurtGen(f.gripped, v * 0.01, b); } }); }
+          onHit(s, f, c) {
+            // Tirer dans la soie finit par la défaire, trois fois moins vite que dans le nœud, et abîme le générateur.
+            const v = c.value, neat = c.part?.id === 'knot' || c.area; c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v });
+            if (wear(s, f, f.parts[0], neat ? v : v * 0.3)) release(s, b, f, 'cocon', 0.018); if (!neat && f.gripped?.hp > 0) s.hurtGen(f.gripped, v * 0.01, b);
+          } }); }
       links(s, b);
     }, step(s, b, dt) { home(s, b, Math.sin(b.t * 0.6) * 0.5, 20, 3, dt); if (every(b, dt, 3.2, 1)) lash(s, b); } },
     possess: { soak: 0.5, in(s, b) { const k = chance(s, 0.5) ? 0.62 : -0.62; annexe(s, b, 'tourelle', place(s, b, k, 8), { hp: 3800 * b.k, timer: 0.5, act(s, f, dt) {
       if (f.freed) return; f.heading = Math.atan2(s.pilot.x - f.x, s.pilot.z - f.z); if ((f.timer -= dt) > 0) return; f.timer = 2.4; const cancel = () => f.freed;
         if (chance(s, 0.35)) menace(s, b, { kind: 'laser', harm: 34, seconds: 1.4, cancel }); else strike(s, b, { kind: 'laser', ...segment(s, s.pilot.u, 2.4), hurt: 22, seconds: 1.2, cancel });
-    }, onHit(s, f, c) { const v = c.value; if (c.part?.id !== 'parasite') { c.value *= 0.5; return; } c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v });
-      if (wear(s, f, c.part, v)) release(s, b, f, 'tourelle', 0.03, () => { s.emit('turretBack', { foe: f, target: b }); set(s, b, 'betrayed'); }); }, onDeath(s, f) { f.freed = true;
+    }, onHit(s, f, c) { const v = c.value; if (c.part?.id !== 'parasite') { c.value *= 0.2;
+      if (wear(s, f, f.parts[0], v * 0.2)) freeTurret(s, b, f); return; } c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v });
+      if (wear(s, f, c.part, v)) freeTurret(s, b, f); }, onDeath(s, f) { f.freed = true;
       mend(s, b, 0.04); s.emit('hostLost', { foe: f }); set(s, b, 'lash'); } }); links(s, b); },
       step(s, b, dt) { home(s, b, 0, 21, 5, dt); if (every(b, dt, 4, 2)) lash(s, b); } },
     // Trois salves de la tourelle libérée, puis elle s'éteint.
