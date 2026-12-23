@@ -60,13 +60,15 @@ Bianca: Tour de contrôle : j'ai la balle, tu as tort.
 > mienne | « J'AI ! » | Vous avez crié « j'ai ! » et Sasha s'est arrêtée. Le ballon est passé du bon côté, tout juste.
 V: J'AI !
 * Elle s'arrête net, à un mètre. C'est visiblement contre sa nature. Vous frappez. Le ballon touche le filet, réfléchit, et tombe chez elles.
-- TU L'AVAIS ! TU L'AVAIS, ESPÈCE DE GRAND CHAMPION !
+- TU L'AVAIS ! TU L'AVAIS, ESPÈCE DE LÉGENDE !
 > laisser | La laisser prendre. Elle en a besoin. | Vous avez laissé la balle de match à Sasha. Elle a gagné. Elle vous a demandé pardon après.
 * Elle plonge, elle sauve, elle retombe sur le coude et marque. Le public explose. Elle se relève et, au lieu de lever les bras, elle vous regarde.
 - J'ai pris ta balle.
 V: On a gagné.
 - J'ai pris TA balle. Pardon. Une capitaine ne fait pas ça.
 =
+V: Ton coude saigne.
+- C'est du sable rouge.
 Bianca: Match magnifique. Je demande un audit du sable.
 - La revanche jeudi ! Et toi, mon équipe, tu viens là !
 * Vous vous retrouvez à un mètre quatre-vingts du sol, sur ses épaules. De là-haut, on voit qu'elle a du sang au coude. Elle ne l'a dit à personne. À personne sauf, maintenant, à vous, parce que ça a taché votre genou.
@@ -149,14 +151,14 @@ Bianca: Horde côté piste. Je vous donne trois minutes. J'aurais aimé pouvoir 
 V: Ils viennent d'où, ces casiers ?
 - Du vrai vestiaire. Bruno les a descendus. Il a pas demandé. Il les a juste mis dans l'ordre. Il est bien, Bruno.
 * Vika, 1. Oksana, 2. Lena, 3. Dasha, 4. Jo, 5. Les cadenas sont numérotés. Les cinq clés sont autour de son cou.
-- Je les ai jamais ouverts. Y'a peut-être rien. Y'a peut-être un sandwich de trois ans. Dasha était capable de ça.
+- Je les ai jamais ouverts. Y'a peut-être rien. Y'a peut-être un sandwich du mois de la rupture. Dasha était capable de ça.
 ? Les clés font un petit bruit quand elle respire.
 > ouvrir | Le 4. Pour le sandwich. | Vous avez ouvert le casier 4 avec Sasha. Il n'y avait pas de sandwich. Il y avait un petit mot insultant.
 * Le cadenas saute. À l'intérieur, un tee-shirt, une crème solaire, et un papier scotché : « Si tu lis ça, Sasha, c'est que tu m'as encore piqué ma crème. Rends-la. »
-- J'AI JAMAIS PIQUÉ SA… Si. Si, je l'ai piquée. Elle est dans mon sac. Depuis trois ans.
-> laisser | On n'est pas obligés. On peut aussi s'asseoir devant. | Vous vous êtes assis avec Sasha devant cinq casiers fermés. Elle a présenté tout le monde.
+- J'AI JAMAIS PIQUÉ SA… Si. Si, je l'ai piquée. Elle est dans mon sac. Depuis l'hôtel.
+> laisser | On n'est pas obligés. On peut aussi s'asseoir devant. | Vous avez rendu visite à cinq casiers fermés, avec Sasha. Elle a présenté tout le monde.
 - Ok. Alors, je te présente. Vika, elle parle pas le matin. Oksana, elle parle pour deux. Jo, c'était son premier voyage.
-V: Enchanté, les filles.
+V: Bonjour, les filles.
 - Elles t'aiment bien. Dasha fait semblant que non.
 =
 - Rebecca dit que mon casier devrait avoir une porte.
@@ -217,7 +219,7 @@ V: Tu perds très bien, maintenant.
 V: J'ai.
 - … T'as ?
 V: J'ai.
-- IL A DIT… Non, attends, plus bas, tout le monde dort. T'as.
+- ON M'A DIT « J'AI » ! Non, attends, plus bas, tout le monde dort. T'as.
 > laisse | Et si on la laissait tomber entre nous deux ? | Vous avez laissé tomber la balle entre Sasha et vous. Elle a ri si fort qu'il a fallu s'asseoir.
 - Entre nous ? Mais ça fait un point pour personne !
 V: Ou un pour chacun.

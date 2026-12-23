@@ -66,7 +66,9 @@ V: Toutes les trente-deux mesures.
 * Trente-deux mesures. Ses mains montent toutes seules, puis redescendent. Elle danse. C'est tout.
 - C'est tellement plus long, un refrain, quand on est dedans.
 =
-- J'ai commencé à quinze ans, tu sais. À vingt-trois, je ne sais pas ce que j'aime comme musique. Je sais ce qui marche.
+V: Tu comptais les cœurs ?
+- Il fallait bien compter quelque chose.
+- J'ai commencé il y a longtemps, tu sais. À vingt-trois ans, je ne sais pas ce que j'aime comme musique. Je sais ce qui marche.
 V: Et là, tout de suite ?
 - Là, j'aimerais quelque chose de lent. Que personne n'achèterait.
 * Vous mettez quelque chose de lent. Elle danse les yeux fermés. Elle se trompe de pied et, au lieu de s'excuser, elle continue du mauvais.
@@ -112,14 +114,16 @@ Roxanne: Ouais. … Match nul ?
 * Noir. Sa voix, sans l'image, est un peu rauque.
 - C'est mieux. Dans le noir, je ne souris pas. Tu ne peux pas le voir, mais je ne souris pas du tout.
 =
+V: Tu veux que je reste ?
+- Oui. Je crois que je n'ai jamais posé la question à quelqu'un qui pouvait dire non.
 - L'homme, sur le quai, le premier soir. Il s'appelle Yann. Sa fille avait mon affiche. Je voudrais lui parler. Je ne sais pas ce qu'on dit.
 V: Peut-être rien de chanté.
 - Alors je n'ai rien.
 V: Tu as des cahiers.
-* Elle serre contre elle le plus abîmé. Sur la couverture, au feutre, une date : la semaine de ses quinze ans. Personne ne l'a jamais lu.
+* Elle serre contre elle le plus abîmé. Sur la couverture, au feutre, une date : la semaine de son premier contrat. Personne ne l'a jamais lu.
 
 # EVT106 M015
-* Le village sans murs, la petite radio communale. Avant le contrat, avant tout, elle avait enregistré ici une chanson, à quinze ans, avec une guitare prêtée. La bande a peut-être survécu.
+* Le village sans murs, la petite radio communale. Avant le contrat, avant tout, elle avait enregistré ici une chanson avec une guitare prêtée. La bande a peut-être survécu.
 - C'est dans le placard. Troisième étagère. Monsieur Faure rangeait par ordre d'envie, pas par ordre alphabétique.
 Yuki: Il y a du brouillard. Et quelque chose qui y marche. Prenez moins de temps que vous n'en voulez.
 * La bande est là. Une boîte à biscuits, une étiquette : « LUNA (la petite de la poste). Belle voix. Triste. À revoir. »
@@ -157,6 +161,8 @@ V: Tu écris au dos de toi-même.
 V: Elle est belle.
 - Elle ne marchera jamais. … C'est ce que je préfère chez elle.
 =
+V: Les autres affiches, tu les gardes ?
+- Il m'en reste cinq. Après, il faudra que je devienne quelqu'un d'autre au dos.
 - Yann est venu. Le monsieur du quai. Il a lu la quatre. Il n'a rien dit. Il a demandé un crayon, et il a corrigé un mot.
 V: Lequel ?
 - J'avais écrit « désolée ». Il a mis « là ».
@@ -192,7 +198,7 @@ V: Je peux me mettre au fond.
 @ami
 - J'ai écrit une chanson. Elle ne parle pas d'amour, tout le monde va être déçu. Elle parle de quelqu'un qui porte ta valise sans demander ce qu'il y a dedans.
 ? Elle ferme les yeux. Les rouvre. Elle a oublié la première phrase.
-> premiere | « J'avais des robes dans la tête… » | Vous avez soufflé la première phrase de sa chanson à Luna. Elle vous a crédité au générique.
+> premiere | « J'avais des robes dans la tête… » | Vous avez soufflé la première phrase de sa chanson à Luna. Votre nom est au générique.
 - « … et des cahiers dans la valise. » Oui. Oui ! Tu la savais ?
 V: Tu la chantes sous la douche.
 - Elle est SECRÈTE !
@@ -203,11 +209,12 @@ V: Tu la chantes sous la douche.
 - Quand on est une idole, on a des millions de gens. Je crois que je n'avais jamais eu une amie. Un ami. Quelqu'un. On dit comment ?
 V: Quelqu'un, c'est bien.
 - Alors voilà, tu es mon quelqu'un. Ce n'est pas une métaphore, ne le mets pas sur un tee-shirt.
+V: Je ferai broder.
 * Elle fait un cœur avec les doigts. Elle regarde ses mains, étonnée. « Celui-là, il n'était pas dans le contrat », dit-elle.
 @romance
 - J'ai chanté quarante-deux chansons d'amour. On me disait : pense à quelqu'un. Je n'avais personne, alors je pensais à un sandwich.
 V: À un sandwich ?
-- Il était très bon ! … Et là, j'en ai écrit une. Et ce n'est pas un sandwich. C'est toi. Voilà. Elle est à toi. Tu n'es pas obligé de l'aimer. Ni la chanson, ni…
+- Il était très bon ! … Et là, j'en ai écrit une. Et ce n'est pas un sandwich. C'est toi. Voilà. Elle est à toi. Rien ne t'oblige à l'aimer. Ni la chanson, ni…
 ? Elle a les deux mains sous les cuisses, pour qu'elles ne fassent pas de bêtises.
 > chante | Chante-la-moi. | Luna vous a chanté la seule chanson d'amour qu'elle ait écrite. Il n'en existe pas d'enregistrement.
 * Elle chante. C'est court, un peu bancal, et la voix se casse au milieu. Quand elle a fini, il n'y a pas de derniers rangs où regarder.
@@ -243,6 +250,7 @@ Roxanne: Et là, y'a pas de feuille. Y'a moi, avec un meuble en bois.
 * Elle chante. Triste, un peu. Belle. À revoir. Au troisième couplet, un voyant s'allume sur la carte. Puis deux. Puis onze.
 Yann: … Elle aurait aimé celle-là. Ma fille.
 - Je peux… vous me direz son nom ? Pour la prochaine ?
+Yann: Élodie. Avec un accent. Elle y tenait.
 * Le lendemain, un premier convoi arrive. Le quai la reconnaît. Et cette fois, sur le quai, c'est elle qui porte les valises.
 @romance
 ? Le voyant rouge dans dix secondes. Elle vous tient la main, sous la table, là où aucune caméra n'a jamais regardé.

@@ -226,7 +226,7 @@ V: Marché conclu.
 * Elle enlève un copeau de vos cheveux, l'examine, le met dans sa poche. Puis elle vous embrasse. Ça sent le savon et l'huile fine. Le wagon grince, content, et vous tirez la couverture sur vos épaules.
 
 # EVT050 Q03
-* L'atelier au grand complet. Au milieu, sous un drap, la machine sur laquelle Elena travaille depuis six mois. Elle en a parlé à tout le monde. Personne n'a su dire ce que c'était.
+* L'atelier au grand complet. Au milieu, sous un drap, la machine sur laquelle Elena travaille depuis des semaines. Elle en a parlé à tout le monde. Personne n'a su dire ce que c'était.
 Mei: Elle a refusé toutes mes pièces neuves.
 Bruno: Elle a pris ma chaise.
 - C'est la machine parfaite ! J'ai pris toutes les choses que quelqu'un avait jetées. Toutes. Il y a l'alternateur, le grille-pain de secours, la chaise de Bruno, pardon Bruno…

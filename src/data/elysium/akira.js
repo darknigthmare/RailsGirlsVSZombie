@@ -142,7 +142,7 @@ V: Tu l'as remis à l'endroit.
 - C'est un appartement transparent. Concept nouveau. Personne n'ose s'y asseoir.
 [22=nuage] - La lampe-nuage est restée. Je dors mieux avec, j'ai les courbes. Rebecca les a encadrées.
 [22=cables] - Les câbles sont toujours triés par couleur. Je n'arrive plus à travailler autrement. Tu m'as cassée.
-- J'ai reçu Iris hier. Elle a lu les dates. Elle a dit : « J'ai alerté en juillet. Vous l'avez su en septembre. » Elle a refermé la porte très doucement.
+- J'ai reçu Iris hier. Elle a lu les dates. Elle a dit : « J'ai alerté la première. Vous l'avez su trois mois avant tout le monde. » Elle a refermé la porte très doucement.
 ? Un silence de ventilateurs. Elle fait tourner sa chaise, un tour, deux tours.
 > iris | Et toi, tu lui as dit quoi ? | Akira a dit pardon à Iris, avec le mot entier, à travers une porte fermée.
 - Pardon. J'ai dit pardon. À la porte.

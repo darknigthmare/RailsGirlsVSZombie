@@ -176,7 +176,7 @@ Martha: Nous sommes quatre.
 Iris: Bonsoir. Je peux m'en aller, si vous préférez.
 * Iris est restée près de la porte. Rebecca a les deux mains prises par le panier. C'est pratique, quand on refuse de serrer celle de quelqu'un.
 - Il y a de la place. Et il y a douze sandwichs.
-? Iris s'assoit tout au bout du banc. Entre elles deux, il y a votre place, et un silence de quelques années.
+? Iris s'assoit tout au bout du banc. Entre elles deux, il y a votre place, et un silence haut de trois étages.
 > milieu | S'asseoir au milieu et passer les sandwichs. | Vous avez passé les sandwichs entre Rebecca et Iris toute la soirée. C'était une forme de conversation.
 - Dis-lui qu'il y a de la moutarde.
 V: Il y a de la moutarde.

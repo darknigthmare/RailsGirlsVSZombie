@@ -117,7 +117,7 @@ V: Non. Je dis que tu as toujours raconté la moitié.
 * Elle ne pleure pas : elle fume, littéralement, un peu de vapeur au-dessus de sa veste. Puis elle prend le disque et vous le donne. « Garde-le. Pas longtemps. »
 
 # EVT076 M010
-* La raffinerie brûle depuis trois ans. Au milieu, l'ancien dépôt de tournée, avec leurs caisses. Morgan regarde l'incendie comme une cousine infréquentable.
+* La raffinerie brûle depuis la première semaine. Au milieu, l'ancien dépôt de tournée, avec leurs caisses. Morgan regarde l'incendie comme une cousine infréquentable.
 - Bonjour, ma belle. On est de la même famille, tu vas être sage.
 Akira: Le couloir B sera impraticable dans six minutes. Le C aussi. Le A l'est depuis lundi.
 - Alors on prendra la scène !
@@ -135,7 +135,7 @@ Akira: Couloir D. Il n'existait pas ce matin. Il existe. Courez.
 V: Tu parles à la guitare ?
 - Elena parle bien aux essieux !
 * Dans le wagon, elle ouvre la caisse. Une corde a fondu. Il en reste cinq. Elle en pince une, juste une, et le son traverse tout le monde.
-- Elle est encore accordée. L'idiote. Elle a attendu trois ans dans un four et elle est encore ACCORDÉE.
+- Elle est encore accordée. L'idiote. Elle a attendu tout ce temps dans un four et elle est encore ACCORDÉE.
 
 # EVT077 Q14
 * Elle vous ouvre avant que vous ayez frappé. « J'ai senti la porte refroidir. » L'appartement est une loge : ampoules, caisses, rideau rouge. Un grand cercle de quatre tabourets vides autour d'une batterie.
@@ -228,6 +228,7 @@ Roxanne: Chant. C'est écrit. C'est imprimé. Tu peux pas brûler toutes les aff
 * Derrière le rideau, elle a posé quatre tabourets sur le côté de la scène. Les baguettes de Benji sont sur l'un d'eux.
 Luna: La salle est pleine, Morgan. Les dix portes sont ouvertes. J'ai vérifié deux fois.
 - T'es un ange. Vérifie trois.
+Roxanne: Moi j'ai vérifié Morgan. Elle est là. C'est le principal.
 @ami
 ? Trente secondes. Elle vous attrape par le col.
 > gauche | Si ça tourne mal, c'est la porte de gauche. | Avant d'entrer en scène, vous avez rappelé à Morgan où était la porte de gauche.
@@ -267,7 +268,7 @@ J'ai fait cuire des œufs au lance-flammes. | Ils étaient bons ? => Le premier,
 Freya m'a laissé un mot : « Tu as oublié ton manteau. » Le manteau était plié. | C'est gentil. => C'est du Freya. Traduit, ça fait une déclaration de trois pages. | Réponds-lui. => J'ai mis un thermos devant sa porte. Traduit, ça fait la même chose, en plus fort.
 Les gens, quand ils ont peur, ils courent vers la porte par où ils sont entrés. Toujours. Même si elle brûle. | Que faut-il faire ? => En allumer une autre. Très fort. Et chanter dans la bonne direction. | Tu y penses souvent ? => Chaque fois que j'entre quelque part. Ici, il y en a trois. J'aime bien ici.
 Yuki m'a demandé de faire un feu « qui ne se remarque pas ». | Impossible. => J'ai réussi ! Une braise ! Elle a dit : « Joli. » J'ai rougi ! MOI ! | C'était beau ? => C'était grand comme un ongle. Et on l'a regardé une heure.
-J'ai ressorti mon casque de scène. Il y avait un papier dedans. De Tess. | Il disait quoi ? => « Penser à acheter du lait. » C'est rien. C'est le plus beau papier du monde. | Tu l'as gardé ? => J'ai acheté du lait. Trois ans de retard. Il était temps.
+J'ai ressorti mon casque de scène. Il y avait un papier dedans. De Tess. | Il disait quoi ? => « Penser à acheter du lait. » C'est rien. C'est le plus beau papier du monde. | Tu l'as gardé ? => J'ai acheté du lait. Des mois de retard. Il était temps.
 Ce matin, j'ai chanté sous la douche. Toute la canalisation a repris le refrain. | Jusqu'où ? => Jusqu'à l'infirmerie ! Rebecca a fait les chœurs ! | J'ai entendu. => ET TU N'AS PAS CHANTÉ ?
 `
 };
