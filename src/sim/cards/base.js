@@ -39,7 +39,7 @@ export const BASE = {
       for (const g of s.gens) fade(s, g, dt); fade(s, s.pilot, dt);
       if (every(s, 'look', 0.25, dt)) look(s, k);
       s.reveal = (s.revealUntil ?? 0) > s.time || s.rank('U022') > 0;
-      if (s.reveal || k.revealed) { k.revealed = s.reveal; for (const f of targetable(s)) { if (f.parts || f.boss) continue; if (s.reveal && !f.scan && !f.weak?.some(p => !p.off)) f.weak = [...(f.weak ?? []), f.scan = REVEAL_PART(f)]; if (f.scan) { f.scan.off = !s.reveal; if (f.crawl) { f.scan.y = f.h * 0.3; f.scan.z = 0.5; } } } }
+      if (s.reveal || k.revealed) { k.revealed = s.reveal; for (const f of targetable(s)) { if (f.parts || f.boss) continue; if (s.reveal && !f.scan && !f.weak?.some(p => !p.off && p.z >= 0)) f.weak = [...(f.weak ?? []), f.scan = REVEAL_PART(f)]; if (f.scan) { f.scan.off = !s.reveal; if (f.crawl) { f.scan.y = f.h * 0.3; f.scan.z = 0.5; } } } }
       stepDrones(s, dt); stepStowed(s, dt); if (input.swap) swapWeapon(s);
       if (s.focus && (s.focus.hp <= 0 || (s.focusLeft -= dt) <= 0)) s.focus = null;
       if (s.flight > 0) s.flight -= dt;
