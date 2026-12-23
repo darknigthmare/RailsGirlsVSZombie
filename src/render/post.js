@@ -26,8 +26,8 @@ export class Post {
     this.screen = c.mrt ? new Screen(r, c) : null; this.volume = c.volume ? new Volume(r, c, G) : null; if (this.meter) this.light = [0, 1].map(() => rt(1, 1, near)); this.lit = false;
     const u = this.grade.uniforms; u.uEdge.value = c.edge ? 1 : 0; u.uSharp.value = c.sharpen; u.uGrain.value = c.grain; u.uVignette.value = c.vignette; u.uAuto.value = c.exposure ? 1 : 0; const s = r.getDrawingBufferSize(new T.Vector2()); this.resize(s.x, s.y);
   }
-  // Résolution adaptative, de 0 à 1 par rapport au niveau : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
-  setScale(v) { this.wish = v; if (!this.cfg.taa) return false; v = Math.round(Math.max(0.5, Math.min(1, v * this.cfg.scale)) * 20) / 20; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
+  // Résolution adaptative, définition interne finale de 0,5 à 1 (palier du niveau × réduction, calculés par stream) : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
+  setScale(v) { this.wish = v / this.cfg.scale; if (!this.cfg.taa) return false; v = Math.round(Math.max(0.5, Math.min(1, v)) * 100) / 100; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
   // Autre scène, autre caméra (portrait, studio photo) avec la même chaîne.
   view(scene, camera) { this.scene = scene; this.camera = camera; }
   // Coupe franche : l'image d'avant ne sert plus.
