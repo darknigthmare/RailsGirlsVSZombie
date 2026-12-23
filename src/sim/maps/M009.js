@@ -1,7 +1,7 @@
 // Sewer Nightmare — le collecteur se remplit et se vide. Deux vannes purgent la salle ; l'eau ralentit la horde, conduit le courant et ronge les générateurs.
 import { after, bowl, climb, near, places, prop, restore, say, stepLater, walks } from './toolsC.js';
 
-export const LOW = -0.55, HIGH = 0.5, VALVES = [[-10.9, -15.5], [10.9, -15.5]], TUNNELS = [[0, -40], [-14, -27], [14, -27]];
+export const LOW = -0.55, HIGH = 0.5, QUAY = 0.9, VALVES = [[-10.9, -15.5], [10.9, -15.5]], TUNNELS = [[0, -40], [-14, -27], [14, -27]];
 export const PILLARS = [-1, 1].flatMap(k => [-20, -29, -38].map(z => ({ x: k * 8.6, z, r: 0.95 })));
 const flooded = s => s.site.level > 0.12;
 const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 0.75, 130, 'Vanne de purge', s => {
@@ -9,7 +9,7 @@ const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 
   after(s, 25, () => { o.valves[i] = 0; restore(s, valve(i)); });
 });
 export default {
-  tracks: [bowl(20, 0.72)],
+  tracks: [bowl(20, 0.72, QUAY)],
   slots: places([[-8.4, -11.6], [-2.9, -13.4], [2.9, -13.4], [8.4, -11.6], [-6, -17.6], [6, -17.6], [0, -8.6]]),
   bounds: { x: 13, near: -7, far: -40 }, obstacles: PILLARS,
   // Le grand tunnel, puis les deux collecteurs latéraux ; par hautes eaux, ils remontent des canaux.

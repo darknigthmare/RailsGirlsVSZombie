@@ -16,7 +16,7 @@ export const KINDS = {
 const DROPS = 12, BODIES = 12, STAINS = 8, PLATES = 6, ARCS = 4, HOLES = 5;
 
 export const CAUSTIC = /* glsl */`
-float caustic(vec2 p,float t){p*=1.15;vec2 i=p;float c=1.,k=.0055;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+2));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x/(sin(i.x+s)/k),p.y/(cos(i.y+s)/k)));}c=1.17-pow(c/4.,1.4);return pow(abs(c),8.);}`;
+float caustic(vec2 p,float t){p=mod(p*1.15,6.28318)-250.;vec2 i=p;float c=1.,k=.0055;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+2));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x/(sin(i.x+s)/k),p.y/(cos(i.y+s)/k)));}c=1.17-pow(c/4.,1.4);return min(pow(abs(c),8.),4.);}`;
 
 const f = v => Number(v).toFixed(4), vec = a => `vec3(${a.map(f).join(',')})`;
 function waveCode(waves) {

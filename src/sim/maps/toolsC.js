@@ -11,7 +11,7 @@ export const places = list => list.map(([x, z]) => ({ x, z }));
 export const polar = (degrees, r) => { const a = degrees * Math.PI / 180; return { x: Math.sin(a) * r, z: -Math.cos(a) * r }; };
 export const near = (v, goal, step) => (v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step));
 // Arc vu du dedans : la voie longe le bassin, tous les tirs convergent.
-export const bowl = (radius, half) => ({ min: -half * radius, max: half * radius, at: u => { const a = u / radius; return { x: Math.sin(a) * radius, y: 0, z: Math.cos(a) * radius - radius, yaw: a }; } });
+export const bowl = (radius, half, y = 0) => ({ min: -half * radius, max: half * radius, at: u => { const a = u / radius; return { x: Math.sin(a) * radius, y, z: Math.cos(a) * radius - radius, yaw: a }; } });
 // Au sol seulement : ni volant, ni géant volant.
 export const walks = f => (f.y ?? 0) < 0.9;
 // Ils sortent de l'eau, du sable ou de la terre : l'altitude négative remonte d'elle-même.

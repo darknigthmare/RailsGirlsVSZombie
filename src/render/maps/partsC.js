@@ -9,12 +9,12 @@ const TAU = Math.PI * 2;
 export const hex = (c, k = 1) => new T.Color(c).multiplyScalar(k);
 // Briques, moellons et tôle nervurée, en coordonnées du monde.
 const UV = 'vec3 an=abs(normalize(vWN));vec2 u=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;';
-const BRICK = `{${UV}vec2 b=vec2(u.x/.5,u.y/.17);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float m=max(smoothstep(.38,.48,e.y),smoothstep(.45,.49,e.x)),r=h21(floor(b));diffuseColor.rgb*=.6+.75*r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.08),m*.8);gDetail=mix(gDetail+r*.35,-.6,m);diffuseColor.rgb*=1.-.45*smoothstep(.3,.65,n2(vec2(u.x*3.,u.y*.16))*n2(vec2(u.x*9.,u.y*.35))*2.);}`;
-const BLOCKS = `{${UV}vec2 b=vec2(u.x/1.15,u.y/.52);b.x+=.5*mod(floor(b.y),2.)+.12*h11(floor(b.y));vec2 e=abs(fract(b)-.5);float m=max(smoothstep(.44,.495,e.y),smoothstep(.475,.497,e.x)),r=h21(floor(b));diffuseColor.rgb*=.72+.5*r;diffuseColor.rgb*=1.-.6*m;gDetail=mix(gDetail+r*.2,-.5,m);diffuseColor.rgb*=1.-.5*smoothstep(.3,.65,n2(vec2(u.x*3.,u.y*.16))*n2(vec2(u.x*9.,u.y*.35))*2.);}`;
+const BRICK = `{${UV}vec2 b=vec2(u.x/.5,u.y/.17);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float m=max(smoothstep(.38,.48,e.y),smoothstep(.45,.49,e.x)),r=h21(floor(b)),aa=smoothstep(.7,.15,max(fwidth(u.x)*2.,fwidth(u.y)*5.9));m*=aa;r=mix(.5,r,aa);diffuseColor.rgb*=.6+.75*r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.08),m*.8);gDetail=mix(gDetail+r*.35*aa,-.05,m*aa);diffuseColor.rgb*=1.-.45*smoothstep(.3,.65,n2(vec2(u.x*3.,u.y*.16))*n2(vec2(u.x*9.,u.y*.35))*2.);}`;
+const BLOCKS = `{${UV}vec2 b=vec2(u.x/1.15,u.y/.52);b.x+=.5*mod(floor(b.y),2.)+.12*h11(floor(b.y));vec2 e=abs(fract(b)-.5);float m=max(smoothstep(.44,.495,e.y),smoothstep(.475,.497,e.x)),r=h21(floor(b)),aa=smoothstep(.6,.12,max(fwidth(u.x),fwidth(u.y)*2.));m*=.3+.7*aa;diffuseColor.rgb*=.72+.5*r;diffuseColor.rgb*=1.-.6*m;gDetail=mix(gDetail+r*.2*aa,-.5,m*aa);diffuseColor.rgb*=1.-.5*smoothstep(.3,.65,n2(vec2(u.x*3.,u.y*.16))*n2(vec2(u.x*9.,u.y*.35))*2.);}`;
 const MOSS = '{float mo=smoothstep(.48,.66,fbm3(vW*.9)*.75+normalize(vWN).y*.22);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.085,.028)*(.5+gDetail),mo);gDetail+=mo*n3(vW*24.)*.6;}';
 const BARK = '{float a=atan(vO.x,vO.z),r=n2(vec2(a*7.+n2(vO.yy*2.)*1.5,vO.y*1.3)),k=smoothstep(.25,.6,r);diffuseColor.rgb*=.35+.95*k;gDetail=k+gDetail*.35;}';
-const RIBS = `{${UV}float s=an.y>.6?.5:abs(fract(u.x*2.9)-.5)*2.;s=smoothstep(.25,.75,s);gDetail=gDetail*.3+s*2.2;diffuseColor.rgb*=.72+.36*s;float ru=smoothstep(.58,.76,fbm3(vW*1.1)*.8+n2(vec2(u.x*6.,u.y*.5))*.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.065,.03)*(.5+gDetail*.4),ru);}`;
-const PLANK = `{${UV}float p=fract(u.x/.24),e=smoothstep(.44,.5,abs(p-.5)),r=h11(floor(u.x/.24)+3.);diffuseColor.rgb*=(.6+.7*r)*(1.-.75*e);gDetail=gDetail*.5+n2(vec2(u.x*40.,u.y*1.5))*.6-e*1.4;}`;
+const RIBS = `{${UV}float s=an.y>.6?.5:abs(fract(u.x*2.9)-.5)*2.;float aa=smoothstep(.45,.12,max(fwidth(u.x),fwidth(u.y))*2.9);s=mix(.5,smoothstep(.25,.75,s),aa);gDetail=gDetail*.3+s*2.2*aa;diffuseColor.rgb*=.72+.36*s;float ru=smoothstep(.58,.76,fbm3(vW*1.1)*.8+n2(vec2(u.x*6.,u.y*.5))*.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.065,.03)*(.5+gDetail*.4),ru);}`;
+const PLANK = `{${UV}float p=fract(u.x/.24),e=smoothstep(.44,.5,abs(p-.5)),r=h11(floor(u.x/.24)+3.),aa=smoothstep(.5,.12,max(fwidth(u.x),fwidth(u.y))*4.2);e*=aa;diffuseColor.rgb*=(.6+.7*r)*(1.-.75*e);gDetail=gDetail*.5+n2(vec2(u.x*40.,u.y*1.5))*.6-e*1.4;}`;
 export const GLSL = { UV, BRICK, BLOCKS, MOSS, BARK, RIBS, PLANK };
 
 const RECIPES = {
@@ -79,6 +79,13 @@ export class Decor {
   }
   point(color, intensity, distance, x, y, z, decay = 1.7) { const l = new T.PointLight(color, intensity, distance, decay); l.position.set(x, y, z); l.userData.i = intensity; this.root.add(l); return l; }
   tick(f) { this.ticks.push(f); }
+  // Trois états de décor : la pièce n'existe qu'entre deux degrés d'usure (G.uDamage : 0 intact, 0,5 fissuré, 1 détruit).
+  stage(from, to, make) { const g = this.piece(make); g.visible = from <= 0; this.tick(() => { const d = G.uDamage.value; g.visible = d >= from && d < to; }); return g; }
+  // Nappe ou filet d'eau qui tombe : [x, y haut, z, largeur, hauteur, rotation y].
+  falls(list, { color = 0xbfd4cf, power = 1 } = {}) {
+    this.fallMat ??= new T.ShaderMaterial({ uniforms: { ...G, uC: { value: hex(color, power) } }, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec2 q;varying vec3 w;void main(){q=uv;vec3 p=position;p.z+=(1.-uv.y)*(1.-uv.y)*.0;w=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec2 q;varying vec3 w;uniform float uTime;uniform vec3 uC;${NOISE}${FOG}void main(){float v=1.-q.y,s=w.x+w.z;float n=fbm2(vec2(s*3.4,w.y*.55+uTime*(2.6+v*1.4))),m=n2(vec2(s*13.,w.y*1.1+uTime*5.));float e=smoothstep(0.,.22,q.x)*smoothstep(1.,.78,q.x);float a=e*(.25+.75*smoothstep(.3,.7,n))*(.55+.45*m)*(.55+.45*v);vec3 c=uC*(uFogTint*3.+uFogSun*.7+.03+uFlashLight*.5)*(.55+.9*smoothstep(.45,.8,n));gl_FragColor=vec4(airFog(c,w,cameraPosition),a*.85);}` });
+    for (const [x, y, z, w, h, ry = 0, tilt = 0] of list) { const m = new T.Mesh(new T.PlaneGeometry(w, h, 1, 6), this.fallMat), p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.5 - p.getY(i) / h; p.setZ(i, tilt * Math.sqrt(Math.max(0, k))); } m.position.set(x, y - h / 2, z); m.rotation.y = ry; m.renderOrder = 3; this.root.add(m); }
+  }
 
   // Relief : height(x, z) en mètres, normales douces.
   terrain(height, material, { size = [160, 160], seg = [130, 130], x = 0, z = 0, warp = 1.4 } = {}) {
@@ -155,7 +162,7 @@ export class Decor {
     this.calm = calm; this.shot = (this.shot ?? 0) * Math.exp(-dt * 12); if (game?.gun?.firing > 0) for (const w of this.waters) w.flash(0.5, 0.3, 0.12);
     this.stepProps(game, t, dt); for (const f of this.ticks) f(t, dt, game, calm); for (const w of this.waters) { w.wade((game?.foes ?? []).filter(o => this.inWater?.(o.x, o.z, w) ?? true)); w.update(t, dt); }
   }
-  reflect(camera, hidden = []) { const off = this.mirrorOff, vis = off.map(o => o.visible), all = hidden; off.forEach(o => { o.visible = false; }); this.ground?.reflect(camera, all); for (const w of this.waters) w.reflect(camera, all); off.forEach((o, i) => { o.visible = vis[i]; }); }
+  reflect(camera, hidden = []) { const shared = this.waters.filter(w => w.share), off = [...this.mirrorOff, ...shared.map(w => w.mesh), ...shared.map(w => w.spray)], vis = off.map(o => o.visible), all = hidden; off.forEach(o => { o.visible = false; }); this.ground?.reflect(camera, all); for (const w of this.waters) w.reflect(camera, all); off.forEach((o, i) => { o.visible = vis[i]; }); }
   dispose() {
     this.scene.remove(this.root); for (const w of this.waters) w.dispose(); this.ground?.dispose(); const seen = new Set();
     this.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m && !seen.has(m)) { seen.add(m); m.map?.dispose(); for (const v of Object.values(m.uniforms ?? {})) if (v?.value?.isTexture && this.own.includes(v.value)) v.value.dispose(); m.dispose?.(); } }); for (const o of this.own) o.dispose?.();
