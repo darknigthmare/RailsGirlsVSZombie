@@ -1,6 +1,6 @@
 // Dressing et studio photo : les seuls écrans, avec la victoire et le QG, où l'image met les tenues en valeur.
 import { h, raw, button, tabs, choice, download } from '../dom.js';
-import { t, tr, lang, num } from '../text.js';
+import { t, tr, lang, num, dec } from '../text.js';
 import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy } from './common.js';
 import { bible } from '../../sim/core.js';
@@ -106,7 +106,7 @@ export const wardrobe = {
 const SPOTS = [[[0, 0, 0]], [[-0.42, 0, 0.12], [0.42, 0, -0.12]], [[-0.8, 0, 0.18], [0, 0.15, 0], [0.8, 0, -0.18]], [[-1.15, 0, 0.2], [-0.4, 0.18, 0.05], [0.4, 0.18, -0.05], [1.15, 0, -0.2]]];
 const place = p => p.list.forEach((e, i) => { const [x, z, turn] = SPOTS[p.list.length - 1][i]; Object.assign(e, { x: e.dx ?? x, z: e.dz ?? z, turn: e.dt ?? turn }); });
 const DEG = 180 / Math.PI, VIEW = [['yaw', -180, 180, 1], ['pitch', -34, 68, 1], ['dist', 0.55, 7, 0.05], ['y', 0.95, 2.4, 0.01], ['x', -2, 2, 0.02], ['fov', 15, 75, 1]];
-const slide = (id, label, a, b, s, v, unit = '') => h`<label class="field"><span class="name">${label}</span><span class="slide"><input type="range" min="${a}" max="${b}" step="${s}" value="${v}" data-in="${id}" data-unit="${unit}"><output>${v}${unit}</output></span></label>`;
+const slide = (id, label, a, b, s, v, unit = '') => h`<label class="field"><span class="name">${label}</span><span class="slide"><input type="range" min="${a}" max="${b}" step="${s}" value="${v}" data-in="${id}" data-unit="${unit}"><output>${dec(v)}${unit}</output></span></label>`;
 const name = x => x.name?.[lang()] ?? x.name;
 const grid = (all, act, value, more = '') => h`<div class="grid tight">${more}${all.map(x => h`<button class="tile" data-act="${act}" data-arg="${x.id}" aria-pressed="${String(x.id === value)}"><b>${name(x)}</b>${x.kind && h`<small>${x.kind}</small>`}</button>`)}</div>`;
 const radios = (label, act, all, value) => h`<div class="seg wide" role="radiogroup" aria-label="${label}">${all.map(([v, n]) => h`<button role="radio" aria-checked="${String(v === value)}" data-act="${act}" data-arg="${v}">${n}</button>`)}</div>`;
@@ -159,7 +159,7 @@ export const photo = {
     },
     remove(ui, a, el, p) { if (p.list.length < 2) return; p.list.splice(p.at, 1); p.at = 0; photo.redo(ui, p); }, pose(ui, id, el, p) { p.list[p.at].pose = id || null; photo.redo(ui, p); }, expression(ui, id, el, p) { p.list[p.at].expression = id || null; photo.redo(ui, p); },
     input(ui, k, v, el, p) {
-      const [a, b] = k.split(':'), e = p.list[p.at], s = ui.app.stage, out = el.parentNode.querySelector('output'), n = Number(v); if (out) out.textContent = `${v}${el.dataset.unit ?? ''}`;
+      const [a, b] = k.split(':'), e = p.list[p.at], s = ui.app.stage, out = el.parentNode.querySelector('output'), n = Number(v); if (out) out.textContent = `${dec(v)}${el.dataset.unit ?? ''}`;
       if (a === 'hero') { e.hero = v; e.look = lookOf(ui.app, v); photo.redo(ui, p); } else if (a === 'costume') { e.look = { ...e.look, costume: v, colors: null }; photo.redo(ui, p); }
       else if (a === 'l') { p.lights[p.lamp][b] = b === 'color' ? v : n; s.lights(p.lights); } else if (a === 'v') s.view = boundView({ ...s.view, [b]: ['yaw', 'pitch'].includes(b) ? n / DEG : n }, true);
       else if (a === 's') { e[{ x: 'dx', z: 'dz', turn: 'dt' }[b]] = b === 'turn' ? n / DEG : n; place(p); const o = s.pilots[p.at].holder; o.position.set(e.x, 0, e.z); o.rotation.y = Math.PI + e.turn; }

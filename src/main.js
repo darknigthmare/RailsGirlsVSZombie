@@ -48,7 +48,7 @@ const COMMANDS = { setOrder, setProfile };
 
 class App {
   constructor() {
-    this.options = options; this.heroes = HEROES; this.profile = Profile.load(); this.sound = new Sound(); this.controls = new Controls(options); this.pointer = this.controls.pointer; this.ui = new UI(this); this.game = null; this.paused = false; this.mode = 'load';
+    this.options = options; this.heroes = HEROES; this.profile = Profile.load(); this.sound = new Sound(); this.controls = new Controls(options); this.pointer = this.controls.pointer; this.ui = new UI(this); this.game = null; this.paused = false; this.ray = { o: { x: 0, y: 3, z: 8 }, d: { x: 0, y: -0.1, z: -1 } }; this.mode = 'load';
     Object.assign(this, { time: 0, acc: 0, shake: 0, flash: 0, white: 0, hurt: 0, stop: 0, hole: 0, bolt: 6, pending: {}, zoom: 1 }); this.view = { pos: new T.Vector3(), look: new T.Vector3() };
     // Tout son entendu nourrit aussi le radar et les sous-titres.
     const play = this.sound.play.bind(this.sound); this.sound.play = (name, x = 0, ...more) => { if (this.mode === 'fight') this.ui.hud.heard(name, x); return play(name, x, ...more); };

@@ -16,6 +16,8 @@ const leg = ([a, b], [c, d]) => { const x = c - a, y = d - b, k = 1.0, s = Math.
 export const line = (from, to) => `M${STOPS[from].join(' ')}` + STOPS.slice(from + 1, to + 1).map((p, i) => leg(STOPS[from + i], p)).join('');
 
 const act = c => c.act.replace(' — ', ' : ');
+// La fiche écrit « MET01, 02, 03 » : on montre les noms.
+const skies = s => s.replace(/(MET)?\b(0\d|10)\b/g, (_, m, n) => (at => at ? (m ? at.name : at.name.toLowerCase()) : n)(bible.weather['MET' + n]));
 export const reached = d => Math.max(1, d.campaign.chapter ?? 1);
 const missionsOf = (ui, map) => meta('campaign').missionsOf?.(ui.app.profile, map) ?? [];
 export const campaign = {
@@ -25,7 +27,7 @@ export const campaign = {
     return h`${head(ui, t('menu.campaign'), purse(ui))}<div class="body two wide-left"><div class="plan"><div class="metro"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         ${ACTS.map((e, i) => { const s = i ? ACTS[i - 1] - 1 : 0; return h`<path class="way" d="${line(s, e - 1)}"/><path class="way act${i}${open > s ? ' lit' : ''}" d="${line(s, Math.min(e - 1, Math.max(s, open - 1)))}"/>`; })}</svg>
         ${STOPS.map(([x, y], i) => { const k = i + 1, ch = bible.chapters[i], lock = k > open; return h`<button class="stop ${d.campaign.done[k] ? 'done' : lock ? 'locked' : 'now'} ${x > 78 ? 'west' : ''}" style="left:${x}%;top:${y}%" data-act="stop" data-arg="${k}" aria-current="${String(k === n)}" ${k === n ? raw('data-focus') : ''}><i>${k}</i><span class="${lock ? 'sr' : ''}">${lock ? t('campaign.unknown') : bible.maps[ch.map].name}</span></button>`; })}</div>
-        <p class="note">${t('campaign.civil', { saved: num(civil.saved), total: num(civil.total) })} ${t('campaign.archives', { n: d.campaign.archives.length })}</p></div>
+        <p class="note">${civil.total > 0 && t('campaign.civil', { saved: num(civil.saved), total: num(civil.total) })} ${t('campaign.archives', { n: d.campaign.archives.length })}</p></div>
       <aside class="panel detail" data-scroll="camp"><p class="note">${act(c)}</p><h2>${n > open ? t('campaign.unknown') : c.name}</h2>${n > open ? h`<p>${t('campaign.locked', { n: n - 1 })}</p>` : h`<p class="lead">${c.situation}.</p>
         <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}</dd></div><div><dt>${t('campaign.mechanic')}</dt><dd>${c.mechanic}</dd></div><div><dt>${t('campaign.boss')}</dt><dd>${done || n < open ? c.boss : t('campaign.boss.x')}</dd></div>
           <div><dt>${t('campaign.recruit')}</dt><dd>${c.recruits.join(', ') || t('none')}</dd></div>${done && h`<div><dt>${t('campaign.learned')}</dt><dd>${c.learned}</dd></div>`}</dl>
@@ -47,7 +49,7 @@ export const briefing = {
     const c = p.chapter && bible.chapters[p.chapter - 1], m = p.mission && meta('missions').missionById?.(p.mission), map = bible.maps[(c || m).map], hero = speaker(p), said = c && meta('story').storyOf?.(p.chapter, ui.app.profile).briefing, gone = c && meta('campaign').absent?.(ui.app.profile, p.chapter);
     const lines = said?.length ? said : [{ who: hero, text: c ? `${c.situation}.` : m.text }, ...(c ? [{ who: hero, text: t('brief.mechanic', { text: c.mechanic.toLowerCase() }) }] : [])];
     return h`${head(ui, (c || m).name)}<div class="column"><p class="note">${c ? act(c) : m.type}</p><div class="talk">${lines.map(l => h`<p>${l.who && h`<b>${l.who}</b> `}${l.text}</p>`)}</div>${gone && h`<p class="warn">${t('brief.gone', { name: gone })}</p>`}
-      <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}, ${map.light.toLowerCase()}</dd></div><div><dt>${t('brief.terrain')}</dt><dd>${map.effect}</dd></div><div><dt>${t('brief.use')}</dt><dd>${map.interaction}</dd></div><div><dt>${t('brief.weather')}</dt><dd>${map.weatherText}</dd></div><div><dt>${t('pause.goal')}</dt><dd>${m ? m.goal : t('brief.goal', { boss: c.boss })}</dd></div></dl>
+      <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}, ${map.light.toLowerCase()}</dd></div><div><dt>${t('brief.terrain')}</dt><dd>${map.effect}</dd></div><div><dt>${t('brief.use')}</dt><dd>${map.interaction}</dd></div><div><dt>${t('brief.weather')}</dt><dd>${skies(map.weatherText)}</dd></div><div><dt>${t('pause.goal')}</dt><dd>${m ? m.goal : t('brief.goal', { boss: c.boss })}</dd></div></dl>
       <div class="foot">${button('ready', t('brief.go'), { cls: 'go', focus: true })}</div></div>`;
   },
   on: {

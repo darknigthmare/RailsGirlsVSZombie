@@ -5,7 +5,7 @@ import { head, crisisName } from './common.js';
 import { PAGES, valueOf, ACTIONS, bindingsOf, keyName, assisted } from '../settings.js';
 import { bible } from '../../sim/core.js';
 
-const label = (f, v) => tr(`val.${f.k}.${v}`) ?? (f.sub === 'scale' ? `${v} %` : f.sub === 'fps' ? t('val.fps', { n: v }) : tr(`val.quality.${v}`)) ?? String(v);
+const label = (f, v) => tr(`val.${f.k}.${v}`) ?? (v === 'auto' ? t('val.quality.auto') : f.sub === 'scale' ? `${v} %` : f.sub === 'fps' ? t('val.fps', { n: v }) : tr(`val.quality.${v}`)) ?? String(v);
 function field(f, o) {
   const v = valueOf(o, f), id = 'o-' + f.k, x = tr(`set.${f.k}.x`), name = h`<span class="name">${t('set.' + f.k)}${x && h`<small id="${id}-x">${x}</small>`}</span>`;
   if (f.kind === 'flag') return h`<label class="field">${name}<input type="checkbox" class="switch" data-in="${f.k}" ${v ? h`checked` : ''}></label>`;
