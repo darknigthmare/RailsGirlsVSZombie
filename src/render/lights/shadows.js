@@ -14,10 +14,10 @@ function make(cfg) { const s = new T.DirectionalLight().shadow; Object.assign(s,
 function setup(s) {
   const c = s.cfg, n = c.cascades, tiles = n + (c.locals ? 1 : 0), cols = tiles > 4 ? 3 : tiles > 1 ? 2 : 1, rows = tiles > cols ? 2 : 1; s.mapSize.set(c.map, c.map); s._frameExtents.set(cols, rows); s.tiles = [];
   for (let i = 0; i < n; i++) s.tiles.push(new T.Vector4(i % cols, Math.floor(i / cols), 1, 1)); const q = [n % cols, Math.floor(n / cols)]; for (let i = 0; i < c.locals; i++) s.tiles.push(new T.Vector4(q[0] + (i % 2) * 0.5, q[1] + (i >> 1) * 0.5, 0.5, 0.5));
-  s.tiles.forEach((t, i) => (i < n ? U.uGiCsmRect.value[i] : U.uGiSpotRect.value[i - n]).set(t.x / cols, t.y / rows, t.z / cols, t.w / rows));
   s.cams = s.tiles.map((_, i) => (i < n ? new T.OrthographicCamera(-1, 1, 1, -1, 0.5, 200) : new T.PerspectiveCamera(90, 1, 0.12, 26)));
   // Rendu réel de three.js plus texture de profondeur : c'est elle que lisent les matières, sans décodage.
-  const w = c.map * cols, h = c.map * rows, depth = new T.DepthTexture(w, h, T.UnsignedIntType); depth.minFilter = depth.magFilter = T.NearestFilter; s.map = new T.WebGLRenderTarget(w, h, { depthTexture: depth, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); s.map.texture.name = 'ombres'; U.tGiShadow.value = depth;
+  const w = c.map * cols, h = c.map * rows, depth = new T.DepthTexture(w, h, T.UnsignedIntType); depth.minFilter = depth.magFilter = T.NearestFilter; s.map = new T.WebGLRenderTarget(w, h, { depthTexture: depth, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); s.map.texture.name = 'ombres';
+  s.publish = () => { U.tGiShadow.value = depth; s.tiles.forEach((t, i) => (i < n ? U.uGiCsmRect.value[i] : U.uGiSpotRect.value[i - n]).set(t.x / cols, t.y / rows, t.z / cols, t.w / rows)); };
   s.getViewportCount = () => n + s.spots.length; s.getViewport = i => s.tiles[i]; s.updateMatrices = (light, i) => place(s, light, i); s.dispose = () => { s.map?.dispose(); depth.dispose(); s.map = null; };
 }
 function place(s, light, i) {
@@ -36,7 +36,9 @@ function place(s, light, i) {
 }
 
 export class Shadows {
-  constructor(sun, cfg) { this.sun = sun; this.cfg = cfg; this.old = sun.shadow; if (cfg.cascades) { this.shadow = make(cfg); sun.shadow = this.shadow; } sun.castShadow = cfg.cascades > 0; this.kept = []; this.wait = 0; U.uGiShadows.value.set(cfg.cascades, 0, cfg.pcf, cfg.block); }
+  constructor(sun, cfg) { this.sun = sun; this.cfg = cfg; this.old = sun.shadow; if (cfg.cascades || cfg.locals) { this.shadow = make(cfg); sun.shadow = this.shadow; } sun.castShadow = !!this.shadow; this.kept = []; this.wait = 0; this.publish(); }
+  // Rend la texture et ses tuiles aux matières, après une scène à part.
+  publish() { this.shadow?.publish(); U.uGiShadows.value.set(this.cfg.cascades, U.uGiShadows.value.y, this.cfg.pcf, this.cfg.block); }
   // Choisit les lampes qui portent ombre : les plus fortes près de l'action, avec de l'inertie pour ne pas changer sans raison.
   pick(list, focus, dt) {
     const s = this.shadow; if (!s) return; s.focus.copy(focus); const n = this.cfg.locals; if (!n) { U.uGiShadows.value.y = 0; return; }

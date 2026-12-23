@@ -52,6 +52,8 @@ export class Probes {
     for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { const p = this.voxels.free(goal.x + x * step.x, goal.y + y * step.y, goal.z + z * step.z, reach); this.places.set(p ? [...p, 1] : [0, -99, 0, 0], i); i += 4; }
     this.place.needsUpdate = true; if (jump) this.settle(3); this.ready = true;
   }
+  // Rend les textures et repères aux matières, après une scène à part.
+  show() { U.tGiSH.value = this.sh[0].texture; U.uGiVol.value.copy(this.min); U.uGiNum.value.set(...this.n); U.uGiStep.value.copy(this.step); }
   // Remise à jour complète, plusieurs tours de suite : première image, changement brutal de ciel.
   settle(turns = 2) { const k = Math.ceil(this.n[2] / this.cfg.slices); if (!this.ready) { const r = this.renderer, c = r.getClearColor(new T.Color()), a = r.getClearAlpha(); r.setClearColor(0, 0); for (let i = 0; i < this.n[2] * 3; i++) { r.setRenderTarget(this.sh[0], i); r.clear(); } r.setClearColor(c, a); } for (let t = 0; t < turns; t++) for (let i = 0; i < k; i++) this.refresh(1 / (t + 1) ** 0.7); }
   refresh(rate = this.rate) {
