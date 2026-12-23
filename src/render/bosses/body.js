@@ -25,6 +25,14 @@ function field(list, x, y, z, noise) {
   return noise ? d + noise(x, y, z) : d;
 }
 
+// Courbure de la chair : 1 sur une arête, -1 dans un pli ; mesurée sur le maillage puis lissée. Elle guide l'usure, le sang et la crasse.
+function bend(pos, nor, tri, cell) {
+  const n = pos.length / 3, near = new Float32Array(n); let c = new Float32Array(n), t = new Float32Array(n);
+  for (let i = 0; i < tri.length; i++) { const a = tri[i] * 3, b = tri[i % 3 === 2 ? i - 2 : i + 1] * 3, x = pos[a] - pos[b], y = pos[a + 1] - pos[b + 1], z = pos[a + 2] - pos[b + 2], l = x * x + y * y + z * z || 1; for (const [v, k] of [[a, 1], [b, -1]]) { c[v / 3] += 2 * k * (nor[v] * x + nor[v + 1] * y + nor[v + 2] * z) / l; near[v / 3]++; } }
+  for (let v = 0; v < n; v++) c[v] = c[v] / (near[v] || 1) * cell * 1.5;
+  for (let q = 0; q < 2; q++) { t.fill(0); for (let i = 0; i < tri.length; i++) { const a = tri[i], b = tri[i % 3 === 2 ? i - 2 : i + 1]; t[a] += c[b]; t[b] += c[a]; } for (let v = 0; v < n; v++) c[v] = c[v] * 0.4 + 0.6 * t[v] / (near[v] || 1); }
+  for (let v = 0; v < n; v++) c[v] = Math.max(-1, Math.min(1, c[v])); return c;
+}
 function surface(parts, cell, noise, weigh) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], far = cell * 9;
   for (const q of parts) if (!q.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q.lo[i] - cell * 3); hi[i] = Math.max(hi[i], q.hi[i] + cell * 3); }
@@ -76,7 +84,7 @@ function surface(parts, cell, noise, weigh) {
     if (top.cut) { [r, g, b] = P.c; s = 1; }
     col.set([r / s, g / s, b / s, ao], v * 4); mat.set([P.m, P.r, P.g, P.k], v * 4); weigh(list, x, y, z, v, si, sw);
   }
-  return { pos: new Float32Array(pos), nor, col, mat, si, sw, tri };
+  return { pos: new Float32Array(pos), nor, col, mat, si, sw, tri, bend: bend(pos, nor, tri, cell) };
 }
 
 export class Body {
@@ -137,8 +145,8 @@ export class Body {
       const ix = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, i) => i); if (flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } s.tri = ix; if (!chain) contact(s); spread(s, bone);
     }
     let nv = 0, nt = 0; for (const s of sets) { nv += s.pos.length / 3; nt += s.tri.length; }
-    const out = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 4), aMat: new Float32Array(nv * 4), skinIndex: new Uint16Array(nv * 4), skinWeight: new Float32Array(nv * 4) }, index = new Uint32Array(nt); let v = 0, t = 0;
-    for (const s of sets) { out.position.set(s.pos, v * 3); out.normal.set(s.nor, v * 3); out.color.set(s.col, v * 4); out.aMat.set(s.mat, v * 4); out.skinIndex.set(s.si, v * 4); out.skinWeight.set(s.sw, v * 4); for (let i = 0; i < s.tri.length; i++) index[t++] = s.tri[i] + v; v += s.pos.length / 3; }
+    const out = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 4), aMat: new Float32Array(nv * 4), aWear: new Float32Array(nv * 3), skinIndex: new Uint16Array(nv * 4), skinWeight: new Float32Array(nv * 4) }, index = new Uint32Array(nt); let v = 0, t = 0;
+    for (const s of sets) { out.position.set(s.pos, v * 3); out.normal.set(s.nor, v * 3); out.color.set(s.col, v * 4); out.aMat.set(s.mat, v * 4); for (let i = 0; i < s.pos.length / 3; i++) { out.aWear[(v + i) * 3] = s.bend?.[i] ?? 0; out.aWear[(v + i) * 3 + 1] = 1 - s.col[i * 4 + 3]; } out.skinIndex.set(s.si, v * 4); out.skinWeight.set(s.sw, v * 4); for (let i = 0; i < s.tri.length; i++) index[t++] = s.tri[i] + v; v += s.pos.length / 3; }
     this.names.indexOf = indexOf; const g = new T.BufferGeometry(); for (const [k, a] of Object.entries(out)) g.setAttribute(k, new T.BufferAttribute(a, a.length / nv)); g.setIndex(new T.BufferAttribute(index, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e4); this.tris = nt / 3; this.geometry = g; this.layers = this.pieces = null; return this;
   }
 }

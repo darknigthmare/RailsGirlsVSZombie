@@ -3,6 +3,7 @@ import * as T from 'three';
 import { Body } from './body.js';
 import { skin, halo, specter } from './skin.js';
 import { SHAPES } from '../../sim/shapes.js';
+import { ENTRANCES } from './entrances.js';
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 const V = () => new T.Vector3(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), v6 = V(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), q4 = new T.Quaternion(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
@@ -25,7 +26,12 @@ export function gesture(state, f) { const s = f?.states?.[state]?.[0]; if (s) re
 
 function basis(axis, pole, out) { v5.copy(axis).normalize(); v6.copy(pole).addScaledVector(v5, -pole.dot(v5)); if (v6.lengthSq() < 1e-6) v6.set(v5.y, -v5.x, 0.01).addScaledVector(v5, -(v5.y * v5.x - v5.x * v5.y + 0.01 * v5.z)); v6.normalize(); const x = v3.crossVectors(v5, v6); m2.makeBasis(x, v5, v6); return out.setFromRotationMatrix(m2); }
 
-function forge(def) { if (!def.body) { const b = new Body(); b.h = def.h; def.build(b); def.body = b.build(); } return def.body; }
+// Centre de la chair fragile (matière 8) portée par chaque os, au repos et relatif à cet os.
+function weakSpots(body) {
+  const g = body.geometry.attributes, P = g.position, S = {}, out = []; for (let i = 0; i < P.count; i++) { const o = body.names[g.skinIndex.getX(i)], n = g.aMat.getW(i) === 8 ? o : o === 'head' ? '*head' : 0; if (!n) continue; const q = S[n] ??= [0, 0, 0, 0]; q[0] += P.getX(i); q[1] += P.getY(i); q[2] += P.getZ(i); q[3]++; }
+  for (const [n, q] of Object.entries(S)) if (q[3] > 12) { const o = n.replace('*', ''), d = body.def[o]; out.push([n, q[0] / q[3] - d[1], q[1] / q[3] - d[2], q[2] / q[3] - d[3]]); } return out;
+}
+function forge(def) { if (!def.body) { const b = new Body(); b.h = def.h; def.build(b); def.body = b.build(); def.body.weak = weakSpots(def.body); } return def.body; }
 // Fantôme : la silhouette d'un autre boss, en lumière. Corps allégé et partagé, sans ombre ni effets ; sa pose est celle du vrai.
 const ROSTER = new Map(), QUIET = new Proxy({}, { get: () => () => {} });
 export function phantom(id, scene, color) {
@@ -47,6 +53,7 @@ export class Actor {
   }
   // Repart d'un corps intact (les acteurs sont gardés d'une partie à l'autre).
   reset() {
+    this.sag = [0, 0, 0, 0]; this.cue = null; this.oldHips = undefined; this.fix = { x: 0, y: 0, z: 0, up: 0, n: 0 };
     for (const p of this.pieces) this.attach(p.name); this.pieces = []; for (const b of Object.values(this.b)) { b.position.copy(b.userData.rest); b.quaternion.identity(); b.scale.setScalar(1); }
     this.C = {}; this.G = {}; this.t = 0; this.life = 0; this.dead = false; this.flinch = 0; this.flinchSide = 0; this.walk = 0; this.speed = 0; this.vx = this.vz = this.vh = 0; this.openK = 0; this.rage = 0; this.char = 0; this.cloak = 0; this.shown = {}; this.gone = new Set(); this.beat = 0; this.stateK = 0; this.last = null; this.seen = null; this.uni.uState.value.set(0, 1, 0, Math.random()); this.holder.rotation.set(0, 0, 0); this.def.reset?.(this);
   }
@@ -60,7 +67,7 @@ export class Actor {
     this.moved = (dx * S + dz * K) / this.holder.scale.x; this.speed = mix(this.speed, Math.hypot(dx, dz) * i, k); this.vz = mix(this.vz, (dx * S + dz * K) * i, k); this.vx = mix(this.vx, (dx * K - dz * S) * i, k); this.vh = mix(this.vh, dh * i, k);
     this.flinch = Math.max(0, this.flinch - dt * 5); this.openK = mix(this.openK, f.open && !this.dead ? 1 : 0, 1 - Math.exp(-dt * 11)); this.g = this.dead ? 'dead' : this.def.map?.[f.state] ?? gesture(f.state, f); this.q = clamp((f.t ?? this.stateK) / Math.max(0.3, Math.min(0.85, (f.lasts || 9) * 0.6)));
     s.x = mix(s.x, f.slow > 0 ? 1 : 0, 1 - Math.exp(-dt * 7)); s.y = this.dead ? Math.max(0, s.y - dt * 1.2) : 1 + this.openK * 1.2; x.x = this.openK; x.y = this.rage; x.z = this.char; x.w = this.cloak; this.uni.uBeat.value = this.beat;
-    this.holder.position.set(f.x, f.y ?? 0, f.z); this.holder.rotation.y = f.heading; this.holder.visible = !f.hidden;
+    this.holder.position.set(f.x, f.y ?? 0, f.z); this.holder.rotation.set(0, f.heading, 0); if (this.grown) { this.grown = false; this.holder.scale.setScalar((f.h ?? this.def.h) / this.def.h); } this.holder.visible = !f.hidden;
     for (const h of this.halos) h.u.uA.value = this.openK * (0.75 + 0.25 * Math.sin(t * 11));
     for (const p of this.pieces) this.fly(p, dt);
   }
@@ -92,6 +99,18 @@ export class Actor {
   arc(name, a, da, b, db, { size, wave = 0, freq = 2, phase = 0, side = 1, up = 0, twist = 0 } = {}) {
     return this.curve(name, (u, o) => { const w = 1 - u, A = w * w * w, B1 = 3 * w * w * u, C = 3 * w * u * u, D = u * u * u, s = wave * Math.sin(u * freq * 6.283 - phase) * Math.min(1, u * 2.5); return o.set(A * a[0] + B1 * (a[0] + da[0]) + C * (b[0] - db[0]) + D * b[0] + s * side, A * a[1] + B1 * (a[1] + da[1]) + C * (b[1] - db[1]) + D * b[1] + s * up, A * a[2] + B1 * (a[2] + da[2]) + C * (b[2] - db[2]) + D * b[2]); }, size, twist);
   }
+  // Pendant l'ouverture, le corps se replace pour que sa chair fragile soit là où la simulation la touche : fix décale le bassin, straight redresse le buste.
+  settle(dt) {
+    const f = this.foe, F = this.fix, sc = this.holder.scale.x, u = this.u, W = this.body.weak, on = f.open && !this.dead && this.def.fit !== false && f.parts; F.n = 0;
+    if (on && W.length) { let ex = 0, ey = 0, ez = 0, r = 0; const weak = f.parts.some(p => p.zone === 'weak' && !p.off);
+      for (const p of f.parts) {
+        if (p.off || (weak && this.def.fitOn && !this.def.fitOn.includes(p.id)) || (weak ? p.zone !== 'weak' : p.id !== 'head')) continue; const want = weak ? (W.some(w => w[0] === p.id) ? p.id : '') : '*head'; let best = 1e9, bx = 0, by = 0, bz = 0;
+        for (const w of W) { if (want ? w[0] !== want : w[0] === '*head') continue; const o = want === '*head' ? 'head' : w[0]; if (this.gone.has(o)) continue; const q = this.model(o, w[1], w[2], w[3], F1), x = p.x / sc - q.x, y = p.y / sc - q.y, z = p.z / sc - q.z, d = x * x + y * y + z * z; if (d < best) { best = d; bx = x; by = y; bz = z; } }
+        if (best < 1e8) { ex += bx; ey += by; ez += bz; r += p.r / sc; F.n++; }
+      }
+      if (F.n) { ex /= F.n; ey /= F.n; ez /= F.n; r /= F.n; const k = 1 - Math.exp(-dt * 9), m = u * 0.34, l = Math.hypot(ex, ey, ez), c = l > r * 0.3 ? k : 0; F.x = clamp(F.x + ex * c, -m, m); F.y = clamp(F.y + ey * c, -m * 1.3, m * 1.5); F.z = clamp(F.z + ez * c, -m, m); F.up = clamp(F.up + (l > r * 0.45 && ey > 0 ? dt * 3 : -dt * 0.15), 0, 0.9); } }
+    if (!F.n) { const k = Math.exp(-dt * 6); F.x *= k; F.y *= k; F.z *= k; F.up *= k; }
+  }
   // Pend selon la vraie verticale et traîne derrière le mouvement : chaînes, pans de tissu, viscères. x, y, z : attache dans le repère de l'os parent ; out : écart vers l'avant de cet os.
   hang(name, x, y, z, length, { sway = 0.05, stiff = 1, out = 0, phase = 0, floor = 0.03, size } = {}) {
     const c = this.body.chains[name]; if (!c) return this; const par = this.b[c.bones[0]].parent; this.fk(par, H1, HQ); const A = H2.set(x, y, z).applyQuaternion(HQ).add(H1), O = H3.set(0, 0, 1).applyQuaternion(HQ); O.y = 0; O.normalize(); const inv = HQ2.copy(HQ).invert(), t = this.time, lx = clamp(-this.vx * 0.09 - this.vh * 0.12, -0.7, 0.7) / stiff + O.x * out, lz = clamp(-this.vz * 0.09, -0.7, 0.7) / stiff + O.z * out, m = Math.min(1, Math.hypot(lx, lz));
@@ -120,17 +139,23 @@ export class Actor {
   // Réglé sur le temps, pas sur les images : n fois par seconde.
   every(dt, n) { return Math.random() < dt * n; }
 }
-const V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), PT = V(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), E1 = new T.Euler(), H1 = V(), H2 = V(), H3 = V(), HQ = new T.Quaternion(), HQ2 = new T.Quaternion();
+const V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), F1 = V(), PT = V(), Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), E1 = new T.Euler(), H1 = V(), H2 = V(), H3 = V(), HQ = new T.Quaternion(), HQ2 = new T.Quaternion();
 
 // Fabrique d'une espèce de boss : { h, build(b), init?, reset?, pose(e, dt, t), die?(e, dt, t) } → make / pose / die attendus par Horde.
 export function species(id, def) {
-  const pool = []; def.id = id; def.seed ??= 0.5; ROSTER.set(id, def);
+  const pool = []; def.id = id; def.seed ??= 0.5; def.entrance ??= ENTRANCES[id]; ROSTER.set(id, def);
   return {
     def, h: def.h,
     warm() { forge(def); },
     make(horde, foe) { let e = pool.pop(); if (e) { e.horde = horde; e.fx = horde.fx; e.reset(); } else e = new Actor(def, horde, foe); e.key = e.id = id; e.free = () => { for (const p of [...e.pieces]) e.attach(p.name); pool.push(e); }; if (foe) this.bind(e, foe); return e; },
     bind(e, foe) { e.foe = foe; e.lx = foe.x; e.lz = foe.z; e.holder.scale.setScalar((foe.h ?? SHAPES[id].h) / def.h); },
-    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); if (e.life < dt * 1.5) def.enter?.(e); def.pose(e, dt, t, f); e.lights(); },
+    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); this.stage(e, dt, t, f); e.settle(dt); e.lights(); },
+    // Entrée en scène : l'entrée choisit le geste, puis déplace le corps déjà posé.
+    stage(e, dt, t, f) {
+      const E = def.entrance, on = E && f.state === 'enter' && f.lasts > 0, k = on ? clamp(f.t / f.lasts) : 1; if (on) { const g = E.g?.(k); if (g) { e.g = def.map?.[g] ?? g; e.q = clamp(k * 3); } }
+      def.pose(e, dt, t, f); if (!on) { if (e.cue) { E.end?.(e); e.cue = null; e.uni.uFx.value.w = e.cloak = 0; } return; }
+      e.cue ??= {}; e.lift = e.turn = e.tilt = e.tip = 0; e.grow = null; E.run(e, k, dt, t, f); const H = e.holder; H.position.y += e.lift; H.rotation.set(e.tip, f.heading + e.turn, e.tilt, 'YXZ'); if (e.grow) { const s = (f.h ?? def.h) / def.h; H.scale.set(s * e.grow[0], s * e.grow[1], s * e.grow[0]); e.grown = true; }
+    },
     die(e, dt) { const f = e.foe; if (!f) return; if (!e.dead) { e.dead = true; e.t0 = e.t ?? 0; f.state = 'dead'; f.open = false; f.t = 0; e.dt = 0; } e.dt += dt; e.time = (e.time ?? 0) + dt; f.t = e.dt; e.begin(dt, e.time); def.pose(e, dt, e.time, f); def.die?.(e, dt, e.dt, f); e.lights(); },
     dispose() { for (const e of pool) { e.material.dispose(); for (const h of e.halos) h.material.dispose(); e.mesh.skeleton.dispose(); } pool.length = 0; def.body?.geometry.dispose(); def.body = null; def.ghost?.body?.geometry.dispose(); def.ghost = null; }
   };

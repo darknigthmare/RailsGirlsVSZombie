@@ -12,6 +12,7 @@ function face(b, H) {
   b.add(plate([[-0.9, 0], [-0.75, 0.35], [-0.35, 0.62], [0, 0.7], [0.35, 0.62], [0.75, 0.35], [0.9, 0]].map(q => q.map(v => v * r)), 0.012, 0.006), 'head', LEATHER, 0, y + r * 0.42, z + r * 0.8, 1.95).add(sphere(r * 0.24, 10), 'head', TRIM, 0, y + r * 0.98, z + r * 1.34, 0, 0, 0, 1, 1.3, 0.5).add(cyl(r * 1.14, r * 1.14, r * 0.08, 24, true), 'head', TRIM, 0, y + r * 0.78, z, -0.1);
 }
 export const B002 = species('B002', {
+  fit: false,
   h: 3.3, rage: 0xff8a1a, open: 0xffb040, map: { advance: 'walk', bash: 'raise', unlock: 'cast', combo: 'slam', winded: 'kneel' },
   build(b) {
     human(b, { m: 1.22, sh: 0.25, hip: 0.115, hunch: 0.05, head: 0.098, skin: SKIN, top: COAT, arms: COAT, fore: COAT, hands: LEATHER, legs: p(0x1a1e28, 'cloth'), boots: BOOT, noise: lumps(0.006, 5), face });
@@ -44,5 +45,7 @@ export const B002 = species('B002', {
     e.drape('coat', 6, 0.165 * u, 0.62 * u, { oval: 0.12, out: 0.2 }); e.rage = e.smooth('rage', III ? 0.45 : 0, dt, 2);
     if (III && !e.dead && e.every(dt, 9)) { const w = e.world('baton'); e.fx?.sparks?.(w.x, w.y, w.z, 2, 3, null, [2.6, 2.2, 1]); }
   },
-  reset(e) { e.D = null; e.fell = false; }
+  // Porte lâchée, clés semées, lampe qui claque : la prison s'ouvre avec lui.
+  die(e, dt, s) { if (s > 0.2) e.shed('door', [0.4, 1.5, 3], { spin: 2, floor: 0.08 }); if (s > 0.55) e.shed('keys', [-2.4, 4, 2]); if (s > 0.7) e.shed('baton', [-2.5, 3, 1]); if (s > 1.5 && !e.pop) { e.pop = true; const w = e.world('lamp'); e.fx?.sparks?.(w.x, w.y, w.z, 14, 4); e.shed('lamp', [-1, 2, 2]); } },
+  reset(e) { e.pop = false; e.heads = 0; e.D = null; e.fell = false; }
 });

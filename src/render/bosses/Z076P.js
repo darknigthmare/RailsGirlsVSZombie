@@ -37,5 +37,7 @@ export const Z076P = species('Z076P', {
     e.cloak = e.smooth('cloak', clamp(cloak) * 0.965, dt, f.state === 'vanish' ? 2.5 : 9); e.mesh.castShadow = e.cloak < 0.5; e.uni.uState.value.y *= 1 - e.cloak * 0.75; e.ht.u.uA.value = (e.dead ? Math.max(0, 1 - e.dt) : 1) * beat * mix(0.7, 0.42, e.cloak) + e.openK * 0.5; e.rage = e.smooth('rage', f.stage >= 2 ? 0.6 : 0, dt, 2);
     if (e.step === 1) e.fx?.ring?.(f.x, f.z, 1.3, [0.25, 0.32, 0.42], 0.9, 0.06);
   },
-  reset(e) { e.fell = false; }
+  // Le feu qui le portait s'échappe d'un coup : il reste une carcasse de charbon.
+  die(e, dt, s, f) { if (s < 1.4 && e.every(dt, 40)) { const w = e.world('chest'); e.fx?.fire?.(w.x, w.y, w.z, 1.1); } if (s > 1.4 && !e.pop) { e.pop = true; const w = e.world('chest'); e.fx?.explosion?.(w.x, w.y, w.z, 0.7); e.fx?.ring?.(f.x, f.z, 5, [2.2, 0.9, 0.2], 0.6); } e.char = clamp(s / 1.4); },
+  reset(e) { e.pop = false; e.heads = 0; e.fell = false; }
 });

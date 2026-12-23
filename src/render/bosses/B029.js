@@ -12,7 +12,7 @@ function face(b, H) { const { y, z, r } = H; b.ball('head', MEAT, [0, y, z], r *
 export const B029 = species('B029', {
   h: 6, rage: 0xff5a18, open: 0xffa030, map: { colossus: 'walk', gather: 'gather', shed: 'shed' },
   build(b) {
-    human(b, { m: 1.95, sh: 0.43, hip: 0.22, arm: 1.5, hunch: 0.16, head: 0.14, waist: 1.0, leg: 1.1, skin: MEAT, top: MEAT, legs: DEEP, boots: MEAT, sole: false, hand: 1.6, face, cell: 0.027, noise: lumps(0.03, 3) });
+    human(b, { m: 1.95, sh: 0.43, hip: 0.22, arm: 1.5, hunch: 0.16, head: 0.14, waist: 1.0, leg: 1.1, skin: MEAT, top: MEAT, legs: DEEP, boots: MEAT, sole: false, hand: 1.6, face, cell: 0.029, noise: lumps(0.03, 3) });
     const s = b.s, { A, H, arm: { el, wr } } = b, M = (x, y, z) => [x * s, y * s, z * s]; b.bone('knot', 'chest', 0, 1.02, 0.4).bone('flapL', 'chest', 0.2, 1.1, 0.3).bone('flapR', 'chest', -0.2, 1.1, 0.3); ['chest', 'chest', 'spine', 'spine', 'armL', 'armR', 'foreL', 'foreR'].forEach((q, i) => { const a = [[0.36, 1.42, 0.3], [-0.34, 1.44, 0.28], [0.3, 0.98, 0.22], [-0.3, 0.98, 0.22], [0.52, 1.2, 0.2], [-0.52, 1.2, 0.2], [0.66, 0.85, 0.22], [-0.66, 0.85, 0.22]][i]; b.bone('w' + i, q, ...a); });
     // Le nœud : cages thoraciques soudées, plusieurs cœurs battant ensemble.
     b.layer(0.012, { k: 0.03 }).ball('knot', KNOT, [0, 1.02, 0.42], 0.1); for (let i = 0; i < 9; i++) { const a = i * 2.4, h = i / 4.5 - 0.9, c = Math.sqrt(1 - h * h); b.ball('knot', i % 3 ? KNOT : SINEW, [Math.cos(a) * c * 0.1, 1.02 + h * 0.1, 0.42 + Math.sin(a) * c * 0.09], 0.05); } for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; b.f('chest', SINEW, [Math.sin(a) * 0.22, 1.02 + Math.cos(a) * 0.22, 0.3], [Math.sin(a + 0.3) * 0.11, 1.02 + Math.cos(a + 0.3) * 0.11, 0.38], 0.035, 0.02); }

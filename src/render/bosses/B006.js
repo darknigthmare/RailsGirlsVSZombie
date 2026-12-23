@@ -34,6 +34,8 @@ export const B006 = species('B006', {
     const sc = !f.parts || has(f, 'scar') || f.stage >= 1 ? 1 : 0; e.size('scar', 0.2 + sc * 0.9); e.sh.u.uA.value *= sc; e.rage = e.smooth('rage', f.stage >= 2 ? 0.95 : 0, dt, 2); e.hang('ch0', 0.24 * u, 0.12 * u, 0.02 * u, 0.5 * u, { phase: 1, out: 0.1 }); e.hang('ch1', -0.24 * u, 0.12 * u, 0.02 * u, 0.5 * u, { phase: 3, out: 0.1 }); e.hang('belt', 0.12 * u, -0.02 * u, 0.17 * u, 0.34 * u, { phase: 2 });
     if (g3(e)) e.fx?.ring?.(f.x, f.z, 4, [0.6, 0.45, 0.35], 0.4, 0.3);
   },
-  reset(e) { e.fell = false; }
+  // Les dernières plaques sautent une à une, puis la cicatrice cède et le géant s'abat.
+  die(e, dt, s, f) { ['plateKnee', 'plateArm', 'plateChest'].forEach((n, i) => { if (s > 0.15 + i * 0.3) e.shed(n, [i - 1, 5, 4]); }); if (s < 1.6 && e.every(dt, 16)) e.fx?.blood?.(e.world('scar'), { x: 0, y: 0.4, z: 1 }, 8, 3); if (s > 1.7 && !e.pop) { e.pop = true; e.fx?.ring?.(f.x, f.z, 11, [1.1, 0.9, 0.7], 1, 0.8); for (let i = 0; i < 5; i++) e.fx?.dust?.(f.x + (Math.random() - 0.5) * 4, f.z + 1, 14, 2.6); } },
+  reset(e) { e.pop = false; e.heads = 0; e.fell = false; }
 });
 const g3 = e => e.step === 1 && e.foe.stage >= 2;

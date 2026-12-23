@@ -52,5 +52,7 @@ export const B007 = species('B007', {
     });
     const s = Math.sin(t * 1.4); e.arc('tail', [0, -0.3, -1.0], [0, 0, -1], [s * 1.4 + (wr ? Math.sin(t * 9) : 0), -0.95 - e.sw2, -3.6], [Math.cos(t * 1.4) * 0.9, 0, -1.1], { wave: 0.15, phase: t * 2.5 }); e.rage = e.smooth('rage', f.stage >= 2 ? 0.7 : 0, dt, 2);
   },
-  reset(e) { e.hit = {}; e.cutBefore = {}; e.hd = []; }
+  // Les cous s'effondrent l'un après l'autre ; le corps fond dans son propre venin.
+  die(e, dt, s, f) { for (let i = 0; i < 3; i++) if (s > 0.6 + i * 0.5 && e.heads !== i + 1 && (e.heads ?? 0) === i) { e.heads = i + 1; const x = f.x + Math.cos(f.heading) * (i - 1) * 1.8 + Math.sin(f.heading) * 2.4, z = f.z - Math.sin(f.heading) * (i - 1) * 1.8 + Math.cos(f.heading) * 2.4; e.fx?.dust?.(x, z, 16, 1.6); e.fx?.splash?.({ x, y: 0.4, z }); } if (s > 2 && s < 6 && e.every(dt, 6)) e.fx?.splash?.({ x: f.x + (Math.random() - 0.5) * 3, y: 0.3, z: f.z + (Math.random() - 0.5) * 3 }); e.uni.uState.value.z = clamp((s - 2.6) / 5) * 0.75; },
+  reset(e) { e.pop = false; e.heads = 0; e.hit = {}; e.cutBefore = {}; e.hd = []; }
 });

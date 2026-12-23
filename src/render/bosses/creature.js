@@ -56,10 +56,12 @@ export function prowl(e, dt, t, style = {}, post) {
     for (const [n, v, d] of [['handL', J.wr, 0.08], ['handR', J.wr, -0.02], ['footL', J.hk, -0.04], ['footR', J.hk, 0.08]]) { const side = n.endsWith('L') ? 1 : -1, up = side === s ? w * 0.95 : w * 0.16, kick = D ? 0 : Math.max(0, Math.sin(t * 5 + d * 40)) * 0.07 * h; G[n] = [mix(v[0], side * s * -h * 0.46, z), up * z * 0.55 + kick, v[2] + d * l, z]; }
     rate = 12; if (D && z >= 1 && !e.fell) { e.fell = true; e.fx?.dust?.(f.x, f.z, 20, 0.6 * h); e.fx?.ring?.(f.x, f.z, h * 1.8, [1.1, 0.9, 0.8], 0.6); }
   }
-  G.neckR[0] -= e.flinch * 0.15; G.spineR[1] += e.flinch * e.flinchSide * 0.08; post?.(G, { g, q, t, k, run, slow, tr, c }); const C = e.damp(dt, style.rate?.[g] ?? rate); gait(e, C); return C;
+  G.neckR[0] -= e.flinch * 0.15; G.spineR[1] += e.flinch * e.flinchSide * 0.08; post?.(G, { g, q, t, k, run, slow, tr, c }); // Blessée, la bête épargne une patte avant ; le corps s'écrase sur chaque appui puis remonte.
+  if (f.max > 1 && !e.dead) { const v = clamp(0.4 - f.hp / f.max, 0, 0.3) * 3 * k * (1 - run); G.neckR[0] += v * 0.2 * Math.max(0, sw); G.hips[1] -= v * 0.05 * h * Math.max(0, sw); G.chestR[2] += v * 0.08 * Math.max(0, sw); G.handL[1] += v * 0.04 * h * Math.max(0, -sw); }
+  const C = e.damp(dt, style.rate?.[g] ?? rate), S = e.sag, m = Math.min(dt, 0.033); S[1] += (-S[0] * 170 - S[1] * 12) * m - (e.step === 1 ? 0.2 * Math.min(2, W) : 0); S[0] = clamp(S[0] + S[1] * m, -0.05, 0.04); C.hips[1] += S[0] * h * 0.5; gait(e, C); C.hips[1] -= S[0] * h * 0.5; return C;
 }
 export function gait(e, C) {
-  const b = e.b, J = e.body.J, r = (n, v) => b[n].rotation.set(v[0], v[1], v[2]), H0 = b.hips.userData.rest, lie = C.lie?.[0] ?? 0, up = 1 - Math.abs(lie) * 0.7; b.hips.position.set(H0.x + C.hips[0], H0.y + C.hips[1], H0.z + C.hips[2]); r('hips', C.hipsR); r('spine', C.spineR); r('chest', C.chestR); r('neck', C.neckR); r('head', C.headR); b.jaw.rotation.x = C.jaw[0];
+  const b = e.b, J = e.body.J, r = (n, v) => b[n].rotation.set(v[0], v[1], v[2]), H0 = b.hips.userData.rest, lie = C.lie?.[0] ?? 0, up = 1 - Math.abs(lie) * 0.7; b.hips.position.set(H0.x + C.hips[0] + e.fix.x, H0.y + C.hips[1] + e.fix.y, H0.z + C.hips[2] + e.fix.z); r('hips', C.hipsR); r('spine', C.spineR); r('chest', C.chestR); r('neck', C.neckR); r('head', C.headR); b.jaw.rotation.x = C.jaw[0];
   for (const [n, k] of [['L', 1], ['R', -1]]) { const a = C['hand' + n], f = C['foot' + n], c = Math.cos(a[3] * 1.3), s = Math.sin(a[3] * 1.3), c2 = Math.cos(f[3]), s2 = Math.sin(f[3]); e.ik('arm' + n, 'fore' + n, 'hand' + n, k * a[0], a[1] + J.wr[1], a[2], k * 0.15, 0, -1, 0, 0, -1); e.ik('leg' + n, 'shin' + n, 'foot' + n, k * f[0], f[1] + J.hk[1], f[2], k * 0.2, 0, 1, 0, 0, 1); e.face('hand' + n, -lie * 0.9, c * up, s, 0, -s, c); e.face('foot' + n, -lie * 0.9, c2 * up, s2, 0, -s2, c2); }
 }
 

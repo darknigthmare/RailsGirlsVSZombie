@@ -1,6 +1,6 @@
 // Butcher : boucher du Dead Mall, ventre recousu, masque de cochon en fonte, hachoir géant, crochets au bout de leurs chaînes et carcasse sur le dos.
 import { p, lumps } from './body.js';
-import { species, has, clamp } from './actor.js';
+import { species, has, part, clamp } from './actor.js';
 import { human, act, wield, skull } from './human.js';
 import { box, cyl, plate, join, links, ring, sphere, cloth, tube, cone } from './geo.js';
 
@@ -40,10 +40,10 @@ export const B003 = species('B003', {
       G.hipsR[2] *= 1.6; if (g === 'walk' || g === 'idle' || g === 'charge') { G.handR = [0.5, 1.0 + sw * 0.05 * k, 0.24]; G.shaft = [0.15, 1, 0.5]; G.handL = [-0.5, 1.1, 0.3]; if (g === 'charge') { G.spineR[0] = 0.22; G.handR = [0.44, 1.7, 0]; G.shaft = [0.1, 1, -0.5]; } }
       if (f.state === 'hook') { const a = e.stateK * 8; G.handL = [-0.45 + Math.cos(a) * 0.12, 1.95, Math.sin(a) * 0.12]; G.handR = [0.5, 0.9, 0.1]; }
       if (f.state === 'reel') { const a = Math.sin(e.stateK * 7); G.handL = [-0.12, 1.2 + a * 0.06, 0.55 - a * 0.16]; G.handR = [0.12, 1.12 - a * 0.06, 0.5 + a * 0.16]; G.spineR = [-0.2, 0, 0]; G.chestR = [-0.15, 0, 0]; G.headR = [0.1, 0, 0]; G.footL = [-0.22, 0, 0.42]; G.footR = [0.2, 0, -0.3]; G.shaft = [1, 0.3, 0]; }
-      if (f.state === 'tangled') { G.handL = [-0.2, 1.45, 0.6]; G.spineR = [0.1, -0.3, 0.2]; }
+      if (f.state === 'tangled') { G.handL = [0.1, 1.15, 0.5]; G.handR = [0.5, 0.95, 0.1]; G.spineR = [0.1, 0.35, 0.1]; G.chestR = [0.1, 0.3, 0]; G.footL = [-0.2, 0, 0.35]; }
     }); wield(e, C, 'cleaver');
     // La chaîne va de sa main au crochet, lancé vers hookAt ou tournoyant au-dessus de lui.
-    const H = e.model('handL', 0, -0.06 * u, 0), at = f.hookAt, a = e.stateK * 8, q = f.state === 'hook' ? clamp((e.stateK - 0.8) * 3) : 1, spin = [H.x + Math.cos(a) * 1.5 * u * 0.6, H.y + 0.7, H.z + Math.sin(a) * 1.5 * u * 0.6], w = at ? e.local(at.x, at.y ?? 1.2, at.z) : { x: 0.6, y: 1.2, z: 7 }, E = [spin[0] + (w.x - spin[0]) * q, spin[1] + (w.y - spin[1]) * q, spin[2] + (w.z - spin[2]) * q], sag = 0.25 * (1 - q * 0.7);
+    const H = e.model('handL', 0, -0.06 * u, 0), at = f.hookAt, a = e.stateK * 8, q = f.state === 'hook' ? clamp((e.stateK - 0.8) * 3) : 1, spin = [H.x + Math.cos(a) * 1.5 * u * 0.6, H.y + 0.7, H.z + Math.sin(a) * 1.5 * u * 0.6], w = at ? e.local(at.x, at.y ?? 1.2, at.z) : { x: 0.6, y: 1.2, z: 7 }, E = [spin[0] + (w.x - spin[0]) * q, spin[1] + (w.y - spin[1]) * q, spin[2] + (w.z - spin[2]) * q], hp = part(f, 'hook'); if (f.state === 'tangled' && hp) { const k = 1 / e.holder.scale.x, j = 0.04 * Math.sin(t * 17); E[0] = hp.x * k + j; E[1] = hp.y * k + 0.2; E[2] = hp.z * k; } const sag = 0.25 * (1 - q * 0.7);
     if (h > 0.02) { e.arc('line', [H.x, H.y, H.z], [(E[0] - H.x) * 0.3, -sag, (E[2] - H.z) * 0.3], E, [(E[0] - H.x) * 0.3, sag, (E[2] - H.z) * 0.3], { size: () => h }); e.b.hookB.position.set(E[0], E[1] - 0.2, E[2]); e.b.hookB.rotation.set(1.2 * q, t * (1 - q) * 3, 0); } else e.curve('line', (v, o) => o.set(H.x, H.y, H.z), () => 0.001);
     e.size('hookB', h).size('cleaver', f.state === 'reel' ? 0 : 1); e.hk.u.uA.value = h * 0.6; e.b.spool.rotation.z = f.state === 'reel' ? -t * 9 : t;
     e.hang('apron', 0, -0.05 * u, 0.33 * u, 0.72 * u, { out: 0.1, stiff: 1.6, sway: 0.02 }); e.hang('h1', 0.24 * u, -0.02 * u, 0.12 * u, 0.42 * u, { phase: 1 }); e.hang('h2', -0.25 * u, -0.02 * u, 0.08 * u, 0.42 * u, { phase: 2 }); e.hang('h3', -0.16 * u, -0.02 * u, -0.2 * u, 0.42 * u, { phase: 4 });

@@ -3,11 +3,14 @@
 import * as T from 'three';
 import { pbr } from '../env.js';
 
-const PARS = /* glsl */`flat varying float vKind;varying vec4 vMat;uniform vec4 uState,uFx;uniform vec3 uRage,uOpenC;uniform float uBeat;float gRim,gEmber,gCrack,gVein;
+const PARS = /* glsl */`flat varying float vKind;varying vec4 vMat;varying float vBack;uniform vec4 uState,uFx;uniform vec3 uRage,uOpenC;uniform float uBeat;float gRim,gEmber,gCrack,gVein;
 vec2 cell3(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int k=0;k<27;k++){vec3 g=vec3(float(k%3),float((k/3)%3),float(k/9))-1.;vec3 r=g+.15+.7*vec3(h31(i+g),h31(i+g+17.),h31(i+g+31.))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(sqrt(a),sqrt(b)-sqrt(a));}`;
 const COLOR = /* glsl */`
   int K=int(vKind+.5);float ao=vColor.a;gRim=0.;gEmber=0.;gCrack=0.;gVein=0.;diffuseColor.a=1.;
   if(uFx.w>0.&&h31(floor(vO*70.)+floor(uTime*6.))<uFx.w)discard;
+  gL0=K==0?vec4(.8,0.,0.,.12):K==12?vec4(.65,0.,0.,.8):K==1?vec4(0.,0.,.7,0.):K==3?vec4(.3,0.,0.,.1):K==5?vec4(.12,0.,0.,.45):K==7?vec4(0.,.75,0.,0.):K==10?vec4(0.,0.,.15,.3):K==11?vec4(0.,0.,0.,.7):vec4(0.);
+  gL1=K==7?vec4(1.,.92,.8,.3):K==1?vec4(.8,.8,.85,.4):K==5||K==11?vec4(1.,.5,.3,.16):K==12?vec4(1.,.24,.14,.14):K==10?vec4(.7,.6,.5,.34):vec4(1.,.32,.18,.3);
+  float ridge=clamp(vWear.x,0.,1.),fold0=clamp(-vWear.x,0.,1.);gThin=1.-vWear.y;
   float big=fbm3(vO*1.3+uState.w*31.),fine=n3(vO*23.);
   if(K==0||K==12){
     float fib=n3(vec3(vO.x*17.,vO.y*3.2,vO.z*17.)+big*3.);float v=abs(n3(vO*5.2+big*2.)-.5);gVein=smoothstep(.035,.0,v);
@@ -40,7 +43,11 @@ const COLOR = /* glsl */`
   }else if(K==13){
     float cr=smoothstep(.04,.0,abs(fbm3(vO*1.7)-.5));diffuseColor.rgb*=(.6+.7*gDetail)*(1.-cr*.6);gDetail=gDetail*1.6-cr*1.2;
   }
-  diffuseColor.rgb*=mix(.22,1.,smoothstep(.0,.9,ao));
+  // Robe des bêtes : dos sombre, ventre pâle, taches entre les deux.
+  if(K==0||K==5||K==7){float bk=smoothstep(-.35,.85,vBack+(big-.5)*.8);diffuseColor.rgb*=mix(vec3(1.22,1.16,1.05),vec3(.62,.64,.72),bk);}
+  // Creux gorgés de sang noir, arêtes tendues et pâlies par l'usure.
+  if(K!=4&&K!=8&&K!=9){vec3 deep=K==0||K==12?vec3(.34,.1,.08):K==1||K==10?vec3(.3,.26,.23):vec3(.36,.3,.25);diffuseColor.rgb*=mix(vec3(1.),deep,smoothstep(.12,.7,fold0)*.75);diffuseColor.rgb*=1.+ridge*(K==0?.45:K==1?.5:K==3||K==13||K==6?.7:.3);gDetail+=ridge*.12;}
+  diffuseColor.rgb*=mix(.42,1.,smoothstep(.0,.9,ao));
   if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.052,.008,c.y)*smoothstep(.42,.66,n3(vO*1.6+4.));}}
   float rg=uFx.y*(K==0||K==12||K==13||K==6||K==5||K==3?1.:0.);if(K!=2)gCrack*=step(.001,rg);diffuseColor.rgb*=1.-gCrack*rg*.7;
   if(uFx.z>0.&&K!=4&&K!=9){float c=smoothstep(uFx.z*1.25,uFx.z*1.25-.3,gDetail*.6+big*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.010,.009)*(1.+fine),c*.93);gEmber=c*smoothstep(.055,.0,abs(n3(vO*6.+uTime*.12)-.5));}
@@ -60,9 +67,9 @@ const EMISSIVE = /* glsl */`{int K=int(vKind+.5);float nv=clamp(dot(normalize(no
 export function skin({ rage = 0xff5a14, open = 0xffb040, seed = 0.5 } = {}) {
   const u = { uState: { value: new T.Vector4(0, 1, 0, seed) }, uFx: { value: new T.Vector4(0, 0, 0, 0) }, uRage: { value: new T.Color(rage) }, uOpenC: { value: new T.Color(open) }, uBeat: { value: 0 } };
   const m = pbr({ vertexColors: true, roughness: 0.6, side: T.DoubleSide }, {
-    space: 'object', scale: 2.2, bump: 0.034, vary: 0.35, grime: 0.35, wet: 0.7, key: 'boss-skin', uniforms: u, pars: PARS, color: COLOR, emissive: EMISSIVE,
+    space: 'object', lobes: true, decals: false, cover: 0.6, wear: 0.12, micro: 'grain', scale: 2.2, bump: 0.034, vary: 0.35, grime: 0.35, wet: 0.7, key: 'boss-skin', uniforms: u, pars: PARS, color: COLOR, emissive: EMISSIVE,
     rough: 'roughnessFactor=clamp(vMat.y+(gDetail-.5)*.3+(int(vKind+.5)==2?gCrack*.45:0.),.05,1.);', metal: 'metalnessFactor=vMat.x*(int(vKind+.5)==2?1.-gCrack*.8:1.);',
-    patch: s => { s.vertexShader = s.vertexShader.replace('varying vec3 vW,vO,vWN;', 'varying vec3 vW,vO,vWN;attribute vec4 aMat;flat varying float vKind;varying vec4 vMat;').replace('vO=position;', 'vO=position;vKind=aMat.w;vMat=aMat;'); }
+    patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;flat varying float vKind;varying vec4 vMat;varying float vBack;').replace('vO=position;', 'vO=position;vKind=aMat.w;vMat=aMat;vBack=normal.y;'); }
   });
   return { material: m, u };
 }
