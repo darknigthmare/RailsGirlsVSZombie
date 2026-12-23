@@ -51,7 +51,7 @@ export const CHAPTERS = {
       panels(s, 'rods', [-0.6, 0, 0.6].map(u => ({ id: 'barres', kind: 'barres', label: 'Barres de contrôle', ...spot(s, u, 0.3), r: 0.7, hp: 90 })), () => { o.core = Math.max(0, o.core - 45); notice(s, 'Barres insérées'); }, 20); if (o.core > 60) { const p = o.rods.find(v => v.prop && !v.used); if (p) mark(s, 'tirer', p.prop); }
       if (o.core >= 100) { o.core = 40; o.burst = true; notice(s, 'Décharge', 'Le réseau encaisse'); for (const g of alive(s)) s.hurtGen(g, g.max * 0.18); }
     } } },
-  12: { days: 9, threat: 0.8, task: () => reach(5, 9, 'Ouvrir les cinq laboratoires', 'Laboratoire'),
+  12: { days: 9, threat: 0.78, task: () => reach(5, 9, 'Ouvrir les cinq laboratoires', 'Laboratoire'),
     danger: { step(s, dt) {
       const o = s.stage; o.shut ??= [0, 0]; panels(s, 'locks', [-0.8, 0.8].map(u => ({ id: 'sas', kind: 'sas', label: 'Commande du sas', ...spot(s, u, 0.5), r: 0.7, hp: 90 })), i => { o.shut[i] = 9; notice(s, 'Sas fermé'); }, 24);
       const wall = s.map.bounds.near + (s.map.bounds.far - s.map.bounds.near) * 0.55; for (const i of [0, 1]) if ((o.shut[i] -= dt) > 0) for (const f of s.foes) if (!f.boss && !f.y && (f.x < 0) === !i && f.z < wall && f.z > wall - 2) f.z = wall - 2;
@@ -73,7 +73,7 @@ export const CHAPTERS = {
     danger: { effects: [{ id: 'innocents', on: { shot: holdFire } }], step(s, dt) { stepVillagers(s, dt); panels(s, 'bell', [{ id: 'cloche', kind: 'cloche', label: 'Cloche d’alerte', ...spot(s, 0.6, 0.35), y: 4, r: 0.8, hp: 50 }], () => { for (const a of s.allies) if (a.path) a.halt = Math.max(a.halt ?? 0, 6); for (const f of s.foes) s.slow(f, 0.4, 5); notice(s, 'Tout le monde à couvert'); }, 22); } } },
   16: { days: 9, threat: 0.8, weather: ['MET06'], start(s) { swap(s, 0.4, s.day < 4 ? ['Z031', 'Z033'] : ['Z031', 'Z032', 'Z033', 'Z036'], { pack: 3 }); },
     task: () => destroy(3, { hp: 3600, label: 'Foyer', kind: 'foyer', v: 0.45, text: 'Trouver et brûler les foyers', sights: true, each(s, o, dt) { if ((o.wait = (o.wait ?? 8) - dt) <= 0) { o.wait = 15; s.spawn('Z031', o.x, o.z - 1, { free: true }); } } }) },
-  17: { days: 9, threat: 0.8, task: () => guard(3, [-0.8, -0.35, 0.35, 0.8].map(u => ({ u, v: 0.1, kind: 'lanterne', name: 'Lanterne', hp: 150, r: 0.6 })), 'Garder les lanternes allumées'),
+  17: { days: 9, threat: 0.74, task: () => guard(3, [-0.8, -0.35, 0.35, 0.8].map(u => ({ u, v: 0.1, kind: 'lanterne', name: 'Lanterne', hp: 150, r: 0.6 })), 'Garder les lanternes allumées'),
     // Mausolées : ouverts, ils rendent leurs morts. On les referme d'un tir.
     danger: { start(s) { s.stage.crypt = 8; s.stage.open = []; }, step(s, dt) { const o = s.stage; o.open = o.open.filter(p => s.props.includes(p)); if ((o.crypt -= dt) <= 0) { o.crypt = 16; if (o.open.length < 2) o.open.push(prop(s, { id: 'mausolee', kind: 'mausolee', label: 'Mausolée ouvert', ...spot(s, (rnd(s) - 0.5) * 1.8, 0.6), r: 1.1, hp: 520, wait: 1.5 })); } for (const p of o.open) { mark(s, 'tirer', p); if ((p.wait -= dt) <= 0) { p.wait = 5.5; s.spawn('Z068', p.x, p.z + 1, { free: true }); } } }, end(s) { for (const p of s.stage.open) dropProp(s, p); } } },
   18: { days: 9, threat: 0.8, weather: ['MET07', 'MET08'], task: () => destroy(3, { hp: 5600, label: 'Cuve cryogénique', kind: 'cuve', v: 0.6, text: 'Prendre la cryogénie' }),

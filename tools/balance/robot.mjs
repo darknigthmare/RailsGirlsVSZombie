@@ -46,7 +46,7 @@ export class Robot {
     input.move = side ? (p.x * side < -1.6 ? 0 : -side) : danger ? this.flee(danger) : s.trial?.goal === 'drive' ? (this.way = p.u > s.track.max - 1 ? -1 : p.u < s.track.min + 1 ? 1 : this.way ?? 1) : go ? this.toward(go.ref) : g && this.front(g) < 0.35 ? this.toward({ x: g.x, z: g.z }) : 0;
     const noise = marks.some(m => m.kind === 'épargner' && s.task?.kind === 'study') && s.task.noise > 55 && this.threat > 3, scan = s.task?.kind === 'observe' && this.threat > 9 && marks.find(m => m.kind === 'viser');
     if (scan) { this.off = { x: 0, y: 0 }; input.aim = this.aim(scan.ref); return input; } if (!g) return input;
-    input.aim = this.aim(g, this.head); const spare = s.task?.kind === 'observe' && (() => { const h = s.trace(input.aim.o, input.aim.d); return h?.foe?.docile; })();
+    input.aim = this.aim(g, this.head); const spare = s.task?.kind === 'observe' && s.foes.some(f => { if (!f.docile) return false; const { o, d } = input.aim, x = f.x - o.x, y = (f.y ?? 0) + f.h * 0.5 - o.y, z = f.z - o.z; return (x * d.x + y * d.y + z * d.z) / Math.hypot(x, y, z) > 0.9985; });
     input.fire = this.wait <= 0 && s.gun.heat < this.k.heat && !noise && !spare; return input;
   }
 }

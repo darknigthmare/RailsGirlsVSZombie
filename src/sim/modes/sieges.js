@@ -79,7 +79,7 @@ export const MODE017 = {
 
 // L'arme du lendemain est annoncée au bilan.
 export const MODE023 = {
-  options: [], prepare(c) { c.weapon = pick(Object.keys(bible.weapons), rng(c.seed ^ 0x23023)()); c.evolution = null; }, rules: () => ({ ...WORLD, threat: scale(data.threat, 0.9) }),
+  options: [], prepare(c) { c.weapon = pick(Object.keys(bible.weapons), rng(c.seed ^ 0x23023)()); c.evolution = null; }, rules: () => ({ ...WORLD, threat: scale(data.threat, 0.8) }),
   setup(s) { s.used = [s.weapon]; },
   dayOver(s) { const left = Object.keys(bible.weapons).filter(id => !s.used.includes(id)), id = pick(left, rnd(s)); s.used.push(id); s.phase = 'shop'; s.setLoadout(null, id); notice(s, bible.weapons[id].name, 'Votre arme de demain'); return false; }
 };

@@ -44,8 +44,8 @@ export const MODE013 = {
 };
 export function arrive(s) { for (const a of [...s.allies]) if (a.path) { a.leg = a.path.length - 1; a.x = a.path[a.leg].x; a.z = a.path[a.leg].z; a.halt = 0; } stepConvoys(s, 1 / 60); }
 
-// --- MODE015 Blackout : la ville est éteinte. Se placer en face d'un secteur calme le rallume en 25 s. ---
-const RESTART = 25;
+// --- MODE015 Blackout : la ville est éteinte. Se placer en face d'un secteur calme le rallume en 18 s. ---
+const RESTART = 18;
 const besieged = (s, g) => s.foes.some(f => f.target === g && Math.hypot(f.x - g.x, f.z - g.z) < 3.4);
 export const MODE015 = {
   options: [], effects: [HOLD, { id: 'MODE015', stats: { lure: (s, c) => (c?.gen?.gen && !c.gen.lit && c.gen !== s.sector ? 2.5 : 0), charge: (s, c) => (c?.gen?.lit ? 0 : -10) } }],

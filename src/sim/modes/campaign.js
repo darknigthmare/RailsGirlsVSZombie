@@ -9,7 +9,7 @@ import { medalOf, scoreRun } from './score.js';
 
 const number = c => clamp(Math.round(+c.chapter || +(c.mission?.chapter ?? c.mission?.map?.slice?.(1)) || 1), 1, 20);
 export const chapterInfo = n => { const c = bible.chapters[n - 1]; return { ...c, bossId: c.boss === 'Stalker Prime' ? 'Z076P' : bossByName(c.boss), ...CHAPTERS[n] }; };
-const enrageFor = hp => Math.max(180, Math.round(hp / 30000 * 200)); // la page 07 donne 180 s au premier boss ; l'arène suit ensuite ses points de vie
+const enrageFor = hp => Math.max(180, Math.round(hp / 30000 * 230)); // la page 07 donne 180 s au premier boss ; l'arène suit ensuite ses points de vie
 const WAVES = Array.from({ length: 30 }, (_, i) => Math.round(9 + 27 * i / 29));
 
 function chapterRules(c, n) {
@@ -37,7 +37,9 @@ export const MODE002 = {
     s.stage = {}; s.choices = {}; civils(s); const n = s.rules.chapter, m = s.config.mission;
     if (m) { if (outside(s)) return; s.plan = missionPlan(m); s.task = s.plan.task; s.mission = { id: m.id, name: m.name ?? s.plan.type, type: s.plan.type, goal: m.goal, kind: s.task.kind, progress: 0, need: s.task.goal, line: s.task.text }; s.fx.set('chapter', [HOLD]); if (s.plan.gens === 1) { const g = s.gens[0], at = s.map.slots[2]; Object.assign(g, { slot: 2, x: at.x, y: at.y ?? 0, z: at.z, hp: 420, max: 420, big: 1.8 }); } }
     else {
-      const ch = s.chapterRules = chapterInfo(n), k = Math.max(1, 5 / s.gens.length), base = { id: 'chapitre', stats: { charge: ch.waves ? 0 : 10 / ch.days * k - 1 } };
+      const ch = s.chapterRules = chapterInfo(n), k = Math.max(1, 5 / s.gens.length), soft = ch.waves ? 0 : Math.min(0, (30000 / s.rules.bossHp) ** 0.6 - 1),
+        // Un boss deux fois plus solide frappe deux fois plus longtemps : la plateforme encaisse mieux pendant l'assaut, pour que la fin reste une affaire d'esquive.
+        base = { id: 'chapitre', stats: { charge: ch.waves ? 0 : 10 / ch.days * k - 1, pilotDamage: o => (o.phase === 'boss' ? soft : 0) } };
       // Peu de générateurs sur la carte : chacun est plus solide, pour que le réseau vaille toujours cinq Standard.
       s.fx.set('chapter', [base, ...(ch.waves ? [HOLD] : []), ...(ch.effects ?? []), ...(s.map.step ? [] : ch.danger?.effects ?? []), ...consequences(s.config.choices, n)]);
       if (k > 1) { s.fx.set('chapter-hp', [{ id: 'chapitre-pv', stats: { genHp: k - 1 } }]); for (const g of s.gens) g.hp = g.max = g.max * k; }
@@ -52,7 +54,9 @@ export const MODE002 = {
     if (!s.taskDone && s.task.done >= s.task.goal && !['guard'].includes(s.task.kind)) { s.taskDone = true; tell(s); if (s.plan && !s.plan.last) finishMission(s); }
   },
   kill(s, c) { s.task?.kill?.(s, c); }, dayEnd(s) { each(s, 'end'); s.task?.evening?.(s); follow(s); },
-  bossStart(s) { s.task?.close?.(s); s.task && (s.task.closed = true); for (const a of [...s.allies]) if (!a.path) { s.allies.splice(s.allies.indexOf(a), 1); s.emit('allyOut', { ally: a, safe: true }); } },
+  bossStart(s) {
+    s.frost = 0; // l'arrivée du boss brise la glace ; seul un blizzard peut la reformer
+    s.task?.close?.(s); s.task && (s.task.closed = true); for (const a of [...s.allies]) if (!a.path) { s.allies.splice(s.allies.indexOf(a), 1); s.emit('allyOut', { ally: a, safe: true }); } },
   dayOver(s) {
     if (outside(s)) return false;
     if (s.plan) { if (s.day < s.lastDay) return false; const ok = s.task.done >= s.task.goal; if (ok) finishMission(s); else s.lose({ escort: 'convoi', guard: 'objet', duel: 'cibles', sequence: 'temps' }[s.task.kind] ?? 'temps'); return true; }

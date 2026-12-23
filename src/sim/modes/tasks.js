@@ -60,10 +60,10 @@ export const fetch = (goal, label, { perDay = 1, hp = 130 } = {}) => ({
   evening(s) { if (this.runner) { if (this.runner.loaded) { this.done++; this.item = null; } removeAlly(s, this.runner, true); this.runner = null; } }
 });
 
-// Observation : garder la cible dans le réticule sans tirer. Des infectés paisibles errent ; en abattre trop fait échouer.
+// Observation : garder la cible dans le réticule sans tirer. Des infectés paisibles errent, assez solides pour survivre à une balle perdue ; en abattre trop fait échouer.
 export const observe = (goal, seconds, { docile = 7, tolerance = 3, perDay = 2 } = {}) => ({
   goal, done: 0, killed: 0, text: 'Observer sans abattre les paisibles', kind: 'observe',
-  start(s) { this.calm = []; this.today = 0; this.wait = s.left * 0.12; for (let i = 0; i < docile; i++) { const at = spot(s, -0.85 + 1.7 * i / Math.max(1, docile - 1), 0.25 + rnd(s) * 0.4); this.calm.push(s.spawn(i % 2 ? 'Z004' : 'Z001', at.x, at.z, { docile: true, free: true, dps: 0, hp: INFECTED.Z001.hp * 1.4, speed: 0.5 })); } this.scan = null; },
+  start(s) { this.calm = []; this.today = 0; this.wait = s.left * 0.12; for (let i = 0; i < docile; i++) { const at = spot(s, -0.85 + 1.7 * i / Math.max(1, docile - 1), 0.25 + rnd(s) * 0.4); this.calm.push(s.spawn(i % 2 ? 'Z004' : 'Z001', at.x, at.z, { docile: true, free: true, dps: 0, hp: INFECTED.Z001.hp * 3.5, speed: 0.5 })); } this.scan = null; },
   step(s, dt, input) {
     // Les paisibles marchent d'un point à l'autre et n'attaquent jamais.
     for (const f of this.calm) if (s.foes.includes(f)) { if (!f.walk || Math.hypot(f.walk.x - f.x, f.walk.z - f.z) < 2.5) f.walk = { ...spot(s, (rnd(s) - 0.5) * 1.7, 0.2 + rnd(s) * 0.45), hp: 1e9, max: 1e9, peace: true }; f.target = f.walk; f.attack = false; mark(s, 'épargner', f, 'Paisible'); }
