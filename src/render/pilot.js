@@ -34,7 +34,9 @@ const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for
 const keysOf = (hero, costume, { hair, level } = {}) => { if (!HEROES[hero]) hero = 'Ashley'; const w = resolve(hero, costume, level), cut = HAIR[hair] ? hair : HEROES[hero].cut; return { hero, id: w.id, level: w.level, cut, outfit: `${hero}|${w.id}|${w.level}` }; };
 
 // Préparation en tâche de fond : coud dans un Worker ce qui manque, puis le range. ready() dit si dress() sera immédiat.
-const going = new Map(); let warmed = false, warm = false;
+const going = new Map(); let warm = null;
+// Met l'établi du Worker en route (corps de base, patrons) ; un seul départ, promesse de fin. Appelé dès l'écran titre par ui/look.js, sinon à la première tenue. Sans Worker, rien à préparer.
+export const warmUp = () => (warm ??= pool.dead ? Promise.resolve(false) : pool.run('pilot', { warm: 1 }, { rank: 1 }).then(() => true, () => false));
 export function ready(hero, costume, o) { const k = keysOf(hero, costume, o), e = outfits.map.get(k.outfit); return !!e && hairs.map.has(`${k.cut}|${e.value.hat ?? ''}`) && heads.map.has(k.hero); }
 export function prepare(hero, costume, o = {}, rank = 1) {
   if (ready(hero, costume, o)) return Promise.resolve(true); const k = keysOf(hero, costume, o), id = `${k.outfit}|${k.cut}`; let p = going.get(id); if (p) return p;
@@ -66,7 +68,7 @@ export class Pilot {
       this.head = new T.Group(); this.head.scale.setScalar(fit.head); this.head.position.set(0, -1.478 * fit.head, 0.004 * fit.head); rig.b.head.add(this.head); const add = (geo, m, shadow) => { const o = new T.Mesh(geo, m); o.castShadow = shadow; o.frustumCulled = false; this.head.add(o); return o; };
       this.mHead = add(headGeo, this.mat.face, true); this.mHeadLine = add(headGeo, this.mat.faceLine, false); this.mHair = add(H.geo, this.mat.hair, true); this.mHairLine = add(H.geo, this.mat.hairLine, false); this.shown = null;
     } else { this.body.geometry = this.outline.geometry = out.geo; this.mHair.geometry = this.mHairLine.geometry = H.geo; }
-    if (!warmed && !pool.dead) { warmed = true; pool.run('pilot', { warm: 1 }, { rank: 3 }).then(() => { warm = true; }, () => {}); }
+    warmUp();
     if (old.outfit) { outfits.drop(old.outfit); hairs.drop(old.hair); heads.drop(old.head); }
     if (this.hairKey !== kH || fresh) { this.hairKey = kH; for (const o of this.st.hang.value) o.set(0, 0, 0); this.strands = new Strands(H.chains, this.st.hang); }
     this.paint(h, palette(want.id, hero, colors), H);
@@ -74,8 +76,7 @@ export class Pilot {
   }
   // Changement sans à-coup : l'image reste fluide, l'ancienne tenue tient jusqu'à ce que la nouvelle soit cousue. Le dernier appel gagne. Rend une promesse.
   async change(hero, costume, o = {}) {
-    // Tant que l'établi du Worker démarre, coudre ici va plus vite.
-    if (!this.rig || ready(hero, costume, o) || !warm && !pool.dead) return this.dress(hero, costume, o); const wish = this.wish = {}; await prepare(hero, costume, o, 0); if (this.wish !== wish || this.gone) return this; this.dress(hero, costume, o); return this.asked === 'Victoire' ? this.pose('Victoire') : this;
+    if (!this.rig || ready(hero, costume, o)) return this.dress(hero, costume, o); const wish = this.wish = {}; await prepare(hero, costume, o, 0); if (this.wish !== wish || this.gone) return this; this.dress(hero, costume, o); return this.asked === 'Victoire' ? this.pose('Victoire') : this;
   }
   paint(h, col, H) {
     const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx + 1.6, e.cy - 1, e.tilt, e.w * 1.28); E[1].set(e.up * 1.36, e.lo * 1.3, e.pk, e.lash * 1.15); E[2].set(e.rx * 1.38, e.ry * 1.36, 0.6, h.mouth[1] * 1.15); E[3].set(34.5, 19.5, h.brow[0] + e.up * 0.34 + 1.6, h.brow[1]);
