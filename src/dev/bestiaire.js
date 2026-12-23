@@ -6,7 +6,7 @@ import { Sky, skyFor } from '../render/sky.js';
 import { Fx } from '../render/fx.js';
 import { posture, partY, partZ, headSpheres } from '../sim/posture.js';
 import { Horde, timing, level, species } from '../render/infected.js';
-import { matterInit, matterUpdate } from '../render/matter/index.js';
+import { matterInit, matterUpdate, matterGore } from '../render/matter/index.js';
 import { SHAPES } from '../sim/shapes.js';
 
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.autoClear = false; document.body.append(renderer.domElement);
@@ -16,7 +16,7 @@ const floor = new T.Mesh(new T.PlaneGeometry(4000, 60), new T.MeshStandardMateri
 const fx = new Fx(scene, 0), camera = new T.PerspectiveCamera(30, 1, 0.1, 200), labels = document.getElementById('l');
 
 window.sheet = (cells, { cols = 6, far = false, gore = true, phobia = false } = {}) => {
-  const horde = new Horde(scene, fx, 1), rows = Math.ceil(cells.length / cols), W = innerWidth / cols, H = innerHeight / rows, before = { ...timing }, seeds = {}; horde.gore = gore; if (phobia) Object.assign(horde.phobia, { insects: true, rats: true }); horde.distance = 1e6; if (!phobia) for (const c of cells) if (ROSTER[c.id]) species(c.id, c.v ?? 0); labels.innerHTML = '';
+  const horde = new Horde(scene, fx, 1), rows = Math.ceil(cells.length / cols), W = innerWidth / cols, H = innerHeight / rows, before = { ...timing }, seeds = {}; horde.gore = fx.gore = gore; if (fx.decals) fx.decals.visible = gore; matterGore(gore); horde.season(); if (phobia) Object.assign(horde.phobia, { insects: true, rats: true }); horde.distance = 1e6; if (!phobia) for (const c of cells) if (ROSTER[c.id]) species(c.id, c.v ?? 0); labels.innerHTML = '';
   const foes = cells.map((c, i) => { const s = SHAPES[c.id], v = c.v ?? 0, act = c.act ? { kind: c.act, seconds: 1, left: 1 - (c.q ?? 0.7) } : undefined, k = seeds[c.id + v] ??= 1; const f = { ...s, uid: i, x: i * 14, y: 0, z: 0, hp: 1, max: 1, side: 1, heading: c.yaw ?? 0.35, state: 'walk', t: 0.8, stage: 0, slow: 0, spit: 0.5, stun: 0, marks: {}, tags: [], age: 0, crawl: !!s.low, seed: ((v + 0.35 * k) / (window.variants?.(c.id) ?? 1)) % 1, ...c, ...(act ? { act, state: c.state ?? 'windup' } : {}) }; horde.spawn(f); return f; });
   cells.forEach((c, i) => Object.assign(foes[i], c.set)); const dt = 1 / 30, end = Math.max(...cells.map(c => c.t ?? 1)); for (let t = 0; t < end; t += dt) { cells.forEach((c, i) => { const f = foes[i], T0 = end - (c.t ?? 1); if (t >= T0 + (c.at ?? 0) && c.die && !f.dead) { f.dead = true; horde.die(f, { x: 0.3, z: -1 }, c.zone ?? 'torso', c.fire); if (c.kind && horde.corpses.length) horde.corpses.at(-1).kindOfDeath = c.kind; } if (!f.dead && !c.act && !c.attack && c.go !== 0) { f.x += Math.sin(f.heading) * (c.go ?? s(c.id)) * dt; f.z += Math.cos(f.heading) * (c.go ?? s(c.id)) * dt; } }); G.uTime.value = t; matterUpdate(t); horde.update(dt, t); fx.update(dt, t, 0); }
   while (horde.queue.length || horde.job) horde.step(); if (far) for (const e of [...horde.live.values(), ...horde.corpses]) if (e.s?.m) e.mesh.geometry = level(e.s, Number(far)); // la caméra n'a pas encore bougé : niveau imposé

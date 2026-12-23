@@ -7,11 +7,11 @@ export function buffers(v, out = new Set()) { if (ArrayBuffer.isView(v)) { if (v
 export function plain(g) { const attributes = {}; for (const [k, a] of Object.entries(g.attributes)) attributes[k] = { array: a.array, size: a.itemSize, normalized: a.normalized }; return { attributes, index: g.index?.array ?? null, groups: g.groups?.length ? g.groups : undefined }; }
 
 // Vite remplace cet appel par la liste des fichiers présents ; sous Node il n'existe pas.
-let builders = {}; try { builders = import.meta.glob(['../creatures/roster.js', '../bosses.js', '../bosses/body.js', '../sculpt.js']); } catch { /* tests */ }
+let builders = {}; try { builders = import.meta.glob(['../creatures/roster.js', '../creatures/taste.js', '../bosses.js', '../bosses/body.js', '../sculpt.js']); } catch { /* tests */ }
 const load = name => builders[`../${name}.js`]?.() ?? Promise.resolve(null);
 export const JOBS = {
   // Corps d'infecté : l'atelier des espèces (creatures/roster.js) est relancé ici et seule sa géométrie revient. far : version lointaine.
-  async foe({ id, variant, plain: simple, level = 0 }) { const m = await load('creatures/roster'), S = m?.ROSTER?.[id]; if (!S) return null; return plain((simple && S.plain ? S.plain(variant) : S.make(variant)).geometry(level)); },
+  async foe({ id, variant, plain: simple, level = 0, clean = false }) { const [m, k] = await Promise.all([load('creatures/roster'), load('creatures/taste')]), S = m?.ROSTER?.[id]; if (!S) return null; const old = k?.taste.clean; if (k) k.taste.clean = clean; try { return plain((simple && S.plain ? S.plain(variant) : S.make(variant)).geometry(level)); } finally { if (k) k.taste.clean = old; } },
   // Corps de boss : la fiche est relancée ici, seule la géométrie finie revient.
   async boss({ id }) { const [m, b] = await Promise.all([load('bosses'), load('bosses/body')]), S = m?.BOSS_SPECIES?.[id]; if (!S?.def?.build || !b?.Body) return null; const w = new b.Body(); w.h = S.def.h; S.def.build(w); const r = w.build(); return plain(r.geometry ?? r); },
   // Volumes fondus : mêmes arguments que sculpt(), le bruit sous forme { amp, f } car une fonction ne voyage pas.
