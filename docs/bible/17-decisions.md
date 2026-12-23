@@ -57,6 +57,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D61 | Réputation de départ des factions | Attitudes sans valeur | Alliée 20, Neutre 0, Rivale −30, Hostile −60 | Donne un point de départ aux seuils de réputation | À confirmer |
 | D62 | Tenue *Warden Black* | Récompense de l'Executioner, absente du registre des 300 tenues | La tenue C233 Black Ops en tient lieu, avec la livrée LIV11 du même nom | Évite une 301e tenue hors registre | À confirmer |
 | D63 | Volumes de touche et postures | Volumes décrits debout | Tête, torse et membres suivent la posture de l'infecté : accroupi, couché, en charge, cabré. Debout en marche, rien ne change | On touche ce qu'on voit | À confirmer |
+| D64 | Support de tourelle | Un emplacement et 15 points d'énergie, sans liste | Trois supports : réparation (0,35 PV/s au générateur le plus abîmé), refroidissement (+12 %), bouclier (8 points toutes les 15 s). Interdit sur T018, inerte ou affaibli avec l'alimentation. Aucun par défaut : le Classic Siege de référence ne change pas | Remplit l'emplacement prévu par la page 03 avec de petits effets de valeur proche | À confirmer |
 
 ## Ce que cette édition a inventé
 
