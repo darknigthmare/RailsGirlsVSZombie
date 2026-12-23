@@ -28,7 +28,7 @@ Bruno: Est-ce qu'ils repoussent vraiment ?
 - Ils repoussent TOUJOURS, Bruno. C'est ça qu'il faut croire, dans la vie.
 
 # EVT072 Q29
-* Le karaoké, volets fermés. Un tourne-disque posé sur une caisse de tournée. Morgan nettoie des vinyles avec le bas de sa chemise, un par un, comme on lave des enfants.
+* Le karaoké, volets fermés. Un tourne-disque posé sur une caisse de tournée. Morgan nettoie des vinyles avec le bas de sa chemise, un par un, comme on astique l'argenterie de famille.
 - Assieds-toi, assieds-toi ! Celui-là, c'est notre premier. On l'a enregistré dans une boulangerie. On entend le four.
 V: Vous étiez combien ?
 - Quatre et moi. Sol à la guitare, Benji à la batterie, Tess à la basse, Orso qui criait. Et moi derrière, avec mes bidons. Ils disaient que j'étais le cinquième instrument.

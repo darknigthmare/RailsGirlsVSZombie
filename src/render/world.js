@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { Ground, STREET } from './ground.js';
 import { Decor } from './maps/base.js';
+import { SLOTS } from '../sim/core.js';
 import { carKit } from './maps/stuff.js';
 export { materials, carKit, neon } from './maps/stuff.js';
 
@@ -80,7 +81,7 @@ export class World extends Decor {
 
     // Débris instanciés.
     const rubble = new T.InstancedMesh(new T.DodecahedronGeometry(0.16, 0), M.concrete, 900), o = new T.Object3D();
-    for (let i = 0; i < 900; i++) { const near = R() < 0.45, s = R() < 0.5 ? -1 : 1; o.position.set(near ? s * (10.5 + R() * 6.6) : (R() - 0.5) * 34, 0.02, 7 - R() * (near ? 60 : 85)); if (Math.abs(o.position.z) < 1.4) o.position.z -= 3; const q = Math.pow(R(), 3) * 2.2 + 0.14; o.scale.set(q * (0.6 + R()), q * 0.6, q); o.rotation.set(R() * 6, R() * 6, R() * 6); o.updateMatrix(); rubble.setMatrixAt(i, o.matrix); }
+    for (let i = 0; i < 900; i++) { const near = R() < 0.45, s = R() < 0.5 ? -1 : 1; o.position.set(near ? s * (10.5 + R() * 6.6) : (R() - 0.5) * 34, 0.02, 7 - R() * (near ? 60 : 85)); if (Math.abs(o.position.z) < 1.4) o.position.z -= 3; const q = Math.pow(R(), 3) * 2.2 + 0.14; o.scale.set(q * (0.6 + R()), q * 0.6, q); if (SLOTS.some(p => Math.hypot(p.x - o.position.x, p.z - o.position.z) < 1.3 + 0.3 * q)) o.scale.setScalar(0); o.rotation.set(R() * 6, R() * 6, R() * 6); o.updateMatrix(); rubble.setMatrixAt(i, o.matrix); }
     rubble.castShadow = rubble.receiveShadow = true; scene.add(rubble);
     const paper = new T.InstancedMesh(new T.PlaneGeometry(0.21, 0.3, 2, 2), new T.MeshStandardMaterial({ color: 0x8f8a7c, roughness: 0.9, side: T.DoubleSide }), 260);
     for (let i = 0; i < 260; i++) { o.position.set((R() - 0.5) * 32, 0.022, 6 - R() * 60); o.scale.setScalar(0.6 + R()); o.rotation.set(-Math.PI / 2 + (R() - 0.5) * 0.2, (R() - 0.5) * 0.2, R() * 6); o.updateMatrix(); paper.setMatrixAt(i, o.matrix); }

@@ -62,6 +62,7 @@ function share(s, b, f, c) {
   if (f !== b || f.taken >= need) c.value = 0; if (bodies(s, b).every(o => (o.taken ?? 0) >= need)) { wound(s, b, 0.04); if (b.stage === 1 && b.state === 'splitUp') set(s, b, 'balanced'); }
 }
 export const B008 = make({
+  tough: 1.2,
   depth: 20, limits: [0.68, 0.34, 0], cycle: [['stalk', 'raise', 'slumped'], ['splitUp', 'balanced'], ['swell', 'stable']],
   states: {
     stalk: { time: 1.3, step: (s, b, dt) => { home(s, b, pilotK(s) * 0.6, 14, 5, dt); } },

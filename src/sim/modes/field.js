@@ -8,7 +8,7 @@ const left = s => Math.max(0, Math.ceil(s.left ?? 0));
 
 // --- MODE005 Boss Rush : boutique tous les trois boss. config.training = { boss, phase } : entraînement sur une phase. ---
 export const RUSH = Object.keys(bible.bosses).filter(id => id !== 'B030').concat('B030'); // Omega ferme la marche
-const rushHp = i => 13000 + 700 * i;
+const rushHp = i => 11800 + 700 * i;
 function nextBoss(s) {
   const t = s.config.training, r = s.rush, b = s.startBoss(t?.boss ?? RUSH[r.index], { hp: rushHp(r.index) }); r.wait = 0; r.index++;
   if (t?.phase > 1) b.hp = b.max * [1, 0.6, 0.25][Math.min(3, t.phase) - 1];

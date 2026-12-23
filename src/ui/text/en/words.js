@@ -361,9 +361,17 @@ Bibliothèque = Library
 Cinéma = Cinema
 Chambres = Bedrooms
 Commune = Common room
+Dépanneurs de la galerie = Mall repair crew
+Soignants de Phoenix = Phoenix medics
+Section de la Brotherhood = Brotherhood section
+Veilleurs du village = Village watchers
+Colis : à ouvrir d’un tir = Parcel: shoot it open
+Ne tirez pas encore = Hold your fire
+Il se cache parmi les survivants. Attendez qu’il se découvre = It is hiding among the survivors. Wait until it shows itself
 `);
 // Phrases composées : [modèle français, anglais].
 const FORMS = [
+  [/^\+(\d+) crédits$/, '+$1 credits'],
   [/^Éliminer (\d+) infectés(?: à (plus|moins) de (\d+) m)?( sans une surchauffe)?( en roulant)?$/, (m, n, side, d, cool, roll) => `Take down ${n} infected${side ? (side === 'plus' ? ` from beyond ${d} m` : ` within ${d} m`) : ''}${cool ? ' without a single overheat' : ''}${roll ? ' while rolling' : ''}`],
   [/^(\d+) tirs mortels à la tête$/, '$1 lethal headshots'], [/^Atteindre un combo de (\d+)$/, 'Reach a combo of $1'], [/^Abattre (\d+) cibles lourdes$/, 'Bring down $1 heavy targets'],
   [/^(\d+) éliminations par groupes de trois en deux secondes$/, '$1 kills in groups of three within two seconds'], [/^Franchir (\d+) balises$/, 'Pass $1 markers'], [/^Éviter (\d+) frappes$/, 'Dodge $1 strikes']

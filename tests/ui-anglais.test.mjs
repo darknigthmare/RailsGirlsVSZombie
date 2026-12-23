@@ -33,7 +33,7 @@ test('Aucun texte anglais n’est resté en français', () => {
 });
 
 test('Les nombres d’un effet sont les mêmes dans les deux langues', () => {
-  const rules = ['cards', 'fusions', 'weapons', 'platforms', 'infected', 'generators', 'mutations', 'dayEvents', 'supplies', 'active', 'signature', 'craft', 'factionEffects', 'research', 'trophies', 'heroes', 'duos', 'fournitures', 'technologies', 'blindages', 'épreuves', 'objectifs', 'consignes', 'variantes'];
+  const rules = ['cards', 'fusions', 'weapons', 'platforms', 'infected', 'generators', 'mutations', 'dayEvents', 'supplies', 'active', 'signature', 'craft', 'factionEffects', 'research', 'trophies', 'heroes', 'duos', 'fournitures', 'technologies', 'blindages', 'épreuves', 'objectifs', 'consignes', 'variantes', 'suites'];
   assert.equal(list(PAIRS.filter(p => rules.includes(p.table) && typeof p.fr === 'string').filter(p => { const a = numbers(p.fr), b = numbers(p.en); if (p.table !== 'cards') { a.sort(); b.sort(); } return a.join() !== b.join(); }).map(p => `${where(p)} : ${p.fr} / ${p.en}`)), '');
 });
 
@@ -56,4 +56,10 @@ test('Les clés du jeu ne sont jamais échangées', () => {
   const keys = ['family', 'rarity', 'collection', 'stance', 'type', 'branch', 'pattern', 'weight', 'pair', 'tags', 'id'];
   assert.deepEqual(PAIRS.filter(p => keys.includes(p.key) && p.table !== 'archives').map(where), []);
   setLang('en'); try { for (const [group, key] of [['weapons', 'family'], ['infected', 'family'], ['cards', 'family'], ['cards', 'rarity'], ['factions', 'stance'], ['dayEvents', 'weight']]) for (const o of Object.values(bible[group])) assert.ok(!french(say(o[key])) && /^[A-Z a-z]+$/.test(say(o[key])), `${group}.${key} : ${o[key]} → ${say(o[key])}`); } finally { setLang('fr'); }
+});
+
+test('Les suites des choix se lisent en anglais, puis reviennent au français', async () => {
+  const { echoesOf } = await import('../src/sim/modes/aftermath.js'), { ENDINGS } = await import('../src/meta/campaign.js'), choices = { mall: 'stay', truth: 'publish' }, read = () => JSON.stringify([echoesOf(choices, 12), ENDINGS]), before = read(); setLang('en');
+  try { for (const e of echoesOf(choices, 12)) assert.ok(!french(e.text) && !french(e.name), e.text); for (const e of ENDINGS) for (const l of e.scenes) assert.ok(!french(l.text), `${e.id} : ${l.text}`); assert.equal(say('+90 crédits'), '+90 credits'); assert.equal(say('Ne tirez pas encore'), 'Hold your fire'); } finally { setLang('fr'); }
+  assert.equal(read(), before);
 });

@@ -1,6 +1,9 @@
 // Horde : fait vivre, bouger et tomber les corps des infectés. Les corps eux-mêmes sont dans src/render/creatures/.
 import * as T from 'three';
 import { pending } from './stream/foundry.js';
+import { toGeometry } from './stream/geometry.js';
+import { pool } from './workers/pool.js';
+import { taste } from './creatures/taste.js';
 import { rig } from './sculpt.js';
 import { SHAPES } from '../sim/shapes.js';
 import { BOSS_SPECIES } from './bosses.js';
@@ -32,7 +35,7 @@ export const timing = { built: 0, ms: 0, worst: 0 };
 // Modèle d'une espèce, construit à la première demande puis partagé. Clé suivie de « ~ » : forme simplifiée pour les phobies.
 // quick : d'abord la forme lointaine, bien plus rapide ; le détail suit image après image (Horde.step).
 function model(id, variant, plain = false, quick = false) {
-  const key = id + '.' + variant + (plain ? '~' : ''); if (pending.has(key)) quick = false; // déjà fabriqué par les Workers : rien à étaler
+  const key = id + '.' + variant + (plain ? '~' : '') + (taste.clean ? '-' : ''); if (pending.has(id + '.' + variant)) quick = false; // déjà fabriqué par les Workers : rien à étaler
   const old = models.get(key); if (old) { if (old.draft && !quick) finish(old, old.m.geometry()); return old; }
   const t = clock(), S = ROSTER[id], m = plain ? S.plain(variant) : S.make(variant), names = Object.keys(m.J), J = m.J, chest = J.chest ? 'chest' : names[Math.min(1, names.length - 1)];
   const s = { m, J, names, h: m.h, geometry: m.geometry(quick && !plain ? 2 : 0), lods: [], plain, draft: quick && !plain, limbs: {}, mount: m.mount ?? [chest, 0, J[chest][2] + (J.chest && m.f ? 0.02 : 0.1), J[chest][3], 1], low: m.low };
@@ -40,7 +43,7 @@ function model(id, variant, plain = false, quick = false) {
   if (s.draft) s.lods[2] = s.geometry; models.set(key, s); const ms = clock() - t; timing.built++; timing.ms += ms; timing.worst = Math.max(timing.worst, ms); return s;
 }
 
-export const built = k => models.has(k) && !models.get(k).draft;
+export const built = k => { const s = models.get(k + (taste.clean ? '-' : '')); return !!s && !s.draft; };
 // Libère les modèles que la partie suivante n'utilise pas (keep : identifiants à garder). Aucun corps vivant ne doit les porter.
 export function trim(keep) { for (const [k, s] of models) { if (keep.has(k.split('.')[0])) continue; for (const g of [s.geometry, ...s.lods, ...Object.values(s.limbs)]) g?.dispose(); models.delete(k); } }
 
@@ -50,30 +53,48 @@ function stains(S, r) { const man = S.kind === undefined || S.kind === 'human' |
 const SWAP = { L: 'R', R: 'L' }; // la simulation nomme L le côté x > 0, le modèle le côté x < 0
 export class Horde {
   constructor(scene, fx, quality) {
-    this.scene = scene; this.fx = fx; this.quality = quality; this.live = new Map(); this.pool = {}; this.corpses = []; this.pieces = []; this.queue = []; this.eye = new T.Vector3(0, 2.5, 4);
+    this.scene = scene; this.fx = fx; this.quality = quality; this.live = new Map(); this.pool = {}; this.corpses = []; this.pieces = []; this.queue = []; this.away = new Set(); this.back = []; this.eye = new T.Vector3(0, 2.5, 4);
     this.maxCorpses = [40, 80, 150][quality]; this.gore = true; this.calm = false; this.phobia = { insects: false, rats: false }; this.distance = [9, 14, 20][quality];
     this.pieceMaterial = skinMaterial(); this.pieceMaterial.userData.u.uState.value.y = 0.6; this.links = new Links(scene);
   }
 
   // Prépare les espèces que la partie peut envoyer ; sans partie, les quatre premières. Le reste se construit à la demande.
   warmup(game, list) {
-    const ids = list?.length ? list.filter(id => ROSTER[id]) : idsFor(game); let t = clock();
+    this.season(); const ids = list?.length ? list.filter(id => ROSTER[id]) : idsFor(game); let t = clock();
     for (const id of ids) for (let v = 0; v < count(id); v++) if (clock() - t < 1500) species(id, v); else this.queue.push([id, v]);
     for (const id of ids) for (let v = 0; v < count(id); v++) this.queue.push([id, v, 1], [id, v, 2]);
   }
   // Dans le jeu complet (distance infinie), la simplification des niveaux est faite ailleurs : seuls les corps pleins sont préparés.
   // Construction étalée : une pièce de chair au plus par image.
   // Le corps en cours avance d'une pièce de chair ; fini, il remplace la version provisoire sur tous ceux qui la portent.
+  // Avec des Workers, le corps complet se sculpte derrière ; ici il ne reste que la remise de la géométrie.
   step() {
+    this.job ??= this.back.shift(); // rendu par un Worker en échec : sculpté ici, par tranches
+    if (!this.job && this.queue.length && !pool.dead && (this.away.size > 1 || this.send())) return; // deux corps en route : on attend, sans sculpter ici
     if (!this.job) { const [id, v, l = 0] = this.queue.shift() ?? []; if (!id || (l && this.distance === Infinity)) return; if (!ROSTER[id]) { species(id, v); return; } const s = model(id, v, false, true); if (l ? s.lods[l] : !s.draft) return; this.job = { s, l, g: s.m.slices(l) }; return; }
-    const { s, l, g } = this.job, t = clock(), r = g.next(); timing.slice = Math.max(timing.slice ?? 0, clock() - t); if (!r.done) return; this.job = null; if (l) { if (s.lods[l]) r.value.dispose(); else s.lods[l] = r.value; return; }
-    if (!s.draft) { r.value.dispose(); return; } finish(s, r.value); for (const e of [...this.live.values(), ...this.corpses]) if (e.s === s && !e.lodOn) e.mesh.geometry = s.geometry;
+    const { s, l, g } = this.job, t = clock(), r = g.next(); timing.slice = Math.max(timing.slice ?? 0, clock() - t); if (!r.done) return; this.job = null; this.settle(s, l, r.value);
+  }
+
+  send() {
+    const [id, v, l = 0] = this.queue[0]; if (!ROSTER[id] || (l && this.distance === Infinity)) return false; const s = model(id, v, false, true), k = `${id}.${v}.${l}`; this.queue.shift(); if ((l ? s.lods[l] : !s.draft) || this.away.has(k)) return true;
+    this.away.add(k); pool.run('foe', { id, variant: v, level: l, clean: s.m.clean }, { rank: l ? 2 : 0 }).then(r => { if (!r) throw new Error('atelier absent'); return toGeometry(r); }).then(g => { if (this.gone) g.dispose(); else this.settle(s, l, g); }, () => { if (!this.gone) this.back.push({ s, l, g: s.m.slices(l) }); }).finally(() => this.away.delete(k)); return true;
+  }
+  settle(s, l, g) {
+    if (l) { if (s.lods[l]) g.dispose(); else s.lods[l] = g; return; } if (!s.draft) { g.dispose(); return; }
+    finish(s, g); for (const e of [...this.live.values(), ...this.corpses]) if (e.s === s && !e.lodOn) e.mesh.geometry = s.geometry;
+  }
+  // Gore coupé ou rendu en pleine partie : mêmes os, autre chair. Les corps présents passent d'abord par la forme légère, puis par la complète.
+  recast() {
+    taste.clean = !this.gore; this.job = null; this.queue = []; this.back = []; for (const p of this.gore ? [] : this.pieces.splice(0)) this.scene.remove(p.m); for (const e of [...this.live.values(), ...this.corpses]) this.redress(e);
+  }
+  redress(e) {
+    if (!e.s?.m || e.plain || e.own?.make || e.s.m.clean === taste.clean) return; const v = Number(e.key.split('.')[1]), old = e.s, s = e.s = model(e.id, v, false, true); s.fit ??= old.fit; e.lodOn = 0; e.mesh.geometry = s.geometry; if (s.draft && !this.queue.some(q => q[0] === e.id && q[1] === v && !q[2])) this.queue.push([e.id, v, 0]);
   }
 
   // --- Création --------------------------------------------------------------------------------------
   // Un boss peut fournir tout son corps : make(horde, foe) renvoie au moins { holder }, avec en option free() ou reset().
   make(id, variant = 0, foe = null) {
-    const own = BOSS_SPECIES[id], plain = !!ROSTER[id]?.plain && this.phobia[ROSTER[id].phobia], key = id + '.' + variant + (plain ? '~' : ''), free = this.pool[key]?.pop(); if (free) { free.reset?.(); return free; }
+    const own = BOSS_SPECIES[id], plain = !!ROSTER[id]?.plain && this.phobia[ROSTER[id].phobia], key = id + '.' + variant + (plain ? '~' : ''), free = this.pool[key]?.pop(); this.season(); if (free) { this.redress(free); free.reset?.(); return free; }
     if (own?.make) { const e = own.make(this, foe ?? { id, seed: 0.5, uid: -1, state: 'walk', t: 0 }); e.key ??= key; e.id ??= id; e.own = own; e.flinch ??= 0; return e; }
     if (!ROSTER[id]) return this.simple(id, variant, key, own);
     const S = ROSTER[id], s = model(id, variant, plain, true), r = rig(s.J), u = uniforms(), holder = new T.Group(), mesh = new T.SkinnedMesh(s.geometry, skinMaterial(u));
@@ -84,7 +105,7 @@ export class Horde {
     for (const n of s.names) { const w = /^w(\d+)_(\d+)$/.exec(n); if (w) e.wavers.push({ b: r.bones[n], i: +w[1], j: +w[2], x: 0, z: 0 }); else if (/^sac/.test(n)) e.sacs.push({ b: r.bones[n], i: e.sacs.length }); }
     S.rig?.(e, this);
     e.reset = () => {
-      r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = s.geometry; mesh.castShadow = true; const q = Math.random();
+      r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = e.s.geometry; mesh.castShadow = true; const q = Math.random();
       u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uStain.value.set(...stains(S, m => (q * m) % 1)); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
       e.flinch = 0; e.springs = {}; e.fix = null; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
@@ -186,7 +207,9 @@ export class Horde {
   }
   release(e) { this.scene.remove(e.holder); if (e.free) { e.free(); return; } (this.pool[e.key] ??= []).push(e); }
 
+  season() { if (taste.clean === !!this.gore) this.recast(); }
   update(dt, t) {
+    this.season();
     shared.uHorde.value.x = this.gore ? 1 : 0; shared.uHorde.value.y = this.calm ? 0 : 1; this.step(); this.links.begin();
     for (const e of this.live.values()) this.pose(e, dt, t);
     for (const e of this.live.values()) this.tie(e, t);
@@ -212,6 +235,6 @@ export class Horde {
     this.links.hang(chain ? this.links.chain : this.links.cord, new T.Vector3(f.x, y(e, chain ? 0.4 : 0.6), f.z), new T.Vector3(o.foe.x, y(o, chain ? 0.4 : 0.6), o.foe.z), t, chain ? 0.45 : 0.25);
   }
   clear() { for (const e of [...this.live.values(), ...this.corpses]) this.release(e); this.live.clear(); this.corpses = []; for (const p of this.pieces) this.scene.remove(p.m); this.pieces = []; this.links.begin(); }
-  dispose() { this.job = null; this.queue = []; this.clear(); for (const l of Object.values(this.pool)) for (const e of l) { e.mesh?.material?.dispose(); e.mesh?.skeleton?.dispose(); } this.pool = {}; this.links.dispose(); this.pieceMaterial.dispose(); for (const g of Object.values(this.shardGeo ?? {})) g.dispose(); for (const s of models.values()) { s.geometry.dispose(); for (const g of s.lods ?? []) g?.dispose(); for (const g of Object.values(s.limbs)) g.dispose(); } models.clear(); }
+  dispose() { this.gone = true; this.job = null; this.queue = []; this.clear(); for (const l of Object.values(this.pool)) for (const e of l) { e.mesh?.material?.dispose(); e.mesh?.skeleton?.dispose(); } this.pool = {}; this.links.dispose(); this.pieceMaterial.dispose(); for (const g of Object.values(this.shardGeo ?? {})) g.dispose(); for (const s of models.values()) { s.geometry.dispose(); for (const g of s.lods ?? []) g?.dispose(); for (const g of Object.values(s.limbs)) g.dispose(); } models.clear(); }
 }
 function paint(g, color, soft) { const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3), mat = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c.toArray(col, i * 3); mat.set(soft ? [0, 0, 0, 1] : [0.12, 0, 0.5, 1], i * 4); } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('aMat', new T.BufferAttribute(mat, 4)); return g; }

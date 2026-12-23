@@ -66,6 +66,24 @@ function field(S, list, n, x, y, z, noise) {
   }
   d += bump; return noise ? d + noise(x, y, z) : d;
 }
+// Le même champ quand les distances de toutes les pièces sont déjà connues.
+function gather(S, n, far, x, y, z, noise) {
+  const q = S.q; let d = 1e3, bump = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * F, role = q[o + 13]; if (role === PAINT) continue; const e = far[i]; if (role > PAINT) { bump += relief(q, o, e, x, y, z); continue; } const k = q[o + 12];
+    if (role === ADD) { const h = d < e ? e - d : d - e; if (e < d) d = e; if (h < k) { const u = (k - h) / k; d -= u * u * k * 0.25; } } else { const h = d + e < 0 ? -d - e : d + e; if (-e > d) d = -e; if (h < k) { const u = (k - h) / k; d += u * u * k * 0.25; } }
+  }
+  d += bump; return noise ? d + noise(x, y, z) : d;
+}
+// Les seules pièces de list qui peuvent encore déplacer la peau à moins de r du point : les autres coûtent sans rien changer.
+// top : au-delà de cette distance, la valeur du champ n'intéresse plus personne.
+function tight(S, list, x, y, z, r, top = 1e3) {
+  const q = S.q, n = list.length, e = new Float64Array(n), out = new Uint16Array(n); let near = 1e3, soft = 0, c = 0;
+  for (let i = 0; i < n; i++) { e[i] = dist(S, list[i], x, y, z); const o = list[i] * F; if (q[o + 13] === ADD && e[i] < near) near = e[i]; }
+  for (let i = 0; i < n; i++) { const o = list[i] * F; if (q[o + 13] === ADD && e[i] < near + 2 * r && q[o + 12] > soft) soft = q[o + 12]; }
+  for (let i = 0; i < n; i++) { const o = list[i] * F, role = q[o + 13]; const k = Math.max(soft, q[o + 12]) + soft * 0.25; if (role === ADD ? e[i] < near + 2 * r + k && e[i] < top + r + k : role === CUT ? e[i] < 2 * r + q[o + 12] + Math.max(0, -near) : role > PAINT && e[i] < r) out[c++] = list[i]; }
+  return out.slice(0, c);
+}
 const waves = n => (!n || typeof n === 'function' ? n : (x, y, z) => n.amp * fbm3(x * n.freq, y * n.freq, z * n.freq, n.oct ?? 3, n.ridge));
 
 // bones : noms des os, ou la définition donnée à rig() ({ nom: [parent, x, y, z] }) : dans ce cas les coudes et les genoux gardent leur volume.
@@ -84,16 +102,22 @@ export function carve(parts, bones, { cell = 0.03, noise, soft = 38, grow = 0, s
   });
   swell = Math.min(swell, cell * 3); for (let i = 0; i < 3; i++) { lo[i] -= swell; hi[i] += swell; }
   const [nx, ny, nz] = lo.map((l, i) => Math.ceil((hi[i] - l) / cell) + 1), sy = nx, sz = nx * ny, grid = new Float32Array(nx * ny * nz), mx = Math.ceil(nx / B), my = Math.ceil(ny / B), mz = Math.ceil(nz / B), R = B * cell * 0.87;
-  const all = Uint16Array.from(parts.keys()), far = new Float64Array(N), lists = new Array(mx * my * mz), wide = new Array(mx * my * mz);
+  const all = Uint16Array.from(parts.keys()), far = new Float64Array(N), lists = new Array(mx * my * mz), wide = new Array(mx * my * mz), sub = new Array(mx * my * mz * 8), H = B / 2, r8 = H * cell * 0.87 + cell * 1.2;
   for (let K = 0; K < mz; K++) for (let J = 0; J < my; J++) for (let I = 0; I < mx; I++) {
-    const cx = lo[0] + (I + 0.5) * B * cell, cy = lo[1] + (J + 0.5) * B * cell, cz = lo[2] + (K + 0.5) * B * cell, dc = field(S, all, N, cx, cy, cz), i0 = I * B, j0 = J * B, k0 = K * B, i1 = Math.min(nx, i0 + B), j1 = Math.min(ny, j0 + B), k1 = Math.min(nz, k0 + B);
-    if (Math.abs(dc) > R + cell * 1.6 + swell) { const v = dc > 0 ? 1 : -1; for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) grid.fill(v, i0 + sy * j + sz * k, i1 + sy * j + sz * k); continue; }
-    let near = 1e3; for (let i = 0; i < N; i++) { far[i] = dist(S, i, cx, cy, cz); if (q[i * F + 13] === ADD && far[i] < near) near = far[i]; }
+    const cx = lo[0] + (I + 0.5) * B * cell, cy = lo[1] + (J + 0.5) * B * cell, cz = lo[2] + (K + 0.5) * B * cell, dc = (() => { for (let i = 0; i < N; i++) far[i] = dist(S, i, cx, cy, cz); return gather(S, N, far, cx, cy, cz, noise); })(), i0 = I * B, j0 = J * B, k0 = K * B, i1 = Math.min(nx, i0 + B), j1 = Math.min(ny, j0 + B), k1 = Math.min(nz, k0 + B);
+    // Seuls les reliefs qui touchent ce bloc peuvent en déplacer la peau.
+    let lift = noise ? cell : 0; for (let i = 0; i < N; i++) if (q[i * F + 13] > PAINT && far[i] < R + cell) lift += Math.abs(q[i * F + 15]) * 0.6; if (lift > swell) lift = swell;
+    if (Math.abs(dc) > R + cell * 1.6 + lift) { const v = dc > 0 ? 1 : -1; for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) grid.fill(v, i0 + sy * j + sz * k, i1 + sy * j + sz * k); continue; }
+    let near = 1e3; for (let i = 0; i < N; i++) if (q[i * F + 13] === ADD && far[i] < near) near = far[i];
     // Marge plus large que l'influence sur la forme : la peau pèse aussi sur les os voisins.
     const list = all.filter(i => (q[i * F + 13] === ADD ? far[i] < near + 2 * R + Math.max(q[i * F + 12], 2.2 / soft) + cell : far[i] < R + cell * 2 + (q[i * F + 13] === CUT ? R + q[i * F + 12] : 0))), at = I + mx * (J + my * K);
     lists[at] = list; wide[at] = ao ? all.filter(i => q[i * F + 13] < PAINT && far[i] < R + cell * 2 + ao * 2) : list;
-    for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0, row = sy * j + sz * k; i < i1; i++) { // loin de la surface, un pas de plusieurs mailles suffit
-      const d = grid[i + row] = field(S, list, list.length, lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell, noise); let jump = ((d < 0 ? -d : d) - swell) / cell - 1.2; while (jump > 1 && i + 1 < i1) { grid[++i + row] = d; jump--; }
+    for (let o = 0; o < 8; o++) { // huit demi-blocs, chacun avec sa liste courte
+      const a0 = i0 + (o & 1) * H, b0 = j0 + (o >> 1 & 1) * H, c0 = k0 + (o >> 2) * H, a1 = Math.min(i1, a0 + H), b1 = Math.min(j1, b0 + H), c1 = Math.min(k1, c0 + H), few = sub[at * 8 + o] = tight(S, list, lo[0] + (a0 + H / 2) * cell, lo[1] + (b0 + H / 2) * cell, lo[2] + (c0 + H / 2) * cell, r8), m = few.length;
+      const dm = field(S, few, m, lo[0] + (a0 + H / 2) * cell, lo[1] + (b0 + H / 2) * cell, lo[2] + (c0 + H / 2) * cell, noise); if (Math.abs(dm) > (H * 0.87 + 1.6) * cell + lift) { const v = dm > 0 ? 1 : -1; for (let k = c0; k < c1; k++) for (let j = b0; j < b1; j++) if (a1 > a0) grid.fill(v, a0 + sy * j + sz * k, a1 + sy * j + sz * k); continue; }
+      for (let k = c0; k < c1; k++) for (let j = b0; j < b1; j++) for (let i = a0, row = sy * j + sz * k; i < a1; i++) { // loin de la surface, un pas de plusieurs mailles suffit
+        const d = grid[i + row] = field(S, few, m, lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell, noise); let jump = ((d < 0 ? -d : d) - lift) / cell - 1.2; while (jump > 1 && i + 1 < a1) { grid[++i + row] = d; jump--; }
+      }
     }
   }
   const net = new Int32Array(nx * ny * nz).fill(-1), P = [], own = [], tri = [];
@@ -115,7 +139,7 @@ export function carve(parts, bones, { cell = 0.03, noise, soft = 38, grow = 0, s
         for (let s = 0; s < 14; s++) { let ax = 0, ay = 0, az = 0; for (const [a, b, d, u, v, w] of planes) { const e = a * (x - u) + b * (y - v) + d * (z - w); ax -= a * e; ay -= b * e; az -= d * e; } x += ax / c * 1.4; y += ay / c * 1.4; z += az / c * 1.4; }
         x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y)); z = Math.min(1, Math.max(0, z));
       }
-      net[g] = P.length / 3; own.push(block); P.push(lo[0] + (i + x) * cell, lo[1] + (j + y) * cell, lo[2] + (k + z) * cell);
+      net[g] = P.length / 3; own.push(block * 8 + (i % B >= H) + 2 * (j % B >= H) + 4 * (k % B >= H)); P.push(lo[0] + (i + x) * cell, lo[1] + (j + y) * cell, lo[2] + (k + z) * cell);
     }
   }
   const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); };
@@ -130,16 +154,21 @@ export function carve(parts, bones, { cell = 0.03, noise, soft = 38, grow = 0, s
   let index = tri; for (let pass = 1; pass <= 2 && thin.some(t => t[0] >= pass); pass++) index = split(P, own, rank, index, pass, (x, y, z) => thin.some(([n, i]) => n >= pass && dist(S, i, x, y, z) < cell));
   const count = own.length, pos = new Float32Array(P), normal = new Float32Array(count * 3), color = new Float32Array(count * 3), mat = new Float32Array(count * 4), blend = new Float32Array(count * 3), wear = new Float32Array(count * 3), joint = new Float32Array(count * 3), si = new Uint16Array(count * 4), sw = new Float32Array(count * 4);
   const id = parts.map(p => Math.max(0, names.indexOf(p.bone))), col = parts.map(p => rgb(p.color)), M = parts.map(p => p.m ?? SKIN), kinds = parts.map(p => p.kind ?? 0), kin = contact(S, parts, id, names, def), w = new Float64Array(names.length), touched = [];
-  const A = [1, -1, -1, 1], Y = [-1, -1, 1, 1], Z = [-1, 1, -1, 1], share = [0.4, 0.34, 0.26], reach = [0.1, 0.38, 1];
-  let gx, gy, gz, sum, l; const slope = (list, x, y, z, e) => { gx = gy = gz = sum = 0; for (let t = 0; t < 4; t++) { const f = field(S, list, list.length, x + A[t] * e, y + Y[t] * e, z + Z[t] * e, noise); gx += A[t] * f; gy += Y[t] * f; gz += Z[t] * f; sum += f; } l = Math.hypot(gx, gy, gz) || 1; };
+  const A = [1, -1, -1, 1], Y = [-1, -1, 1, 1], Z = [-1, 1, -1, 1], share = [0.4, 0.34, 0.26], reach = [0.1, 0.38, 1], shade = new Map();
+  const mine = new Uint16Array(N), away = new Float64Array(N); let some = 0;
+  let gx, gy, gz, sum, l; const slope = (list, x, y, z, e) => { gx = gy = gz = sum = 0; for (let t = 0; t < 4; t++) { const f = field(S, list, some, x + A[t] * e, y + Y[t] * e, z + Z[t] * e, noise); gx += A[t] * f; gy += Y[t] * f; gz += Z[t] * f; sum += f; } l = Math.hypot(gx, gy, gz) || 1; };
   const keep = (I, W, o) => { let sum = 0; for (let i = 0; i < 4 && touched.length; i++) { let m = 0; for (let j = 1; j < touched.length; j++) if (w[touched[j]] > w[touched[m]]) m = j; const b = touched[m]; I[o + i] = b; W[o + i] = w[b]; sum += w[b]; w[b] = 0; touched[m] = touched[touched.length - 1]; touched.pop(); } for (const b of touched) w[b] = 0; touched.length = 0; if (sum) for (let i = 0; i < 4; i++) W[o + i] /= sum; return sum; };
   for (let v = 0; v < count; v++) {
-    const v3 = v * 3, v4 = v * 4, list = lists[own[v]] ?? all, n = list.length, h = cell / (1 << rank[v]); let x = pos[v3], y = pos[v3 + 1], z = pos[v3 + 2];
+    const v3 = v * 3, v4 = v * 4, list = lists[own[v] >> 3] ?? all, few = sub[own[v]] ?? list, n = list.length, h = cell / (1 << rank[v]); let x = pos[v3], y = pos[v3 + 1], z = pos[v3 + 2];
     // La normale vient du champ lui-même, et le sommet est ramené exactement sur la surface.
-    const e = h * 0.55, f0 = field(S, list, n, x, y, z, noise); slope(list, x, y, z, e); const X = gx / l, V = gy / l, Q = gz / l;
+    const e = h * 0.55, r1 = e * 1.8; let close = 1e3, soft1 = 0; some = 0; // au plus près, il ne reste qu'une poignée de pièces à interroger
+    for (let i = 0; i < few.length; i++) { const p = few[i], d = away[i] = dist(S, p, x, y, z); if (d < close && q[p * F + 13] === ADD) close = d; } for (let i = 0; i < few.length; i++) { const o = few[i] * F; if (q[o + 12] > soft1 && q[o + 13] === ADD) soft1 = q[o + 12]; }
+    for (let i = 0; i < few.length; i++) { const p = few[i], o = p * F, role = q[o + 13], k = q[o + 12]; if (role === ADD ? away[i] < close + 2 * r1 + (k > soft1 ? k : soft1) + soft1 * 0.25 : role > PAINT ? away[i] < r1 : away[i] < 2 * r1 + k + (close < 0 ? -close : 0)) mine[some++] = p; }
+    const f0 = field(S, mine, some, x, y, z, noise); slope(mine, x, y, z, e); const X = gx / l, V = gy / l, Q = gz / l;
     if (!sharp) { const step = Math.max(-h * 0.6, Math.min(h * 0.6, f0 * 4 * e / l)); x -= X * step; y -= V * step; z -= Q * step; pos[v3] = x; pos[v3 + 1] = y; pos[v3 + 2] = z; }
     normal[v3] = X; normal[v3 + 1] = V; normal[v3 + 2] = Q; wear[v3] = Math.max(-1, Math.min(1, (sum - 4 * f0) / (2 * e * e) * curve - 0.12));
-    if (ao) { const near = wide[own[v]] ?? all; let occ = 0; for (let t = 0; t < 3; t++) { const r = ao * reach[t], f = field(S, near, near.length, x + X * r, y + V * r, z + Q * r); occ += Math.max(0, r - Math.max(0, f)) / r * share[t]; } wear[v3 + 1] = Math.min(1, occ * 1.25); }
+    if (ao) { let near = shade.get(own[v]); if (!near) { const g = own[v] >> 3, from = wide[g] ?? all, o = own[v] & 7, at = (i, n) => lo[n] + (i + H / 2) * cell, bx = at(g % mx * B + (o & 1) * H, 0), by = at((g / mx | 0) % my * B + (o >> 1 & 1) * H, 1), bz = at((g / mx / my | 0) * B + (o >> 2) * H, 2); shade.set(own[v], near = reach.map(k => tight(S, from, bx, by, bz, r8 + ao * k, ao * k))); }
+      let occ = 0; for (let t = 0; t < 3; t++) { const r = ao * reach[t], f = field(S, near[t], near[t].length, x + X * r, y + V * r, z + Q * r); occ += Math.max(0, r - Math.max(0, f)) / r * share[t]; } wear[v3 + 1] = Math.min(1, occ * 1.25); }
     // Couleur et matière de la pièce la plus proche, avec un fondu d'une maille sur la suivante.
     let b1 = -1, d1 = 1e9, b2 = -1, d2 = 1e9, over = -1, cover = 0;
     for (let i = 0; i < n; i++) {
@@ -154,7 +183,7 @@ export function carve(parts, bones, { cell = 0.03, noise, soft = 38, grow = 0, s
       let m = M[b1][i]; if (t) m += (M[b2][i] - m) * t; if (cover) m += (M[over][i] - m) * cover; mat[v4 + i] = m;
     }
     // Poids : la pièce la plus proche commande, ses voisines réelles (celles qui la touchent) partagent.
-    const home = id[b1], lead = d1 > 0 ? d1 : 0; for (let i = 0; i < n; i++) { const p = list[i], b = id[p]; if (q[p * F + 13] !== ADD || !kin[home][b]) continue; const g = Math.exp(-Math.max(0, far[p] - lead) * soft); if (g > 0.01) { if (!w[b]) touched.push(b); if (g > w[b]) w[b] = g; } }
+    const home = id[b1], lead = d1 > 0 ? d1 : 0; for (let i = 0; i < n; i++) { const p = list[i], b = id[p]; if (q[p * F + 13] !== ADD || !kin[home][b]) continue; const s = (far[p] - lead) * soft; if (s > 4.606) continue; const g = s > 0 ? Math.exp(-s) : 1; if (g > 0.01) { if (!w[b]) touched.push(b); if (g > w[b]) w[b] = g; } }
     if (!keep(si, sw, v4)) { si[v4] = home; sw[v4] = 1; }
   }
   if (names.length > 1) relax(count, index, si, sw, Math.min(8, Math.round((1.25 / soft / cell) ** 2)), w, touched, keep);

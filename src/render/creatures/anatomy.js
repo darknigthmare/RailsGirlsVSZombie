@@ -35,7 +35,7 @@ export function arm(f, o, n, s) {
 }
 export function leg(f, o, n, s, stump) {
   const { skin: S, girth: g = 1, muscle: mu = 0, thin = 0 } = o, K = f.side(f.kn, s), N = f.side(f.an, s), A = [s * f.hp, 0.9, 0], l = 'leg' + n, h = 'shin' + n, t = 1 - thin * 0.14;
-  if (stump) return [P(l, S, A, mix(A, K, 0.45), 0.075 * g, 0.06 * g, 0.03), Q(l, 0x5a0f10, mix(A, K, 0.5), 0.052 * g, 0.02, { m: M.WET }), P(l, 0xc4b48c, mix(A, K, 0.45), mix(A, K, 0.62), 0.016, 0.019, 0.004, { m: M.BONE })];
+  if (stump) return [P(l, S, A, mix(A, K, 0.45), 0.075 * g, 0.06 * g, 0.03), Q(l, 0x5a0f10, mix(A, K, 0.5), 0.052 * g, 0.02, { m: M.WET }), P(l, 0xc4b48c, mix(A, K, 0.45), mix(A, K, 0.62), 0.016, 0.019, 0.004, { m: M.BONE, gore: true })];
   return [
     P(l, S, A, K, (0.068 * g + mu * 0.016) * t, 0.034 * g + mu * 0.008, 0.035), P(l, S, add(mix(A, K, 0.2), s * 0.008, 0, 0.018), add(mix(A, K, 0.72), 0, 0, 0.014), (0.055 * g + mu * 0.026) * t, (0.036 * g + mu * 0.014) * t, 0.03), P(l, S, add(mix(A, K, 0.18), 0, 0, -0.022), add(mix(A, K, 0.75), 0, 0, -0.014), (0.05 * g + mu * 0.022) * t, (0.03 * g + mu * 0.01) * t, 0.03),
     Q('hips', S, [s * 0.05, 0.915, -0.044 * Math.min(1.15, g)], 0.064 * Math.min(1.2, g) * t, 0.04), P(l, S, add(mix(A, K, 0.72), -s * 0.016, 0, 0.018), add(mix(A, K, 0.88), -s * 0.014, 0, 0.02), 0.024 * g, 0.018 * g, 0.018),

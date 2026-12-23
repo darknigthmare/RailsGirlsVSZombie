@@ -7,7 +7,7 @@ export default {
   decor: [["Piano de poche", 900, "Vingt-cinq touches, dont une muette. Elle la joue quand même."], ["Rideau d'étoiles", 700, "Cousu avec Hana, à partir de trois robes de scène qu'elle ne remettra pas."], ["Micro débranché", 400, "Pour dire les choses importantes."], ["Canapé de coulisses", 1100, "On y attend ensemble. C'est mieux que la scène, parfois."], ["Affiche à l'endroit", 300, "La seule. C'est elle qui l'a dessinée."]],
   events: `
 # EVT101 Q01
-* On a annoncé un convoi de réfugiés. Quand la porte s'ouvre, une jeune femme en veste de scène descend, sourire éclatant, main levée. Le quai la reconnaît. Un long silence.
+* On a annoncé un convoi de réfugiés. Quand la porte s'ouvre, une femme en veste de scène descend, sourire éclatant, main levée. Le quai la reconnaît. Un long silence.
 - Bonsoir Elysium ! Je suis Luna, et je suis ravie de… d'être… là.
 * Personne n'applaudit. Au fond, un homme se retourne et s'en va. Son sourire tient une seconde de trop, comme une affiche après l'orage.
 Marcus: Bienvenue, mademoiselle. On va vous trouver un lit.
@@ -126,7 +126,7 @@ V: Tu as des cahiers.
 * Le village sans murs, la petite radio communale. Avant le contrat, avant tout, elle avait enregistré ici une chanson avec une guitare prêtée. La bande a peut-être survécu.
 - C'est dans le placard. Troisième étagère. Monsieur Faure rangeait par ordre d'envie, pas par ordre alphabétique.
 Yuki: Il y a du brouillard. Et quelque chose qui y marche. Prenez moins de temps que vous n'en voulez.
-* La bande est là. Une boîte à biscuits, une étiquette : « LUNA (la petite de la poste). Belle voix. Triste. À revoir. »
+* La bande est là. Une boîte à biscuits, une étiquette : « LUNA (celle de la poste). Belle voix. Triste. À revoir. »
 - « Triste. » Il avait écrit triste ! Et le mois d'après, on m'a dit : « On va enlever le triste. »
 ? Dehors, la cloche d'alerte est tombée. Les gens du village n'ont pas entendu Yuki. Et l'émetteur, dans le coin, a encore un voyant vert.
 > antenne | Le micro marche. Préviens-les. | Luna a prévenu tout un village au micro, avec sa vraie voix. Cette fois, ils sont sortis à temps.
