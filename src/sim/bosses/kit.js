@@ -1,5 +1,5 @@
 // Outils communs des boss : repère de l'arène, machine à états, dangers annoncés, annexes, objets.
-// Un boss = make({ limits, cycle, states, setup, onPhase, hit, each, aim, memory }). Rien n'est tiré hors de s.hordeRandom.
+// Un boss = make({ limits, cycle, states, setup, onPhase, hit, each, aim, memory, tough }). tough : il encaisse les tirs autant de fois mieux (1 par défaut), sans toucher aux PV du document. Rien n'est tiré hors de s.hordeRandom.
 import { clamp } from '../core.js';
 import { INFECTED, BEHAVIOURS } from '../infected.js';
 import { ANNEXES } from './shapes.js';
@@ -193,7 +193,7 @@ export function make(def) {
       put(s, b, 0, (def.depth ?? 20) + 12); b.heading = Math.atan2(s.pilot.x - b.x, s.pilot.z - b.z); def.setup?.(s, b); set(s, b, 'enter');
     },
     hit(s, b, c) {
-      if (b.open && c.zone === 'weak') c.value *= 0.72; def.hit?.(s, b, c); if (c.silent) return; const st = this.states[b.state]; if (st.soak !== undefined && !b.open) c.value *= st.soak;
+      if (def.tough) c.value /= def.tough; if (b.open && c.zone === 'weak') c.value *= 0.72; def.hit?.(s, b, c); if (c.silent) return; const st = this.states[b.state]; if (st.soak !== undefined && !b.open) c.value *= st.soak;
       const pass = b.open ? 1 : 0.4, left = b.hp - floorHp(b, this) + 0.5; if (b.stage < this.limits.length - 1) c.value = Math.min(c.value, Math.max(0, left) / pass);
     },
     step(s, b, dt) {

@@ -6,6 +6,8 @@ import { missionDays, missionPlan } from './missions.js';
 import { HOLD, add, bossByName, civils, clamp, curve, nextWave, notice, pick, stepConvoys } from './tools.js';
 import { WORLD } from './sieges.js';
 import { medalOf, scoreRun } from './score.js';
+import { aftermath, consequences, echoWeather } from './aftermath.js';
+export { consequences, echoesOf, futureOf } from './aftermath.js';
 
 const number = c => clamp(Math.round(+c.chapter || +(c.mission?.chapter ?? c.mission?.map?.slice?.(1)) || 1), 1, 20);
 export const chapterInfo = n => { const c = bible.chapters[n - 1]; return { ...c, bossId: c.boss === 'Stalker Prime' ? 'Z076P' : bossByName(c.boss), ...CHAPTERS[n] }; };
@@ -15,7 +17,7 @@ const WAVES = Array.from({ length: 30 }, (_, i) => Math.round(9 + 27 * i / 29));
 function chapterRules(c, n) {
   const ch = chapterInfo(n), gens = bible.maps[ch.map].gens, plan = ch.waves ? { days: WAVES.map(() => 26), threat: WAVES.map(t => Math.round(t * ch.threat)) } : curve(ch.days, ch.threat), hp = c.bossHp ?? bossHp(ch.bossId, { chapter: n });
   return { ...WORLD, ...(ch.minimal ? { weather: false, events: false, fullRoster: false } : {}), ...plan, chapter: n, boss: BOSSES[c.boss] ? c.boss : ch.bossId, bossHp: hp, enrage: enrageFor(hp), gens: Array(gens).fill('GEN01'), startCredits: 400 + 20 * n, sight: undefined,
-    forcedWeather: ch.weather && ((day, s) => pick(ch.weather, s.weatherRandom())), ...(ch.waves ? { events: false } : {}) };
+    forcedWeather: (day, s) => echoWeather(c.choices, n, day) ?? (ch.weather && pick(ch.weather, s.weatherRandom())), ...(ch.waves ? { events: false } : {}) };
 }
 function missionRules(c, n) {
   const m = c.mission, plan = missionPlan(m); return { ...WORLD, events: false, superCharge: 0.1, chapter: n, mission: m, ...missionDays(plan, n), gens: Array(plan.gens ?? 4).fill('GEN01'), startCredits: 500, boss: plan.goal.boss ?? 'B001', bossHp: c.bossHp ?? 18000 + 600 * n, enrage: 180 };
@@ -43,17 +45,17 @@ export const MODE002 = {
       // Peu de générateurs sur la carte : chacun est plus solide, pour que le réseau vaille toujours cinq Standard.
       s.fx.set('chapter', [base, ...(ch.waves ? [HOLD] : []), ...(ch.effects ?? []), ...(s.map.step ? [] : ch.danger?.effects ?? []), ...consequences(s.config.choices, n)]);
       if (k > 1) { s.fx.set('chapter-hp', [{ id: 'chapitre-pv', stats: { genHp: k - 1 } }]); for (const g of s.gens) g.hp = g.max = g.max * k; }
-      s.rules.sight = ch.sight?.(s); s.dark = n === 8; if (ch.waves) finale.setup(s); s.task = ch.task?.(s.lastDay);
+      s.rules.sight = ch.sight?.(s); s.dark = n === 8; if (ch.waves) finale.setup(s); aftermath.setup(s); s.task = ch.task?.(s.lastDay);
     }
     s.task?.setup?.(s);
   },
-  dayStart(s) { each(s, 'start'); if (s.rules.chapter === 20 && s.chapterRules) finale.start(s); s.task?.start?.(s); if (!s.task?.started && s.task) { s.task.started = true; if (s.task.text) notice(s, s.task.text); } },
+  dayStart(s) { each(s, 'start'); if (s.echoes) aftermath.start(s); if (s.rules.chapter === 20 && s.chapterRules) finale.start(s); s.task?.start?.(s); if (!s.task?.started && s.task) { s.task.started = true; if (s.task.text) notice(s, s.task.text); } },
   step(s, dt, input) {
     if (s.phase !== 'combat') { if (s.phase === 'boss') stepConvoys(s, dt); return; }
-    each(s, 'step', dt); if (s.sectors) finale.step(s, dt); if (s.phase !== 'combat' || !s.task) return; s.task.step?.(s, dt, input); if (s.phase !== 'combat') return; follow(s);
+    each(s, 'step', dt); if (s.echoes) aftermath.step(s, dt); if (s.phase !== 'combat') return; if (s.sectors) finale.step(s, dt); if (s.phase !== 'combat' || !s.task) return; s.task.step?.(s, dt, input); if (s.phase !== 'combat') return; follow(s);
     if (!s.taskDone && s.task.done >= s.task.goal && !['guard'].includes(s.task.kind)) { s.taskDone = true; tell(s); if (s.plan && !s.plan.last) finishMission(s); }
   },
-  kill(s, c) { s.task?.kill?.(s, c); }, dayEnd(s) { each(s, 'end'); s.task?.evening?.(s); follow(s); },
+  kill(s, c) { s.task?.kill?.(s, c); }, dayEnd(s) { each(s, 'end'); if (s.echoes) aftermath.end(s); s.task?.evening?.(s); follow(s); },
   bossStart(s) {
     s.frost = 0; // l'arrivée du boss brise la glace ; seul un blizzard peut la reformer
     s.task?.close?.(s); s.task && (s.task.closed = true); for (const a of [...s.allies]) if (!a.path) { s.allies.splice(s.allies.indexOf(a), 1); s.emit('allyOut', { ally: a, safe: true }); } },
@@ -86,12 +88,6 @@ function headcount(s, won) {
 // Objectif lisible par l'interface et par la progression : s.mission suit la tâche, 'objective' part à chaque pas franchi.
 const tell = s => s.emit('objective', { mission: s.mission?.id ?? null, text: s.task.text, line: `${s.task.text} : ${Math.min(Math.floor(s.task.done), s.task.goal)} / ${s.task.goal}`, progress: Math.floor(s.task.done), need: s.task.goal });
 function follow(s) { const t = s.task, m = s.mission; if (!t || !m || !s.plan) return; const n = Math.floor(t.done); m.part = t.progress ?? 0; m.line = t.text; if (n !== m.progress) { m.progress = n; if (n < t.goal) tell(s); } }
-// Ce que les choix passés changent dans les chapitres suivants. Petits effets, jamais une condition de victoire.
-const CONSEQUENCES = {
-  'mall:stay': [4, { shopPrice: -0.05 }], 'mall:leave': [4, { credits: 0.05 }], 'radio:open': [5, { cardChoices: 1 }], 'radio:closed': [5, { damage: 0.04 }], 'cells:open': [6, { repairPrice: -0.1 }], 'cells:shut': [6, { genHp: 0.05 }],
-  'truth:publish': [11, { credits: 0.08 }], 'truth:trade': [11, { elementDamage: 0.08 }], 'steel:sign': [14, { genHp: 0.1 }], 'steel:take': [14, { damage: 0.06 }], 'village:tell': [16, { credits: 0.08 }], 'village:wait': [16, { foeSpeed: -0.04 }], 'omega:refuse': [20, { damage: 0.06 }], 'omega:accept': [20, { foeSpeed: -0.06 }]
-};
-export const consequences = (choices, n) => Object.entries(choices ?? {}).flatMap(([id, o]) => { const k = CONSEQUENCES[`${id}:${o}`]; return k && n >= k[0] ? [{ id: `choix-${id}`, stats: k[1] }] : []; });
 const bibleHero = name => Object.values(bible.heroes).some(h => h.name === name);
 function finishMission(s) { const id = s.plan.goal.boss; if (id && BOSSES[id] && !s.bossesDown) { s.clearField(); s.queue = []; s.startBoss(id); } else s.win(); }
 

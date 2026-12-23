@@ -14,10 +14,10 @@ export const ENERGY = { main: 40, secondary: 20, support: 15, reserve: 5, total:
 // Le support (D64) : un petit module posé derrière la tourelle, un seul par plateforme. Comme les secondaires, il faiblit quand l'alimentation est abîmée.
 export const SUPPORTS = {
   repair: { id: 'repair', name: 'Bras de réparation', text: 'Rend 0,35 point par seconde au générateur le plus abîmé, sans jamais relever un générateur détruit.', energy: ENERGY.support },
-  cooling: { id: 'cooling', name: 'Échangeur thermique', text: 'L’arme principale refroidit 12 % plus vite.', energy: ENERGY.support },
-  shield: { id: 'shield', name: 'Bouclier d’appoint', text: 'Toutes les 15 s, la plateforme reçoit un bouclier de 8 points.', energy: ENERGY.support }
+  cooling: { id: 'cooling', name: 'Échangeur thermique', text: 'L’arme principale refroidit 10 % plus vite.', energy: ENERGY.support },
+  shield: { id: 'shield', name: 'Bouclier d’appoint', text: 'Toutes les 15 s, la plateforme reçoit un bouclier de 6 points.', energy: ENERGY.support }
 };
-export const SUPPORT_TUNING = { repair: 0.35, cooling: 0.12, shield: { points: 8, every: 15 } };
+export const SUPPORT_TUNING = { repair: 0.35, cooling: 0.1, shield: { points: 6, every: 15 } };
 const SUPPORT_EFFECTS = {
   repair: { on: { step(s, { dt }) {
     const g = s.rules.repair && weakest(s); if (!g || g.hp >= g.max) return; const before = g.hp; s.healGen(g, SUPPORT_TUNING.repair * powered(s) * dt);

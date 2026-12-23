@@ -119,6 +119,27 @@ Résolues dans cet ordre, la première condition remplie l'emporte. Toutes les a
 | 4 | **Humanity Rising** | 80 % des civils sauvés | Martha rallume une rue |
 | 5 | **Last Hope** | Par défaut | Aube, vingt silhouettes, une chaise vide ou non |
 
+## Les sept choix
+
+Chaque choix est réversible en rejouant son chapitre. Ses suites arrivent plus tard, à jour fixe, sans hasard ([D66](17-decisions.md)).
+
+| Choix | Décision | Effet durable | Suite visible | Chapitres |
+|---|---|---|---|---|
+| Galerie (3) | Leur laisser le chauffage | Boutique −5 % | Deux dépanneurs réparent le réseau | 7, 12, 15 |
+| | Les évacuer | Crédits +5 % | La galerie vide devient un nid : une meute arrive | 6, 11, 15 |
+| Radio (4) | Fréquence publique | Une carte de plus au choix | Un auditeur laisse un colis de crédits | 8, 12, 16 |
+| | Canal militaire | Dégâts +4 % | Trois obus de mortier amis | 8, 12, 16 |
+| Cellules (5) | Ouvrir | Réparations −10 % | L'incendiaire allume un contre-feu | 9, 13, 16 |
+| | Laisser fermé | Générateurs +5 % | Les prisonniers reviennent, infectés | 9, 13, 17 |
+| Archives (10) | Tout diffuser | Crédits +8 % | Aeternum envoie son équipe de confinement ; des dockers offrent un colis | 12, 14, 16, 18 |
+| | Les confier à Phoenix | Dégâts élémentaires +8 % | Deux soignants montent sur le quai | 12, 16, 18 |
+| Trêve (13) | Signer | Générateurs +10 % | Une section de la Brotherhood tire avec vous | 14, 17, 20 |
+| | Prendre la base | Dégâts +6 % | La garnison perdue revient, infectée | 14, 17, 20 |
+| Village (15) | Leur dire | Crédits +8 % | Des veilleurs sonnent la cloche : la horde ralentit | 16, 17, 20 |
+| | Attendre | Infectés 4 % moins rapides | Les fidèles de Father Ash rejoignent la horde | 17, 20 |
+| Omega (19) | Refuser | Dégâts +6 % | Orage aux vagues 10, 20 et 30 | 20 |
+| | Accepter | Infectés 6 % moins rapides | Ciel calme, et un quart de la horde s'écarte toutes les dix vagues | 20 |
+
 ## Missions secondaires
 
 60 missions, trois par carte, jouables après le chapitre.

@@ -126,14 +126,16 @@ Un petit module posé derrière la tourelle, au choix, pour 15 points d'énergie
 | Support | Effet | Quand le prendre |
 |---|---|---|
 | Bras de réparation | Rend 0,35 point par seconde au générateur le plus abîmé. Ne relève jamais un générateur détruit, et reste inerte là où la réparation est interdite | On perd du réseau petit à petit |
-| Échangeur thermique | L'arme principale refroidit 12 % plus vite | Arme qui chauffe |
-| Bouclier d'appoint | Toutes les 15 s, un bouclier de 8 points pour la plateforme. Il ne s'accumule pas | Boss, tireurs, agrippes |
+| Échangeur thermique | L'arme principale refroidit 10 % plus vite | Arme qui chauffe |
+| Bouclier d'appoint | Toutes les 15 s, un bouclier de 6 points pour la plateforme. Il ne s'accumule pas | Boss, tireurs, agrippes |
 
 Valeurs choisies par cette édition ([D64](17-decisions.md)).
 
 ## Défense personnelle
 
 Un infecté qui atteint la plateforme grimpe dessus. Alerte d'au moins 1,2 s avec direction, puis le joueur presse **V** pour riposter, ou maintient pour se protéger. Retour au tir en moins de 0,8 s. Deux envahisseurs au maximum. Échec : la plateforme perd 15 % de blindage et le tir est coupé 1,5 s.
+
+**Se protéger** : après un quart de seconde de V maintenu, les dégâts reçus par la plateforme tombent de moitié et une agrippe arrivée à son terme est repoussée sans dégât. L'arme principale se tait tant que la garde dure ; les secondaires et le déplacement continuent ([D67](17-decisions.md)).
 
 Agrippe : Walker, Runner. Bond : Leaper. Escalade : Climber. Collision : Brute, Juggernaut. Entrave : Tendril. Brouillage : Cyber Infected, Reactor Ghoul.
 

@@ -235,8 +235,8 @@ V: Et les boîtes ?
 V: Avec des mots. Et un câble.
 - Est-ce que je peux… Il paraît qu'on demande. J'ai lu.
 V: Oui.
-[adulte] * Elle monte sur le banc pour être à la bonne hauteur. Elle vous embrasse avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
-[sobre] * Elle monte sur le banc pour être à la bonne hauteur. Elle vous prend dans ses bras avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
+[adulte] * Elle pose sa télécommande sur le banc, hors de portée. Elle vous embrasse avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
+[sobre] * Elle pose sa télécommande sur le banc, hors de portée. Elle vous prend dans ses bras avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
 
 # EVT130 Q10
 * Le laboratoire a poussé ses murs. Il y a vingt établis, et derrière chacun, quelqu'un : une aide-soignante, un vieux docker, deux sœurs réfugiées, Filou. C'est la première classe de l'école de drones.

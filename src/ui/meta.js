@@ -15,7 +15,7 @@ export function prepare(profile, config) {
 }
 // Configuration vivante, avec les effets permanents et la règle de mission. Même entrée, même partie : la reprise en dépend.
 export function live(profile, plain) {
-  const { basis, ...config } = plain, { siegeConfig } = meta('economy'), { missionEffect } = meta('missionrules'), mission = config.mission && meta('missions').missionById?.(config.mission.id);
-  const c = { ...config, perks: mission && missionEffect ? [missionEffect(mission)] : [] }; return siegeConfig ? siegeConfig(basis ? new profile.constructor(basis) : profile, c) : c;
+  const { basis, ...config } = plain, { siegeConfig } = meta('economy'), { missionPerks } = meta('campaign'), mission = config.mission && meta('missions').missionById?.(config.mission.id);
+  const c = { ...config, perks: mission && missionPerks ? missionPerks(mission) : [] }; return siegeConfig ? siegeConfig(basis ? new profile.constructor(basis) : profile, c) : c;
 }
 export const PLAY_NOTHING = ['MODE008', 'MODE019']; // Sandbox et Laboratoire : aucune récompense

@@ -6,7 +6,9 @@ import { pbr } from '../env.js';
 const PARS = /* glsl */`flat varying float vKind;varying vec4 vMat;varying float vBack;uniform vec4 uState,uFx;uniform vec3 uRage,uOpenC;uniform float uBeat;float gRim,gEmber,gCrack,gVein;
 vec2 cell3(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int k=0;k<27;k++){vec3 g=vec3(float(k%3),float((k/3)%3),float(k/9))-1.;vec3 r=g+.15+.7*vec3(h31(i+g),h31(i+g+17.),h31(i+g+31.))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(sqrt(a),sqrt(b)-sqrt(a));}`;
 const COLOR = /* glsl */`
-  int K=int(vKind+.5);float ao=vColor.a;gRim=0.;gEmber=0.;gCrack=0.;gVein=0.;diffuseColor.a=1.;
+  // bg : 0 quand le gore est coupé. Plus de sang, et la chair à vif prend la teinte d'un vieux cuir ; l'ambre des points faibles reste.
+  int K=int(vKind+.5);float ao=vColor.a,bg=step(.001,uGore);gRim=0.;
+  if(bg<.5&&(K==0||K==8||K==12||K==14)){float bare=smoothstep(1.25,2.2,diffuseColor.r/max(max(diffuseColor.g,diffuseColor.b),.002))*(1.-smoothstep(2.5,4.,diffuseColor.g/max(diffuseColor.b,.002)));diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.42,.42,.16))*vec3(1.5,1.22,.98)+.012,bare*.94);}gEmber=0.;gCrack=0.;gVein=0.;diffuseColor.a=1.;
   if(uFx.w>0.&&h31(floor(vO*70.)+floor(uTime*6.))<uFx.w)discard;
   gL0=K==0?vec4(.8,0.,0.,.12):K==14?vec4(.95,0.,.1,.14):K==12?vec4(.65,0.,0.,.8):K==1?vec4(0.,0.,.7,0.):K==3?vec4(.3,0.,0.,.1):K==5?vec4(.12,0.,0.,.45):K==7?vec4(0.,.75,0.,0.):K==10?vec4(0.,0.,.15,.3):K==11?vec4(0.,0.,0.,.7):vec4(0.);
   gL1=K==7?vec4(1.,.92,.8,.3):K==1?vec4(.8,.8,.85,.4):K==5||K==11?vec4(1.,.5,.3,.16):K==12?vec4(1.,.24,.14,.14):K==10?vec4(.7,.6,.5,.34):vec4(1.,.32,.18,.3);
@@ -14,18 +16,18 @@ const COLOR = /* glsl */`
   float big=fbm3(vO*1.3+uState.w*31.),fine=n3(vO*23.);
   if(K==0||K==12){
     float fib=n3(vec3(vO.x*17.,vO.y*3.2,vO.z*17.)+big*3.);float v=abs(n3(vO*5.2+big*2.)-.5);gVein=smoothstep(.035,.0,v);
-    diffuseColor.rgb*=.72+.5*fib;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,.5,.42),smoothstep(.45,.75,big)*.7);
+    diffuseColor.rgb*=.72+.5*fib;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.8,.74,.68),vec3(1.25,.5,.42),bg),smoothstep(.45,.75,big)*.7);
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.45,.34,.5),gVein*.65);gDetail+=gVein*.5+(fib-.5)*.9+(fine-.5)*.3;
-    float gore=smoothstep(.60,.70,fbm3(vO*2.1+uState.w*17.+5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.006,.006)*(.5+gDetail),gore*.9);gWet=max(gWet,gore*.75);
+    float gore=bg*smoothstep(.60,.70,fbm3(vO*2.1+uState.w*17.+5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.006,.006)*(.5+gDetail),gore*.9);gWet=max(gWet,gore*.75);
     if(K==12){gWet=max(gWet,.75);diffuseColor.rgb*=1.15;}
   }else if(K==1){
     float fold=n3(vec3(vO.x*6.,vO.y*.9,vO.z*6.)+big*2.);vec3 q=vO*62.;float w=sin(q.x+q.z)*sin(q.y);diffuseColor.rgb*=(.55+.75*fold)*(.9+.1*w);gDetail+=(fold-.5)*1.7+w*.05;
-    float mud=smoothstep(.45,.7,big);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.032,.024),mud*.6);float bl=smoothstep(.63,.7,fbm3(vO*1.9+8.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.006,.006),bl*.85);
+    float mud=smoothstep(.45,.7,big);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.032,.024),mud*.6);float bl=bg*smoothstep(.63,.7,fbm3(vO*1.9+8.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.006,.006),bl*.85);
   }else if(K==2){
     float rust=smoothstep(.40,.66,fbm3(vO*2.6+4.)+(1.-ao)*.22);float sc=smoothstep(.72,.95,n3(vec3(vO.x*4.,vO.y*70.,vO.z*4.)))+smoothstep(.75,.95,n3(vec3(vO.x*60.,vO.y*5.,vO.z*7.)));
     diffuseColor.rgb*=.75+.5*gDetail+.35*sc;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.10,.036,.014),vec3(.24,.095,.03),fine),rust*.85);gCrack=rust;gDetail+=rust*fine*.8-sc*.12;
     float edge=smoothstep(35.,130.,length(fwidth(vWN))/max(length(fwidth(vO)),1e-4))*(1.-rust*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.42,.44),edge*.7);gDetail+=edge*.3;
-    float bl=smoothstep(.66,.72,fbm3(vO*1.7+21.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.005,.005),bl*.7);
+    float bl=bg*smoothstep(.66,.72,fbm3(vO*1.7+21.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.005,.005),bl*.7);
   }else if(K==3){
     float cr=smoothstep(.03,.0,abs(n3(vec3(vO.x*9.,vO.y*4.,vO.z*9.))-.5));diffuseColor.rgb*=.65+.55*gDetail;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.05,.03),max(cr*.6,smoothstep(.75,.25,ao)*.7));gDetail-=cr*.5;
   }else if(K==5){
@@ -35,7 +37,7 @@ const COLOR = /* glsl */`
   }else if(K==7){
     float nr=1.-smoothstep(.005,.018,length(fwidth(vO)));float h=mix(.5,n3(vec3(vO.x*44.,vO.y*8.,vO.z*44.)+big*4.),nr),h2=mix(.5,n3(vec3(vO.x*90.,vO.y*13.,vO.z*90.)),nr);diffuseColor.rgb*=.35+.85*h+.35*h2;gDetail+=(h-.5)*2.4+(h2-.5);gRim=.35;
   }else if(K==10){
-    float cr=1.-smoothstep(.05,.0,abs(n3(vO*11.+big*3.)-.5))*.7;float fold=n3(vec3(vO.x*5.,vO.y*1.4,vO.z*5.)+big*2.);diffuseColor.rgb*=(.5+.5*cr)*(.6+.8*fold);gDetail+=cr*.35+(fold-.5)*1.5;float bl=smoothstep(.56,.66,fbm3(vO*2.2+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.006,.005),bl*.8);
+    float cr=1.-smoothstep(.05,.0,abs(n3(vO*11.+big*3.)-.5))*.7;float fold=n3(vec3(vO.x*5.,vO.y*1.4,vO.z*5.)+big*2.);diffuseColor.rgb*=(.5+.5*cr)*(.6+.8*fold);gDetail+=cr*.35+(fold-.5)*1.5;float bl=bg*smoothstep(.56,.66,fbm3(vO*2.2+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.006,.005),bl*.8);
   }else if(K==11){
     float seam=smoothstep(.02,.0,abs(n3(vO*2.1)-.5));diffuseColor.rgb*=.92+.16*gDetail-seam*.35;float d=smoothstep(.55,.72,big);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.4,.36,.33),d*.7);gDetail=.5+(gDetail-.5)*.25-seam*.3;
   }else if(K==8){
@@ -49,7 +51,7 @@ const COLOR = /* glsl */`
   // Robe des bêtes : dos sombre, ventre pâle, taches entre les deux.
   if(K==0||K==5||K==7){float bk=smoothstep(-.35,.85,vBack+(big-.5)*.8);diffuseColor.rgb*=mix(vec3(1.22,1.16,1.05),vec3(.62,.64,.72),bk);}
   // Creux gorgés de sang noir, arêtes tendues et pâlies par l'usure.
-  if(K!=4&&K!=8&&K!=9){vec3 deep=K==0||K==12||K==14?vec3(.4,.16,.12):K==1||K==10?vec3(.3,.26,.23):vec3(.36,.3,.25);diffuseColor.rgb*=mix(vec3(1.),deep,smoothstep(.12,.7,fold0)*.75);diffuseColor.rgb*=1.+ridge*(K==0?.45:K==1?.5:K==3||K==13||K==6?.7:.3);gDetail+=ridge*.12;}
+  if(K!=4&&K!=8&&K!=9){vec3 deep=K==0||K==12||K==14?mix(vec3(.4,.32,.27),vec3(.4,.16,.12),bg):K==1||K==10?vec3(.3,.26,.23):vec3(.36,.3,.25);diffuseColor.rgb*=mix(vec3(1.),deep,smoothstep(.12,.7,fold0)*.75);diffuseColor.rgb*=1.+ridge*(K==0?.45:K==1?.5:K==3||K==13||K==6?.7:.3);gDetail+=ridge*.12;}
   diffuseColor.rgb*=mix(.42,1.,smoothstep(.0,.9,ao));
   if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.052,.008,c.y)*smoothstep(.42,.66,n3(vO*1.6+4.));}}
   float rg=uFx.y*(K==0||K==12||K==13||K==6||K==5||K==3?1.:0.);if(K!=2)gCrack*=step(.001,rg);diffuseColor.rgb*=1.-gCrack*rg*.7;
@@ -57,12 +59,14 @@ const COLOR = /* glsl */`
   float ice=uState.x*smoothstep(.25,.6,gDetail+uState.x*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.78,.95),ice*.75);
   if(uState.z>0.){float n=fbm3(vO*2.4)*1.15;if(n<uState.z*1.1)discard;gEmber=max(gEmber,smoothstep(.09,.0,n-uState.z*1.1)*3.);}`;
 const EMISSIVE = /* glsl */`{int K=int(vKind+.5);float nv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),rim=pow(1.-nv,3.);vec3 base=vColor.rgb;
-  if(K==0||K==12)totalEmissiveRadiance+=base*vec3(.5,.12,.08)*rim*.35;
+  if(K==0||K==12)totalEmissiveRadiance+=base*mix(vec3(.2,.17,.14),vec3(.5,.12,.08),step(.001,uGore))*rim*.35;
   if(K==4){float pu=.7+.3*sin(uTime*3.+vO.y*3.)+uBeat*.9;totalEmissiveRadiance+=base*vMat.z*4.5*pu*(.45+.55*nv)*uState.y;}
   if(K==9)totalEmissiveRadiance+=base*vMat.z*9.*uState.y*(.4+.6*nv);
   if(K==8){float pu=.75+.25*sin(uTime*11.);totalEmissiveRadiance+=base*.07*(.6+uBeat)*step(.01,uState.y)+(base*.5+uOpenC)*uFx.x*vMat.z*4.2*pu*(.35+.65*nv);}
-  totalEmissiveRadiance+=uRage*gCrack*float(K!=2)*uFx.y*1.9*(.6+.4*sin(uTime*4.+vO.y*2.)+uBeat);
-  totalEmissiveRadiance+=uRage*gVein*uFx.y*1.2;
+  // Gore coupé : les braises rouges passent à l'ambre et les veines s'éteignent, pour ne pas se lire comme du sang.
+  float bg=step(.001,uGore);vec3 heat=bg<.5&&uRage.b<uRage.r*.3?vec3(uRage.r*.75,max(uRage.g,uRage.r*.34),uRage.b):uRage;
+  totalEmissiveRadiance+=heat*gCrack*float(K!=2)*uFx.y*1.9*(.6+.4*sin(uTime*4.+vO.y*2.)+uBeat);
+  totalEmissiveRadiance+=heat*gVein*uFx.y*1.2*mix(.0,1.,bg);
   totalEmissiveRadiance+=vec3(3.4,.62,.09)*gEmber;totalEmissiveRadiance+=vec3(.03,.12,.2)*uState.x*.6;
   totalEmissiveRadiance+=uOpenC*pow(1.-nv,2.4)*uFx.x*(.62-.25*uFx.y);totalEmissiveRadiance+=vec3(.35,.42,.6)*gRim*rim*.25;
   if(uFx.w>0.)totalEmissiveRadiance+=vec3(.10,.16,.2)*pow(1.-nv,2.)*uFx.w;}`;
