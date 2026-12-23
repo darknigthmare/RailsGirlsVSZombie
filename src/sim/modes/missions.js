@@ -9,7 +9,7 @@ export const MISSION_TYPES = {
   // Le bus roule, on le suit sur le rail. count : personnes à sauver, 60 % de celles qui partent.
   Sauvetage(g) { const need = int(g.count, 30), people = Math.max(4, Math.ceil(need / 0.6 / 4)), days = int(g.days, 3); return { days, threat: 1, last: true, task: escort(need, spread(4, days), { name: 'Bus', kind: 'bus', people, hp: 170, speed: 1.7, text: 'Suivre et couvrir le bus' }) }; },
   Récupération(g) { const need = int(g.count, 4), days = int(g.days, 3); return { days, threat: 1, task: fetch(need, 'Objet recherché', { perDay: Math.ceil(need / days) }) }; },
-  Reconnaissance(g) { return { days: int(g.days, 3), threat: 0.55, task: observe(int(g.count, 6), 3.2, { perDay: Math.ceil(int(g.count, 6) / int(g.days, 3)), tolerance: int(g.tolerance, 3) }) }; },
+  Reconnaissance(g) { return { days: int(g.days, 3), threat: 0.55, task: observe(int(g.count, 5), 3.2, { perDay: Math.ceil(int(g.count, 5) / int(g.days, 3)), tolerance: int(g.tolerance, 4) }) }; },
   // Un seul générateur et un abri plein. Ce qu'il reste de l'abri dit combien de réfugiés sont saufs.
   Défense(g) { const people = int(g.count, 200); return { days: int(g.days, 3), threat: 0.95, gens: Math.min(5, int(g.gens, 1)), last: true, task: guard(1, [{ u: 0, v: 0.12, kind: 'abri', name: 'Réfugiés', people, hp: 520, r: 1.6, shared: true }], 'Défendre l’abri des réfugiés') }; },
   Recherche(g) { return { days: int(g.days, 3), threat: 0.6, task: study(int(g.count, 3), 36) }; },

@@ -21,9 +21,9 @@ export const MODE001 = {
 export const MODE003 = {
   endless: true, options: [], effects: [HOLD],
   rules: () => { const days = range(400); return { ...WORLD, days: days.map(d => data.days[Math.min(d, 10) - 1]), threat: days.map(d => Math.round(d <= 10 ? data.threat[d - 1] * 0.9 : 144 * 1.09 ** (d - 10))) }; },
-  setup(s) { s.order = shuffle(Object.keys(bible.bosses).filter(id => id !== 'B030'), () => rnd(s)); s.points = 0; },
+  setup(s) { s.parade = shuffle(Object.keys(bible.bosses).filter(id => id !== 'B030'), () => rnd(s)); s.points = 0; },
   dayStart(s) { if (s.day % 5 === 0 && s.day % 10) { add(s, 'Z078', 1, s.left * 0.4, { mini: true }); notice(s, 'Mini-boss', 'Un Titan approche'); } },
-  dayOver(s) { s.points = s.day; if (s.day % 10) return false; const n = s.day / 10; s.clearField(); s.startBoss(s.order[(n - 1) % s.order.length], { hp: 24000 + 5000 * n }); return true; },
+  dayOver(s) { s.points = s.day; if (s.day % 10) return false; const n = s.day / 10; s.clearField(); s.startBoss(s.parade[(n - 1) % s.parade.length], { hp: 24000 + 5000 * n }); return true; },
   bossDead: s => bossShop(s, 500),
   objective: s => ({ text: s.phase === 'boss' ? `Abattre ${s.boss?.name ?? 'le boss'}` : 'Tenir le plus longtemps possible', value: s.points, goal: (Math.floor(s.points / 10) + 1) * 10 }),
   scoring: s => ({ early: Math.min(1, s.points / 30), boss: null }), outcome: s => ({ objective: s.points >= 10, text: `${s.points} jour${s.points > 1 ? 's' : ''} tenu${s.points > 1 ? 's' : ''}.`, medal: s.points >= 20 ? 'or' : s.points >= 15 ? 'argent' : s.points >= 10 ? 'bronze' : null })
@@ -36,7 +36,7 @@ export const MODE004 = {
     const r = rng(c.seed ^ 0x40004), kinds = ['GEN01', 'GEN02', 'GEN03', 'GEN04', 'GEN05', 'GEN06', 'GEN07', 'GEN08']; let gens; do { gens = range(5).map(() => pick(kinds, r())); } while (gens.reduce((n, id) => n + GENERATORS[id].charge, 0) < 6.5);
     Object.assign(c, { hero: pick(heroes, r()), weapon: pick(Object.keys(bible.weapons), r()), platform: pick(Object.keys(bible.platforms), r()), evolution: null, gens });
   },
-  rules: c => ({ ...WORLD, gens: c.gens, startCredits: 600, threat: scale(data.threat, 0.9) })
+  rules: c => ({ ...WORLD, gens: c.gens, startCredits: 600, threat: scale(data.threat, 0.75) })
 };
 
 // La nuit : une lampe suit la visée, avec un léger retard. Tirer dans le noir touche mal.
