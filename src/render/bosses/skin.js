@@ -41,7 +41,7 @@ const COLOR = /* glsl */`
     float cr=smoothstep(.04,.0,abs(fbm3(vO*1.7)-.5));diffuseColor.rgb*=(.6+.7*gDetail)*(1.-cr*.6);gDetail=gDetail*1.6-cr*1.2;
   }
   diffuseColor.rgb*=mix(.22,1.,smoothstep(.0,.9,ao));
-  if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.075,.015,c.y)*smoothstep(.35,.6,n3(vO*1.6+4.));}}
+  if(K!=4&&K!=8&&K!=9&&K!=2){gCrack=0.;if(uFx.y>.01){vec2 c=cell3(vO*2.1+vec3(n3(vO*3.),n3(vO*3.+9.),n3(vO*3.+19.))*.9);gCrack=smoothstep(.052,.008,c.y)*smoothstep(.42,.66,n3(vO*1.6+4.));}}
   float rg=uFx.y*(K==0||K==12||K==13||K==6||K==5||K==3?1.:0.);if(K!=2)gCrack*=step(.001,rg);diffuseColor.rgb*=1.-gCrack*rg*.7;
   if(uFx.z>0.&&K!=4&&K!=9){float c=smoothstep(uFx.z*1.25,uFx.z*1.25-.3,gDetail*.6+big*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.010,.009)*(1.+fine),c*.93);gEmber=c*smoothstep(.055,.0,abs(n3(vO*6.+uTime*.12)-.5));}
   float ice=uState.x*smoothstep(.25,.6,gDetail+uState.x*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.78,.95),ice*.75);

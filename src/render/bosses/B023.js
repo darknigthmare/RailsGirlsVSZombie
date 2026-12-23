@@ -33,9 +33,9 @@ export const B023 = species('B023', {
     b.layer(0.012).f('@c0', WIRE, [0, 0, 0], [0, -1, 0], 0.021, 0.017); for (let i = 0; i < 9; i++) b.add(ring(0.022, 0.006, 10), '@c0', i % 3 ? COPPER : LED, 0, -0.08 - i * 0.1, 0, 1.57);
   },
   init(e) {
-    e.rh = e.halo('reactor', 0xff9030, 1.7, 0, 0, 0.25); e.ah = e.halo('dish', 0xff9030, 1.3, 0, 0.8, 0); e.sh = aura(CODES[0], { power: 1.3, fill: 0.05, hex: 1.5 }); e.sphere = new T.Mesh(new T.SphereGeometry(1.8, 40, 28), e.sh); e.sphere.position.set(0, 2, 0.4); e.sphere.renderOrder = 7; e.holder.add(e.sphere);
+    e.rh = e.halo('reactor', 0xff9030, 1.7, 0, 0, 0.25); e.ah = e.halo('dish', 0xff9030, 1.3, 0, 0.8, 0); e.sh = aura(CODES[0], { power: 1.3, fill: 0.018, hex: 1.5 }); e.sphere = new T.Mesh(new T.SphereGeometry(1.8, 40, 28), e.sh); e.sphere.position.set(0, 2, 0.4); e.sphere.renderOrder = 7; e.holder.add(e.sphere);
     // Symboles ● ▲ ■ devant le bouclier : la couleur n'est jamais seule à parler.
-    const g = [new T.CircleGeometry(0.34, 32), new T.CircleGeometry(0.42, 3, Math.PI / 2), new T.PlaneGeometry(0.6, 0.6)]; e.marks = g.map((q, i) => { const m = new T.Mesh(q, new T.MeshBasicMaterial({ color: new T.Color(CODES[i]).multiplyScalar(3), transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide, fog: false })), r = new T.Mesh(new T.RingGeometry(0.52, 0.57, 40), m.material); m.add(r); m.position.set(0, 2.1, 2.3); m.renderOrder = 8; e.holder.add(m); return m; });
+    const g = [new T.CircleGeometry(0.34, 32), new T.CircleGeometry(0.42, 3, Math.PI / 2), new T.PlaneGeometry(0.6, 0.6)]; e.marks = g.map((q, i) => { const m = new T.Mesh(q, new T.MeshBasicMaterial({ color: new T.Color(CODES[i]).multiplyScalar(3), transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide, fog: false })), r = new T.Mesh(new T.RingGeometry(0.52, 0.57, 40), m.material); m.add(r); m.scale.setScalar(0.72); m.position.set(0, 1.9, 2.3); m.renderOrder = 8; e.holder.add(m); return m; });
   },
   pose(e, dt, t, f) {
     const u = e.u, open = f.open || e.dead, code = f.code ?? 0, shield = !open && !['hack', 'strike', 'rebooting'].includes(f.state) && (!f.parts || has(f, 'shield')) ? 1 : 0, mast = f.state === 'hack' || has(f, 'antenna') ? 1 : 0;

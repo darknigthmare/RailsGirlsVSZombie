@@ -15,15 +15,24 @@ import { B012 } from './bosses/B012.js';
 import { B013 } from './bosses/B013.js';
 import { B014 } from './bosses/B014.js';
 import { B015 } from './bosses/B015.js';
+import { B016 } from './bosses/B016.js';
 import { B017 } from './bosses/B017.js';
 import { B018 } from './bosses/B018.js';
+import { B019 } from './bosses/B019.js';
+import { B020 } from './bosses/B020.js';
+import { B021 } from './bosses/B021.js';
 import { B022 } from './bosses/B022.js';
 import { B023 } from './bosses/B023.js';
+import { B024 } from './bosses/B024.js';
 import { B025 } from './bosses/B025.js';
+import { B026 } from './bosses/B026.js';
+import { B027 } from './bosses/B027.js';
+import { B028 } from './bosses/B028.js';
 import { Z076P } from './bosses/Z076P.js';
 
 export const BOSS_SPECIES = {
-  B001, B002, B003, B004, B005, B006, B007, B008, B009, B010, B011, B012, B013, B014, B015, B017, B018, B022, B023, B025, Z076P
+  B001, B002, B003, B004, B005, B006, B007, B008, B009, B010, B011, B012, B013, B014, B015, B016, B017, B018, B019, B020, B021, B022, B023, B024, B025, B026,
+  B027, B028, Z076P
 };
 // Libère géométries et matières de tous les boss.
 export function disposeBosses() { for (const s of Object.values(BOSS_SPECIES)) s.dispose(); }
