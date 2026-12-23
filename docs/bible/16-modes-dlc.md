@@ -33,6 +33,18 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 | MODE023 | Random Arsenal | Une arme différente chaque jour | Boss | P2 |
 | MODE024 | Apocalypse Marathon | 30 jours, trois boss | Dernier boss | P2 |
 
+### Grand Siège, une taille et non un mode
+
+Sur la fiche de carte, « Taille » vaut Normale ou Grand Siège. Le Grand Siège n'a pas d'identifiant : c'est une autre version de la même carte, avec les règles du mode choisi. La tourelle roule en hauteur (rempart, viaduc, barrage, toit, falaise) et tire vers le bas sur une foule bien plus nombreuse, visible de loin. La taille normale reste celle par défaut et aucun de ses chiffres ne change. Les records sont tenus à part.
+
+Trois règles propres à la hauteur, chacune annoncée par un message, un repère et un son :
+
+1. **La pile.** Au pied d'un bastion, les infectés s'entassent. Assez nombreux, ils atteignent le chemin de ronde. Tuer ceux du bas fait retomber la pile.
+2. **La porte.** À partir du jour 2, une part de la foule vise la porte au pied du mur. Tombée, elle ouvre l'escalier : ils arrivent derrière le parapet.
+3. **Les échelles**, ou monte-charges selon la carte. Elles se dressent entre deux bastions et se détruisent au tir.
+
+La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
+
 Classements séparés par mode, crise et version des règles. Sandbox et Laboratoire ne donnent aucune récompense permanente. Aucune récompense de défi n'est exclusive dans le temps.
 
 ## DLC
