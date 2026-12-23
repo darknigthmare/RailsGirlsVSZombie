@@ -26,5 +26,5 @@ export function hair({ cut, hat }) {
   return { geo: { attributes: pack([['position', f(H.pos), 3], ['normal', f(H.nor), 3], ['aTan', f(H.tan), 3], ['aHair', f(H.hair), 4], ['aTone', f(H.tone), 4]]), index: Uint32Array.from(H.idx) }, chains: H.chains, holo: H.holo, energy: H.energy, line };
 }
 export function head({ hero }) { const h = headGeometry(HEROES[hero].f); return { geo: { attributes: pack([['position', h.pos, 3], ['normal', h.nor, 3], ['aRef', h.ref, 4]]), index: h.idx } }; }
-// Tout ce qui manque pour une tenue, en un seul voyage. need : { outfit, hair, head }.
-export function kit({ hero, id, level, cut, need, hat }) { const o = need.outfit ? outfit({ hero, id, level }) : null; return { outfit: o, hair: need.hair ? hair({ cut, hat: o ? o.hat : hat }) : null, head: need.head ? head({ hero }) : null }; }
+// Tout ce qui manque pour une tenue, en un seul voyage. need : { outfit, hair, head }. warm : met seulement l'établi en route (corps de base, patrons), pour que le premier changement ne l'attende pas.
+export function kit({ hero, id, level, cut, need, hat, warm }) { if (warm) { outfit({ hero: 'Ashley', id: 'C001', level: 0 }); return null; } const o = need.outfit ? outfit({ hero, id, level }) : null; return { outfit: o, hair: need.hair ? hair({ cut, hat: o ? o.hat : hat }) : null, head: need.head ? head({ hero }) : null }; }

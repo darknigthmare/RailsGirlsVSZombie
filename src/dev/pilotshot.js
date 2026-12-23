@@ -21,5 +21,11 @@ export default async function main(q) {
     if (P.face || P.hand) for (const { p, g } of held) { const b = p.rig.b[P.face ? 'head' : v.side ?? 'handL']; b.getWorldPosition(w); g.position.y += 1.5 - w.y - (P.face ? 0.095 * p.fit.head : -0.05); if (P.hand) { g.position.x += g.position.x - w.x; g.position.z -= w.z; } } camera.fov = P.fov; camera.updateProjectionMatrix(); camera.position.set(v.cx ?? 0, P.cy ?? 1.5, P.dist); camera.lookAt(v.lx ?? v.cx ?? 0, P.ly ?? 1.5, 0);
     for (let i = 0; i < 2; i++) post.render(1 / 30, time, G.uSunDir.value, 0); return { built: Math.round(built), png: renderer.domElement.toDataURL('image/png') };
   };
+  // Changement de tenue comme en jeu : délai jusqu'à la nouvelle tenue, et plus long arrêt du fil principal. Puis la même tenue préparée d'avance.
+  window.change = async ({ hero = 'Ashley', list, level = 2 }) => {
+    const { prepare } = await import('../render/pilot.js'), p = new Pilot(scene), rows = []; p.dress(hero, list[0], { level }); let last = performance.now(), hole = 0; const id = setInterval(() => { const n = performance.now(); hole = Math.max(hole, n - last); last = n; }, 1), rest = ms => new Promise(f => setTimeout(f, ms));
+    for (const c of list.slice(1)) { await rest(60); hole = 0; const t = performance.now(); await p.change(hero, c, { level }); const ms = performance.now() - t; await rest(5); rows.push({ c, ms: Math.round(ms), hole: Math.round(hole) }); }
+    await prepare(hero, 'C002', { level }); const t = performance.now(); p.dress(hero, 'C002', { level }); rows.push({ c: 'préparée', ms: +(performance.now() - t).toFixed(1), hole: 0 }); clearInterval(id); p.dispose(); return rows;
+  };
   window.done = true;
 }

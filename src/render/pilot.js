@@ -34,7 +34,7 @@ const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for
 const keysOf = (hero, costume, { hair, level } = {}) => { if (!HEROES[hero]) hero = 'Ashley'; const w = resolve(hero, costume, level), cut = HAIR[hair] ? hair : HEROES[hero].cut; return { hero, id: w.id, level: w.level, cut, outfit: `${hero}|${w.id}|${w.level}` }; };
 
 // Préparation en tâche de fond : coud dans un Worker ce qui manque, puis le range. ready() dit si dress() sera immédiat.
-const going = new Map();
+const going = new Map(); let warmed = false;
 export function ready(hero, costume, o) { const k = keysOf(hero, costume, o), e = outfits.map.get(k.outfit); return !!e && hairs.map.has(`${k.cut}|${e.value.hat ?? ''}`) && heads.map.has(k.hero); }
 export function prepare(hero, costume, o = {}, rank = 1) {
   if (ready(hero, costume, o)) return Promise.resolve(true); const k = keysOf(hero, costume, o), id = `${k.outfit}|${k.cut}`; let p = going.get(id); if (p) return p;
@@ -66,6 +66,7 @@ export class Pilot {
       this.head = new T.Group(); this.head.scale.setScalar(fit.head); this.head.position.set(0, -1.478 * fit.head, 0.004 * fit.head); rig.b.head.add(this.head); const add = (geo, m, shadow) => { const o = new T.Mesh(geo, m); o.castShadow = shadow; o.frustumCulled = false; this.head.add(o); return o; };
       this.mHead = add(headGeo, this.mat.face, true); this.mHeadLine = add(headGeo, this.mat.faceLine, false); this.mHair = add(H.geo, this.mat.hair, true); this.mHairLine = add(H.geo, this.mat.hairLine, false); this.shown = null;
     } else { this.body.geometry = this.outline.geometry = out.geo; this.mHair.geometry = this.mHairLine.geometry = H.geo; }
+    if (!warmed && !pool.dead) { warmed = true; pool.run('pilot', { warm: 1 }, { rank: 3 }).catch(() => {}); }
     if (old.outfit) { outfits.drop(old.outfit); hairs.drop(old.hair); heads.drop(old.head); }
     if (this.hairKey !== kH || fresh) { this.hairKey = kH; for (const o of this.st.hang.value) o.set(0, 0, 0); this.strands = new Strands(H.chains, this.st.hang); }
     this.paint(h, palette(want.id, hero, colors), H);
