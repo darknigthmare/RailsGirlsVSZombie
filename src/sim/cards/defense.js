@@ -35,7 +35,7 @@ export default {
   U095: { stats: { pilotDamage: (s, c) => (typeOf(c?.from) === K(s).lastType ? -0.2 : 0), genDamage: (s, c) => (typeOf(c?.from) === K(s).lastType ? -0.2 : 0) } },
   // Les modules achetés à la boutique rendent 20 % de mieux ; moduleHp sert aux pannes de plateforme.
   U096: { needs: s => s.modules.power + s.modules.cooling > 0, stats: { moduleHp: 0.2, cooling: (s, c, r) => { const m = s.modules.cooling * data.modules.cooling.bonus; return (m * 0.2 * r) / (1 + m); } }, on: { hit: (s, c, r) => { const m = s.modules.power * data.modules.power.bonus; if (c.source === 'main') c.value *= (1 + m * (1 + 0.2 * r)) / (1 + m); } } },
-  U097: { on: { step: (s, { dt }) => { if (s.jam > 0) s.jam = Math.max(0, s.jam - dt); for (const m of Object.values(s.parts ?? {})) if (m && m.hp <= 0 && (m.fix = (m.fix ?? 0) + dt) >= 8) { m.fix = 0; m.hp = (m.max ?? 1) * 0.5; } } }, say: () => 'Module hors service rétabli en 8 s, tir coupé deux fois moins longtemps' },
+  U097: { stats: { moduleRepair: 66 / 8 }, on: { step: (s, { dt }) => { if (s.jam > 0) s.jam = Math.max(0, s.jam - dt); for (const m of Object.values(s.parts ?? {})) if (m && m.hp <= 0 && (m.fix = (m.fix ?? 0) + dt) >= 8) { m.fix = 0; m.hp = (m.max ?? 1) * 0.5; } } }, say: () => 'Module hors service rétabli en 8 s, tir coupé deux fois moins longtemps' },
   U098: { on: { genDown: (s, c) => { if (!c.saved && once(s, 'U098')) { c.saved = true; c.gen.hp = 1; s.emit('revive', { gen: c.gen }); } } } },
   U099: { stats: { warning: 0.5, boardTime: 0.5 }, say: () => 'Alertes 0,5 s plus tôt : charges, crachats, montées à bord' },
   U100: { stats: { genDamage: -0.35, charge: -0.15 } }

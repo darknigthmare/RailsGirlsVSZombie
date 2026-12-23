@@ -28,7 +28,7 @@ export default {
     // Genesis est dans chaque corps : la rupture coupe mutations et réparation, et entame tout ce qui en vivait.
     signature: { seconds: 6, start: s => {
       s.emit('burst', { x: s.pilot.x, z: s.pilot.z, r: 40, element: 'Genesis', kind: 'breaker' });
-      for (const f of targetable(s)) { f.mutation = null; f.noRegen = s.time + 30; f.regen = 0; strike(s, f, f.boss ? 500 : (elite(f) ? 0.2 : 0.45) * f.max * signaturePower(s), { source: 'signature' }); }
+      for (const f of targetable(s)) { f.mutation = null; f.noRegen = 30; f.regen = 0; strike(s, f, f.boss ? 500 : (elite(f) ? 0.2 : 0.45) * f.max * signaturePower(s), { source: 'signature' }); }
     }, effect: { stats: { foeDamage: -0.4 }, on: { spawn: (s, c) => { c.foe.mutation = null; } } } },
     defense: { damage: 340, text: 'désoriente l’envahisseur et ses voisins', use: (s, f, p) => burst(s, f, 4, 50 * p, { element: 'Genesis', source: 'defend', stun: 2 }) }
   },

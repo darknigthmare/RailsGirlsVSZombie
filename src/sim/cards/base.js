@@ -6,7 +6,7 @@ import { stepStowed, swapWeapon } from '../arms.js';
 
 // Budget d'énergie de la plateforme (page 03) : principale 40, secondaire 20, soutien 15, protection selon le profil.
 export function powerLoad(s) {
-  const escort = s.drones.some(d => !d.temporary), used = 40 + (s.secondaries?.length ?? 0) * 20 * Math.max(0.2, 1 + s.sum('secondaryCost')) + (escort ? 15 : 0) + (bible.armors[s.armor]?.energy ?? 0);
+  const escort = s.drones.some(d => !d.temporary), used = 40 + (s.secondaries?.length ?? 0) * 20 * Math.max(0.2, 1 + s.sum('secondaryEnergy')) + (escort ? 15 : 0) + (bible.armors[s.armor]?.energy ?? 0);
   return { used: Math.round(used), total: 100 + (s.platform === 'T006' ? 30 : 0) - (s.platform === 'T015' ? 15 : 0) };
 }
 // Surcharge du réseau de bord : 1 % de cadence perdue par point en trop.
@@ -24,7 +24,6 @@ export const BASE = {
     // Une arme qui disperse disperse davantage en roulant et en tir soutenu.
     spread: s => (s.base.spread ? 0.4 * Math.min(1, Math.abs(s.pilot.v) / s.railSpeed) * Math.max(0, 1 + s.sum('moveSpread')) + 0.4 * Math.min(1, s.gun.firing / 3) * Math.max(0, 1 + s.sum('recoil')) : 0),
     credits: harvestBonus, fireRate: s => -overload(s), cooling: s => -overload(s),
-    damage: (s, c) => (c?.source === 'super' ? s.sum('superPower') : c?.source === 'secondary' && !c.full ? s.sum('secondaryPower') : 0),
     rerollPrice: s => (s.config.shopLevel >= 4 ? -0.2 : 0), noHeat: s => (s.flight > 0 ? 1 : 0), noGrip: s => (s.flight > 0 || s.ghost > s.time ? 1 : 0)
   },
   on: {

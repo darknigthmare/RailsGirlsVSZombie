@@ -24,7 +24,7 @@ export default {
   U055: { needs: has('Glace'), on: { chill: (s, c) => count(s, c.foe), hit: (s, c) => { if (c.element === 'Glace') count(s, c.foe); } } },
   U056: { gun: 1, needs: has('Glace'), stats: { damage: (s, c, r) => (c?.foe && frozen(s, c.foe) ? 0.3 * r : 0) } },
   U057: { gun: 1, on: onMain(0.12, (s, c) => arc(s, c.foe, { damage: ARC(s) })) },
-  U058: { needs: has('Électricité'), stats: { arcJumps: 1 } },
+  U058: { needs: has('Électricité'), stats: { arcJumps: (s, c, r) => (s.reacting ? 0 : r) } },
   U059: { on: { step: (s, { dt }, r) => { if (!every(s, 'U059', 10, dt)) return; const f = targetable(s).reduce((a, o) => (!a || o.hp > a.hp ? o : a), null); if (!f) { K(s).U059 = 9.5; return; } s.emit('lightning', { x: f.x, z: f.z }); strike(s, f, 250 * r, { element: 'Électricité' }); } }, say: r => `Toutes les 10 s, foudre de ${250 * r} dégâts sur la cible la plus forte` },
   U060: { gun: 1, needs: s => seen(s, 'plate'), on: onMain(0.12, (s, c, r) => { const f = c.foe; s.element(f, 'Corrosion', { source: 'card' }); if (f.plate > 0) { f.plate = Math.max(0, f.plate - 60 * r); if (!f.plate) s.emit('plateBreak', { foe: f, p: c.p }); } }) },
   U061: { on: { kill: (s, c, r) => { if (s.zones.length < 24) s.zone({ kind: 'toxic', x: c.foe.x, z: c.foe.z, r: 1.6, life: 2, dps: 18 * r, element: 'Corrosion', source: 'card' }); } }, say: r => `Nuage de 2 s à la mort, ${18 * r} dégâts/s` },
@@ -46,8 +46,8 @@ export default {
   } }, say: r => `Chaque recharge repousse de ${fix(1.5 * r)} m, à 5 m de la plateforme et du générateur proche` },
   U070: { needs: s => seen(s, 'cast') && (sources(s).has('Sonique') || s.rank('U021') || s.gens.some(g => g.id === 'GEN08')), on: { interrupt: (s, c, r) => strike(s, c.foe, 100 * r, { element: 'Sonique' }) } },
   // Lues par elements.js : SYN001 passe à +50 %, SYN008 saute à trois cibles, 1,2 s entre deux réactions.
-  U071: { needs: has('Feu', 'Glace'), stats: { syn001: 0.15 } },
-  U072: { needs: has('Glace', 'Électricité'), stats: { syn008: 2 } },
+  U071: { needs: has('Feu', 'Glace'), stats: { shock: 0.15 } },
+  U072: { needs: has('Glace', 'Électricité'), stats: { arcJumps: s => (s.reacting ? 2 : 0) } },
   U073: { needs: has('Feu', 'Corrosion'), on: { step: (s, { dt }) => { if (!every(s, 'U073', 0.25, dt)) return; for (const o of s.zones) if (o.element === 'Corrosion' || /toxic|acid|spore/.test(o.kind)) if (s.inRadius(o.x, o.z, o.r).some(f => f.burn)) { o.life = 0; burst(s, o, o.r + 1, 120, { element: 'Feu' }); } } } },
   U074: { needs: s => sources(s).size > 1, stats: { reactionCooldown: -0.8 } },
   U075: { gun: 1, on: { hit: (s, c) => { if (!isMain(c) || c.element || K(s).busy) return; proc(s, () => { const e = ELEMENTS[Math.floor(s.combatRandom() * ELEMENTS.length)]; if (e === 'Feu') ignite(s, c.foe, BURN, 3); else if (e === 'Glace') chill(s, c.foe, 0.25, 1.5); else s.element(c.foe, e, { source: 'card' }); }); } } }

@@ -25,7 +25,7 @@ export default {
   U139: { needs: s => s.gens.some(g => g.hp > 0 && twin(s, g)), stats: { charge: (s, c, r) => (c?.gen && twin(s, c.gen) ? 0.08 * r : 0) } },
   U140: { stats: { charge: (s, c) => (c?.gen?.hp > 0 && s.gens.length > 1 && alive(s).length === 1 ? 2 : 0) } },
   U141: { on: { income: (s, c, r) => { if (!s.lostToday) c.gained += r; } } },
-  U142: { needs: s => s.secondaries?.length > 0, stats: { secondaryCost: -0.1 } },
+  U142: { needs: s => s.secondaries?.length > 0, stats: { secondaryEnergy: -0.1 } },
   U143: { on: { dayEnd: s => { const v = Math.round((s.overflow ?? 0) * 50); if (v > 0) { s.credits += v; s.emit('jackpot', { credits: v, kind: 'overflow' }); } } } },
   U144: { needs: s => s.gens.some(g => g.id === 'GEN04' && g.hp > 0), stats: { genHp: (s, c, r) => (c?.gen?.id === 'GEN04' ? 0.25 * r : 0) }, on: taken('U144', refreshGens) },
   U145: { needs: s => s.gens.some(g => g.id === 'GEN05' && g.hp > 0) },

@@ -18,7 +18,7 @@ export default {
   U039: { gun: 1, stats: { fireRate: 0.15, heat: 0.1 } },
   U040: { gun: 1, needs: reloads, on: { reload: (s, c) => { if (c.empty && once(s, 'U040')) c.seconds = 0; } } },
   U041: { gun: 1, needs: s => reloads(s) && s.base.family === 'Lanceurs', stats: { magazine: (s, c, r) => (s.base.family === 'Lanceurs' ? 0.25 * r : 0) } },
-  U042: { gun: 1, needs: s => !!s.stowed, on: { swapped: (s, c, r) => s.buff('U042', 4, { id: 'U042', stats: { fireRate: 0.12 * r } }) } },
+  U042: { gun: 1, needs: s => !!s.stowed, on: { swap: (s, c, r) => s.buff('U042', 4, { id: 'U042', stats: { fireRate: 0.12 * r } }) } },
   // La rampe retombe dès que la détente est relâchée, sauf avec Infinite Barrage.
   U043: { gun: 1, stats: { damage: (s, c, r) => (c && c.source !== 'main' ? 0 : Math.min(0.18, 0.03 * (K(s).ramp ?? 0)) * r) }, on: { step: (s, { dt }) => { const k = K(s); k.ramp = s.gun.firing > 0 ? Math.min(6, (k.ramp ?? 0) + dt) : s.fusions?.includes('F07') ? k.ramp ?? 0 : 0; } } },
   U044: { gun: 1, stats: { damage: (s, c, r) => (s.gun.heat > 60 ? 0.12 * r : 0) } },

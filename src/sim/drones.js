@@ -11,11 +11,13 @@ export function addDrone(s, kind, { power = 1, life = Infinity, card = null, tem
   const d = { uid: s.nextId++, kind, x: s.pilot.x, y: 3, z: s.pilot.z - 1, power, left: life * (1 + (life < Infinity ? s.sum('supportTime') : 0)), card, temporary, t: 0, cooldown: 0.3 };
   s.drones.push(d); s.emit('drone', { drone: d, act: 'in' }); return d;
 }
-export const dronePower = (s, d) => d.power * (1 + s.sum('drones')) * (d.card ? Math.max(1, s.rank(d.card)) : 1);
+// Une tourelle néon compte comme une arme secondaire (statistique secondaryPower).
+export const dronePower = (s, d) => d.power * (d.kind === 'neon' ? 1 + s.sum('secondaryPower') : 1) * (1 + s.sum('drones')) * (d.card ? Math.max(1, s.rank(d.card)) : 1);
 export const harvestBonus = s => { let n = 0; for (const d of s.drones) if (d.kind === 'harvest') n += 0.1 * dronePower(s, d); return n; };
 export function stepDrones(s, dt) {
   if (!s.drones.length) return; let ended = false;
   s.drones.forEach((d, i) => {
+    if (!DRONES[d.kind]) return; // Drone tenu par une plateforme : elle le pilote elle-même.
     d.t += dt; if ((d.left -= dt) <= 0) { ended = true; s.emit('drone', { drone: d, act: 'out' }); return; }
     const a = d.t * 0.7 + i * 2.4, rest = { x: s.pilot.x + Math.cos(a) * 2.4, z: s.pilot.z - 1.5 + Math.sin(a) * 1.2, y: 3 + (i % 3) * 0.4 }; let goal = rest;
     const go = HIT[d.kind], power = dronePower(s, d);
@@ -29,7 +31,7 @@ export function stepDrones(s, dt) {
     else if (d.kind === 'medical' && s.pilot.hp < s.pilot.max) { goal = { x: s.pilot.x + 0.8, y: 2.2, z: s.pilot.z }; s.healPilot(power * dt); if (every(s, 'drone' + d.uid, 1, dt)) s.emit('drone', { drone: d, act: 'heal', target: s.pilot }); }
     const l = Math.hypot(goal.x - d.x, goal.y - d.y, goal.z - d.z) || 1, v = Math.min(1, (d.kind === 'falcon' ? 16 : 7) * dt / l); d.x += (goal.x - d.x) * v; d.y += (goal.y - d.y) * v; d.z += (goal.z - d.z) * v;
   });
-  if (ended) s.drones = s.drones.filter(d => d.left > 0);
+  if (ended) s.drones = s.drones.filter(d => !(d.left <= 0));
 }
 // Au bilan : les drones médicaux rendent de la protection, les provisoires rentrent.
 export function restDrones(s) {
