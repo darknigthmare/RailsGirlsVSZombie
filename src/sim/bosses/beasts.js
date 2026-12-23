@@ -57,7 +57,7 @@ const QUOTA = 0.08, bodies = (s, b) => [b, ...annexes(s, b, 'morceau')], MASSES 
 // Chaque corps encaisse sa part, pas davantage : au-delà il entre en fureur.
 function share(s, b, f, c) {
   const need = QUOTA * b.max; f.taken = (f.taken ?? 0) + c.value; for (const o of bodies(s, b)) o.lag = (o.taken ?? 0) < need;
-  if (f.taken < need) return; if (f.taken > need * 1.6 && !f.fury) { f.fury = 5; f.taken = need * 0.5; f.lag = true; s.emit('fury', { foe: f }); menace(s, b,
+  if (f.taken < need) return; if (f.taken > need * 1.6 && !f.fury && !c.area) { f.fury = 5; f.taken = need * 0.5; f.lag = true; s.emit('fury', { foe: f }); menace(s, b,
     { kind: 'slam', harm: 45, seconds: 1.4 }); }
   if (f !== b || f.taken >= need) c.value = 0; if (bodies(s, b).every(o => (o.taken ?? 0) >= need)) { wound(s, b, 0.04); if (b.stage === 1 && b.state === 'splitUp') set(s, b, 'balanced'); }
 }
@@ -194,7 +194,8 @@ export const B011 = make({
     show(b, true, 'sideHeadL', 'sideHeadR'); for (const id of THREE) { part(b, id).vigor = b.max * 0.05; part(b, id).stun = 0; } } },
   each(s, b, dt) { if (b.stage === 2 && b.state !== 'dazed') for (const id of THREE) { const p = part(b, id); p.hot = !(p.stun > 0); if (p.stun > 0 && (p.stun -= dt) <= 0) { p.stun = 0;
     p.vigor = b.max * 0.035; } } },
-  hit(s, b, c) {
+  hit(s, b, c) { if (c.area) c.value *= 0.85; // une explosion touche les trois têtes à la fois
+   
     if (b.stage < 2) { if (b.fallen > 0 && !b.open) c.value *= 0.15; else if (!b.open) tire(s, b, b, c.value); return; }
     const heads = THREE.map(id => part(b, id)), p = heads.includes(c.part) ? c.part : c.area ? heads.find(o => !(o.stun > 0)) : null; if (!p || b.open) return; if (p.stun > 0) {
       c.value *= 0.3; return; }

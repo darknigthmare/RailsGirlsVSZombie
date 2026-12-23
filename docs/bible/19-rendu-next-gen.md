@@ -53,9 +53,9 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 | MET01 | Ciel clair | Ombres nettes, poussière dans les rayons | Aucun. Active Solar Reserve | 3 |
 | MET02 | Couvert | Plafond bas, lumière douce | Aucun | 1,5 |
 | MET03 | Crachin | Bitume luisant, halos autour des néons | Aucun | 1 |
-| MET04 | Pluie | Rideaux, ruissellement, flaques qui grandissent | Celui d'EVH05 : électricité +25 %, feu −25 % | 1 |
+| MET04 | Pluie | Rideaux, ruissellement, flaques qui grandissent | Électricité +25 %, feu −25 % | 1 |
 | MET05 | Orage | Pluie, rafales, éclairs dans les nuages | Pluie, plus un impact de foudre annoncé 2 s avant, dégâts à tous | 0,5 |
-| MET06 | Brouillard | Nappes volumétriques trouées par les tirs | Celui d'EVH01 : visibilité à 20 m, silhouettes en contre-jour | 0,5 |
+| MET06 | Brouillard | Nappes volumétriques trouées par les tirs | Visibilité à 20 m, silhouettes en contre-jour | 0,5 |
 | MET07 | Neige | Accumulation, traces, souffle visible | Froid +15 %, refroidissement des armes +10 % | 1 |
 | MET08 | Blizzard | Blanc latéral, givre sur l'écran | Neige, plus visibilité à 25 m et rail à dégeler | 0,5 |
 | MET09 | Tempête de sable | Mur ocre visible une minute avant | Visibilité à 25 m, armes +10 % de chaleur | 0,5 |

@@ -233,7 +233,7 @@ export class Siege {
   // Prop : { id, kind, x, y, z, r, hp, label, on(s, prop) } — on() à la destruction. kind 'chest' se ramasse au tir.
   dress(p) { p.uid ??= this.nextId++; p.max ??= p.hp; p.y ??= 1; return p; }
   addProp(p) { this.props.push(this.dress(p)); this.emit('propIn', { prop: p }); return p; }
-  hitProp(p, value) { if (p.hp <= 0) return; p.hp -= value; this.emit('propHit', { prop: p }); if (p.hp <= 0) { this.props = this.props.filter(o => o !== p); this.emit('prop', { prop: p }); p.on?.(this, p); } }
+  hitProp(p, value) { if (this.phase === 'boss') value *= this.base.duel ?? 1; if (p.hp <= 0) return; p.hp -= value; this.emit('propHit', { prop: p }); if (p.hp <= 0) { this.props = this.props.filter(o => o !== p); this.emit('prop', { prop: p }); p.on?.(this, p); } }
   // Coffre de garde-robe : visible, ramassé d'un tir, ouvert au bilan.
   dropChest(x, z, source) { this.addProp({ id: 'chest', kind: 'chest', x, y: 0.6, z, r: 0.7, hp: 1, label: 'Coffre de garde-robe', on: s => { s.found.push({ kind: 'costume', source, roll: s.lootRandom() }); s.emit('loot', { kind: 'costume', x, z }); } }); }
 

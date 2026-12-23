@@ -89,7 +89,8 @@ export const B017 = make({
     puppeteer: { soak: 0.5, in(s, b) { [-0.75, -0.25, 0.25, 0.75].forEach(k => annexe(s, b, 'hote', place(s, b, k, 17), { hp: 900 * b.k, timer: 0, act(s, f, dt) {
       if (f.freed) return; const g = closest(s, f), goal = g ?? world(s, pilotU(s), 1.5); f.run = true; if (go(s, f, goal, 1.5, dt, 1.5)) { f.attack = true;
         if ((f.timer += dt) > 1.6) { f.timer -= 0.5; if (g) s.hurtGen(g, 4, f); else hitPilot(s, f, 3); } } else { f.attack = false; f.timer = 0; }
-    }, onHit(s, f, c) { if (c.part?.id === 'parasite') { const v = c.value; c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v }); if (wear(s, f, c.part, v)) release(s, b,
+    }, onHit(s, f, c) { if (c.area) { const p = f.parts.find(o => o.id === 'parasite'), v = c.value; c.value *= 0.4; if (wear(s, f, p, v * 0.7)) release(s, b, f, 'hote', 0.018); return; } // le souffle décolle le parasite avant de tuer l'hôte
+      if (c.part?.id === 'parasite') { const v = c.value; c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v }); if (wear(s, f, c.part, v)) release(s, b,
       f, 'hote', 0.018); } }, onDeath(s, f) { mend(s, b, 0.012); s.emit('hostLost', { foe: f }); f.freed = true; if (!held(s, b, 'hote').filter(o => o !== f).length) set(s, b, 'severed');
       } })); links(s, b); },
       step(s, b, dt) { home(s, b, 0, 21, 5, dt); if (every(b, dt, 3.8, 1)) lash(s, b); } },
@@ -111,7 +112,7 @@ export const B017 = make({
       if (f.freed) return; f.heading = Math.atan2(s.pilot.x - f.x, s.pilot.z - f.z); if ((f.timer -= dt) > 0) return; f.timer = 2.4; const cancel = () => f.freed;
         if (chance(s, 0.35)) menace(s, b, { kind: 'laser', harm: 34, seconds: 1.4, cancel }); else strike(s, b, { kind: 'laser', ...segment(s, s.pilot.u, 2.4), hurt: 22, seconds: 1.2, cancel });
     }, onHit(s, f, c) { const v = c.value; if (c.part?.id !== 'parasite') { c.value *= 0.2;
-      if (wear(s, f, f.parts[0], v * 0.2)) freeTurret(s, b, f); return; } c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v });
+      if (wear(s, f, f.parts[0], v * (c.area ? 0.5 : 0.2))) freeTurret(s, b, f); return; } c.value = 0; c.silent = true; s.emit('hit', { ...c, foe: f, value: v });
       if (wear(s, f, c.part, v)) freeTurret(s, b, f); }, onDeath(s, f) { f.freed = true;
       mend(s, b, 0.04); s.emit('hostLost', { foe: f }); set(s, b, 'lash'); } }); links(s, b); },
       step(s, b, dt) { home(s, b, 0, 21, 5, dt); if (every(b, dt, 4, 2)) lash(s, b); } },
@@ -145,7 +146,8 @@ export const B018 = make({
   },
   onPhase: { 1: (s, b) => { dismiss(s, b); gape(false)(s, b); b.bar = 0; b.off = 0; }, 2: (s, b) => { gape(false)(s, b); b.off = 0; nodes(s, b, [-0.7, 0.7], 1300); } },
   // À contretemps, le muscle serré se nourrit des coups : rien ne passe, et trop de fautes déclenchent un spasme.
-  hit(s, b, c) { if (b.state !== 'systole' || b.t < 0.2) return; const v = c.value; deflect(s, b, c); if ((b.off = (b.off ?? 0) + v) > b.max * 0.07) { b.off = 0; mend(s, b, 0.015);
+  hit(s, b, c) { if (b.state !== 'systole' || b.t < 0.2) return; if (c.weapon?.flight && c.source === 'main') { c.value *= 0.5; return; } // un obus en cloche est parti au bon temps
+    const v = c.value; deflect(s, b, c); if ((b.off = (b.off ?? 0) + v) > b.max * 0.07) { b.off = 0; mend(s, b, 0.015);
     s.emit('spasm', { foe: b }); menace(s, b, { kind: 'pulse', harm: 40, seconds: 1.4 }); strike(s, b, { kind: 'pulse', ...segment(s, s.pilot.u, 3.2), hurt: 22, seconds: 1.4 }); } },
   aim(s, b) { const f = annexes(s, b, 'noeud')[0]; if (b.open) return defaultAim(s, b); return f ? { foe: f, part: f.parts[0] } : b.state === 'systole' ? null : defaultAim(s, b); },
   memory: (s, b) => { s.emit('beat', { strong: true, foe: b, seconds: 2.4 }); strike(s, b, { kind: 'wave', ...sideRail(s, pilotSide(s)), hurt: 24, seconds: 2.4 }); }
@@ -263,7 +265,7 @@ export const B021 = make({
     part(b, 'stokerHead').hot = true; } },
   each(s, b, dt) { if (b.open) return; b.heat = clamp(b.heat + (b.burn ? 7 : -2.5) * dt, 0, 100); if (b.stage === 2) { hotValves(b, false); part(b, 'stokerHead').hot = true; } boil(s, b); },
   hit(s, b, c) { if (b.open) return; const id = c.part?.id ?? '', right = b.stage === 2 ? id.startsWith('stoker') : VALVES.includes(id) || id === 'hatch',
-    gain = right || c.area ? 1 : id.startsWith('boiler') ? 0.35 : 0; b.heat = Math.min(100,
+    gain = right ? 1 : c.area || c.weapon?.radius ? 3 : id.startsWith('boiler') ? 0.35 : 0; b.heat = Math.min(100,
     b.heat + 100 * gain * c.value * (c.element === 'Feu' ? 1.6 : c.element === 'Glace' ? 0.6 : 1) / (b.max * 0.42)); if (!right) c.value *= 0.8; },
   aim(s, b) { const w = annexes(s, b, 'wagon').sort((a, c) => a.hp - c.hp)[0]; return w && !b.open ? { foe: w, part: part(w, 'coupler') } : defaultAim(s, b); },
   memory: (s, b) => { s.emit('bossSound', { kind: 'whistle', x: b.x, z: b.z, near: 1, foe: b }); strike(s, b, { kind: 'charge', ...segment(s, s.pilot.u, 3.8), hurt: 30, seconds: 1.8 }); }

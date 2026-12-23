@@ -86,7 +86,8 @@ export function aimPoint(s, { o, d }, far = 60) {
 }
 export const muzzle = (s, shot) => shot?.from ?? { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.62, z: s.pilot.z - 0.1 };
 // Position d'une cible dans t secondes : les armes lentes visent un peu devant.
-export function lead(s, point, t) { const f = point.foe; if (!f || f.boss || f.attack || f.stun > 0) return point; const v = f.speed * (f.slow > 0 ? 1 - f.slowBy : 1) * t;
+export function lead(s, point, t) { const f = point.foe; if (f?.drift && !(f.stun > 0)) return { ...point, x: point.x + f.drift.x * t, y: point.y + f.drift.y * t, z: point.z + f.drift.z * t };
+  if (!f || f.boss || f.attack || f.stun > 0) return point; const v = f.speed * (f.slow > 0 ? 1 - f.slowBy : 1) * t;
   return { ...point, x: point.x + Math.sin(f.heading) * v, z: point.z + Math.cos(f.heading) * v }; }
 export const turn = (d, a) => ({ x: d.x * Math.cos(a) + d.z * Math.sin(a), y: d.y, z: -d.x * Math.sin(a) + d.z * Math.cos(a) });
 export const towards = (a, b) => norm({ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z });

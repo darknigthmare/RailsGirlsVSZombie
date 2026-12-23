@@ -16,6 +16,7 @@ export function contact(s, c) {
   const w = c.weapon, f = c.foe; if (!w || f.immune?.includes(w.element)) return;
   if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
   if (s.phase === 'boss' && w.radius && w.area && c.area && (f.boss || f.annexe)) c.value *= LONE;
+  if (w.duel && s.phase === 'boss' && (f.boss || f.annexe || (w.duel > 1 && f.minion))) c.value *= w.duel;
   if (w.shieldBreak && f.shield > 0) f.shield = Math.max(0.01, f.shield - c.value * w.shieldBreak);
   if (w.slowBy) s.slow(f, w.slowBy, w.slowFor ?? 1);
   if (w.burn) burn(s, f, w.burn, w.burnFor, w.burnStack);
@@ -48,21 +49,25 @@ function crash(s, p, f, h) { if (p.stuck) return true; if (p.weapon.sticky && !f
 // Traverse : garde sa course jusqu'à p.through cibles.
 function pass(s, p, f, h) { strike(s, p, f, h); p.count = (p.count ?? 0) + 1; if (p.count > p.through) { detonate(s, p); s.emit('impact', { projectile: p }); } return true; }
 
+// Fusée de proximité, pendant l'assaut : un explosif qui frôle ce qu'il visait éclate au plus près au lieu de passer derrière.
+const fused = (s, w, to, step) => { const f = s.phase === 'boss' && w.radius && (to.foe?.boss || to.foe?.annexe) ? to.foe : null; if (!f) return {}; const at = { x: to.x - f.x, y: to.y - (f.y ?? 0), z: to.z - f.z }; let best = Infinity;
+  return { step(s, p, dt) { step?.(s, p, dt); if (p.dead || p.stuck || !(f.hp > 0)) return; const l = Math.hypot(f.x + at.x - p.x, (f.y ?? 0) + at.y - p.y, f.z + at.z - p.z); if (l < best) best = l; else if (best < w.radius * 0.7) { detonate(s, p); s.emit('impact', { projectile: p }); } } }; };
+
 // Départ depuis le canon vers le point visé, chute compensée.
 export function send(s, aim, w, shot, more = {}) {
-  const from = muzzle(s, shot), speed = (more.speed ?? w.speed) * (1 + s.sum('shotSpeed')), g = more.g ?? w.g ?? 0; let to = more.to ?? aimPoint(s, aim, w.far ?? 45);
+  const from = muzzle(s, shot), speed = (more.speed ?? w.speed) * (1 + s.sum('shotSpeed')), g = more.g ?? w.g ?? 0; let to = more.to ?? aimPoint(s, aim, w.far ?? 45); const tip = fused(s, w, to, more.step);
   to = lead(s, to, Math.hypot(to.x - from.x, to.z - from.z) / speed); const d = towards(from, to), l = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) || 1, t = l / speed, o = along(from, d,
     Math.min(1.3, l * 0.3));
   const p = s.launch({ x: o.x, y: o.y, z: o.z, vx: d.x * speed, vy: d.y * speed + g * t / 2, vz: d.z * speed, g, r: w.size ?? 0.15, blast: w.radius ?? 0,
     damage: w.damage * (shot.power ?? 1) * (w.share ?? 1), element: w.element, source: src(shot), weapon: w, kind: w.visual.shape, life: w.life ?? 4, bounce: w.bounce ?? 0, splash: w.splash ?? 1,
-    shot, aimed: to, onHit: crash, onEnd: detonate, ...more });
+    shot, aimed: to, onHit: crash, onEnd: detonate, ...more, ...tip });
   return { end: { x: to.x, y: to.y, z: to.z }, hit: false, launched: true, projectile: p };
 }
 function lob(s, aim, w, shot, more = {}) {
-  const from = muzzle(s, shot), g = w.g ?? 22; let to = more.to ?? aimPoint(s, aim, 45); const T = Math.min(w.flight ?? 1.1, 0.35 + Math.hypot(to.x - from.x, to.z - from.z) / 24); to = lead(s, to, T);
-  const p = s.launch({ x: from.x, y: from.y + 0.3, z: from.z - 0.4, vx: (to.x - from.x) / T, vy: (0.1 - from.y) / T + g * T / 2, vz: (to.z - from.z + 0.4) / T, g, r: w.size ?? 0.2, blast: w.radius,
+  const from = muzzle(s, shot), g = w.g ?? 22; let to = more.to ?? aimPoint(s, aim, 45); const tip = fused(s, w, to, more.step), high = s.phase === 'boss' && to.foe?.y > 1 ? to.y : 0.1; const T = Math.min(w.flight ?? 1.1, 0.35 + Math.hypot(to.x - from.x, to.z - from.z) / 24); to = lead(s, to, T);
+  const p = s.launch({ x: from.x, y: from.y + 0.3, z: from.z - 0.4, vx: (to.x - from.x) / T, vy: (high - from.y) / T + g * T / 2, vz: (to.z - from.z + 0.4) / T, g, r: w.size ?? 0.2, blast: w.radius,
     damage: w.damage * (shot.power ?? 1) * (w.share ?? 1), element: w.element, source: src(shot), weapon: w, kind: w.visual.shape, life: T + 1, splash: 1, shot, onHit: (s, p, f,
-    h) => (p.vy < 0 ? crash(s, p, f, h) : (p.struck.pop(), true)), onEnd: detonate, ...more });
+    h) => (p.vy < 0 ? crash(s, p, f, h) : (p.struck.pop(), true)), onEnd: detonate, ...more, ...tip });
   s.emit('lob', { x: to.x, z: to.z, r: w.radius, seconds: T, element: w.element, projectile: p }); for (const run of w.departure ?? []) run(s, { x: to.x, z: to.z, T, w, p });
   return { end: { x: to.x, y: 0.05, z: to.z }, hit: false, launched: true, projectile: p };
 }
@@ -132,9 +137,11 @@ export const FIRE = {
   rocket(s, aim, w, shot) { const r = send(s, aim, w, shot, { step: steer }); r.projectile.goal = shot.source === 'secondary' ? shot.target : null; return r; },
   // Tête chercheuse : verrouille une cible, l'autre ogive prend la suivante.
   seeker(s, aim, w, shot) {
-    const first = shot.target ?? w.prefer?.(s) ?? lock(s, aim, 70, 0.22); let r;
+    // Face à un boss, l'ogive vise la pièce qu'on lui montre (pied, racine, émetteur), pas le milieu du corps.
+    const seen = s.phase === 'boss' && !shot.target ? s.trace(aim.o, aim.d) : null; if (seen?.zone === 'prop') return send(s, aim, w, shot);
+    const first = shot.target ?? (seen?.foe?.boss || seen?.foe?.annexe ? seen.foe : null) ?? w.prefer?.(s) ?? lock(s, aim, 70, 0.22), mark = first && first === seen?.foe ? seen.part : null; let r;
     for (let i = 0; i < (w.heads ?? 1); i++) { const goal = i ? closest(near(s, first?.x ?? 0, first?.z ?? -15, 12, first), first?.x ?? 0, first?.z ?? -15) ?? first : first;
-      r = send(s, { o: aim.o, d: turn(aim.d, i ? 0.25 : w.heads > 1 ? -0.25 : 0) }, w, { ...shot, power: (shot.power ?? 1) / (w.heads > 1 ? 1.6 : 1) }, { goal, homing: w.homing, step: relock }); } return r;
+      r = send(s, { o: aim.o, d: turn(aim.d, i ? 0.25 : w.heads > 1 ? -0.25 : 0) }, w, { ...shot, power: (shot.power ?? 1) / (w.heads > 1 ? 1.6 : 1) }, { goal, mark: goal === first ? mark : null, homing: goal === first && mark ? 0 : w.homing, step: relock }); } return r;
   },
   mortar(s, aim, w, shot) { if (!w.salvo) return lob(s, aim, w, shot); let r; const to = aimPoint(s, aim, 45); for (let i = 0; i < w.salvo; i++) { const a = i * 6.283 / w.salvo + 0.6;
     r = lob(s, aim, w, { ...shot, power: (shot.power ?? 1) * 0.42 }, { to: { ...to, foe: i ? null : to.foe, x: to.x + (i ? Math.cos(a) * 1.9 : 0), z: to.z + (i ? Math.sin(a) * 1.9 : 0) } }); } return r; },
@@ -182,7 +189,8 @@ function head(p, to, k) { const v = Math.hypot(p.vx, p.vy, p.vz) || 1, n = towar
   p.vy = m.y * v; p.vz = m.z * v; }
 function steer(s, p, dt) { const to = p.goal?.hp > 0 ? middle(p.goal) : p.source === 'main' ? s.aimPoint : null; if (to && Math.hypot(to.x - p.x, to.z - p.z) > 1) head(p, to, Math.min(1,
   p.weapon.homing * dt)); }
-function relock(s, p) { if (!(p.goal?.hp > 0) || p.goal.untouchable) p.goal = closest(near(s, p.x, p.z, 18), p.x, p.z); }
+function relock(s, p, dt) { if (p.mark) { if (p.goal?.hp > 0 && !p.mark.off) return head(p, s.local(p.goal, p.mark.x, p.mark.y, p.mark.z), Math.min(1, p.weapon.homing * dt)); p.mark = null; p.homing = p.weapon.homing; }
+  if (!(p.goal?.hp > 0) || p.goal.untouchable) p.goal = closest(near(s, p.x, p.z, 18), p.x, p.z); }
 function drift(s, p, dt) { const w = p.weapon; if (w.field) for (const f of near(s, p.x, p.z, w.field)) { if (f.boss || f.heavy) continue;
   const l = Math.hypot(p.x - f.x, p.z - f.z) || 1, k = Math.min(l, 2.5 * dt); f.x += (p.x - f.x) / l * k; f.z += (p.z - f.z) / l * k; } for (const run of w.steps ?? []) run(s, p, dt); }
 function hop(s, p, f, h) {
