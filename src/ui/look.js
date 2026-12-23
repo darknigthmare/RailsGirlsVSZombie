@@ -23,6 +23,7 @@ export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {
 export function wear(pilot, hero, look, options) {
   const level = options ? levelFor(options, look.costume) : look.level;
   if (options) { pilot.motion = options.motion; pilot.physics = [0, 0.5, 1][options.physics] ?? 1; if (typeof pilot.wear === 'function') pilot.wear(options.wear ? undefined : 0); else pilot.wear = options.wear; }
-  if (pick('COSTUMES') || pick('EXPRESSIONS')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level, colors: look.colors ?? undefined });
+  // Une pilote déjà à l'écran garde sa tenue le temps que la suivante soit cousue en tâche de fond.
+  if (pick('COSTUMES') || pick('EXPRESSIONS')) return pilot[pilot.rig && options && pilot.change ? 'change' : 'dress'](hero, look.costume, { hair: look.hair ?? undefined, level, colors: look.colors ?? undefined });
   const known = P.LOOKS?.[hero] ? hero : 'Ashley'; pilot.dress(known, level === LEVELS[0] ? 'Tactical' : 'Glamour');
 }
