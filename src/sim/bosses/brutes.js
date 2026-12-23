@@ -107,7 +107,7 @@ export const B005 = make({
   states: {
     disguised: { time: 4.4, to: 'reveal', in: crowd, step: (s, b, dt) => { const l = local(s, b.x, b.z); go(s, b, world(s, l.u, 12), 1.9, dt); }, out: (s, b) => { b.disguise = false;
       scatter(s, b); } },
-    fooled: { time: 2.4, in(s, b) { mend(s, b, 0.02); menace(s, b, { kind: 'claw', harm: 50, seconds: 1.5 }); }, step: (s, b, dt) => { home(s, b, 0, 24, 9, dt); } },
+    fooled: { time: 2.4, in(s, b) { mend(s, b, 0.02); b.duped = (b.duped ?? 0) + 1; if (b.duped % 2 === 0) s.emit('notice', { text: 'Ne tirez pas encore', sub: 'Il se cache parmi les survivants. Attendez qu’il se découvre', x: b.x, z: b.z }); menace(s, b, { kind: 'claw', harm: 50, seconds: 1.5 }); }, step: (s, b, dt) => { home(s, b, 0, 24, 9, dt); } },
     reveal: { time: 1.2, to: (s, b) => (b.stage === 2 ? 'heartOpen' : 'lunge') },
     lunge: { to: 'exposed', run: true, in: (s, b) => rush(s, b, { windup: 0.7, speed: 11, harm: 50, kind: 'claw' }), step: (s, b, dt) => (b.t > 0.6 ? rushing(s, b, dt) : false) },
     exposed: { time: 5, open: true, in: (s, b) => show(b, true, 'heart'), out: (s, b) => show(b, false, 'heart') },
