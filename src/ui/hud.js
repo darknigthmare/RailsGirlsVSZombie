@@ -67,6 +67,8 @@ export class Hud {
     switch (e.type) {
       case 'warn': { const f = e.foe; this.alert({ kind: foeIcon(f ?? { id: e.kind }), label: f?.name ?? bible.infected[e.kind]?.name ?? '', x: e.x, z: e.z ?? -38, foe: f, seconds: 2.4 }); this.warned = true; break; }
       case 'telegraph': this.alert({ kind: e.kind && PATHS[e.kind] ? e.kind : 'zone', label: e.label ?? '', x: e.x ?? (e.side ?? 0) * 7, z: e.z ?? 0, y: 0.5, seconds: e.seconds + 0.2, level: 'danger' }); break;
+      // Le boss tombé, ce qu'il annonçait n'arrivera plus.
+      case 'death': if (e.foe?.boss) this.alerts.filter(a => a.level === 'danger').forEach(a => this.drop(a)); break;
       case 'critical': this.alert({ kind: 'gen', label: t('hud.critical'), x: e.gen.x, z: e.gen.z, level: 'danger' }); break;
       case 'genDown': this.alert({ kind: 'cross', label: t('hud.genDown', { name: e.gen.name }), x: e.gen.x, z: e.gen.z, level: 'danger', seconds: 2.5 }); break;
       case 'genOff': this.alert({ kind: 'gen', label: t('hud.genOff', { n: Math.ceil(e.seconds) }), x: e.gen.x, z: e.gen.z }); break;
@@ -84,10 +86,10 @@ export class Hud {
   // --- Image par image ---------------------------------------------------------------------------------------
   frame(s, dt = 1 / 60) {
     const { app, el } = this, o = app.options, g = s.gun, boss = s.phase === 'boss' && s.boss, less = o.hud !== 'full'; if (this.app.paused) return;
-    const left = boss ? Math.max(0, s.rules.enrage - s.bossTime) : s.left ?? 0, sec = Math.ceil(left); this.set('h-d', boss ? t('hud.final') : s.phase === 'judgment' ? '' : t('day', { n: s.day })); this.set('h-t', s.phase === 'judgment' ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); el['h-t'].classList.toggle('low', left < 10);
+    const left = boss ? Math.max(0, s.rules.enrage - s.bossTime) : s.rush?.wait > 0 ? s.rush.wait : s.left ?? 0, sec = Math.ceil(left); this.set('h-d', s.rush && !s.config.training ? (boss ? t('hud.rush', { i: s.rush.index, n: s.rush.total }) : t('hud.relay')) : boss ? t('hud.final') : s.phase === 'judgment' ? '' : t('day', { n: s.day })); this.set('h-t', s.phase === 'judgment' ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); el['h-t'].classList.toggle('low', left < 10);
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
-    const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
+    const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
     this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }

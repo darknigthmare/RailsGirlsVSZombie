@@ -2,6 +2,8 @@
 import { h, button, tabs, meter } from '../dom.js';
 import { t, tr } from '../text.js';
 import { head, crisisName } from './common.js';
+import { gate } from './adult.js';
+import { levelsFor } from '../look.js';
 import { PAGES, valueOf, ACTIONS, bindingsOf, keyName, assisted } from '../settings.js';
 import { bible } from '../../sim/core.js';
 
@@ -9,10 +11,13 @@ const label = (f, v) => tr(`val.${f.k}.${v}`) ?? (v === 'auto' ? t('val.quality.
 function field(f, o) {
   const v = valueOf(o, f), id = 'o-' + f.k, x = tr(`set.${f.k}.x`), name = h`<span class="name">${t('set.' + f.k)}${x && h`<small id="${id}-x">${x}</small>`}</span>`;
   if (f.kind === 'flag') return h`<label class="field">${name}<input type="checkbox" class="switch" data-in="${f.k}" ${v ? h`checked` : ''}></label>`;
+  // Couper se fait d'un geste ; activer passe toujours par la page de confirmation.
+  if (f.kind === 'gate') return h`<label class="field">${name}<input type="checkbox" class="switch" data-in="${f.k}" ${v ? h`checked` : ''}></label>`;
   if (f.kind === 'color') return h`<label class="field">${name}<input type="color" data-in="${f.k}" value="${v}"></label>`;
   if (f.kind === 'range') { const s = f.scale ?? 1; return h`<label class="field">${name}<span class="slide"><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${Math.round(v * s)}" data-in="${f.k}" aria-valuetext="${Math.round(v * s)} ${f.unit}"><output>${Math.round(v * s)} ${f.unit}</output></span></label>`; }
+  const list = f.k === 'level' ? levelsFor(o) : f.list;
   if (f.list.length > 4) return h`<label class="field">${name}<select data-in="${f.k}">${f.list.map((q, i) => h`<option value="${i}" ${q === v ? h`selected` : ''}>${label(f, q)}</option>`)}</select></label>`;
-  return h`<div class="field" role="radiogroup" aria-label="${t('set.' + f.k)}">${name}<span class="seg">${f.list.map((q, i) => h`<button role="radio" aria-checked="${String(q === v)}" data-act="pick" data-arg="${f.k}:${i}">${label(f, q)}</button>`)}</span></div>`;
+  return h`<div class="field" role="radiogroup" aria-label="${t('set.' + f.k)}">${name}<span class="seg">${list.map((q, i) => h`<button role="radio" aria-checked="${String(q === v)}" data-act="pick" data-arg="${f.k}:${i}">${label(f, q)}</button>`)}</span></div>`;
 }
 const find = k => Object.values(PAGES).flat().find(f => f.k === k);
 export const options = {
@@ -29,7 +34,9 @@ export const options = {
   on: {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); },
     pick(ui, arg, el, p) { const [k, i] = arg.split(':'); ui.app.option(k, find(k).list[i]); ui.draw(); },
-    input(ui, k, v, el) { const f = find(k); if (f.kind === 'pick') v = f.list[v]; if (f.kind === 'range') { v = Number(v) / (f.scale ?? 1); const out = el.parentNode.querySelector('output'); out.textContent = `${el.value} ${f.unit}`; el.setAttribute('aria-valuetext', out.textContent); } ui.app.option(k, v); if (f.kind !== 'range' && f.kind !== 'color') ui.draw(); },
+    input(ui, k, v, el) {
+      const f = find(k); if (f.kind === 'gate') { if (v) ui.go('adult', { from: 'options' }); else { gate(ui, false); ui.draw(); } return; }
+       if (f.kind === 'pick') v = f.list[v]; if (f.kind === 'range') { v = Number(v) / (f.scale ?? 1); const out = el.parentNode.querySelector('output'); out.textContent = `${el.value} ${f.unit}`; el.setAttribute('aria-valuetext', out.textContent); } ui.app.option(k, v); if (f.kind !== 'range' && f.kind !== 'color') ui.draw(); },
     // Une touche déjà prise change de place avec l'ancienne : aucune action ne se retrouve muette.
     bind(ui, arg, el, p) {
       const [action, i] = arg.split(':'), c = ui.app.controls, o = ui.app.options; p.wait = arg; ui.draw(); ui.tell(t('keys.press'));
@@ -47,9 +54,9 @@ export const pause = {
   view(ui) {
     const { app } = ui, g = app.game, goal = g.mode.objective?.(g), text = typeof goal === 'string' ? goal : goal?.text, c = app.controls, keys = ['fire', 'reload', 'skill', 'signature', 'defend', 'swap', 'duo', 'super'];
     return h`<div class="column"><h1>${t('pause.title')}</h1><p class="lead">${bible.modes[g.mode.id]?.name}, ${bible.maps[g.map.id]?.name}. ${t('crisis.is', { name: crisisName(g.crisis) })}</p>
+      <nav class="row">${button('resume', t('pause.resume'), { cls: 'go', focus: true })}${button('go', t('menu.options'), { arg: 'options' })}${button('restart', t('pause.restart'))}${button('quit', t('pause.quit'))}</nav>
       <section class="panel"><h2>${t('pause.goal')}</h2><p>${text || t(g.phase === 'boss' ? 'pause.boss' : 'pause.charge')}</p>${!text && g.phase !== 'boss' && h`${meter(g.charge / g.rules.chargeTarget, t('charge'), 'rose')}<p class="note">${t('hud.charge', { n: Math.floor(g.charge) })}</p>`}</section>
-      <section class="panel"><h2>${t('keys.title')}</h2><div class="keys small">${keys.map(k => h`<div class="key"><span>${t('act.' + k)}</span><kbd>${c.key(k)}</kbd></div>`)}</div></section>
-      <nav class="row">${button('resume', t('pause.resume'), { cls: 'go', focus: true })}${button('go', t('menu.options'), { arg: 'options' })}${button('restart', t('pause.restart'))}${button('quit', t('pause.quit'))}</nav>${app.tooLong && h`<p class="note">${t('resume.long')}</p>`}</div>`;
+      ${c.device !== 'touch' && !(app.touch && c.device === 'mouse') && h`<section class="panel"><h2>${t('keys.title')}</h2><div class="keys small">${keys.map(k => h`<div class="key"><span>${t('act.' + k)}</span><kbd>${c.key(k)}</kbd></div>`)}</div></section>`}${app.tooLong && h`<p class="note">${t('resume.long')}</p>`}</div>`;
   },
   on: {
     resume: ui => ui.app.pause(false),

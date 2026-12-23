@@ -44,7 +44,7 @@ export class UI {
     const scroll = first ? {} : Object.fromEntries($$('[data-scroll],.left', menu).map(n => [n.dataset.scroll ?? 'left', n.scrollTop])), top = menu.scrollTop, title = typeof s.title === 'function' ? s.title(this, p) : s.title && t(s.title);
     menu.className = 'screen ' + (s.cls ?? 'full') + ' s-' + s.id; menu.innerHTML = s.view(this, p).raw; menu.setAttribute('aria-label', title || 'Dead Siege');
     for (const n of $$('[data-scroll],.left', menu)) { const v = scroll[n.dataset.scroll ?? 'left']; if (v) n.scrollTop = v; } menu.scrollTop = first ? 0 : top; s.drawn?.(this, p, menu);
-    if (first) { if (this.keys || document.activeElement === document.body) ($('[data-focus]:not(:disabled)', menu) ?? $('.go:not(:disabled)', menu) ?? $(FOCUS, menu))?.focus({ preventScroll: true }); if (title) this.tell(title); }
+    if (first) { if (this.keys || document.activeElement === document.body) ($('[data-focus]:not(:disabled)', menu) ?? $('.go:not(:disabled)', menu) ?? $('.tabs [aria-selected=true]', menu) ?? $(FOCUS, menu))?.focus({ preventScroll: true }); if (title) this.tell(title); }
     else if (key) { const list = $$(FOCUS, menu); (list.find(n => (key[0] && n.dataset.act === key[0] && n.dataset.arg === key[1]) || (key[2] && n.dataset.in === key[2])) ?? list[Math.min(at, list.length - 1)])?.focus({ preventScroll: true }); }
     this.rail();
   }

@@ -25,7 +25,7 @@ export default class Underground extends Place {
     this.sky = {
       hours: [[1, { sun: [0.1, 0.55, -1], sunColor: [0.5, 0.75, 1.15], zenith: [0.012, 0.017, 0.026], horizon: [0.05, 0.075, 0.11], night: 0.7 }]], indoor: true, room: {
         up: [0.016, 0.019, 0.026], side: [0.022, 0.026, 0.036], close: 1 },
-      light: 0.12, fill: 0.09, fillColor: [0.6, 0.75, 1], ambient: 0.22, env: 0.35, fog: 0.3, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
+      light: 0.12, fill: 0.16, fillColor: [0.6, 0.75, 1], ambient: 0.36, env: 0.35, fog: 0.3, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
         rays: 0.2, dust: 0.1, floor: [0.02, 0.018, 0.016],
       look: { shadow: [0.92, 1.0, 1.1], light: [1.05, 1.0, 0.95], sat: 1.12, exposure: 1.05 }
     };
@@ -213,7 +213,7 @@ export default class Underground extends Place {
     this.plaque(X - 1.34, 3.2, -12, -Math.PI / 2, 4.4, 0.5, 'JOURNAUX · TABAC · BONNE CHANCE', '', '#ffdf9e', { back: '#0e2a25', power: 1.3 });
     for (let i = 0; i < 4; i++) { const z = -18.4 - i * 1.5; k.box(i % 2 ? M.red : M.silver, 0.8, 2, 1.1, X + 1, 1, z, 0, 0, i === 2 ? 0.12 : 0, 0.06);
       s.box(i === 2 ? M.dark : i % 2 ? g.neon : g.green, 0.04, i % 2 ? 1.1 : 0.4, i % 2 ? 0.7 : 0.5, X + 0.58, 1.35, z, 0, 0, i === 2 ? 0.12 : 0, 0); }
-    for (const [x, z, ry] of [[-11.8, -16.5, 1.57], [11.8, -16.5, 1.57], [11.8, -23.5, 1.57], [-4.4, -4.6, 0], [15, -5.4, 0.3]]) { const c = Math.cos(ry), d = Math.sin(ry);
+    for (const [x, z, ry] of [[-11.8, -16.5, 1.57], [11.8, -16.5, 1.57], [11.8, -23.5, 1.57], [-10.6, -5.4, 0.5], [15, -5.4, 0.3]]) { const c = Math.cos(ry), d = Math.sin(ry);
       for (let i = 0; i < 4; i++) k.box(M.bench, 2, 0.06, 0.12, x + d * (i * 0.15 - 0.22), 0.48, z + c * (i * 0.15 - 0.22), 0, ry, 0, 0.015); for (let i = 0; i < 3;
       i++) k.box(M.bench, 2, 0.12, 0.05, x - d * 0.34, 0.68 + i * 0.17, z - c * 0.34, -0.15, ry, 0, 0.015);
       for (const e of [-0.8, 0.8]) k.box(M.dark, 0.08, 0.5, 0.6, x + c * e, 0.24, z - d * e, 0, ry, 0, 0.02); }
@@ -232,7 +232,7 @@ export default class Underground extends Place {
       x.lineTo(a - 16, b + 16); x.stroke(); } x.fillStyle = '#c11'; x.font = '900 34px Arial'; x.fillText('ICI, ON TIENT', 275, 215); }, { power: 0.75, light: '#fff0d0' }));
       map.position.set(SIDE - 0.76, 2.9, -26.5); map.rotation.y = -Math.PI / 2;
     this.plaque(-SIDE + 0.8, 4, -39, Math.PI / 2, 2, 0.8, 'ATTENTION', 'À LA MARCHE. À TOUT.', '#ffd27a', { power: 0.9 });
-      this.plaque(0, 7.6, -1.5, 0, 9, 1, 'VOIE 1     MÉRIDIEN     VOIE 2', 'PROCHAIN TRAIN : MAINTENANT', '#ffb347', { back: '#0c0906', power: 1.3, size: 768 });
+      this.plaque(0, 7.6, -1.5, 0, 9, 1, 'VOIE 1     MÉRIDIEN     VOIE 2', 'PROCHAIN TRAIN : MAINTENANT', '#ffb347', { back: '#0c0906', power: 1.3, size: 768 }); this.point(0xffb866, 60, 15, 0, 6.9, 0.4); // l'afficheur éclaire la draisine
     for (const e of [-3.8, 3.8]) bar(s, M.dark, [e, 8.1, -1.6], [e, 9.4, -1.6], 0.025, 5); for (let i = 0; i < 16; i++) { const x = (R() - 0.5) * 13, z = -5 - R() * 32;
       cable(s, M.rubber, [x, 11.6 - Math.abs(x) * 0.25, z], [x + 1 + R(), 11.2 - Math.abs(x) * 0.25, z - 1], 1 + R() * 2, 0.02); }
     this.scatter(rock(0.16, 9), M.rock, 300, (o, r) => { o.position.set((r() - 0.5) * 34, 0.02, -3.6 - r() * 36); const v = 0.2 + r() ** 5 * 3; o.scale.set(v * (0.6 + r()), v * 0.6, v);

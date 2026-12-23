@@ -26,3 +26,5 @@ export function download(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+// Page intégrée dans une autre : le navigateur peut y bloquer les téléchargements sans rien dire. On montre alors le fichier au lieu de l'annoncer enregistré.
+export const embedded = () => { try { return window.self !== window.top; } catch { return true; } };

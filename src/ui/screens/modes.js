@@ -1,8 +1,8 @@
 // Les 24 modes et leurs options, puis l'équipement.
-import { h, raw, button, choice, tabs } from '../dom.js';
+import { h, raw, button, choice, tabs, facts } from '../dom.js';
 import { t, tr, dec } from '../text.js';
 import { icon } from '../icons.js';
-import { head, energy, mounts, ORDERS, bars, has, buyBox, buy, crisisName, ARMS, armsOf } from './common.js';
+import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
 import { bible, data } from '../../sim/core.js';
 import { MODES } from '../../sim/modes/index.js';
 import { PROFILES } from '../../sim/platforms.js';
@@ -56,26 +56,26 @@ export const modes = {
 };
 
 // --- Équipement --------------------------------------------------------------------------------------
-const TABS = ['hero', 'partner', 'weapon', 'secondaries', 'platform', 'armor', 'superweapon', 'crisis'];
+const TABS = ['hero', 'partner', 'weapon', 'secondaries', 'platform', 'support', 'armor', 'superweapon', 'crisis'];
 const KIND = { weapon: 'weapons', platform: 'platforms', armor: 'armors', superweapon: 'supers' };
 const LV = [5, 10, 15];
 export const loadout = {
   id: 'loadout', title: 'load.title', cls: 'sides',
-  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); },
+  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); if (!SUPPORTS[o.support]) o.support = null; },
   stage(ui, p) {
-    const o = ui.app.options, k = p.look?.[p.tab], margin = { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 300 : innerWidth * 0.3 }, hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
+    const o = ui.app.options, k = p.look?.[p.tab], margin = beside(o, 300), hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
     if (!p.tab || p.tab === 'crisis' || p.tab === 'armor' || hero) { const n = hero ?? o.hero; return { kind: 'pilot', set: 'dock', margin, viewKey: 'pilot', view: { yaw: 0.35, pitch: 0.03, dist: 4.3, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; }
     const weapon = (p.tab === 'weapon' || p.tab === 'secondaries' ? k : null) ?? o.weapon, view = p.tab === 'weapon' || p.tab === 'secondaries' ? { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 } : { yaw: 2.5, pitch: 0.2, dist: 5.6, y: 1.1, fov: 36 };
-    return { kind: 'turret', set: 'garage', margin, viewKey: 'turret' + p.tab, view, platform: (p.tab === 'platform' && k) || o.platform, weapon, evolution: o.evolution, paint: ui.app.profile.data.weapons[weapon]?.paint, secondaries: o.secondaries };
+    return { kind: 'turret', set: 'garage', margin, viewKey: 'turret' + p.tab, view, platform: (p.tab === 'platform' && k) || o.platform, weapon, evolution: o.evolution, paint: ui.app.profile.data.weapons[weapon]?.paint, secondaries: o.secondaries, support: geared(o).support };
   },
   view(ui, p) {
-    const o = ui.app.options, tab = p.tab ??= 'hero', e = energy(o), max = mounts(o.platform), over = o.secondaries.length > max, training = p.config?.mode === 'MODE019' || p.config?.mode === 'MODE008';
+    const o = ui.app.options, tab = p.tab ??= 'hero', e = energy(geared(o)), max = mounts(o.platform), over = o.secondaries.length > max, training = p.config?.mode === 'MODE019' || p.config?.mode === 'MODE008';
     return h`${head(ui, p.title ?? t('load.title'))}<div class="left"><nav class="line tight" aria-label="${t('load.title')}">${TABS.map(k => h`<button class="stop" data-act="tab" data-arg="${k}" aria-current="${String(k === tab)}"><b>${t('load.' + k)}</b><small>${this.current(o, k)}</small></button>`)}</nav><div class="picks" data-scroll="${'pick' + tab}">${this[tab](ui, o, p)}</div></div>
       <aside class="right"><div class="panel" data-scroll="${'fiche' + tab}">${this.detail(ui, o, p)}</div></aside>
       <footer class="launch"><div class="power ${e.ok ? '' : 'bad'}"><span>${t('load.energy', { used: e.used, max: e.max })}</span><span class="bar"><i style="width:${Math.min(100, e.used / e.max * 100)}%"></i></span></div>${!e.ok && h`<p class="warn">${t('load.over')}</p>`}${over && h`<p class="warn">${t('load.mounts', { n: max })}</p>`}
         ${button('launch', t('load.go'), { cls: 'go big', off: ((!e.ok || over) && !training) || (p.config?.gone && [o.hero, o.partner].includes(p.config.gone)), focus: true })}</footer>`;
   },
-  current(o, k) { return k === 'hero' ? o.hero : k === 'partner' ? o.partner ?? t('none') : k === 'crisis' ? crisisName(o.crisis) : k === 'secondaries' ? o.secondaries.map(s => ARMS[s.weapon]?.name).join(', ') || t('none') : (k === 'weapon' ? ARMS : bible[KIND[k]])[o[k]]?.name ?? t('none'); },
+  current(o, k) { return k === 'hero' ? o.hero : k === 'partner' ? o.partner ?? t('none') : k === 'support' ? supportName(noSupport(o.platform) ? null : o.support) : k === 'crisis' ? crisisName(o.crisis) : k === 'secondaries' ? o.secondaries.map(s => ARMS[s.weapon]?.name).join(', ') || t('none') : (k === 'weapon' ? ARMS : bible[KIND[k]])[o[k]]?.name ?? t('none'); },
   heroes(ui, o, act, value, more = []) { return h`<div class="grid tight" role="radiogroup">${more}${Object.values(bible.heroes).map(x => h`<button class="tile ${has(ui, 'heroes', x.name) ? '' : 'locked'}" role="radio" aria-checked="${String(x.name === value)}" data-act="${act}" data-arg="${x.name}" data-hover="${x.name}"><b>${x.name}</b><small>${x.verb}</small></button>`)}</div>`; },
   hero(ui, o, p) { const c = p.config ?? {}; return h`${c.gone && h`<p class="warn">${t('brief.gone', { name: c.gone })}</p>`}${c.needs && h`<p class="note">${t('load.needs', { name: c.needs })}</p>`}${this.heroes(ui, o, 'hero', o.hero)}`; },
   partner(ui, o) { return this.heroes(ui, o, 'partner', o.partner, [h`<button class="tile" role="radio" aria-checked="${String(!o.partner)}" data-act="partner" data-arg=""><b>${t('none')}</b><small>${t('load.alone')}</small></button>`]); },
@@ -87,6 +87,9 @@ export const loadout = {
   },
   list(ui, kind, key, o, text) { return h`<div class="grid tight" role="radiogroup">${Object.values(bible[kind]).map(x => h`<button class="tile ${has(ui, kind, x.id) ? '' : 'locked'}" role="radio" aria-checked="${String(o[key] === x.id)}" data-act="equip" data-arg="${key}:${x.id}" data-hover="${x.id}"><b>${x.name}</b><small>${text(x)}</small></button>`)}</div>`; },
   platform(ui, o) { return this.list(ui, 'platforms', 'platform', o, x => x.text); },
+  support(ui, o) {
+    const off = noSupport(o.platform); return h`<p class="note">${t(off ? 'support.cerberus' : 'support.x')}</p>${choice(t('load.support'), 'support', [['', t('none.m'), t('support.none')], ...Object.keys(SUPPORTS).map(k => [k, supportName(k), tr(`support.${k}.x`) ?? SUPPORTS[k].text, off])], off ? '' : o.support ?? '', 'rows')}`;
+  },
   armor(ui, o) { return this.list(ui, 'armors', 'armor', o, x => t('armor.x', { r: Math.round(x.resist * 100), m: (x.mobility > 0 ? '+' : '') + Math.round(x.mobility * 100), e: x.energy })); },
   superweapon(ui, o) { return this.list(ui, 'supers', 'superweapon', o, x => x.text); },
   crisis(ui, o) { return h`${choice(t('load.crisis'), 'crisis', Object.entries(data.crisis).map(([k, v]) => [k, crisisName(k), t('crisis.x.' + k, { v: String(v).replace('.', ',') })]), o.crisis, 'rows')}<p class="note">${t('crisis.note')}</p>`; },
@@ -101,6 +104,7 @@ export const loadout = {
       const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
       return h`<h2>${w.name}</h2><p>${w.text}.</p>${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3>${evolutions(ui, id, 'evolve', o.weapon === id ? o.evolution : null, o.weapon === id)}`}${buyBox(ui, 'weapons', id)}`;
     }
+    if (p.tab === 'support') { const e = energy(geared(o)), id = noSupport(o.platform) ? null : o.support; return h`<h2>${supportName(id)}</h2><p>${id ? tr(`support.${id}.x`) ?? SUPPORTS[id].text : t('support.none')}</p>${facts([[t('support.cost'), t('support.points', { n: id ? SUPPORTS[id].energy : 0 })], [t('support.free'), t('support.points', { n: Math.max(0, e.max - e.used) })]])}<p class="note">${t('support.weak')}</p>`; }
     const kind = KIND[p.tab]; if (!kind) return h`<h2>${crisisName(o.crisis)}</h2><p>${t('crisis.who.' + o.crisis)}</p><dl class="facts"><div><dt>${t('crisis.threat')}</dt><dd>×${dec(data.crisis[o.crisis])}</dd></div><div><dt>${t('crisis.gain')}</dt><dd>×${dec({ 0: 0.8, I: 1, II: 1.25, III: 1.6, IV: 2.2 }[o.crisis])}</dd></div></dl>`;
     const id = k ?? o[p.tab], x = bible[kind][id]; return h`<h2>${x.name}</h2>${x.text && h`<p>${x.text}.</p>`}${x.stats && bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}${x.drawback && h`<p class="note">${x.drawback}</p>`}${p.tab === 'platform' && h`<p class="note">${t('load.mounts.is', { n: mounts(id), v: String(x.speed).replace('.', ',') })}</p>`}
       ${p.tab === 'platform' && id === 'T005' && o.platform === id && h`<h3>${t('load.second')}</h3><select data-in="secondWeapon" aria-label="${t('load.second')}">${seconds(ui).map(w => h`<option value="${w.id}" ${w.id === secondOf(ui) ? raw('selected') : ''}>${w.name}</option>`)}</select><p class="note">${t('load.second.x', { key: ui.app.controls.key('swap') })}</p><h3>${t('load.second.evo')}</h3>${evolutions(ui, secondOf(ui), 'evolve2', secondEvo(ui))}`}
@@ -120,13 +124,16 @@ export const loadout = {
     evolve2(ui, id) { ui.app.choose('secondWeapon', secondOf(ui)); ui.app.choose('secondEvolution', secondEvo(ui) === id ? null : id); ui.draw(); },
     second(ui, id, el, p) { const o = ui.app.options, i = o.secondaries.findIndex(s => s.weapon === id); if (i < 0 && !has(ui, 'weapons', id)) return refuse(ui, el, p, id); const list = [...o.secondaries]; if (i >= 0) list.splice(i, 1); else { if (list.length >= mounts(o.platform)) list.shift(); if (mounts(o.platform)) list.push({ weapon: id, order: 'Focus' }); } ui.app.choose('secondaries', list); shown(ui, p, id); },
     equip(ui, arg, el, p) { const [k, id] = arg.split(':'); if (!has(ui, KIND[k], id)) return refuse(ui, el, p, id); ui.app.choose(k, id); shown(ui, p, id); },
+    support(ui, v, el, p) { if (v && noSupport(ui.app.options.platform)) { ui.toast(t('support.cerberus'), 'bad'); return; } ui.app.choose('support', v || null); ui.app.sound.play('build'); ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); },
     crisis(ui, v) { ui.app.choose('crisis', v); ui.draw(); },
     copy(ui, n) { ui.app.choose('copy', n); ui.draw(); },
     variant(ui, v) { ui.app.choose('superVariant', v || null); ui.draw(); }, profile(ui, v) { ui.app.choose('profile', v || null); ui.draw(); },
     input(ui, k, v) { if (k === 'secondWeapon') { ui.app.choose(k, v); ui.app.choose('secondEvolution', null); ui.draw(); return; } const i = Number(k.split(':')[1]), l = structuredClone(ui.app.options.secondaries); l[i].order = v; ui.app.choose('secondaries', l); },
-    launch(ui, a, el, p) { const { gone, needs, ...c } = p.config ?? {}; ui.app.start(ui.app.options.platform === 'T005' ? { secondWeapon: secondOf(ui), secondEvolution: secondEvo(ui), ...c } : c); }
+    launch(ui, a, el, p) { const { gone, needs, ...c } = p.config ?? {}, o = geared(ui.app.options); ui.app.start({ support: o.support, ...(o.platform === 'T005' && { secondWeapon: secondOf(ui), secondEvolution: secondEvo(ui) }), ...c }); }
   }
 };
+// Cerberus n'a pas de place pour un support : le choix reste en mémoire pour les autres plateformes.
+const geared = o => (noSupport(o.platform) ? { ...o, support: null } : o);
 // Évolutions d'une arme, ouvertes par la maîtrise.
 const mastered = (ui, id, i) => { const own = ui.app.profile.data.weapons[id]; return !!own && (own.level >= LV[i] || !ui.app.profile.evolutions); };
 const evolutions = (ui, id, act, chosen, on = true) => h`<div class="stack">${(ARMS[id].evolutions ?? []).map((e, i) => { const ok = mastered(ui, id, i); return h`<button class="item" data-act="${act}" data-arg="${e.id}" aria-pressed="${String(chosen === e.id)}" ${ok && on ? '' : raw('disabled')}><span><b>${e.name}</b><small>${e.text}${!ok ? `. ${t('mastery', { n: LV[i] })}` : ''}</small></span></button>`; })}</div>`;

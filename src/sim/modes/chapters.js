@@ -1,4 +1,5 @@
 // Les vingt chapitres : une mécanique propre et un objectif de terrain chacun. Titre, carte, boss et récit viennent de la bible.
+// supply : charge en plus là où le lieu coupe souvent le réseau.
 // danger : la mécanique du lieu, utilisée seulement si la carte n'a pas la sienne (s.map.step). task : l'objectif, toujours présent.
 import { FROZEN_RAIL, freeze } from '../weather.js';
 import { add, addAlly, clamp, flying, facing, mark, mutate, notice, pick, prop, dropProp, removeAlly, rescue, civils, rnd, spot, sortQueue, swap } from './tools.js';
@@ -20,10 +21,10 @@ export const CHAPTERS = {
     task: () => guard(2, [{ u: -0.55, v: 0.14 }, { u: 0, v: 0.2 }, { u: 0.55, v: 0.14 }].map(p => ({ ...p, kind: 'abri', name: 'Habitants', people: 40, hp: 240, r: 1.4 })), 'Protéger ceux qui refusent de partir'),
     // Les galeries hautes : une part de la horde saute de l'étage, près du réseau.
     danger: { start(s) { for (const q of s.queue) if (s.day > 2 && rnd(s) < 0.2) { q.z = s.map.bounds.near - 15; q.y = 0; } } } },
-  4: { days: 8, threat: 0.8, start: manoeuvre, task: () => reach(4, 9, 'Récupérer les relais radio de la police', 'Relais radio'),
+  4: { days: 8, threat: 0.75, start: manoeuvre, task: () => reach(4, 9, 'Récupérer les relais radio de la police', 'Relais radio'),
     each: { start(s) { for (const b of s.stage.walls ?? []) if (b.hp > 0) removeAlly(s, b, true); s.stage.walls = [-0.6, 0, 0.6].map(u => addAlly(s, { kind: 'barricade', name: 'Barricade', ...spot(s, u, 0.24), hp: 170, r: 1.3, h: 1.1 })); }, step(s) { for (const b of s.stage.walls) if (b.hp <= 0) removeAlly(s, b); } } },
   // Une cellule où l'on frappe en rythme cache des survivants ; où l'on gratte, des infectés.
-  5: { days: 8, threat: 0.8, task: n => count(20, 'Ouvrir les cellules où l’on frappe en rythme', { setup(s) { civils(s).total += 5 * (n - 1); }, start(s) {
+  5: { days: 8, supply: 1.25, threat: 0.56, task: n => count(20, 'Ouvrir les cellules où l’on frappe en rythme', { setup(s) { civils(s).total += 5 * (n - 1); }, start(s) {
     for (const p of this.doors ?? []) dropProp(s, p); this.doors = []; if (s.day < 2) return; const good = Math.floor(rnd(s) * 3);
     this.doors = [0, 1, 2].map(i => prop(s, { id: 'cellule', kind: 'cellule', rhythm: i === good, label: i === good ? 'Cellule : on frappe en rythme' : 'Cellule : on gratte', ...spot(s, -0.75 + i * 0.75, 0.42), r: 0.7, hp: 160, on: (_, p) => { if (p.rhythm) { rescue(s, 5); this.done += 5; notice(s, 'Survivants libérés'); } else { notice(s, 'Mauvaise cellule'); for (let k = 0; k < 3; k++) s.spawn('Z020', p.x + k - 1, p.z - 0.5, { free: true }); } } }));
   }, evening(s) { if (this.doors.some(o => o.rhythm && s.props.includes(o))) rescue(s, 0, 5); }, step(s) { const p = this.doors.find(o => o.rhythm && s.props.includes(o)); if (p) mark(s, 'tirer', p); } }) },
@@ -31,9 +32,9 @@ export const CHAPTERS = {
   7: { days: 8, threat: 0.8, task: () => guard(3, [-0.8, -0.4, 0, 0.4, 0.8].map(u => ({ u, v: 0.03, kind: 'wagon', name: 'Wagon', people: 60, hp: 170, r: 1.5 })), 'Protéger les wagons du convoi'),
     // Le train tangue : la plateforme glisse. Annoncé une seconde avant.
     danger: { start(s) { s.stage.sway = 9; }, step(s, dt) { if ((s.stage.sway -= dt) <= 0) { s.stage.sway = 14 + rnd(s) * 8; const side = rnd(s) < 0.5 ? -1 : 1; s.telegraph({ kind: 'jolt', x: 0, z: 0, r: 0, side, seconds: 1.2, run: () => { s.pilot.v += side * 5; } }); } } } },
-  8: { days: 8, threat: 0.75, sight: s => (s.map.step ? 16 : 10), task: () => reach(4, 9, 'Suivre l’Aorte de balise en balise', 'Balise de l’Aorte'),
+  8: { days: 8, threat: 0.6, sight: s => (s.map.step ? 16 : 10), task: () => reach(4, 9, 'Suivre l’Aorte de balise en balise', 'Balise de l’Aorte'),
     danger: { step(s) { panels(s, 'flares', [-0.5, 0.5].map(u => ({ id: 'fusee', kind: 'fusee', label: 'Caisse de fusées', ...spot(s, u, 0.25), r: 0.6, hp: 40 })), (i, p) => { (s.lights ??= []).push({ x: p.x * 0.6, z: p.z - 4, r: 11, left: 13 }); notice(s, 'Fusée éclairante'); }, 18); } } },
-  9: { days: 8, threat: 0.8, task: () => guard(2, [-0.6, 0, 0.6].map(u => ({ u, v: 0.12, kind: 'pompe', name: 'Pompe', hp: 210, r: 1 })), 'Garder les pompes en marche'),
+  9: { days: 8, supply: 1.25, threat: 0.64, task: () => guard(2, [-0.6, 0, 0.6].map(u => ({ u, v: 0.12, kind: 'pompe', name: 'Pompe', hp: 210, r: 1 })), 'Garder les pompes en marche'),
     // L'eau monte : elle noie les générateurs avancés, une vanne la fait redescendre.
     danger: { effects: [{ id: 'crue', stats: { foeSpeed: s => -0.15 * (s.stage?.water ?? 0) } }], start(s) { s.stage.water = 0; }, step(s, dt) {
       const o = s.stage; o.water = clamp(o.water + dt * (s.dayTime > s.left * 0.2 ? 0.028 : 0), 0, 1); if (o.water > 0.65) { const low = Math.min(...s.gens.map(g => g.z)); for (const g of alive(s)) if (g.z < low + 1) { s.hurtGen(g, 0.8 * dt); g.off = Math.max(g.off, 0.2); } if (!o.wet) { o.wet = true; notice(s, 'Crue', 'Tirez sur une vanne'); } } else o.wet = false;
@@ -73,10 +74,10 @@ export const CHAPTERS = {
     danger: { effects: [{ id: 'innocents', on: { shot: holdFire } }], step(s, dt) { stepVillagers(s, dt); panels(s, 'bell', [{ id: 'cloche', kind: 'cloche', label: 'Cloche d’alerte', ...spot(s, 0.6, 0.35), y: 4, r: 0.8, hp: 50 }], () => { for (const a of s.allies) if (a.path) a.halt = Math.max(a.halt ?? 0, 6); for (const f of s.foes) s.slow(f, 0.4, 5); notice(s, 'Tout le monde à couvert'); }, 22); } } },
   16: { days: 9, threat: 0.52, weather: ['MET06', 'MET01'], start(s) { swap(s, 0.22, s.day < 4 ? ['Z031', 'Z033'] : ['Z031', 'Z032', 'Z033', 'Z036'], { pack: 3 }); },
     task: () => destroy(3, { hp: 3600, label: 'Foyer', kind: 'foyer', v: 0.45, text: 'Trouver et brûler les foyers', sights: true, each(s, o, dt) { if ((o.wait = (o.wait ?? 8) - dt) <= 0) { o.wait = 22; s.spawn('Z031', o.x, o.z - 1, { free: true }); } } }) },
-  17: { days: 9, threat: 0.74, task: () => guard(3, [-0.8, -0.35, 0.35, 0.8].map(u => ({ u, v: 0.1, kind: 'lanterne', name: 'Lanterne', hp: 150, r: 0.6 })), 'Garder les lanternes allumées'),
+  17: { days: 9, supply: 1.12, threat: 0.54, task: () => guard(3, [-0.8, -0.35, 0.35, 0.8].map(u => ({ u, v: 0.1, kind: 'lanterne', name: 'Lanterne', hp: 150, r: 0.6 })), 'Garder les lanternes allumées'),
     // Mausolées : ouverts, ils rendent leurs morts. On les referme d'un tir.
     danger: { start(s) { s.stage.crypt = 8; s.stage.open = []; }, step(s, dt) { const o = s.stage; o.open = o.open.filter(p => s.props.includes(p)); if ((o.crypt -= dt) <= 0) { o.crypt = 16; if (o.open.length < 2) o.open.push(prop(s, { id: 'mausolee', kind: 'mausolee', label: 'Mausolée ouvert', ...spot(s, (rnd(s) - 0.5) * 1.8, 0.6), r: 1.1, hp: 520, wait: 1.5 })); } for (const p of o.open) { mark(s, 'tirer', p); if ((p.wait -= dt) <= 0) { p.wait = 5.5; s.spawn('Z068', p.x, p.z + 1, { free: true }); } } }, end(s) { for (const p of s.stage.open) dropProp(s, p); } } },
-  18: { days: 9, threat: 0.8, weather: ['MET07', 'MET08'], task: () => destroy(3, { hp: 5600, label: 'Cuve cryogénique', kind: 'cuve', v: 0.6, text: 'Prendre la cryogénie' }),
+  18: { days: 9, threat: 0.72, weather: ['MET07', 'MET08'], task: () => destroy(3, { hp: 5600, label: 'Cuve cryogénique', kind: 'cuve', v: 0.6, text: 'Prendre la cryogénie' }),
     danger: { effects: [{ id: 'gel', stats: { railSpeed: s => (s.weather === 'MET08' ? 0 : FROZEN_RAIL.stats.railSpeed(s)) } }], start(s) { s.frost = 0; }, step(s, dt) { if (s.weather !== 'MET08') freeze(s, dt, 0.8); if ((s.stage.warm = (s.stage.warm ?? 0) - dt) > 0) s.frost = 0; panels(s, 'heat', [-0.45, 0.45].map(u => ({ id: 'brasero', kind: 'brasero', label: 'Brasero : chauffe le rail', ...spot(s, u, 0.08), r: 0.6, hp: 50 })), () => { s.stage.warm = 14; notice(s, 'Rail chauffé'); }, 24); } } },
   19: { days: 10, threat: 0.8, task: () => fetch(5, 'Carnets du premier laboratoire'),
     danger: { effects: [{ id: 'leurre', stats: { lure: (s, c) => (c?.gen?.kind === 'leurre' ? -0.7 : 0) } }], start(s) { s.stage.sand = 7; }, step(s, dt) {

@@ -30,7 +30,7 @@ export default {
     }
   },
   // Vingt rats, une seule cible. Une balle n'en tue que quelques-uns ; le feu et les zones prennent toute la nappe.
-  Z033: { tick(s, f) { f.count = Math.max(1, Math.ceil(20 * f.hp / f.max)); }, hit(s, f, c) { if (c.area || c.element === 'Feu') c.value *= 2; else c.value = Math.min(c.value, f.max * 0.36); } },
+  Z033: { tick(s, f) { f.count = Math.max(1, Math.ceil(20 * f.hp / f.max)); for (let i = 0; i < f.parts.length; i++) f.parts[i].off = i >= f.count; }, hit(s, f, c) { if (c.area || c.element === 'Feu') c.value *= 2; else c.value = Math.min(c.value, f.max * 0.36); } },
   // Tourne en hauteur, pique sur la visière, remonte. Après trois piqués, il s'en prend au réseau.
   Z034: {
     ...FLY,

@@ -1,11 +1,11 @@
 // Collections : garage, codex, records et dialogues.
 import { h, raw, button, tabs, meter } from '../dom.js';
-import { t, tr, num } from '../text.js';
+import { t, tr, num, dec } from '../text.js';
 import { icon } from '../icons.js';
 import { head, purse, bars, has, buyBox, buy, price, crisisName, mounts, ARMS, armsOf } from './common.js';
 import { bible, data } from '../../sim/core.js';
 import { meta } from '../meta.js';
-import { portrait } from '../stage.js';
+import { portrait, WIDE } from '../stage.js';
 import { lookOf } from '../look.js';
 import { phobia } from '../phobia.js';
 
@@ -92,8 +92,8 @@ export const records = {
   id: 'records', title: 'menu.records',
   view(ui, p) {
     const d = ui.app.profile.data, tab = p.tab ??= 'modes', T = meta('trophies').TROPHIES ?? [], crises = Object.keys(data.crisis), r = d.records;
-    return h`${head(ui, t('menu.records'))}${tabs(t('menu.records'), [['modes', t('records.modes')], ['trophies', t('records.trophies'), `${d.trophies.length} / ${T.length}`], ['history', t('records.history'), d.history.length]], tab)}<div class="body" data-scroll="rec">${tab === 'modes' ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th>${crises.map(c => h`<th>${crisisName(c)}</th>`)}</tr></thead><tbody>${Object.values(bible.modes).map(m => h`<tr><th scope="row">${m.name}</th>${crises.map(c => { const x = r[`${m.id}:${c}`]; return h`<td>${x ? h`<b>${x.value}</b> <small>${x.rank ?? ''} ${x.hero ?? ''}${x.assisted ? ` ${t('records.assisted')}` : ''}</small>` : '–'}</td>`; })}</tr>`)}</tbody></table>
-        <dl class="facts">${['combo', 'eliminations', 'precision'].map(k => h`<div><dt>${t('records.' + k)}</dt><dd>${r[k] ? num(r[k].value) : '–'}</dd></div>`)}</dl>` : tab === 'trophies' ? (T.length ? h`<div class="grid trophies">${T.map(x => { const own = d.trophies.includes(x.id); return h`<div class="tile ${own ? 'own' : 'locked'}">${icon('star')}<b>${x.name}</b><small>${x.text}</small></div>`; })}</div>` : h`<p class="note">${t('records.none')}</p>`) : d.history.length ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th><th>${t('map')}</th><th>${t('load.hero')}</th><th>${t('load.weapon')}</th><th>${t('result.day')}</th><th>${t('result.rank')}</th></tr></thead><tbody>${d.history.map(x => h`<tr class="${x.won ? 'ok' : ''}"><th scope="row">${bible.modes[x.mode]?.name ?? x.mode}</th><td>${bible.maps[x.map]?.name ?? ''}</td><td>${x.hero}</td><td>${ARMS[x.weapon]?.name ?? ''}</td><td>${x.day}</td><td>${x.rank}, ${x.score}</td></tr>`)}</tbody></table>` : h`<p class="note">${t('records.empty')}</p>`}</div>`;
+    return h`${head(ui, t('menu.records'))}${tabs(t('menu.records'), [['modes', t('records.modes')], ['trophies', t('records.trophies'), `${d.trophies.length} / ${T.length}`], ['history', t('records.history'), d.history.length]], tab)}<div class="body" data-scroll="rec">${tab === 'modes' ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th>${crises.map(c => h`<th>${crisisName(c)}</th>`)}</tr></thead><tbody>${Object.values(bible.modes).map(m => h`<tr><th scope="row">${m.name}</th>${crises.map(c => { const x = r[`${m.id}:${c}`]; return h`<td>${x ? h`<b>${dec(x.value)}</b> <small>${x.rank ?? ''} ${x.hero ?? ''}${x.assisted ? ` ${t('records.assisted')}` : ''}</small>` : '–'}</td>`; })}</tr>`)}</tbody></table>
+        <dl class="facts">${['combo', 'eliminations', 'precision'].map(k => h`<div><dt>${t('records.' + k)}</dt><dd>${r[k] ? num(r[k].value) : '–'}</dd></div>`)}</dl>` : tab === 'trophies' ? (T.length ? h`<div class="grid trophies">${T.map(x => { const own = d.trophies.includes(x.id); return h`<div class="tile ${own ? 'own' : 'locked'}">${icon('star')}<b>${x.name}</b><small>${x.text}</small></div>`; })}</div>` : h`<p class="note">${t('records.none')}</p>`) : d.history.length ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th><th>${t('map')}</th><th>${t('load.hero')}</th><th>${t('load.weapon')}</th><th>${t('result.day')}</th><th>${t('result.rank')}</th></tr></thead><tbody>${d.history.map(x => h`<tr class="${x.won ? 'ok' : ''}"><th scope="row">${bible.modes[x.mode]?.name ?? x.mode}</th><td>${bible.maps[x.map]?.name ?? ''}</td><td>${x.hero}</td><td>${ARMS[x.weapon]?.name ?? ''}</td><td>${x.day}</td><td>${x.rank}, ${dec(x.score)}</td></tr>`)}</tbody></table>` : h`<p class="note">${t('records.empty')}</p>`}</div>`;
   },
   on: { tab(ui, k, el, p) { p.tab = k; ui.draw(); } }
 };
@@ -101,8 +101,8 @@ export const records = {
 // --- Dialogue : ui.go('dialogue', { set, lines: [{ who, text, pose, expression, choices: [{ text, value }] }], then(value) }) ---------------
 export const dialogue = {
   id: 'dialogue', title: 'talk.title', cls: 'talking',
-  stage(ui, p) { const l = p.lines[p.i ?? 0], who = bible.heroes[l.who]?.name ?? l.who, real = Object.values(bible.heroes).some(x => x.name === who); if (real) p.seen = who; const n = p.seen; return n ? { ...portrait(n, lookOf(ui.app, n), { pose: l.pose, expression: l.expression }), set: l.set ?? p.set ?? 'library', viewKey: 'talk' + n, margin: { left: 0, right: 0, bottom: innerHeight * 0.25 } } : { kind: 'none', set: p.set ?? 'library' }; },
-  view(ui, p) { const l = p.lines[p.i ??= 0]; return h`<div class="speech"><h2>${l.who ?? ''}</h2><p role="status">${l.text}</p>${l.choices ? h`<div class="stack">${l.choices.map((c, i) => button('choose', c.text, { arg: i, focus: !i }))}</div>` : h`<div class="row">${button('next', t(p.i < p.lines.length - 1 ? 'talk.next' : 'talk.end'), { cls: 'go', focus: true })}${p.lines.length > 2 && button('skip', t('talk.skip'))}<span class="note">${p.i + 1} / ${p.lines.length}</span></div>`}</div>`; },
+  stage(ui, p) { const l = p.lines[p.i ?? 0], who = bible.heroes[l.who]?.name ?? l.who, real = Object.values(bible.heroes).some(x => x.name === who); if (real) p.seen = who; const n = p.seen; return n ? { ...portrait(n, lookOf(ui.app, n), { pose: l.pose, expression: l.expression }), set: l.set ?? p.set ?? 'library', viewKey: 'talk' + n, margin: { left: 0, right: 0, bottom: innerHeight * 0.25 } } : { kind: 'none', set: p.set ?? 'library', ...WIDE }; },
+  view(ui, p) { const l = p.lines[p.i ??= 0]; return h`<div class="speech">${l.who && h`<h2>${l.who}</h2>`}<p role="status">${l.text}</p>${l.choices ? h`<div class="stack">${l.choices.map((c, i) => button('choose', c.text, { arg: i, focus: !i }))}</div>` : h`<div class="row">${button('next', t(p.i < p.lines.length - 1 ? 'talk.next' : 'talk.end'), { cls: 'go', focus: true })}${p.lines.length > 2 && button('skip', t('talk.skip'))}<span class="note">${p.i + 1} / ${p.lines.length}</span></div>`}</div>`; },
   on: {
     next(ui, a, el, p) { if (p.i < p.lines.length - 1) { p.i++; refresh(ui, p, dialogue); ui.menu.querySelector('[data-focus]')?.focus(); } else end(ui, p); }, skip(ui, a, el, p) { const i = p.lines.findIndex((l, n) => n > p.i && l.choices); if (i < 0) end(ui, p); else { p.i = i; refresh(ui, p, dialogue); } },
     choose(ui, i, el, p) { const c = p.lines[p.i].choices[i]; p.value = c.value ?? i; if (c.lines) p.lines = [...p.lines.slice(0, p.i + 1), ...c.lines, ...p.lines.slice(p.i + 1)]; dialogue.on.next(ui, a0, el, p); }
