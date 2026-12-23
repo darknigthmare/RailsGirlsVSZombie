@@ -20,7 +20,7 @@ export default {
     passive: { on: { kill: (s, c) => { if (c.foe.burn) for (const f of targetable(s)) if (f !== c.foe && gap(f, c.foe) < 2 + f.r && !f.burn) ignite(s, f, 26, 3); } } },
     active: { start: (s, input) => {
       const p = local(s, aimPoint(s, input)), angle = Math.atan2(p.side, p.front), length = 20, half = 0.42, w = s.pilot; s.emit('cone', { x: w.x, z: w.z, yaw: w.yaw - angle, length, angle: half, element: 'Feu' });
-      for (const f of targetable(s)) { const q = local(s, f), l = Math.hypot(q.front, q.side), off = Math.atan2(q.side, q.front) - angle; if (l > length + f.r || Math.abs(off) > half + f.r / Math.max(1, l)) continue; strike(s, f, 160 * skillPower(s), { source: 'skill' }); if (f.hp > 0) { ignite(s, f, 75 * skillPower(s), 4); shove(s, f, w, 3); } }
+      for (const f of targetable(s)) { const q = local(s, f), l = Math.hypot(q.front, q.side), off = Math.atan2(q.side, q.front) - angle; if (l > length + f.r || Math.abs(off) > half + f.r / Math.max(1, l)) continue; strike(s, f, 185 * skillPower(s), { source: 'skill' }); if (f.hp > 0) { ignite(s, f, 90 * skillPower(s), 4); shove(s, f, w, 3); } }
     } },
     // Le mur barre toute la largeur, entre la horde et le réseau.
     signature: { seconds: 7, start: s => { const p = ahead(s, 15.5); K(s).inferno = { ...p, yaw: s.pilot.yaw }; s.emit('wall', { ...p, yaw: s.pilot.yaw, width: 34, seconds: s.signature, element: 'Feu' }); }, step: (s, dt) => {
