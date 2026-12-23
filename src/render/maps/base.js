@@ -3,7 +3,7 @@
 // Pour la lumière globale, tout ce qui éclaire porte userData.light = { color, power, radius } (lampes, enseignes, feux, repères posés par glowAt).
 // Pour le streaming, finish() range les pièces par zone (this.zoneOf) dans des groupes marqués userData.chunk = true ; userData.zone donne leur nom.
 import * as T from 'three';
-import { G, FOG, lightCone } from '../env.js';
+import { G, FOG, lightCone, pbr } from '../env.js';
 import { NOISE } from '../glsl.js';
 import { Ground } from '../ground.js';
 import { Kit, seeded } from '../kit.js';
@@ -55,13 +55,20 @@ export class Decor {
   // Enseigne au néon. rate : tendance à grésiller.
   sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { const m = neon(text, color, w, h, opt); m.position.set(x, y, z); m.rotation.y = ry; const s = { m, rate: opt.rate ?? 0.1, on: 1, now: 1 };
     m.userData.light = { color, power: opt.power ?? 5, radius: Math.max(w, h) * 1.6, on: () => s.now }; this.signs.push(s); return this.add(m); }
+  // Petites pièces peintes : plusieurs couleurs unies tiennent dans une seule matière, la teinte passe dans les sommets. Un appel au lieu d'un par couleur.
+  // this.small : matières fondues dans les pièces répétées et mobiles. this.plain : matières fondues aussi dans les zones. À remplir avant de dessiner.
+  fuse(kit, list) {
+    const all = [...kit.sets.keys()].filter(m => list?.has(m)); if (all.length < 2) return kit; const M = this.tinted ??= pbr({ color: 0xffffff, roughness: 0.62, metalness: 0.12, vertexColors: true }, { scale: 2.2, bump: 0.008, vary: 0.45, grime: 0.5 }), out = kit.sets.get(M) ?? [];
+    for (const m of all) { for (const g of kit.sets.get(m)) { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = m.userData.albedo ?? m.color.toArray(); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); out.push(g); } kit.sets.delete(m); const o = kit.solids.get(m); if (o) { kit.solids.set(M, [...(kit.solids.get(M) ?? []), ...o]); kit.solids.delete(m); } }
+    kit.sets.set(M, out); return kit;
+  }
   // Pièce répétée : fill(kit) la dessine une fois, places donne [x, y, z, ry, échelle, rx, rz] pour chaque copie. Une matière = un appel de dessin.
   many(fill, places, { cast = true } = {}) {
-    if (!places.length) return []; const k = new Kit(), g = new T.Group(); fill(k); k.build(g); const o = new T.Object3D();
+    if (!places.length) return []; const k = new Kit(), g = new T.Group(); fill(k); this.fuse(k, this.small).build(g); const o = new T.Object3D();
     return g.children.map(c => { const m = new T.InstancedMesh(c.geometry, c.material, places.length); places.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast && c.castShadow; m.receiveShadow = c.receiveShadow; m.computeBoundingSphere(); const c0 = m.boundingSphere.center; this.zone(c0.x, c0.z).add(m); return m; });
   }
   // Objet mobile ou qui disparaît : groupe à part. when(game) décide s'il est visible.
-  item(fill, { at = [0, 0, 0], ry = 0, when = null } = {}) { const k = new Kit(), g = new T.Group(); fill(k); k.build(g); g.position.set(...at); g.rotation.y = ry; if (when) this.items.push({ g, when }); return this.add(g); }
+  item(fill, { at = [0, 0, 0], ry = 0, when = null } = {}) { const k = new Kit(), g = new T.Group(); fill(k); this.fuse(k, this.small).build(g); g.position.set(...at); g.rotation.y = ry; if (when) this.items.push({ g, when }); return this.add(g); }
   // Objet interactif des règles : visible tant que la simulation le garde dans game.props. Un voyant ambre pulse dessus.
   prop(id, fill, at, ry = 0) { return this.item(fill, { at, ry, when: g => g.props?.some(p => p.id === id) }); }
   // Zones de streaming : le champ de bataille et le fond par défaut. Une carte peut donner les siennes.
@@ -69,10 +76,10 @@ export class Decor {
   zone(x, z) { const name = this.zoneOf(x, z), all = this.zones ??= new Map(); if (!all.has(name)) { const g = this.add(new T.Group()); g.userData.chunk = true; g.userData.zone = name; all.set(name, g); } return all.get(name); }
   sort(kit) {
     const out = new Map(); for (const [m, list] of kit.sets) for (const g of list) { g.computeBoundingBox(); const b = g.boundingBox, z = this.zone((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2); if (!out.has(z)) out.set(z, new Kit()); const k = out.get(z); if (!k.sets.has(m)) k.sets.set(m, []); k.sets.get(m).push(g); }
-    for (const [z, k] of out) k.build(z);
+    for (const [z, k] of out) this.fuse(k, this.plain).build(z);
   }
   finish() {
-    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); k.build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true; this.root.updateMatrixWorld(true); this.lighten(); this.ground?.contact?.(...(this.contact ?? []));
+    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); this.fuse(k, this.plain).build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true; this.root.updateMatrixWorld(true); this.lighten(); this.ground?.contact?.(...(this.contact ?? []));
     for (const [x, y, z, size, smoke, later] of this.fires) if (!smoke && !later) this.glowAt(0xff7a2a, size * 9, size * 6, x, y + size * 0.5, z);
     if (this.fires.length) this.flames = new Flames(this.root, this.fires);
   }
@@ -87,8 +94,8 @@ export class Decor {
   reflect(camera, hidden) { this.ground?.reflect(camera, [...hidden, ...(this.flat ?? [])]); }
   // Trie les pièces : ce qui rase le sol sort du reflet, ce qui est minuscule ou très loin ne porte pas d'ombre.
   lighten() {
-    const box = new T.Box3(), size = new T.Vector3(); this.flat = [...this.cones]; const y = this.ground?.mesh.position.y ?? 0;
-    this.root.traverse(o => { if (!o.isMesh || o === this.ground?.mesh || this.cones.includes(o) || o.frustumCulled === false) return; if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox(); box.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(size); if (box.max.y - y < 0.75 || (o.isInstancedMesh && !o.castShadow)) this.flat.push(o); if (box.max.z < -58 || Math.max(size.x, size.y, size.z) < 0.35) o.castShadow = false; });
+    const box = new T.Box3(), size = new T.Vector3(); this.flat = [...this.cones, ...(this.still ?? [])]; const y = this.ground?.mesh.position.y ?? 0;
+    this.root.traverse(o => { if (!o.isMesh || o === this.ground?.mesh || this.cones.includes(o) || o.frustumCulled === false) return; if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox(); box.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(size); if (box.max.y - y < 0.75 || (o.isInstancedMesh && !o.castShadow)) this.flat.push(o); if (box.max.z < -58 || Math.max(size.x, size.y, size.z) < 0.35 || box.max.y - y < 0.3) o.castShadow = false; });
   }
   dispose() { this.scene.remove(this.root); this.ground?.dispose(); this.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
 }

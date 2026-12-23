@@ -67,6 +67,8 @@ export class Hud {
     switch (e.type) {
       case 'warn': { const f = e.foe; this.alert({ kind: foeIcon(f ?? { id: e.kind }), label: f?.name ?? bible.infected[e.kind]?.name ?? '', x: e.x, z: e.z ?? -38, foe: f, seconds: 2.4 }); this.warned = true; break; }
       case 'telegraph': this.alert({ kind: e.kind && PATHS[e.kind] ? e.kind : 'zone', label: e.label ?? '', x: e.x ?? (e.side ?? 0) * 7, z: e.z ?? 0, y: 0.5, seconds: e.seconds + 0.2, level: 'danger' }); break;
+      // Le boss tombé, ce qu'il annonçait n'arrivera plus.
+      case 'death': if (e.foe?.boss) this.alerts.filter(a => a.level === 'danger').forEach(a => this.drop(a)); break;
       case 'critical': this.alert({ kind: 'gen', label: t('hud.critical'), x: e.gen.x, z: e.gen.z, level: 'danger' }); break;
       case 'genDown': this.alert({ kind: 'cross', label: t('hud.genDown', { name: e.gen.name }), x: e.gen.x, z: e.gen.z, level: 'danger', seconds: 2.5 }); break;
       case 'genOff': this.alert({ kind: 'gen', label: t('hud.genOff', { n: Math.ceil(e.seconds) }), x: e.gen.x, z: e.gen.z }); break;

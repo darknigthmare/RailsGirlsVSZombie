@@ -4,8 +4,22 @@ import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
 import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock, cable,
   hose, bundle, suitcase } from './partsB.js';
+import { pbr } from '../env.js';
+import { Paint, litter, placed, rag, shroud, windy } from './story.js';
 
 const RAD = Math.PI / 180, WALLR = 44;
+// Enceinte : béton banché, soubassement peint et liseré à la couleur du secteur, coulures ; les appliques lavent le mur, la piscine y fait danser ses reflets.
+const WALL = /* glsl */`{float an=atan(vW.x,-vW.z),u=an*44.,y=vW.y,face=smoothstep(45.6,44.8,length(vW.xz)),far=smoothstep(.12,.02,fwidth(y));
+  vec2 pn=vec2(u/1.92,y/1.6),pf=abs(fract(pn)-.5);float joint=smoothstep(.482,.496,max(pf.x,pf.y))*far,hole=smoothstep(.075,.045,length((pf-vec2(.3,.27))*vec2(1.92,1.6)))*far;
+  vec3 c=vec3(.33,.35,.355)*mix(.78,1.14,h21(floor(pn)))*(.55+.75*a);gDetail-=joint*.6+hole*.9;c*=1.-.5*joint-.6*hole;
+  float sec=mod(floor(an/1.0471976+6.),6.);vec3 hue=sec<.5?vec3(.62,.27,.04):sec<1.5?vec3(.6,.46,.06):sec<2.5?vec3(.1,.38,.4):sec<3.5?vec3(.5,.08,.05):sec<4.5?vec3(.55,.56,.53):vec3(.09,.25,.5);
+  float chip=smoothstep(.36,.42,n3(vW*1.3)*.6+n3(vW*5.)*.4-.12*smoothstep(1.2,.0,y)-.1*uDamage),low=step(y,3.2),bar=step(3.2,y)*step(y,3.62)+step(12.55,y)*step(y,13.1);
+  c=mix(c,vec3(.27,.36,.35)*(.75+.4*b),low*chip);c=mix(c,hue*(.75+.4*b),bar*chip);gDetail+=(low+bar)*chip*.12;
+  float run=n2(vec2(u*2.6,y*.11))*n2(vec2(u*9.,y*.3+4.)),wet=smoothstep(.3,.62,run*1.5*(.55+.45*fract(1.-y/8.)));c=mix(c,vec3(.13,.068,.034),wet*.62);
+  c*=mix(1.,.5+.5*smoothstep(0.,1.4,y),.8);float soot=smoothstep(.55,.8,fbm2(vec2(u*.09+3.,y*.1)))*smoothstep(5.,12.,y);c*=1.-.6*soot;diffuseColor.rgb=mix(diffuseColor.rgb*.8,c,face);
+  float k=an/.1308997,n=floor(k+.5),du=(k-n)*5.76,off=abs(mod(n*7.5+390.,60.)-30.),id=mod(n+48.,48.),on=step(6.,off)*step(.5,mod(id,5.))*(id==13.||id==37.?step(.35,n2(vec2(uTime*9.,id))):1.),dy=y-5.3;
+  gLamp=face*on*exp(-du*du*.24)*(dy<0.?exp(dy*.42):exp(-dy*1.1))*vec3(.95,1.02,1.1)*1.5;
+  float w1=n2(vec2(u*.8+uTime*.5,y*.7-uTime*.35)),w2=n2(vec2(u*1.3-uTime*.4,y*1.1+uTime*.5)),net=pow(1.-abs(w1-w2),9.);gLamp+=face*net*exp(-y*.13)*(.22+uHeat*1.3)*vec3(.05,.62,1.5);}`;
 // Tôles en couronne, marquages, caillebotis des passerelles ; le vide de la piscine est découpé.
 const SURFACE = /* glsl */`
   float r0=length(vW.xz),an=atan(vW.x,-vW.z);big=fbm2(vW.xz*.13+4.);float grain=mix(.5,h21(floor(vW.xz*80.)),smoothstep(.9,.25,fwidth(vW.x*80.)));
@@ -50,8 +64,9 @@ export default class Reactor extends Place {
       shadow: [0.9, 1.0, 1.12], light: [1.02, 1.01, 0.98], sat: 1.1, exposure: 1.2 } };
     this.view = { shop: { pos: [0.5, 5.4, 4.5], look: [0, 0.6, -14] } };
     const M = this.M = stock({ concrete: 0x6c7276, blocks: 0x5f666b, plate: 0x5c666e, silver: ['plate', 0x98a2aa], steel: true, dark: true, rust: 0x5a4030, rubber: true, wood: 0x34373b,
-      hazard: true, grate: true, yellow: ['paint', 0xb27a12], red: ['paint', 0x7c1c18], cloth: 0x55594e, glass: true, clinic: 0x4c5a62 }); M.rail = M.steel;
-    const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
+      hazard: true, grate: true, yellow: ['paint', 0xb27a12], red: ['paint', 0x7c1c18], cloth: 0x55594e, glass: true, clinic: 0x4c5a62 }); M.rail = M.steel; this.heat = { value: 0.3 };
+    const wall = pbr({ color: 0x5f666b, roughness: 0.82 }, { scale: 1.2, bump: 0.02, grime: 0.5, vary: 0.3, crack: 1, key: 'enceinte', pars: 'uniform float uHeat;vec3 gLamp=vec3(0.);', color: WALL, emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*gLamp;', uniforms: { uHeat: this.heat } });
+    const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
     this.floor(SURFACE, { dirt: 0.4, size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);',
@@ -83,8 +98,8 @@ export default class Reactor extends Place {
     // --- Mur d'enceinte, six portes, galerie haute --------------------------------------------------
     for (let i = 0; i < 48; i++) {
       const a = i * 7.5, off = Math.abs(((a + 30) % 60) - 30), p = polar(a, WALLR + 0.6), ry = -a * RAD, w = 5.95; if (off < 4) {
-        k.box(M.blocks, w * 1.5, 8, 1.2, p.x, 12, p.z, 0, ry, 0, 0); continue; } if (off < 8) { k.box(M.blocks, w, 16, 1.2, p.x, 8, p.z, 0, ry, 0, 0); } else {
-        const low = [16, 16, 13.5, 16, 11.8, 16][i % 6]; k.box(M.blocks, w, low, 1.2, p.x, low / 2, p.z, 0, ry, 0, 0); if (low < 16) this.windows(k, M, p, ry, w, low, R); }
+        k.box(wall, w * 1.5, 8, 1.2, p.x, 12, p.z, 0, ry, 0, 0); continue; } if (off < 8) { k.box(wall, w, 16, 1.2, p.x, 8, p.z, 0, ry, 0, 0); } else {
+        const low = [16, 16, 13.5, 16, 11.8, 16][i % 6]; k.box(wall, w, low, 1.2, p.x, low / 2, p.z, 0, ry, 0, 0); if (low < 16) this.windows(k, M, p, ry, w, low, R); }
       const f = polar(a + 3.75, WALLR - 0.35); if (off < 20 || off > 3) { k.box(M.concrete, 0.9, 16.6, 1.1, f.x, 8.3, f.z, 0, -(a + 3.75) * RAD, 0, 0.06); } if (off > 6) {
         const l = polar(a, WALLR - 0.35); s.box(i % 5 ? lamp : M.dark, 1.5, 0.12, 0.16, l.x, 5.4, l.z, 0, ry, 0, 0); s.box(M.dark, 1.7, 0.2, 0.3, l.x, 5.55, l.z, 0, ry, 0, 0); }
     }
@@ -154,7 +169,7 @@ export default class Reactor extends Place {
     for (const [a, r, h] of [[18, 120, 74], [-38, 135, 80], [96, 125, 76], [-104, 130, 72], [168, 128, 78]]) { const p = polar(a, r), prof = []; for (let i = 0; i <= 12; i++) {
       const t = i / 12; prof.push(new T.Vector2(24 * (0.62 + 0.55 * Math.pow(t - 0.68, 2) * 1.8), t * h)); } k.add(new T.LatheGeometry(prof, 32), M.concrete, p.x, 0, p.z);
       for (const y of [0.55, 0.8]) k.add(new T.TorusGeometry(15.4, 0.5, 4, 32), M.red, p.x, h * y + 6, p.z, Math.PI / 2, 0, 0); }
-    this.stories(k, s, M, lamp, R); this.build(k); this.build(s);
+    this.sectors(k, s, M, { lamp, blue, alarm, R }); this.stories(k, s, M, lamp, R); this.build(k); this.build(s);
     this.scatter(rock(0.18, 5), M.concrete, 380, (o, r) => { const a = r() * 6.283, rr = r() < 0.35 ? 10 + r() * 7.6 : 31 + r() * 12;
       o.position.set(Math.sin(a) * rr, 0.02, -Math.cos(a) * rr); const v = 0.2 + Math.pow(r(), 5) * 3; o.scale.set(v * (0.6 + r()), v * 0.7, v); o.rotation.set(r() * 6, r() * 6, r() * 6); });
 
@@ -199,6 +214,38 @@ export default class Reactor extends Place {
         color: c, y: 0.36, tall: 0.5 }); x.fillStyle = '#0d2a38'; x.fillRect(w * 0.08, hh * 0.72, w * 0.84, hh * 0.13); x.fillStyle = c;
         x.fillRect(w * 0.08, hh * 0.72, w * 0.84 * shown / 100, hh * 0.13); if (!up) text(x, w, hh, 'BARRES INSÉRÉES', { color: '#8fe3ff', y: 0.6, tall: 0.12 }); }); } });
     });
+  }
+  // Ce qui distingue les six secteurs : ventilation, vannes, labo, brèche, vestiaire, câbles ; gaines jusqu'à la coupole, salle de commande au-dessus de la piscine.
+  sectors(k, s, M, { lamp, blue, alarm, R }) {
+    const face = (kit, a, y = 0, out = 0) => { const p = polar(a, WALLR - 0.02 - out); return placed(kit, p.x, y, p.z, -a * RAD); }, P = new Paint(), amber = glow(0xffb765, 1.5), pale = glow(0x9fdcff, 0.9), ember = glow(0xff5a1c, 1.6), pit = M.dark;
+    const kinds = {
+      fan: (g, h) => { g.box(M.steel, 4.1, 3.3, 0.24, 0, 3.5, 0.12, 0, 0, 0, 0.04); h.add(new T.CircleGeometry(1.46, 32), pit, 0, 3.5, 0.26); h.add(new T.TorusGeometry(1.5, 0.12, 8, 36), M.yellow, 0, 3.5, 0.3); h.rod(M.steel, 0.3, 0.3, 0, 3.5, 0.42, Math.PI / 2, 0, 0, 0.24, 14);
+        for (let i = 0; i < 7; i++) { const a = i * 0.898 + 0.2; if (i === 4) continue; g.box(M.silver, 0.46, 1.1, 0.03, Math.sin(a) * 0.86, 3.5 + Math.cos(a) * 0.86, 0.36, 0, 0.55, -a, 0); } for (let i = -2; i <= 2; i++) h.box(M.dark, 0.035, Math.sqrt(2.2 - (i * 0.5) ** 2) * 2, 0.035, i * 0.5, 3.5, 0.6, 0, 0, 0, 0); for (const y of [2.9, 4.1]) h.box(M.dark, 2.7, 0.035, 0.035, 0, y, 0.6, 0, 0, 0, 0); for (const e of [-1.8, 1.8]) for (const y of [2.1, 4.9]) h.rod(M.dark, 0.07, 0.1, e, y, 0.27, Math.PI / 2, 0, 0, 0.07, 6); },
+      valves: (g, h) => { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.05, m = [M.red, M.silver, M.silver, M.yellow][i]; g.rod(m, 0.2, 5.6, x, 4.4, 0.45, 0, 0, 0, 0.2, 14); for (const y of [2.1, 3.1, 4.7]) g.rod(M.dark, 0.29, 0.12, x, y, 0.45, 0, 0, 0, 0.29, 14); const y = 2.6 + (i % 2) * 1.3; g.box(M.dark, 0.5, 0.5, 0.5, x, y, 0.5, 0, 0, 0, 0.1); g.rod(M.steel, 0.05, 0.5, x, y, 0.9, Math.PI / 2, 0, 0, 0.05, 8); h.add(new T.TorusGeometry(0.34, 0.045, 7, 22), M.red, x, y, 1.12); for (let j = 0; j < 3; j++) h.box(M.red, 0.64, 0.05, 0.04, x, y, 1.12, 0, 0, j * 1.047, 0); h.rod(M.silver, 0.17, 0.07, x + 0.1, 3.95 - (i % 2) * 1.55, 0.7, Math.PI / 2, 0, 0, 0.17, 16); h.rod(lamp, 0.13, 0.02, x + 0.1, 3.95 - (i % 2) * 1.55, 0.745, Math.PI / 2, 0, 0, 0.13, 16); } },
+      lab: (g, h) => { g.box(M.dark, 4.3, 2.5, 0.2, 0, 3.55, 0.02); g.box(pale, 4, 2.2, 0.03, 0, 3.55, 0.13, 0, 0, 0, 0); for (const x of [-2, -0.7, 0.7, 2]) g.box(M.steel, 0.12, 2.4, 0.2, x, 3.55, 0.22, 0, 0, 0, 0.02); for (const y of [2.42, 4.68]) g.box(M.steel, 4.3, 0.14, 0.26, 0, y, 0.22, 0, 0, 0, 0.02); // meubles et patères à contre-jour
+        for (const [x, w, y, t] of [[-1.5, 0.7, 2.95, 0.9], [-0.2, 0.9, 2.75, 0.5], [0.35, 0.16, 3.2, 1.2], [1.4, 0.5, 3.1, 1.2]]) g.box(M.dark, w, t, 0.03, x, y, 0.16, 0, 0, 0, 0); g.box(M.dark, 0.7, 0.9, 0.04, -0.35, 4, 0.17, 0, 0, 0.3, 0); g.box(M.wood, 1.7, 0.28, 0.05, 1.35, 3.8, 0.36, 0, 0, 0.32, 0); g.box(M.wood, 1.7, 0.28, 0.05, 1.35, 3.2, 0.36, 0, 0, -0.24, 0); },
+      breach: (g, h) => { const n = 13, v = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, q = 0.8 + R() * 0.5; return [Math.cos(a) * 1.75 * q, 3.7 + Math.sin(a) * 1.35 * q]; }), sh = new T.Shape(); v.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); g.add(new T.ShapeGeometry(sh), pit, 0, 0, 0.05); v.forEach(([x, y], i) => { g.add(new T.DodecahedronGeometry(0.34 + R() * 0.2, 0), M.concrete, x, y, 0.06, R() * 6, R() * 6, 0, 1, 1, 0.55); if (i % 2) h.tube(M.rust, [[x * 0.98, y, 0.1], [x * 0.7, 3.7 + (y - 3.7) * 0.7, 0.35 + R() * 0.3], [x * 0.5, 3.7 + (y - 3.7) * 0.45 - 0.2, 0.7 + R() * 0.4]], 0.025, 8); });
+        g.box(ember, 0.9, 0.05, 0.02, -0.2, 3.1, 0.08, 0, 0, 0.3, 0); g.box(ember, 0.5, 0.04, 0.02, 0.5, 3.4, 0.08, 0, 0, -0.5, 0); for (let i = 0; i < 16; i++) g.add(new T.DodecahedronGeometry(0.16 + R() * 0.42, 0), M.concrete, (R() - 0.5) * 3.6, 0.14, 1.9 + R() * 1.6, R() * 6, R() * 6, 0, 1, 0.8, 1); },
+      lockers: (g, h) => { g.box(M.dark, 4.3, 0.12, 0.7, 0, 1.85, 0.35); for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.6, open = i === 2 || i === 5; g.box(M.clinic, 0.56, 2.2, 0.55, x, 3.02, 0.3, 0, 0, 0, 0.02); if (open) { g.box(M.dark, 0.46, 2, 0.02, x, 3.02, 0.585, 0, 0, 0, 0); h.box(M.clinic, 0.54, 2.1, 0.03, x + 0.42, 3.02, 0.78, 0, -1.1, 0, 0); } else for (let j = 0; j < 3; j++) h.box(M.dark, 0.3, 0.025, 0.02, x, 3.75 - j * 0.09, 0.585, 0, 0, 0, 0); } // deux tenues de radioprotection, vides, à leur cintre
+        for (const x of [-1.05, 0.72]) { h.rod(M.steel, 0.02, 0.6, x, 4.55, 0.95, 0, 0, Math.PI / 2, 0.02, 5); g.box(M.yellow, 0.54, 0.9, 0.18, x, 4, 0.95, 0, 0, 0.04, 0.08); for (const e of [-1, 1]) { g.box(M.yellow, 0.17, 0.85, 0.15, x + e * 0.36, 3.95, 0.95, 0, 0, e * 0.12, 0.06); g.box(M.yellow, 0.22, 0.95, 0.16, x + e * 0.14, 3.15, 0.95, 0, 0, e * 0.05, 0.06); } } },
+      cables: (g, h) => { for (const y of [2.3, 3.3, 4.3]) { h.box(M.steel, 4.8, 0.05, 0.5, 0, y, 0.3, 0, 0, 0, 0); for (let i = 0; i < 6; i++) h.tube(i % 3 ? M.rubber : M.red, [[-2.4, y + 0.07, 0.12 + i * 0.07], [0, y + 0.09 + R() * 0.05, 0.14 + i * 0.065], [2.4, y + 0.07, 0.12 + i * 0.07]], 0.04, 6); } g.box(M.plate, 1.1, 2.2, 0.4, 1.2, 3.4, 0.6, 0, 0, 0, 0.03); g.box(alarm, 0.12, 0.12, 0.04, 1.5, 4.2, 0.82, 0, 0, 0, 0); g.box(blue, 0.3, 0.05, 0.03, 1.05, 4.2, 0.82, 0, 0, 0, 0); for (let i = 0; i < 5; i++) h.tube(M.rubber, [[-1.6 + i * 0.2, 4.3, 0.55], [-1.7 + i * 0.3, 3, 0.8 + R() * 0.3], [-1.9 + i * 0.36, 1.9 + R() * 0.5, 0.7]], 0.035, 10); }
+    };
+    // a : milieu du secteur ; travées de 7,5 degrés entre deux contreforts.
+    const plan = [['lab', 'fan'], ['valves', 'breach'], ['fan', 'cables'], ['lockers', 'valves'], ['breach', 'lab'], ['fan', 'valves']], big = ['A', 'B', 'C', 'D', 'E', 'F'];
+    plan.forEach((two, n) => { const a = n * 60 + 30; two.forEach((id, i) => kinds[id](face(k, a + (i ? 15 : -15)), face(s, a + (i ? 15 : -15))));
+      // Gaines verticales du soubassement à la coupole, avec leurs brides ; une sur trois a perdu un tronçon.
+      for (const e of [-1, 1]) { const g = face(k, a + e * 22.5), cut = (n + (e > 0 ? 1 : 0)) % 3 === 0; g.box(M.silver, 1.5, cut ? 5.6 : 13.6, 0.95, 1 * e, cut ? 4.6 : 8.6, 0.5, 0, 0, 0, 0.05); if (cut) { g.box(M.silver, 1.5, 3.4, 0.95, e, 13.9, 0.5, 0, 0, 0, 0.05); g.box(M.dark, 1.3, 0.05, 0.75, e, 7.42, 0.5, 0, 0, 0, 0); g.box(M.dark, 1.3, 0.05, 0.75, e, 12.18, 0.5, 0, 0, 0, 0); } for (let y = 2.2; y < 15.6; y += 1.65) if (!cut || y < 7.4 || y > 12.2) g.box(M.steel, 1.66, 0.1, 1.08, e, y, 0.5, 0, 0, 0, 0); g.box(M.dark, 1.2, 0.7, 0.06, e, 3, 0.99, 0, 0, 0, 0); for (let j = 0; j < 4; j++) g.box(M.steel, 1.2, 0.04, 0.1, e, 2.74 + j * 0.17, 1.02, 0.5, 0, 0, 0); }
+      const p = polar(a - 7.5, WALLR - 0.06); P.put(big[n] + (n + 1), 4.4, 2.6, p.x, 14.7, p.z, -(a - 7.5) * RAD, { color: '#c9c4b2', px: 34 });
+    });
+    const say = (a, y, w, h, text, o) => { const p = polar(a, WALLR - (o.out ?? 0.08)); P.put(text, w, h, p.x, y, p.z, -a * RAD, o); };
+    say(-37.5, 6.6, 4.2, 1.1, ['ON A OUVERT', 'LES VANNES À LA MAIN'], { color: '#b8321f', drip: true }); say(22.5, 6.6, 4, 1, 'IL EN RESTE À LA COMMANDE', { color: '#d9d2bd', drip: true }); say(97.5, 6.6, 4, 1, 'LÉO, SAS D, 05:00', { color: '#d9d2bd' }); say(157.5, 6.6, 4.2, 1.1, ['LE BLEU EST BEAU', 'NE RESTEZ PAS'], { color: '#7db4c4' }); say(-97.5, 6.6, 4, 0.9, '31 SORTIS / 9 RESTÉS', { color: '#b8321f', drip: true }); say(-157.5, 6.6, 4, 0.9, 'MERCI L’ÉQUIPE DE NUIT', { color: '#d9d2bd' });
+    // Salle de commande accrochée au-dessus de la galerie, et son pendant éteint de l'autre côté.
+    for (const [a, on] of [[36, 1], [-150, 0]]) { const p = polar(a, WALLR - 1.5), g = placed(k, p.x, 8.1, p.z, -a * RAD); g.box(M.plate, 9.4, 1.1, 2.7, 0, 0.55, 0, 0, 0, 0, 0.05); g.box(M.plate, 9.8, 0.5, 3, 0, 4, 0, 0, 0, 0, 0.06); g.box(M.hazard, 9.44, 0.18, 0.06, 0, 1, 1.36, 0, 0, 0, 0); g.box(on ? amber : M.glass, 9, 2.6, 0.05, 0, 2.45, 0.3, 0, 0, 0, 0); for (let i = 0; i <= 6; i++) g.box(M.dark, 0.14, 2.7, 0.14, (i - 3) * 1.52, 2.45, 1.26, 0.14, 0, 0, 0); g.box(M.dark, 9.2, 0.1, 0.12, 0, 2.7, 1.24, 0, 0, 0, 0);
+      for (let i = 0; i < 5; i++) { g.box(M.dark, 1.1, 0.8, 0.3, (i - 2) * 1.7, 1.5, 0.7, 0, 0, 0, 0.03); if (i % 2 === 0) g.box(M.dark, 0.7, 0.5, 0.06, (i - 2) * 1.7, 2.2, 0.62, -0.1, 0, 0, 0); } if (on) for (const [x, h] of [[-2.6, 1.05], [1.1, 0.92]]) { g.box(M.dark, 0.44, h, 0.2, x, 1.2 + h / 2, 0.45, 0, 0, 0, 0.09); g.add(new T.SphereGeometry(0.15, 10, 8), M.dark, x, 1.4 + h, 0.45); } for (const e of [-3.6, 0, 3.6]) g.box(M.dark, 0.16, 1.4, 0.16, e, -0.6, 0.5, 0.7, 0, 0, 0); g.box(M.dark, 0.9, 0.5, 0.7, 3, 4.5, -0.4); g.rod(M.steel, 0.03, 2.2, -3.8, 5.3, 0, 0, 0, 0, 0.02, 5); }
+    // Bâches de confinement déchirées, pendues à la main courante haute ; draps le long du mur ; papiers du dernier quart.
+    const cloth = windy(0x8f9a94, 0.16), rags = new Kit(); [[8.5, 3.4, 4.6], [-13, 2.8, 3.8], [51, 3, 5], [77, 3.4, 4.2], [-66, 2.6, 5], [132, 3.2, 4.4], [-118, 3, 4], [170, 2.8, 4.6]].forEach(([a, w, h], i) => { const p = polar(a, WALLR - 3.48); rag(rags, cloth, w, h, p.x, 8.9 - h / 2, p.z, -a * RAD, { ragged: 0.55, seed: i + 1 }); }); this.build(rags);
+    for (const [a, r, t] of [[21, 39.4, 0.2], [22.6, 39.6, 0.1], [24.2, 39.4, -0.1], [-158, 39.4, 0.2], [-156, 39.6, 0]]) { const p = polar(a, r); shroud(placed(k, p.x, 0.02, p.z, -a * RAD + Math.PI / 2 + t), M.cloth); }
+    P.done(this); litter(this, { box: [0, 0, 22, 22], count: 40, y: 0.03, windward: 0.25 });
   }
   // Le dernier quart : un poste de garde abandonné en pleine relève, une file d'évacuation, un pari écrit au feutre.
   stories(k, s, M, lamp, R) {

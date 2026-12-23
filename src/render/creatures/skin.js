@@ -10,6 +10,7 @@ export function uniforms() {
     uState: { value: new T.Vector4(0, 1, 0, 0) },   // givre, force des yeux, dissolution, graine
     uSign: { value: new T.Vector4(0, 0, 0, 0) },            // braises, veines Genesis, électricité, poison
     uMore: { value: new T.Vector4(0, 1, 1, 0) },    // camouflage, déchirures, plaies, coup reçu
+    uStain: { value: new T.Vector4(0, 0, 1.4, 0) }, // sang sous la bouche, hauteur de la boue, hauteur du menton, sang aux mains
     uCloth: { value: new T.Color(1, 1, 1) }, uEdge: { value: new T.Color(3, 0.5, 0.08) }, uEye: { value: new T.Vector4(0, 0, 0, 0) }, uEyeC: { value: new T.Color(1, 0.4, 0.1) }
   };
 }
@@ -23,6 +24,9 @@ const COLOR = /* glsl */`
   float mott=n3(P*5.);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.72,.66,.86),vec3(1.16,1.04,.86),mott),skin*.8);
   float vn=abs(n3(P*13.)-.5);diffuseColor.rgb*=1.-vec3(.34,.42,.24)*skin*smoothstep(.022,.0,vn)*smoothstep(.45,.7,n3(P*3.1+5.));
   float wound=fbm3(P*4.1);float gore=smoothstep(.6,.68,wound)*uMore.z*(skin+cloth*.75+hard*.3);
+  // Ce qu'il a mangé coule du menton et colle aux doigts ; la route a sali les jambes.
+  if(uStain.x+uStain.w>0.){float run=n3(vec3(P.x*46.,P.y*5.,P.z*46.)),low=uStain.z-vO.y;float bib=smoothstep(1.,.35,abs(vO.x)/(.045+.05*smoothstep(-.05,.12,low))+max(0.,low-.1)*(2.2+4.*run)+max(0.,-low-.055)*14.)*smoothstep(.02,.07,vO.z)*uStain.x;float paw=smoothstep(.19,.23,abs(vO.x))*smoothstep(1.02,.78,vO.y+(run-.5)*.2)*step(.55,vO.y)*uStain.w;gore=max(gore,max(bib,paw)*smoothstep(.12,.5,run+mott*.35)*(1.-hard*.6)*(1.-lit));}
+  float mud=smoothstep(uStain.y,uStain.y*.12,vO.y+(n3(P*8.)-.5)*uStain.y*.9)*(1.-lit);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.066,.048)*(.6+.7*mott),mud*.72*step(.001,uStain.y));
   // Creux : crasse et sang noirci ; arêtes : peau tendue plus pâle, tissu usé, métal mis à nu. Cuit dans les sommets.
   diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.30,.13,.11),vec3(.34,.30,.27),cloth+hard),smoothstep(.25,.95,hole)*.85*(1.-lit));diffuseColor.rgb*=1.+max(ridge,0.)*mix(vec3(.32,.22,.14),vec3(.42),cloth)*(1.-hard)-max(-ridge,0.)*.35*(1.-lit);
   // Pores et rides fines, de près seulement.
@@ -63,7 +67,7 @@ const LIGHT = /* glsl */`
 export function skinMaterial(u = uniforms()) {
   const m = pbr({ vertexColors: true, roughness: 0.7, side: T.DoubleSide }, {
     space: 'object', scale: 3.4, bump: 0.02, vary: 0.5, grime: 0.4, lobes: true, wet: 0.7, key: 'horde', uniforms: { ...shared, ...u },
-    pars: 'uniform vec4 uState,uSign,uMore,uEye,uHorde;uniform vec3 uCloth,uEdge,uEyeC;varying vec4 vM;varying vec2 vH;float gEye,gCrack,gVein,kMetal,kGloss;',
+    pars: 'uniform vec4 uState,uSign,uMore,uStain,uEye,uHorde;uniform vec3 uCloth,uEdge,uEyeC;varying vec4 vM;varying vec2 vH;float gEye,gCrack,gVein,kMetal,kGloss;',
     color: COLOR, emissive: LIGHT, rough: 'roughnessFactor=mix(mix(roughnessFactor,.45,kMetal),.1,kGloss*.8);', metal: 'metalnessFactor=kMetal;',
     patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;varying vec4 vM;varying vec2 vH;uniform vec4 uEye;' + (s.vertexShader.includes('attribute vec3 aWear') ? '' : 'attribute vec3 aWear;')).replace('vO=position;', 'vO=uEye.w>0.?position/uEye.w:position;vM=aMat;vH=aWear.xy;'); }
   });

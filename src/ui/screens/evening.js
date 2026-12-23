@@ -1,4 +1,5 @@
 // Le soir d'un siège : bilan, carte gratuite, boutique sur le plan de la carte, puis résultat final.
+import { RUSH } from '../../sim/modes/field.js';
 import { ARMORS, armorRepairCost } from '../../sim/armors.js';
 import { h, raw, button, meter, download } from '../dom.js';
 import { t, tr, num, lang } from '../text.js';
@@ -16,7 +17,9 @@ import * as Modes from '../../sim/modes/index.js';
 
 const pc = v => Math.round(v * 100), comma = (v, n = 1) => { const s = v.toFixed(n).replace(/\.?0+$/, ''); return t('comma') === ',' ? s.replace('.', ',') : s; };
 const state = g => (g.hp <= 0 ? 'dead' : g.hp / g.max < 0.25 ? 'crit' : g.hp / g.max < 0.6 ? 'hurt' : 'fine');
-const calls = f => ({ target: f.rules.chargeTarget, charge: f.rules.chargeTarget < 1e6 && f.rules.gens.length > 0 && f.rules.noCharge !== true });
+const calls = f => ({ target: f.rules.chargeTarget, charge: f.rules.chargeTarget < 1e6 && f.rules.gens.length > 0 && f.rules.noCharge !== true && !f.rush });
+// Boss Rush : pas de jours, pas de charge. On annonce le boss suivant.
+const coming = g => g.rush && !g.config.training && g.rush.index < g.rush.total ? { i: g.rush.index + 1, n: g.rush.total, name: bible.bosses[RUSH[g.rush.index]].name } : null;
 export const steps = (now, g) => h`<ol class="steps">${['report', ...(g.rules.freeCard ? ['card'] : []), 'shop'].map(k => h`<li ${k === now ? raw('aria-current="step"') : ''}>${t('step.' + k)}</li>`)}</ol>`;
 // Barre de charge : acquis, gagné ce soir, prévision au dernier jour.
 export const chargeBar = (s, gained = 0, extra = 0) => { const T = s.rules.chargeTarget, a = Math.max(0, s.charge - gained) / T, b = s.charge / T, f = s.forecast(extra) / T; return h`<div class="charge" role="img" aria-label="${t('hud.charge', { n: Math.floor(b * 100) })}"><i class="want" style="width:${Math.min(100, f * 100)}%"></i><i class="have" style="width:${b * 100}%"></i><i class="new" style="left:${a * 100}%;width:${(b - a) * 100}%"></i></div>`; };
@@ -27,7 +30,7 @@ export const report = {
   id: 'report', title: 'report.title', cls: 'veil',
   view(ui) {
     const g = ui.app.game, r = g.report ?? { gained: 0, kills: 0, income: 0, intact: 0 }, l = g.ledger ?? { gens: {}, foes: {} }, foes = Object.entries(l.foes).sort((a, b) => b[1] - a[1]), total = foes.reduce((n, [, v]) => n + v, 0), worst = [...g.gens].sort((a, b) => (l.gens[b.uid] ?? 0) - (l.gens[a.uid] ?? 0)), c = calls(g), found = g.found?.length ?? 0;
-    return h`<div class="evening">${steps('report', g)}<h1>${t('report.done', { n: g.day })}</h1><p class="lead">${total < 1 ? t('report.clean') : t('report.cost', { who: name(foes[0][0]), n: Math.round(foes[0][1] / total * 100), gen: worst[0]?.name ?? '', side: side(worst[0]) })}</p>
+    return h`<div class="evening">${steps('report', g)}<h1>${coming(g) ? t('hud.downed', { i: g.bossesDown ?? 0, n: g.rush.total }) : t('report.done', { n: g.day })}</h1><p class="lead">${total < 1 ? t('report.clean') : t('report.cost', { who: name(foes[0][0]), n: Math.round(foes[0][1] / total * 100), gen: worst[0]?.name ?? '', side: side(worst[0]) })}</p>
       <div class="two"><section class="panel"><h2>${t('report.network')}</h2><ul class="network">${[...g.gens].sort((a, b) => a.x - b.x).map(o => h`<li class="${state(o)}"><b>${o.name}</b>${meter(o.hp / o.max, o.name, state(o))}<span>${o.hp <= 0 ? t('gen.dead') : `${pc(o.hp / o.max)} %`}</span><small>${(l.gens[o.uid] ?? 0) > 0.5 ? t('report.lost', { n: Math.round(l.gens[o.uid]) }) : t('report.intact')}</small></li>`)}</ul></section>
       <section class="panel"><h2>${t('report.day')}</h2>${c.charge && h`${chargeBar(g, r.gained)}<p><b>${t('report.charge', { n: comma(r.gained), total: comma(g.charge) })}</b></p>`}
         <dl class="facts"><div><dt>${t('report.kills')}</dt><dd>${r.kills}</dd></div><div><dt>${t('report.income')}</dt><dd>+${num(r.income)}</dd></div><div><dt>${t('credits')}</dt><dd>${num(g.credits)}</dd></div>${found > 0 && h`<div><dt>${t('report.chests')}</dt><dd>${found}</dd></div>`}</dl>
@@ -67,7 +70,7 @@ export const shop = {
   id: 'shop', title: 'shop.title', cls: 'veil shop',
   view(ui, p) {
     const g = ui.app.game, first = g.phase === 'construction', c = calls(g), gen = p.gen && g.gens.find(o => o.uid === p.gen && o.hp > 0), cost = g.repairCost, last = g.day >= g.lastDay && !first, builds = Object.values(GENERATORS).filter(x => g.genPrice(x.id) && (x.id !== 'GEN12' || g.config.campaignDone));
-    return h`<header class="head">${first ? h`<h1>${t('shop.first')}</h1>` : steps('shop', g)}<div class="grow"></div><span class="purse"><span class="cr" id="s-cr">${num(g.credits)}</span></span></header>
+    return h`<header class="head">${first ? h`<h1>${t(coming(g) ? 'shop.rush' : 'shop.first')}</h1>` : steps('shop', g)}<div class="grow"></div><span class="purse"><span class="cr" id="s-cr">${num(g.credits)}</span></span></header>
       ${c.charge && h`<div class="forecast">${chargeBar(g)}<p id="s-fc" role="status">${forecast(g)}</p></div>`}
       <div class="stage3"><section class="ground"><h2>${t('shop.network')}</h2>${plan(g, p)}
         <div class="row">${g.rules.repair ? button('repair', cost ? h`${t(cost > g.credits ? 'shop.repair.part' : 'shop.repair')} <span class="cr">${num(Math.min(cost, g.credits))}</span>` : t('shop.repaired'), { cls: cost ? 'go small' : 'ghost', off: !cost || !g.credits }) : h`<p class="note">${t('shop.norepair')}</p>`}${g.rules.repair && this.armor(g)}</div>
@@ -75,7 +78,7 @@ export const shop = {
       <section class="trade">${g.outbreak && outbreak(g)}<h2>${t('shop.modules')}</h2><div class="mods">${['power', 'cooling'].map(k => { const v = g.modulePrice(k), n = g.modules[k], b = data.modules[k].bonus; return h`<button class="item" data-act="module" data-arg="${k}" ${v === null || g.credits < v ? raw('disabled') : ''}><span><b>${t('module.' + k)}</b><small>${v === null ? t('module.max') : `${t('module.now', { a: Math.round(n * b * 100), b: Math.round((n + 1) * b * 100) })}${k === 'power' ? walker(g) : ''}`}</small><span class="pips">${Array.from({ length: data.modules[k].max }, (_, i) => h`<i class="${i < n ? 'had' : i === n ? 'new' : ''}"></i>`)}</span></span>${v !== null && h`<span class="cr">${num(v)}</span>`}</button>`; })}</div>
         ${!first && h`<div class="split"><h2>${t('shop.stalls')}</h2>${button('reroll', h`${t('reroll')} <span class="cr">${g.rerollPrice}</span>`, { cls: 'ghost small', off: g.credits < g.rerollPrice || !g.stalls.length || Shop.canReroll?.(g) === false })}</div>${g.stalls.length ? h`<div class="stalls">${g.stalls.map(o => this.stall(g, o))}</div>` : h`<p class="note">${t('shop.empty')}</p>`}`}
         ${g.bench?.length > 0 && h`<p class="note">${t('shop.bench')}</p>`}</section></div>
-      <footer class="launch"><p class="tomorrow">${this.tomorrow(g, first)}</p>${!first && g.canLaunch && button('judge', t('shop.judge', { name: SUPERS[g.superweapon]?.name ?? 'Judgment' }), { cls: 'go big' })}${!last && button('next', t(first ? 'shop.start' : 'shop.next', { n: first ? 1 : g.day + 1 }), { cls: g.canLaunch && !first ? 'ghost' : 'go big', focus: true })}</footer>`;
+      <footer class="launch"><p class="tomorrow">${this.tomorrow(g, first)}</p>${!first && g.canLaunch && button('judge', t('shop.judge', { name: SUPERS[g.superweapon]?.name ?? 'Judgment' }), { cls: 'go big' })}${!last && button('next', coming(g) ? t('shop.boss', coming(g)) : t(first ? 'shop.start' : 'shop.next', { n: first ? 1 : g.day + 1 }), { cls: g.canLaunch && !first ? 'ghost' : 'go big', focus: true })}</footer>`;
   },
   // L'armure se répare en une fois, au prix plein : le bouton est grisé si elle est intacte ou si les crédits manquent.
   armor(g) {
@@ -91,7 +94,7 @@ export const shop = {
       ${g.upgradeGen ? h`<div class="stack">${BRANCH.map(b => { const v = g.upgradePrice(o, b), other = o.branch && o.branch !== b; return h`<button class="item" data-act="upgrade" data-arg="${b}" data-hover="${'up:' + b}" ${v == null || g.credits < v ? raw('disabled') : ''}><span><b>${t('branch.' + b)}</b><small>${other ? t('branch.other') : o.rank >= 3 ? t('branch.max') : t('branch.x.' + b, { n: o.rank + 1 })}</small></span>${v != null && h`<span class="cr">${num(v)}</span>`}</button>`; })}</div>` : ''}
       ${g.sellGen && g.sellPrice(o) != null && button('sell', h`${t('shop.sell')} <span class="cr">+${num(g.sellPrice(o))}</span>`, { cls: 'ghost small' })}</div>`;
   },
-  tomorrow(g, first) { const w = bible.weather[first ? g.weather : g.nextWeather], e = !first && g.nextEvent && bible.dayEvents[g.nextEvent]; if (!first && g.day >= g.lastDay) return t('shop.last'); return h`${t(first ? 'shop.today' : 'shop.tomorrow', { w: t('MET.' + w.id).toLowerCase() })}${g.rules.weather && w.text && !/^Aucun/.test(w.text) ? ` ${w.text}.` : ''}${e && h` <b>${tr('EVH.' + e.id) ?? e.name}</b> : ${tr('EVHx.' + e.id) ?? e.text}. ${t('shop.answer', { text: e.answer.toLowerCase() })}`}`; },
+  tomorrow(g, first) { const b = coming(g); if (b) return t('shop.rival', b); const w = bible.weather[first ? g.weather : g.nextWeather], e = !first && g.nextEvent && bible.dayEvents[g.nextEvent]; if (!first && g.day >= g.lastDay) return t('shop.last'); return h`${t(first ? 'shop.today' : 'shop.tomorrow', { w: t('MET.' + w.id).toLowerCase() })}${g.rules.weather && w.text && !/^Aucun/.test(w.text) ? ` ${w.text}.` : ''}${e && h` <b>${tr('EVH.' + e.id) ?? e.name}</b> : ${tr('EVHx.' + e.id) ?? e.text}. ${t('shop.answer', { text: e.answer.toLowerCase() })}`}`; },
   // Survol d'un générateur : la phrase de charge montre tout de suite ce que l'achat changerait.
   hover(ui, v, p) {
     const n = document.querySelector('#s-fc'), g = ui.app.game; if (!n) return; const [k, id] = (v ?? '').split(':'); let extra = 0; if (k === 'gen') extra = GENERATORS[id].charge * (1 + g.sum('charge', { gen: { id } })); else if (k === 'slot' && p.id) extra = GENERATORS[p.id].charge * (1 + g.sum('charge', { gen: { id: p.id } })); else if (v === 'up:production') { const o = g.gens.find(q => q.uid === p.gen); if (o) extra = GENERATORS[o.id].charge * 0.1; }
