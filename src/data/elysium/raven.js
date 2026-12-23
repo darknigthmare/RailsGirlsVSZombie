@@ -175,7 +175,7 @@ V: C'est toujours votre tour. Une heure.
 - Quand une équipe disparaît, on dit qu'elle a été rayée. Comme si quelqu'un avait tenu un crayon.
 V: Et vous ?
 - Moi, je refais les lits.
-* À la bougie, son visage a dix ans de moins et cent ans de plus. Elle vous raccompagne jusqu'à la porte et reste derrière, sur le seuil, jusqu'à ce que vous ayez tourné.
+* À la bougie, son visage a posé son sac. Elle vous raccompagne jusqu'à la porte et reste derrière, sur le seuil, jusqu'à ce que vous ayez tourné.
 
 # EVT018 Q30
 * Le gala transforme le nightclub en salle de bal. Dimitri porte un nœud papillon. Et une femme en noir descend l'escalier sans armure, une main sur la rampe comme sur une ligne de vie.

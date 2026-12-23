@@ -12,28 +12,31 @@
 // Une clé suivie de « ! » marque un choix qui la blesse : il est annoncé et retire de l'affinité.
 export const typo = s => s.trim().replace(/'/g, '’').replace(/ ([?!;:»])/g, '\u202f$1').replace(/« /g, '«\u202f').replace(/\.\.\./g, '…');
 
-const line = (raw, self) => {
-  const g = raw.match(/^\[(adulte|sobre)\]\s*/); if (g) return { ...line(raw.slice(g[0].length), self), adult: g[1] === 'adulte' };
+// Typographie anglaise (src/data/elysium/en/) : apostrophes droites, aucune espace avant la ponctuation double.
+export const plain = s => s.trim().replace(/\.\.\./g, '…');
+
+const line = (raw, self, typo) => {
+  const g = raw.match(/^\[(adulte|sobre)\]\s*/); if (g) return { ...line(raw.slice(g[0].length), self, typo), adult: g[1] === 'adulte' };
   const c = raw.match(/^\[(\d+)([=!])([a-z]+)\]\s*/); let when = null; if (c) { when = { event: Number(c[1]), not: c[2] === '!', key: c[3] }; raw = raw.slice(c[0].length); }
   const step = raw[0] === '*' ? { text: typo(raw.slice(1)) } : raw[0] === '-' ? { who: self, text: typo(raw.slice(1)) } : (() => { const i = raw.indexOf(':'); if (i < 1 || i > 24) throw new Error(`Ligne illisible (${self}) : ${raw}`); const n = raw.slice(0, i).trim(); return { who: n === 'V' ? 'Vous' : n, text: typo(raw.slice(i + 1)) }; })();
   if (when) step.when = when; return step;
 };
 
-export function parse(text, self) {
+export function parse(text, self, style = typo) {
   const events = []; let e = null, target = null, branch = null, choice = null;
   for (const raw of text.split('\n').map(s => s.trim()).filter(Boolean)) {
     if (raw[0] === '#') { const [, id, place] = raw.match(/^#\s*(\S+)\s+(\S+)/); e = { id, hero: self, place, steps: [] }; events.push(e); target = e.steps; branch = null; choice = null; continue; }
     if (raw[0] === '@') { branch = raw.slice(1).trim(); choice = null; if (branch) { target = []; e.steps.push({ route: branch, steps: target }); } else target = e.steps; continue; }
-    if (raw[0] === '?') { choice = { ask: typo(raw.slice(1)), options: [] }; target.push(choice); choice.back = target; continue; }
-    if (raw[0] === '>') { const [k, label, memory] = raw.slice(1).split('|'), mark = k.trim().match(/[!+~-]$/)?.[0]; const o = { key: k.trim().replace(/[!+~-]$/, ''), label: typo(label), memory: typo(memory ?? ''), steps: [] }; if (mark === '!') o.hurt = true; if (mark === '~') o.stop = true; if (mark === '+' || mark === '-') o.adult = mark === '+'; choice.options.push(o); target = o.steps; continue; }
+    if (raw[0] === '?') { choice = { ask: style(raw.slice(1)), options: [] }; target.push(choice); choice.back = target; continue; }
+    if (raw[0] === '>') { const [k, label, memory] = raw.slice(1).split('|'), mark = k.trim().match(/[!+~-]$/)?.[0]; const o = { key: k.trim().replace(/[!+~-]$/, ''), label: style(label), memory: style(memory ?? ''), steps: [] }; if (mark === '!') o.hurt = true; if (mark === '~') o.stop = true; if (mark === '+' || mark === '-') o.adult = mark === '+'; choice.options.push(o); target = o.steps; continue; }
     if (raw[0] === '=') { target = choice.back; delete choice.back; choice = null; continue; }
-    target.push(line(raw, self));
+    target.push(line(raw, self, style));
   }
   return events;
 }
 
 // Discussion courte : « réplique | réponse A => suite | réponse B => suite ».
-export const talks = (text, self) => text.split('\n').map(s => s.trim()).filter(Boolean).map((raw, i) => { const [open, ...r] = raw.split('|'); return { id: `${self}-${i + 1}`, who: self, open: typo(open), replies: r.map(x => { const [a, b] = x.split('=>'); return { label: typo(a), text: typo(b) }; }) }; });
+export const talks = (text, self, style = typo) => text.split('\n').map(s => s.trim()).filter(Boolean).map((raw, i) => { const [open, ...r] = raw.split('|'); return { id: `${self}-${i + 1}`, who: self, open: style(open), replies: r.map(x => { const [a, b] = x.split('=>'); return { label: style(a), text: style(b) }; }) }; });
 
 // Ce qui se montre selon l'option « Contenu adulte ». Sans réponse (adult absent), les répliques sont sobres et tous les choix sont comptés.
 export const shown = (s, adult) => s.adult === undefined || s.adult === !!adult;
