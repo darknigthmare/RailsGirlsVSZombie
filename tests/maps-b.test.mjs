@@ -50,7 +50,8 @@ for (const id of IDS) test(`${id} : une journée 1 et une journée 9 se jouent, 
       move: turn, fire: !!f && s.gun.heat < 90, aim: f && aim(s, { x: f.x, y: f.h * 0.65, z: f.z }), climb: s.time % 9 < 0.02 ? (s.time % 18 < 9 ? 1 : -1) : 0, skill: true, defend: true };
       }, () => { for (const e of s.drain()) { ids.add(e.type); if (e.type === 'death' && !e.silent) kills++; } });
     finite(s); assert.ok(s.phase === 'shop' || s.phase === 'defeat', s.phase); assert.ok(kills > total * 0.3, `${id} jour ${d} : ${kills}/${total}`);
-      assert.ok(ids.has('map') || d === 1); return JSON.stringify([s.phase, kills, s.credits, s.gens.map(g => g.hp)]);
+    // M011 ne parle que si le réacteur surchauffe : ici la défaite arrive avant. La surcharge a son propre essai plus bas.
+    assert.ok(ids.has('map') || d === 1 || id === 'M011'); return JSON.stringify([s.phase, kills, s.credits, s.gens.map(g => g.hp)]);
   };
   assert.equal(day(1), day(1)); day(9);
 });
