@@ -38,7 +38,7 @@ export default class LastTrain extends Place {
       hours: [[1, { sun: [-0.2, 0.3, -1], sunColor: [0.9, 1.15, 1.7], zenith: [0.012, 0.026, 0.062], horizon: [0.10, 0.17, 0.30], night: 0.85 }], [6, {
         sun: [-0.05, 0.12, -1], sunColor: [2.4, 1.05, 0.6], zenith: [0.03, 0.05, 0.11], horizon: [0.46, 0.25, 0.22], night: 0.3 }], [10, {
         sun: [0.12, 0.2, -1], sunColor: [1.9, 1.45, 1.0], zenith: [0.07, 0.12, 0.22], horizon: [0.5, 0.46, 0.46], night: 0.05 }]],
-      light: 1.15, fill: 0.55, fillColor: [0.6, 0.75, 1], ambient: 0.85, env: 1, fog: 0.7, fogTop: 22, city: 0, moon: true, stars: 1, genesis: 0, wind: 1.5, rays: 0.7, ground: 0,
+      light: 1.15, fill: 0.55, fillColor: [0.6, 0.75, 1], ambient: 0.85, env: 1, fog: 0.4, fogTop: 22, city: 0, moon: true, stars: 1, genesis: 0, wind: 1.5, rays: 0.7, ground: 0,
         shadow: 24, frontFrom: [0, 1], floor: [0.06, 0.08, 0.12], shelter: [],
       look: { shadow: [0.94, 1.0, 1.1], light: [1.05, 1.0, 0.94], sat: 1.12, exposure: 1.15 }
     };

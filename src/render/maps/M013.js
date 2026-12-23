@@ -27,7 +27,7 @@ export default class IronFortress extends Place {
     this.sky = {
       hours: [[1, { sun: [0.25, 0.34, -1], sunColor: [1.05, 1.1, 1.3], zenith: [0.018, 0.022, 0.036], horizon: [0.17, 0.13, 0.11], night: 0.8 }], [10, {
         sun: [-0.2, 0.12, -1], sunColor: [2.3, 1.1, 0.55], zenith: [0.05, 0.06, 0.09], horizon: [0.42, 0.24, 0.15], night: 0.2 }]],
-      light: 0.95, fill: 0.45, fillColor: [1, 0.78, 0.55], ambient: 0.7, env: 0.85, fog: 0.8, fogTop: 20, fogColor: [0.17, 0.105, 0.055], fogMix: 0.4, clouds: {
+      light: 0.95, fill: 0.45, fillColor: [1, 0.78, 0.55], ambient: 0.7, env: 0.85, fog: 0.45, fogTop: 20, fogColor: [0.17, 0.105, 0.055], fogMix: 0.4, clouds: {
         cover: 0.3, low: 0.35 }, city: 0.8, cityColor: [0.42, 0.21, 0.06], genesis: 0, moon: false, rays: 0.6, shadow: 30, floor: [0.05, 0.035, 0.02],
       look: { shadow: [0.95, 0.99, 1.07], light: [1.06, 1.0, 0.92], sat: 1.08, exposure: 1.15 }
     };

@@ -46,7 +46,7 @@ export default class Reactor extends Place {
     super('M011', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
     this.sky = { hours: [[1, { sun: [-0.4, 0.55, -1], sunColor: [0.75, 1.0, 1.35], zenith: [0.03, 0.05, 0.075], horizon: [0.14, 0.2, 0.25], night: 0.35 }], [10, {
       sun: [0.3, 0.5, -1], sunColor: [1.4, 1.1, 0.8], zenith: [0.05, 0.06, 0.075], horizon: [0.3, 0.25, 0.2], night: 0.1 }]], light: 0.75, fill: 0.35, fillColor: [0.4, 0.65, 1], ambient: 0.5,
-      env: 0.7, fog: 0.9, fogTop: 14, fogColor: [0.018, 0.06, 0.095], fogMix: 0.75, city: 0.2, moon: false, genesis: 0, shadow: 30, rays: 0.6, floor: [0.004, 0.03, 0.07], look: {
+      env: 0.7, fog: 0.55, fogTop: 14, fogColor: [0.018, 0.06, 0.095], fogMix: 0.75, city: 0.2, moon: false, genesis: 0, shadow: 30, rays: 0.6, floor: [0.004, 0.03, 0.07], look: {
       shadow: [0.9, 1.0, 1.12], light: [1.02, 1.01, 0.98], sat: 1.1, exposure: 1.2 } };
     this.view = { shop: { pos: [0.5, 5.4, 4.5], look: [0, 0.6, -14] } };
     const M = this.M = stock({ concrete: 0x6c7276, blocks: 0x5f666b, plate: 0x5c666e, silver: ['plate', 0x98a2aa], steel: true, dark: true, rust: 0x5a4030, rubber: true, wood: 0x34373b,

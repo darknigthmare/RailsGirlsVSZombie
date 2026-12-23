@@ -37,7 +37,7 @@ export default class ForgottenVillage extends Place {
     this.sky = {
       hours: [[1, { sun: [-0.22, 0.36, -1], sunColor: [0.85, 1.0, 1.25], zenith: [0.02, 0.035, 0.06], horizon: [0.12, 0.155, 0.20], night: 0.8 }], [10, {
         sun: [0.2, 0.14, -1], sunColor: [2.1, 1.25, 0.75], zenith: [0.06, 0.09, 0.14], horizon: [0.42, 0.32, 0.28], night: 0.15 }]],
-      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 1.1, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
+      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 0.55, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
         stars: 0.8, wind: 0.6, rays: 0.6, shadow: 24, floor: [0.03, 0.025, 0.018],
       look: { shadow: [0.94, 1.0, 1.08], light: [1.07, 1.0, 0.92], sat: 1.12, exposure: 1.25 }
     };
