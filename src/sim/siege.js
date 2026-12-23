@@ -1,6 +1,6 @@
 // Moteur de partie. Aucun rendu, aucune horloge : tout passe par step(dt, input). Le contenu vit dans les modules voisins (voir docs/architecture.md).
 import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, Effects } from './core.js';
-import { weaponStats, FIRE, EVOLUTIONS } from './weapons.js';
+import { weaponStats, weaponEffects, FIRE } from './weapons.js';
 import { applyElement, stepElements } from './elements.js';
 import { setupSecondaries, stepSecondaries } from './secondaries.js';
 import { PLATFORMS } from './platforms.js';
@@ -53,9 +53,10 @@ export class Siege {
   setLoadout(hero, weapon, more = {}) {
     if (!['construction', 'shop'].includes(this.phase)) return;
     if (hero) this.hero = hero; if (weapon) { this.weapon = weapon; this.evolution = more.evolution ?? null; }
+    for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
-    this.base = weaponStats(this.weapon); this.kit = HEROES[this.hero];
-    this.fx.set('hero', this.kit.effects); this.fx.set('weapon', [EVOLUTIONS[this.evolution]]); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
+    this.base = weaponStats(this.weapon, this.evolution); this.kit = HEROES[this.hero];
+    this.fx.set('hero', this.kit.effects); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     if (more.secondaries) setupSecondaries(this, more.secondaries); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;
@@ -318,7 +319,7 @@ export class Siege {
     if (this.timed.length) { for (const b of this.timed) b.left -= dt; if (this.timed.some(b => b.left <= 0)) { this.timed = this.timed.filter(b => b.left > 0); this.fx.set('timed', this.timed.map(b => b.effect)); } }
     stepSecondaries(this, dt, input); this.stepProjectiles(dt); this.stepZones(dt); this.stepFoes(dt); this.stepShots(dt); this.stepBoard(dt, input); this.stepTelegraphs(dt); for (const g of this.gens) g.off = Math.max(0, g.off - dt);
     if (this.super) this.stepSuper(dt, input); this.fx.run('step', { dt, input }); this.map.step?.(this, dt, input); if (this.dayEvent) DAY_EVENTS[this.dayEvent]?.step?.(this, dt); this.mode.step?.(this, dt, input); if (!this.fighting) return;
-    if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b && b.hp > 0) { b.t += dt; b.slow = Math.max(0, b.slow - dt); BOSSES[b.id].step(this, b, dt); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
+    if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b?.stasis > 0) b.stasis -= dt; else if (b && b.hp > 0) { b.t += dt; b.slow = Math.max(0, b.slow - dt); BOSSES[b.id].step(this, b, dt); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
     this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
     if (this.rules.gens.length && this.gens.every(o => o.hp <= 0)) return this.lose('reseau');
     if (this.left <= 0) { this.left = 0; this.endDay(); }
@@ -397,7 +398,7 @@ export class Siege {
       if (f.hp <= 0 || f.boss) continue; f.slow = Math.max(0, f.slow - dt); if (f.stun > 0) { f.stun -= dt; continue; } if (f.aboard) continue;
       if (f.mutation) MUTATIONS[f.mutation].step?.(this, f, dt); if (!f.target || f.target.hp <= 0) this.retarget(f);
       const goal = f.target ?? this.pilot; f.attack = Math.hypot(goal.x - f.x, goal.z - f.z) <= f.range + 0.5;
-      if (BEHAVIOURS[f.id]?.step?.(this, f, dt)) continue;
+      if (!(f.silenced > 0) && BEHAVIOURS[f.id]?.step?.(this, f, dt)) continue;
       f.attack = this.walk(f, goal, dt);
       if (!f.attack) {
         // Les corps se poussent, ils ne se traversent pas.
