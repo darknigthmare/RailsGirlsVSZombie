@@ -29,7 +29,7 @@ const points = s => Math.round((s.result?.score ?? 0) * 100 + s.stats.kills * 5 
 
 export const MODE009 = {
   dated: true, options: [], prepare(c) { const r = arrange(c, dailySeed(c.date) ?? c.seed, 0x9009); c.twists = shuffle(TWISTS, r).slice(0, 2).map(t => t.id); },
-  rules: c => ({ ...WORLD, startCredits: data.startCredits + 300, threat: data.threat.map(t => Math.round(t * 0.78)), ...twistRules(TWISTS.filter(t => c.twists.includes(t.id))) }),
+  rules: c => ({ ...WORLD, startCredits: data.startCredits + 300, threat: data.threat.map(t => Math.round(t * 0.72)), ...twistRules(TWISTS.filter(t => c.twists.includes(t.id))) }),
   setup(s) { s.twists = TWISTS.filter(t => s.config.twists.includes(t.id)); apply(s, s.twists); }, dayStart(s) { for (const t of s.twists) t.start?.(s); },
   objective: s => ({ text: s.phase === 'boss' ? `Abattre ${s.boss?.name ?? 'le boss'}` : `Défi du jour : ${s.twists.map(t => t.name.toLowerCase()).join(', ')}`, value: Math.floor(s.charge), goal: 100, unit: '%' }), after: s => { s.result.points = points(s); }
 };

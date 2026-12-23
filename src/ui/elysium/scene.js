@@ -163,6 +163,6 @@ export class Depot {
   }
   dispose() {
     this.gone = true; this.festival(null); for (const f of this.away?.guests ?? []) f.dispose(); this.unstage(); this.away?.v.dispose(); this.foundry.dispose(); for (const v of [...Object.values(this.rooms), ...this.extras]) v.dispose(); for (const n of [...this.actors.keys()]) this.drop(n); clearFigures();
-    for (const o of [this.sky, this.rock, this.frames]) o.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
+    for (const o of [this.sky, this.rock, this.frames]) o.dispose(); this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
   }
 }

@@ -5,6 +5,7 @@ import { levelsOf, pickLevel, rateFor } from './lod.js';
 import { Fades } from './fade.js';
 import { Impostors } from './impostor.js';
 import { until } from './schedule.js';
+import { forging } from './foundry.js';
 
 const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // pixels de haut sous lesquels un imposteur suffit, par niveau de foule
 // Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
@@ -21,6 +22,8 @@ export class Foes {
       s.owed += dt; if ((me.frame + s.phase) % s.rate === 0) { const q = s.owed; s.owed = 0; e.mesh.userData.still = false; me.stats.posed++; return pose.call(this, e, q, t, ...more); }
       const f = e.foe; e.mesh.userData.still = true; me.stats.saved++; e.holder.position.set(f.x, f.y ?? 0, f.z);
     };
+    // Un corps que les Workers sont en train de faire n'est pas sculpté une seconde fois ici.
+    const step = horde.step; if (step) horde.step = function () { if (!this.job && this.queue.length && forging(`${this.queue[0][0]}.${this.queue[0][1]}`)) { this.queue.push(this.queue.shift()); return; } step.call(this); };
     const release = horde.release; horde.release = function (e) { me.reset(e); return release.call(this, e); };
   }
   get on() { return this.levels; }
@@ -30,6 +33,8 @@ export class Foes {
     const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(camera);
     const visit = (e, dead) => {
       const m = e.mesh; if (!m?.isSkinnedMesh || e.own?.make) { S.full++; return; } const f = e.foe, size = e.s?.h ?? (e.s?.u ?? 1) * 1.78, scale = e.holder.scale.y || 1, h = scale * size, p = e.holder.position, s = e.st ??= { level: 0, rate: 1, phase: (f?.uid ?? 0) % 12, owed: 0, far: 0, base: null };
+      // Un exemplaire en réserve depuis la version provisoire prend enfin la bonne chair.
+      if (s.base === null && e.s?.m && !e.s.draft && e.s.geometry) { m.geometry = e.s.geometry; e.lodOn = 0; }
       // Sphère large et fixe : trois.js élague alors le corps dans chaque passe, ombres et reflet compris, sans relire un seul sommet.
       if (!m.boundingSphere || s.base === null) { still(m); m.boundingSphere = new T.Sphere(new T.Vector3(0, size * 0.5, 0), size * 1.05); m.frustumCulled = true; } if (!s.base || (m.geometry !== s.base && !s.list?.includes(m.geometry))) { s.base = m.geometry; s.level = 0; s.list = null; }
       const y = p.y + h * 0.5, d = Math.hypot(p.x - ex, y - ey, p.z - ez), px = h * k / Math.max(0.5, d), boss = f?.boss; s.px = px; sphere.center.set(p.x, y, p.z); sphere.radius = h * 0.8; const seen = frustum.intersectsSphere(sphere), covered = seen && !boss && occlusion.hides(p.x, y, p.z, h * 0.62);
@@ -39,7 +44,7 @@ export class Foes {
       if (s.far > 0 && slot && seen && !covered) imp.put(slot, p.x, p.y, p.z, scale, e.holder.rotation.y, e.walk ?? 0, Math.min(1, s.far * 2), e.state?.x ?? 0, e.state?.y ?? 1, 0);
       // Cachée par un immeuble, ou remplacée par son image : le maillage ne passe plus dans aucune passe.
       m.layers.mask = covered || s.far > 0.5 ? 0 : 1; if (s.far > 0.5) { S.far++; return; }
-      if (this.levels && px < 420) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); } } }
+      if (this.levels && px < 420 && !e.s?.draft) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); } } }
       if (seen && !covered) S[s.level ? 'simple' : 'full']++;
     };
     for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); Object.assign(stats, S);

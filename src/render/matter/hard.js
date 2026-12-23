@@ -172,13 +172,13 @@ export function drape({ w = 1, h = 1, nx = 26, ny = 26, at, pin = () => null, so
   for (let s = 0; s < steps; s++) {
     for (let k = 0; k < n; k++) { if (held[k]) continue; for (let c = 0; c < 3; c++) { const i = k * 3 + c, v = (P[i] - O[i]) * 0.975; O[i] = P[i]; P[i] += v + ((c === 1 ? -gravity : 0) + wind[c] * (0.7 + 0.6 * R())) * dt * dt; } }
     for (let q = 0; q < stiff; q++) for (let k = 0; k < A.length; k++) { const i = A[k], j = B[k], x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, e = (d - LL[k]) / d, a = e * KA[k], b = e * KB[k]; P[i] += x * a; P[i + 1] += y * a; P[i + 2] += z * a; P[j] -= x * b; P[j + 1] -= y * b; P[j + 2] -= z * b; }
-    for (const o of solids) if (o.box) for (let k = 0; k < A.length; k++) { // le milieu des fils aussi reste dehors : une arête de caisse ne perce plus la toile
-      if (links[k][3] < 1) continue; const i = A[k], j = B[k], [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m - Math.abs((P[i + a] + P[j + a]) / 2 - c[a])); if (e[0] <= 0 || e[1] <= 0 || e[2] <= 0) continue; const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2, v = ((P[i + a] + P[j + a]) / 2 > c[a] ? 1 : -1) * e[a]; if (KA[k]) P[i + a] += v; if (KB[k]) P[j + a] += v;
-    }
     for (let k = 0; k < n; k++) {
       if (held[k]) continue; const i = k * 3; let hit = 0;
       for (const o of solids) {
-        if (o.box) { const [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m + w / nx * 0.3 - Math.abs(P[i + a] - c[a])); if (e[0] > 0 && e[1] > 0 && e[2] > 0) { const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2; P[i + a] += (P[i + a] > c[a] ? 1 : -1) * e[a]; hit = 1; } continue; }
+        if (o.box) { // caisse aux arêtes arrondies d'un demi-carreau : la toile tendue entre deux points ne coupe plus le coin
+          const [c, hs] = o.box, r = m + 0.55 * Math.max(dx, dy), l = [0, 1, 2].map(a => P[i + a] - c[a]), e = l.map((v, a) => Math.abs(v) - hs[a]), out = e.map(v => Math.max(v, 0)), d = Math.hypot(...out);
+          if (d > 0) { if (d < r) { for (let a = 0; a < 3; a++) P[i + a] += Math.sign(l[a]) * out[a] / d * (r - d); hit = 1; } } else { const a = e[0] > e[1] && e[0] > e[2] ? 0 : e[1] > e[2] ? 1 : 2; P[i + a] += Math.sign(l[a] || 1) * (r - e[a]); hit = 1; } continue;
+        }
         let c = o.ball, r = o.ball?.[3]; if (o.cap) { const [a, b, q] = o.cap; const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.min(1, Math.max(0, ((P[i] - a[0]) * d[0] + (P[i + 1] - a[1]) * d[1] + (P[i + 2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); c = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; r = q; }
         const x = P[i] - c[0], y = P[i + 1] - c[1], z = P[i + 2] - c[2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (d < r + m) { const f = (r + m) / d; P[i] = c[0] + x * f; P[i + 1] = c[1] + y * f; P[i + 2] = c[2] + z * f; hit = 1; }
       }

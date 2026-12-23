@@ -18,6 +18,9 @@ export { COSTUMES, OUTFITS, LEVELS, HAIR, EXPRESSIONS, POSES, HEROES as LOOKS };
 const HEIGHT = Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, h.height])), linear = h => new T.Color(h), vec = (...a) => new T.Vector4(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
 const BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
 
+// Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
+const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: m.arms * 0.92, shoulders: m.shoulders * 0.965, legs: m.legs * 1.025 });
+
 // Réserve bornée de géométries partagées : on garde les dernières, on libère celles que personne ne porte.
 class Store {
   constructor(max) { this.max = max; this.map = new Map(); }
@@ -50,7 +53,7 @@ export class Pilot {
 
   dress(hero, costume, { hair, level, colors } = {}) {
     if (!HEROES[hero]) hero = 'Ashley'; const h = HEROES[hero], want = resolve(hero, costume, level), fresh = hero !== this.hero; this.hero = hero; this.costume = want.id; this.level = want.level; this.options = { hair, colors };
-    const cut = HAIR[hair] ? hair : h.cut, fit = fresh ? this.fit = morph({ ...MORPHS[h.morph], height: HEIGHT[hero] ?? 170 }) : this.fit, old = { ...this.keys };
+    const cut = HAIR[hair] ? hair : h.cut, fit = fresh ? this.fit = morph({ ...slim(MORPHS[h.morph]), height: HEIGHT[hero] ?? 170 }) : this.fit, old = { ...this.keys };
     const kO = `${hero}|${want.id}|${want.level}`, out = outfits.take(kO, () => { const t = tailorFor(want.id, want.level, hero); return { geo: t.build(fit), heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat }; }), kH = `${cut}|${out.hat ?? ''}`, H = hairs.take(kH, () => hairOf(cut, out.hat)), headGeo = heads.take(hero, () => headOf(hero));
     this.keys = { outfit: kO, hair: kH, head: hero };
     if (fresh) {
@@ -66,7 +69,7 @@ export class Pilot {
   }
   paint(h, col, H) {
     const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx + 1.6, e.cy - 1, e.tilt, e.w * 1.28); E[1].set(e.up * 1.36, e.lo * 1.3, e.pk, e.lash * 1.15); E[2].set(e.rx * 1.38, e.ry * 1.36, 0.6, h.mouth[1] * 1.15); E[3].set(34.5, 19.5, h.brow[0] + e.up * 0.34 + 1.6, h.brow[1]);
-    f.uIris.value.set(h.iris[0]); f.uIris2.value.set(h.iris[1]); f.uLash.value.set(h.lash); f.uBrow.value.set(h.brow[3]); f.uLip.value.set(h.lip); f.uShade.value.set(h.lip).multiplyScalar(0.55); f.uMake.value.set(h.make[0] * 0.55, h.make[1] * 0.5, h.mouth[0], h.brow[2]); f.uSkin.value.set(h.skin); f.uTint.value.set(h.skin); f.uBang.value.set(H.line, 0, 0.0035, 210); const m = h.mark ?? [0]; f.uMark.value.set(m[0], m[1] ?? 0, m[2] ?? 0, m[3] ?? 0);
+    f.uIris.value.set(h.iris[0]); f.uIris2.value.set(h.iris[1]); f.uLash.value.set(h.lash); f.uBrow.value.set(h.brow[3]); f.uLip.value.set(h.lip); f.uShade.value.set(h.lip).multiplyScalar(0.55); f.uMake.value.set(h.make[0] * 0.55, h.make[1] * 0.75, h.mouth[0], h.brow[2]); f.uSkin.value.set(h.skin); f.uTint.value.set(h.skin); f.uBang.value.set(H.line, 0, 0.0035, 210); const m = h.mark ?? [0]; f.uMark.value.set(m[0], m[1] ?? 0, m[2] ?? 0, m[3] ?? 0);
     uh.uHair.value.set(h.hair[0]); uh.uHair2.value.set(h.hair[1]); uh.uHair3.value.set(h.hair[2]); uh.uScalp.value.set(h.skin); uh.uHairK.value.set(h.fade[0], h.fade[1], H.holo || (H.energy ? 2 : 0), (H.energy ?? 0) * 0.5);
   }
 

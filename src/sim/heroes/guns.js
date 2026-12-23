@@ -4,8 +4,8 @@ import { addDrone } from '../drones.js';
 export default {
   Ashley: {
     passive: { on: { reload: (s, c) => { if (s.streak >= 10) c.seconds *= 0.6; } } },
-    active: { seconds: 2, effect: { stats: { noHeat: 1, fireRate: s => 0.3 * skillPower(s) } } },
-    signature: { seconds: 6, effect: { stats: { fireRate: s => 0.6 * signaturePower(s), ricochet: 1 } } },
+    active: { seconds: 2, effect: { stats: { noHeat: 1, fireRate: s => 0.5 * skillPower(s) } } },
+    signature: { seconds: 6, effect: { stats: { fireRate: s => 0.6 * signaturePower(s), damage: 0.4, ricochet: 1 } } },
     defense: { damage: 420, use: (s, f, p) => burst(s, s.pilot, 3.5, 90 * p, { source: 'defend', push: 1.5, kind: 'sweep' }) }
   },
   Akira: {
@@ -16,7 +16,7 @@ export default {
       burst(s, aimPoint(s, input), 5, 80 * skillPower(s), { element: 'Électricité', source: 'skill', stun: 0.8, kind: 'pulse' });
     } },
     // Sans arme secondaire, deux tourelles néon prennent le relais.
-    signature: { seconds: 8, effect: { stats: { secondaryPower: 3 } }, start: s => { if (!s.secondaries.length) for (let i = 0; i < 2; i++) addDrone(s, 'neon', { life: s.signature, power: 0.5 * signaturePower(s) }); } },
+    signature: { seconds: 8, effect: { stats: { secondaryPower: 3 } }, start: s => { if (!s.secondaries.length) for (let i = 0; i < 2; i++) addDrone(s, 'neon', { life: s.signature, power: 0.15 * signaturePower(s) }); } },
     defense: { damage: 350, text: 'décharge qui refroidit le canon', use: (s, f, p) => { s.gun.heat = Math.max(0, s.gun.heat - 25 * p); burst(s, f, 3, 60 * p, { element: 'Électricité', source: 'defend', stun: 1.5 }); } }
   },
   Jillian: {
