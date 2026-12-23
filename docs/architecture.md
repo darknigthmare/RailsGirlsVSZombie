@@ -27,7 +27,7 @@ src/audio/    synthèse Web Audio
 | `credits` `shopPrice` `repairPrice` `rerollPrice` `cardChoices` (nombre) `foeSpeed` `foeDamage` `caps` (0,1 = +10 points) |
 | `burn` (dégâts des brûlures) `foeTime` (−0,6 = ennemis à 40 % de leur vitesse) `warning` (s ajoutées aux dangers annoncés) `rarity` `stalls` (nombre) `supplyPrice` |
 | `skillPower` `signaturePower` `secondaryPower` (3 = pleine puissance) `drones` `supportTime` `shield` `install` `arcJumps` (nombre) `recoil` `moveSpread` `chill` |
-| lues à la fin de la partie ou par un autre module : `scrap` `samples` `craft` `bossReward` `superPower` `reactionCooldown` (s) `syn001` `syn008` `moduleHp` `secondaryCost` |
+| lues à la fin de la partie ou par un autre module : `scrap` `samples` `craft` `bossReward` `superPower` `reactionCooldown` (s) `shock` `moduleHp` `secondaryEnergy` `moduleRepair` |
 
 | Crochets | Contexte modifiable |
 |---|---|
@@ -35,7 +35,7 @@ src/audio/    synthèse Web Audio
 | `shot` | `power` `extra` `ammo` `heat` `last` |
 | `hit` (avant dégâts) | `value` `foe` `zone` `part` `critical` `element` `source` `distance` `area` |
 | `kill` `spawn` `limb` `bossStart` `bossKill` `allyDown` | |
-| `stun` {foe, seconds} `interrupt` {foe} `arc` {foe} `defend` {foe, damage} `swapped` {weapon} `dash` | `defend` : `damage` |
+| `stun` {foe, seconds} `interrupt` {foe} `arc` {foe} `defend` {foe, damage} `swap` {weapon} `dash` | `defend` : `damage` |
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
 
