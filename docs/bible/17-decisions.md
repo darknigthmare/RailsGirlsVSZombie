@@ -35,6 +35,12 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D29 | Ambition visuelle | Bon rendu web | Le plus beau possible dans un navigateur, avec les mêmes intentions que la version Unreal : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
 | D30 | Plateformes | Web, mobile, PC | Navigateur sur PC d'abord, mobile en qualité légère. PC natif et consoles avec Unreal, plus tard | Conséquence de D28 | Tranché |
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
+| D50 | Budget d'énergie du canon | Un budget, sans pénalité écrite | Un point de dépassement coûte 1 % de cadence et de refroidissement | Le joueur garde le choix d'une configuration trop gourmande, et la paie | Tranché |
+| D51 | Cible « gelée » | Terme non défini | Gelée par un effet, ou ralentie d'au moins 40 % par la glace | Les cartes de glace servent aussi contre les boss, qu'on ne fige pas | Tranché |
+| D52 | Compétences « à X m » | Rayon sans centre | Le rayon part du point visé, et une case vaut 1,5 m | Un rayon autour d'une plateforme fixe ne toucherait presque rien | Tranché |
+| D53 | Défense personnelle | Outil et recharge | L'outil sert aussi contre un infecté à moins de 7 m. Déchargé, la pilote repousse à mains nues pour 150 dégâts | Un envahisseur doit toujours pouvoir être repoussé | Tranché |
+| D54 | Technologies et ravitaillement | Catégories et prix, sans liste | Huit articles de chaque, chiffrés dans `src/sim/cards/goods.js` | La boutique en avait besoin | À valider |
+| D55 | Signature d'Elena sans générateur détruit | Rien ne se passait | Elle répare alors 12 % de tout le réseau | Une signature ne doit jamais être perdue | Tranché |
 
 ## Ce que cette édition a inventé
 
