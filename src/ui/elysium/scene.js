@@ -1,6 +1,6 @@
 // Le dépôt en volume : salles, gens, caméra. Ne connaît ni les règles ni les menus ; hub.js lui dit quoi montrer.
 import * as T from 'three';
-import { Post } from '../../render/post.js';
+import { Lens } from './lens.js';
 import { G } from '../../render/env.js';
 import { Pilot } from '../../render/pilot.js';
 import { ROOMS, CAST } from '../../data/elysium/index.js';
@@ -15,7 +15,7 @@ import { SET_W } from './sets.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
 const FIRST = ['Q01', 'Q05', 'Q15', 'Q17', 'Q28', 'Q04', 'Q02', 'Q13'], SPARE = 'Q01 Q15 Q13 Q17 Q15 Q33 Q28 Q14 Q30 Q35 Q08 Q15 Q11 Q24 Q27 Q32 Q16 Q31 Q35 Q01 Q30 Q33 Q02 Q30 Q18 Q04'.split(' ');
-const ORIGIN = v => ({ x: v.plan.x, y: v.plan.y });
+const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', ORIGIN = v => ({ x: v.plan.x, y: v.plan.y });
 
 export class Depot {
   constructor(app) {
@@ -23,12 +23,11 @@ export class Depot {
     this.camera = new T.PerspectiveCamera(26, innerWidth / innerHeight, 0.3, 700); this.time = 0; this.foundry = new Foundry();
     this.saved = ['uWet', 'uFog', 'uRain'].filter(k => G[k]).map(k => [G[k], G[k].value]); this.tints = ['uFogTint', 'uFogSun', 'uSunDir'].filter(k => G[k]?.value.clone).map(k => [G[k], G[k].value.clone()]);
     G.uWet.value = 0; if (G.uRain) G.uRain.value = 0; G.uFog.value = 0.0004; G.uFogTint.value.set(0.06, 0.04, 0.05); G.uFogSun?.value.set(0, 0, 0);
-    this.post = new Post(app.renderer, s, this.camera, q); this.post.grade.uniforms.uExposure.value = 1.4; if (this.post.grade.uniforms.uHurt) this.post.grade.uniforms.uHurt.value = 0;
+    this.lens = new Lens(app.renderer, s, this.camera, q);
     this.sky = makeSky(); this.rock = makeRock(); this.frames = makeFrames(); s.add(this.sky.mesh, this.rock.mesh, this.frames.mesh); this.sky.set(0, 1);
     this.key = new T.SpotLight(0xffffff, 0, 12, 0.6, 0.7, 1.4); this.back = new T.SpotLight(0xffffff, 0, 12, 0.8, 0.8, 1.4); this.fill = new T.HemisphereLight(0xffffff, 0x554444, 0); s.add(this.key, this.key.target, this.back, this.back.target, this.fill);
-    if (q) { this.key.castShadow = true; this.key.shadow.mapSize.setScalar(1024); this.key.shadow.bias = -0.0006; this.key.shadow.radius = 5; }
     this.rooms = {}; for (const d of ROOMS) this.rooms[d.id] = new Volume(s, PLAN[d.id], d.hue);
-    this.extras = []; this.actors = new Map(); this.faces = new Map(); this.live = []; this.guests = { heroes: [], people: [], crowd: 0 }; this.cam = { x: 0, y: -15, h: 46, z: 0 }; this.aim = { ...this.cam }; this.drift = { x: 0, y: 0 }; this.hover = null; this.slot = 0; this.tick = 0;
+    this.extras = []; this.actors = new Map(); this.faces = new Map(); this.waiting = []; this.live = []; this.guests = { heroes: [], people: [], crowd: 0 }; this.cam = { x: 0, y: -15, h: 46, z: 0 }; this.aim = { ...this.cam }; this.drift = { x: 0, y: 0 }; this.hover = null; this.slot = 0; this.tick = 0;
     this.outside(); this.resize(); this.overview(true);
   }
   extra(id, x, y, w = 12) { const v = new Volume(this.scene, { x, y, w }); this.extras.push(v); this.foundry.ask({ key: 'x:' + id, kind: 'extra', id }).then(d => { if (!this.gone) v.fill(d); }); return v; }
@@ -108,11 +107,11 @@ export class Depot {
     if (where) for (const a of this.actors.values()) if (cast.includes(a.name) || (a.room === where && a.spot && Math.abs(a.spot.x - free) < 1.6 && a.spot.z > 0.2)) a.fig.mesh.visible = false;
     cast.forEach((name, i) => {
       const off = i - (n - 1) / 2, spot = { x: free + off * gap, y: 0, z: 1.75 - (n > 2 && !off ? 0.35 : 0), ry: n > 1 ? -Math.sign(off) * 0.42 : 0.12, pose: 'stand' }, one = { name, spot, pilot: this.real(name) };
-      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
+      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry + Math.PI; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
     });
     const px = v.plan.x + free, h = n > 2 ? 2.1 : n > 1 ? 1.8 : 1.5, top = Math.max(...cast.map(c => this.lookFor(c).height ?? 1.7)); this.aim = { x: px, y: v.plan.y + top - h * 0.36, h, z: 1.75 }; this.cam = { ...this.aim, h: h * 1.35, y: this.aim.y + 0.1 };
     const tint = new T.Color(...(v.lamps[0]?.color ?? [1, 0.9, 0.8])).lerp(new T.Color(1, 0.93, 0.88), 0.55); this.key.color.copy(tint); this.fill.color.copy(tint); this.back.color.set(CAST[cast[0]]?.home.accent ?? '#ffb0d0').lerp(new T.Color(1, 0.8, 0.9), 0.3);
-    this.key.position.set(px - 1.5, v.plan.y + 2.9, 4.6); this.key.target.position.set(px, v.plan.y + 1.2, 1.7); this.back.position.set(px + 1.6, v.plan.y + 2.6, -0.6); this.back.target.position.set(px, v.plan.y + 1.35, 1.7); this.key.intensity = 30; this.back.intensity = 26; this.fill.intensity = 0.75;
+    this.key.position.set(px - 1.5, v.plan.y + 2.9, 4.6); this.key.target.position.set(px, v.plan.y + 1.2, 1.7); this.back.position.set(px + 1.6, v.plan.y + 2.6, -0.6); this.back.target.position.set(px, v.plan.y + 1.35, 1.7); this.key.intensity = 11; this.back.intensity = 13; this.fill.intensity = 0.42;
   }
   // Une place dégagée, vers l'avant, loin des murs.
   front(v, n) { const w = v.plan.w / 2 - 0.7 - n * 0.4, s = v.spots.filter(q => q.pose === 'stand' && Math.abs(q.x) < w).sort((a, b) => b.z - a.z)[0]; return s?.x ?? 0; }
@@ -147,12 +146,15 @@ export class Depot {
     const l = this.lift; l.wait -= dt; if (l.wait <= 0) { const d = l.to - l.y; if (Math.abs(d) < 0.02) { l.wait = 3 + Math.random() * 5; l.to = FLOORS[Math.floor(Math.random() * 7)]; } else l.y += Math.sign(d) * Math.min(dt * 2.2, Math.abs(d)); } this.cabin.group.position.y = l.y;
     this.trainX += dt * 17; if (this.trainX > 190) this.trainX = -130; this.train.forEach((v, j) => { v.group.position.x = this.trainX - j * 8.4; });
   }
-  render(dt) { this.post.render(dt, this.time, G.uSunDir.value, 0); }
-  resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.post.resize(size2.x, size2.y); this.full = Math.max(51, 50 / a); }
+  render() { if (this.waiting.length) this.develop(); this.lens.render(this.time, !!this.live.length, this.key.target.position); }
+  resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.lens.resize(size2.x, size2.y); this.full = Math.max(51, 50 / a); }
 
   // Portrait d'une figurine, rendu une fois puis gardé en image.
-  portrait(name, px = 144) {
-    if (this.faces.has(name)) return this.faces.get(name); const r = this.app.renderer, sc = new T.Scene(), L = lightSet(), accent = CAST[name]?.home.accent ?? '#8fb0d0'; L.uL.value[0].set(-0.8, 2.3, 1.5, 2.6); L.uLC.value[0].setRGB(1, 0.9, 0.82); L.uL.value[1].set(1.2, 1.9, -0.8, 2.6); L.uLC.value[1].set(accent); L.uAmb.value.setRGB(0.2, 0.17, 0.2); L.uWall.value.setRGB(0.4, 0.3, 0.36);
+  // Les visages se préparent un par image : ouvrir une longue liste ne fige rien. L'attente est une image vide qui porte le nom.
+  portrait(name) { const got = this.faces.get(name); if (got) return got; if (!this.waiting.includes(name)) this.waiting.push(name); return `${EMPTY}#${encodeURIComponent(name)}`; }
+  develop() { const name = this.waiting.shift(); if (!name) return; const old = `${EMPTY}#${encodeURIComponent(name)}`, url = this.shoot(name); for (const i of document.querySelectorAll('#ely img')) if (i.getAttribute('src') === old) i.src = url; }
+  shoot(name, px = 144) {
+    if (this.faces.has(name)) return this.faces.get(name); const r = this.app.renderer, sc = new T.Scene(), L = lightSet(), accent = CAST[name]?.home.accent ?? '#8fb0d0'; L.uL.value[0].set(-0.9, 2.3, 1.5, 0.95); L.uLC.value[0].setRGB(1, 0.9, 0.82); L.uL.value[1].set(1.2, 1.9, -0.8, 1.3); L.uLC.value[1].set(accent); L.uAmb.value.setRGB(0.07, 0.06, 0.07); L.uWall.value.setRGB(0.4, 0.3, 0.36);
     const f = new Figure(name, this.lookFor(name), L); f.place({ x: 0, y: 0 }, { x: 0, y: 0, z: 0, ry: 0.32, pose: 'stand' }, L); f.update(0.1, 2, -0.3); sc.background = new T.Color(accent).multiplyScalar(0.12); sc.add(f.mesh);
     const cam = new T.PerspectiveCamera(20, 1, 0.1, 10), y = 1.52 * f.scale; cam.position.set(0, y + 0.02, 1.32 * f.scale); cam.lookAt(0, y, 0); const rt = new T.WebGLRenderTarget(px, px, { samples: 4 }), old = r.getRenderTarget(), buf = new Uint8Array(px * px * 4);
     r.setRenderTarget(rt); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(rt, 0, 0, px, px, buf); r.setRenderTarget(old); rt.dispose(); f.dispose();
@@ -161,6 +163,6 @@ export class Depot {
   }
   dispose() {
     this.gone = true; this.festival(null); for (const f of this.away?.guests ?? []) f.dispose(); this.unstage(); this.away?.v.dispose(); this.foundry.dispose(); for (const v of [...Object.values(this.rooms), ...this.extras]) v.dispose(); for (const n of [...this.actors.keys()]) this.drop(n); clearFigures();
-    for (const o of [this.sky, this.rock, this.frames]) o.dispose(); this.key.shadow.map?.dispose(); for (const p of this.post.composer?.passes ?? []) p.dispose?.(); this.post.composer?.dispose?.(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
+    for (const o of [this.sky, this.rock, this.frames]) o.dispose(); this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
   }
 }

@@ -13,7 +13,7 @@ const LIT = /* glsl */`
 struct ToonMaterial{vec3 diffuseColor;vec3 shade;float edge;};
 int gLight=0;vec3 gSun=vec3(0.),gSunDir=vec3(0.,1.,0.);float gCel=1.;
 void RE_Direct_Cel(const in IncidentLight d,const in vec3 gp,const in vec3 n,const in vec3 v,const in vec3 cc,const in ToonMaterial m,inout ReflectedLight r){
-  float k=dot(n,d.direction)*.5+.5,s=smoothstep(m.edge-.022,m.edge+.022,k);vec3 c=d.color;
+  float k=dot(n,d.direction)*.5+.5,s=smoothstep(m.edge-.022,m.edge+.022,k);s=s*.8+.2*smoothstep(.22,.95,k);vec3 c=d.color;
   float L=max(c.r,max(c.g,c.b));c*=min(1.,2.6/max(L,1e-3));
   if(L>dot(gSun,vec3(.6))){gSun=c;gSunDir=d.direction;gCel=s;}
   r.directDiffuse+=c*mix(m.shade,vec3(1.),s)*m.diffuseColor*.345;gLight++;

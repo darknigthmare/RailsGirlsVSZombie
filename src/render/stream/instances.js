@@ -24,5 +24,5 @@ export class LiveInstances {
       if (moved) { s.m.instanceMatrix.needsUpdate = true; s.m.computeBoundingSphere(); }
     }
   }
-  dispose() { for (const s of this.sets) { s.m.removeFromParent(); s.m.dispose(); } this.sets = []; }
+  dispose() { for (const s of this.sets) { for (const o of s.list) o.layers.mask = 1; s.m.removeFromParent(); s.m.dispose(); } this.sets = []; }
 }

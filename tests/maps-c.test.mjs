@@ -33,7 +33,8 @@ for (const id of IDS) test(`${id} : la horde atteint le réseau`, () => { const 
 const whats = log => new Set(log.filter(e => e.type === 'map').map(e => e.what)), use = (s, kind) => { const p = s.props.find(o => o.kind === kind); assert.ok(p, kind); s.hitProp(p, 9999); return p; };
 
 test('M009 : l’eau monte, freine, puis une vanne la purge', () => {
-  const s = begin('M009'); let top = -9; run(s, 26, g => { top = Math.max(top, g.site.level); }); assert.ok(top > 0.45); assert.ok(s.sum('foeSpeed', { foe: { y: 0 } }) < -0.2); assert.ok(s.sum('elementDamage', { element: 'Électricité' }) > 0.2); use(s, 'valve'); const log = run(s, 5); assert.ok(s.site.level < -0.3); assert.ok(whats(log).size >= 0); run(s, 27); assert.equal(s.props.filter(p => p.kind === 'valve').length, 2);
+  const s = begin('M009'); for (let i = 0; i < 40 && s.site.level < 0.45; i++) run(s, 1); assert.ok(s.site.level >= 0.45); // l'heure de la crue dépend de la météo du jour
+  assert.ok(s.sum('foeSpeed', { foe: { y: 0 } }) < -0.2); assert.ok(s.sum('elementDamage', { element: 'Électricité' }) > 0.2); use(s, 'valve'); const log = run(s, 5); assert.ok(s.site.level < -0.3); assert.ok(whats(log).size >= 0); run(s, 27); assert.equal(s.props.filter(p => p.kind === 'valve').length, 2);
 });
 test('M014 : la grue déplace un abri, le lâcher écrase, les quais emportent les générateurs', () => {
   const s = begin('M014'), x0 = s.gens.map(g => g.x), box = JSON.stringify(s.map.obstacles.slice(0, 3)), log = run(s, 40, g => { const p = g.props.find(o => o.kind === 'hook'); if (p && g.site.crane.t < 6.5) g.hitProp(p, 9999); }); assert.ok(whats(log).has('crash') && whats(log).has('dock') && whats(log).has('surge')); assert.notEqual(JSON.stringify(s.map.obstacles.slice(0, 3)), box); assert.ok(s.gens.some((g, i) => Math.abs(g.x - x0[i]) > 0.5)); for (const g of s.gens) assert.equal(g.x, s.map.slots[g.slot].x); assert.equal(MAPS.M014.slots[1].x, -5);
@@ -55,6 +56,6 @@ test('M019 : sol mouvant, congère, mur de sable et leurre', () => {
 });
 test('M020 : quatre secteurs, quatre appareils, une météo chacun', () => {
   assert.deepEqual([[0, -9], [9, 0], [0, 9], [-9, 0]].map(p => sectorOf(...p)), [0, 1, 2, 3]); const s = begin('M020', { day: 6 }); assert.equal(new Set(s.site.weather).size, 4); assert.equal(s.props.filter(p => p.sector >= 0).length, 4);
-  const log = run(s, 80); for (const k of ['blackout', 'flood', 'turrets', 'freeze']) assert.ok(whats(log).has(k), k); for (const k of ['bus', 'valve', 'torch', 'bell']) use(s, k); run(s, 1); assert.deepEqual(s.site.used, [1, 1, 1, 1]);
+  const log = run(s, 80); for (const k of ['blackout', 'flood', 'turrets', 'freeze']) assert.ok(whats(log).has(k), k); ['bus', 'valve', 'torch', 'bell'].forEach((k, i) => { if (!s.site.used[i]) use(s, k); }); /* une explosion a pu en déclencher un avant nous */ run(s, 1); assert.deepEqual(s.site.used, [1, 1, 1, 1]);
   const t = new Set(); s.pilot.track = 0; s.pilot.u = 0; for (const [u, c] of [[0, 1], [0, -1], [Math.PI * 2.5, 1], [Math.PI * 1.7, -1]]) { s.pilot.u = u; s.stepPilot(STEP, { climb: c }); t.add(s.pilot.track); } assert.ok(t.has(1) && t.has(2) && t.has(0));
 });

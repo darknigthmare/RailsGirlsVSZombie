@@ -71,7 +71,7 @@ export const CHAPTERS = {
       // La carte du village a ses propres habitants : on reprend son compte.
       sync(s) { if (this.own) { this.done = Math.floor(civils(s).saved / 4); return; } const c = civils(s), o = s.site; if (!o) return; c.saved += o.saved - this.was.saved; c.lost += o.lost - this.was.lost; c.total = c.saved + c.lost; this.was = { saved: o.saved, lost: o.lost }; this.done = c.saved; } }),
     danger: { effects: [{ id: 'innocents', on: { shot: holdFire } }], step(s, dt) { stepVillagers(s, dt); panels(s, 'bell', [{ id: 'cloche', kind: 'cloche', label: 'Cloche d’alerte', ...spot(s, 0.6, 0.35), y: 4, r: 0.8, hp: 50 }], () => { for (const a of s.allies) if (a.path) a.halt = Math.max(a.halt ?? 0, 6); for (const f of s.foes) s.slow(f, 0.4, 5); notice(s, 'Tout le monde à couvert'); }, 22); } } },
-  16: { days: 9, threat: 0.8, weather: ['MET06'], start(s) { swap(s, 0.4, s.day < 4 ? ['Z031', 'Z033'] : ['Z031', 'Z032', 'Z033', 'Z036'], { pack: 3 }); },
+  16: { days: 9, threat: 0.68, weather: ['MET06'], start(s) { swap(s, 0.22, s.day < 4 ? ['Z031', 'Z033'] : ['Z031', 'Z032', 'Z033', 'Z036'], { pack: 3 }); },
     task: () => destroy(3, { hp: 3600, label: 'Foyer', kind: 'foyer', v: 0.45, text: 'Trouver et brûler les foyers', sights: true, each(s, o, dt) { if ((o.wait = (o.wait ?? 8) - dt) <= 0) { o.wait = 15; s.spawn('Z031', o.x, o.z - 1, { free: true }); } } }) },
   17: { days: 9, threat: 0.74, task: () => guard(3, [-0.8, -0.35, 0.35, 0.8].map(u => ({ u, v: 0.1, kind: 'lanterne', name: 'Lanterne', hp: 150, r: 0.6 })), 'Garder les lanternes allumées'),
     // Mausolées : ouverts, ils rendent leurs morts. On les referme d'un tir.

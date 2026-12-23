@@ -64,7 +64,7 @@ export class Model {
   *slices(level = 0) {
     level = Number(level); const names = Object.keys(this.J), grow = [0, 0.18, 0.5][level], scale = [1, 1.9, 3.2][level], all = [];
     for (const p of this.patches) {
-      const { under, ...opts } = p.opts, cell = p.cell * scale, small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5;
+      const { under, ...opts } = p.opts, bare = level > 1 && p.parts.flat(3).some(q => RIGHT.test(q.bone)), cell = p.cell * (bare ? 2.3 : scale), small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5;
       for (const parts of level > 1 ? limbs(p.parts.filter(q => !small(q))) : [level ? p.parts.filter(q => !small(q)) : p.parts]) {
         const r = carve(parts, this.J, { ...opts, cell, grow: p.cell * grow, refine: !level, ao: level > 1 ? 0 : opts.ao }); all.push(under?.length ? hide(r, under) : r);
       }
