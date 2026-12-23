@@ -134,6 +134,8 @@ export function clothMaterial(colors, state) {
   };
   m.customProgramCacheKey = () => 'pilote-tissu'; return m;
 }
+// Épaisseur du trait : fine de près, au moins un point plein à l'écran de loin, sinon il se casse en petites dents. e : taille d'un point à cette distance.
+const LINE = 'float e=d*uPx,far=smoothstep(.0012,.0035,e),lw=clamp(e*mix(.55,1.05,far),.0005,.014);';
 export function clothLine(colors, state) {
   const m = new T.MeshBasicMaterial({ side: T.BackSide });
   m.onBeforeCompile = s => {
@@ -141,8 +143,8 @@ export function clothLine(colors, state) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;attribute vec2 aSway;uniform float uPx;uniform vec4 uSway;uniform float uTime;varying vec2 vM;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvM=aMat.xy;').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n{float q=aSway.x;transformed.x+=uSway.x*q+sin(uTime*2.1+aSway.y)*.02*q*uSway.w;transformed.z+=uSway.z*q+cos(uTime*1.7+aSway.y*1.3)*.02*q*uSway.w;transformed.y+=(abs(uSway.x)*.25+uSway.y)*q;}
-        {float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normalize(objectNormal)*clamp(d*uPx*.55,.0005,.004)*(.7+.6*abs(sin(dot(position,vec3(9.,7.,11.)))))*(vM.y>12.5&&vM.y<13.5?0.:1.);}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*c*vec3(.20,.10,.095):c*c*.16+vec3(.007,.004,.009);}');
+        {float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normalize(objectNormal)*lw*mix(.7+.6*abs(sin(dot(position,vec3(9.,7.,11.)))),1.,far)*(vM.y>12.5&&vM.y<13.5?0.:vM.y>10.5&&vM.y<11.5?mix(1.,.55,far):1.);}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*vec3(.27,.14,.13):c*(.09+.15*c)+vec3(.006,.004,.008);}');
   };
   m.customProgramCacheKey = () => 'pilote-trait'; return m;
 }
@@ -209,9 +211,9 @@ export function plainLine(u, state, hair) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow, uPx: state.px });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normal*clamp(d*uPx*.5,.0005,.004)${hair ? '' : '*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normal*lw${hair ? '*.85' : '*.75*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 ${hair ? 'uHair,uHair2;uniform vec4 uHairK;varying vec4 vQ' : 'uSkin'};`)
-      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*c*.20+vec3(.008,.004,.009);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*uSkin*vec3(.20,.10,.095);');
+      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.045+.16*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
   };
   m.customProgramCacheKey = () => (hair ? 'pilote-trait-cheveux' : 'pilote-trait-tete'); return m;
 }
