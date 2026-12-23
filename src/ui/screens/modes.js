@@ -58,11 +58,11 @@ export const loadout = {
     return h`${head(ui, p.title ?? t('load.title'))}<div class="left"><nav class="line tight" aria-label="${t('load.title')}">${TABS.map(k => h`<button class="stop" data-act="tab" data-arg="${k}" aria-current="${String(k === tab)}"><b>${t('load.' + k)}</b><small>${this.current(o, k)}</small></button>`)}</nav><div class="picks" data-scroll="${'pick' + tab}">${this[tab](ui, o, p)}</div></div>
       <aside class="right"><div class="panel">${this.detail(ui, o, p)}</div></aside>
       <footer class="launch"><div class="power ${e.ok ? '' : 'bad'}"><span>${t('load.energy', { used: e.used, max: e.max })}</span><span class="bar"><i style="width:${Math.min(100, e.used / e.max * 100)}%"></i></span></div>${!e.ok && h`<p class="warn">${t('load.over')}</p>`}${over && h`<p class="warn">${t('load.mounts', { n: max })}</p>`}
-        ${button('launch', t('load.go'), { cls: 'go big', off: (!e.ok || over) && !training, focus: true })}</footer>`;
+        ${button('launch', t('load.go'), { cls: 'go big', off: ((!e.ok || over) && !training) || (p.config?.gone && [o.hero, o.partner].includes(p.config.gone)), focus: true })}</footer>`;
   },
   current(o, k) { return k === 'hero' ? o.hero : k === 'partner' ? o.partner ?? t('none') : k === 'crisis' ? crisisName(o.crisis) : k === 'secondaries' ? o.secondaries.map(s => bible.weapons[s.weapon]?.name).join(', ') || t('none') : bible[KIND[k]][o[k]]?.name ?? t('none'); },
   heroes(ui, o, act, value, more = []) { return h`<div class="grid tight" role="radiogroup">${more}${Object.values(bible.heroes).map(x => h`<button class="tile ${has(ui, 'heroes', x.name) ? '' : 'locked'}" role="radio" aria-checked="${String(x.name === value)}" data-act="${act}" data-arg="${x.name}" data-hover="${x.name}"><b>${x.name}</b><small>${x.verb}</small></button>`)}</div>`; },
-  hero(ui, o, p) { return this.heroes(ui, o, 'hero', o.hero); },
+  hero(ui, o, p) { const c = p.config ?? {}; return h`${c.gone && h`<p class="warn">${t('brief.gone', { name: c.gone })}</p>`}${c.needs && h`<p class="note">${t('load.needs', { name: c.needs })}</p>`}${this.heroes(ui, o, 'hero', o.hero)}`; },
   partner(ui, o) { return this.heroes(ui, o, 'partner', o.partner, [h`<button class="tile" role="radio" aria-checked="${String(!o.partner)}" data-act="partner" data-arg=""><b>${t('none')}</b><small>${t('load.alone')}</small></button>`]); },
   arms(ui, act, isOn) { const by = {}; for (const w of Object.values(bible.weapons)) (by[w.family] ??= []).push(w); return Object.entries(by).map(([f, l]) => h`<h3>${f}</h3><div class="grid tight" role="${act === 'weapon' ? 'radiogroup' : 'group'}">${l.map(w => h`<button class="tile ${has(ui, 'weapons', w.id) ? '' : 'locked'}" ${act === 'weapon' ? h`role="radio" aria-checked` : raw('aria-pressed')}="${String(isOn(w.id))}" data-act="${act}" data-arg="${w.id}" data-hover="${w.id}"><b>${w.name}</b><small>${w.text}</small></button>`)}</div>`); },
   weapon(ui, o) { return this.arms(ui, 'weapon', id => id === o.weapon); },
@@ -102,7 +102,7 @@ export const loadout = {
     equip(ui, arg, el, p) { const [k, id] = arg.split(':'); if (!has(ui, KIND[k], id)) return refuse(ui, el, p, id); ui.app.choose(k, id); shown(ui, p, id); },
     crisis(ui, v) { ui.app.choose('crisis', v); ui.draw(); },
     input(ui, k, v) { const i = Number(k.split(':')[1]), l = structuredClone(ui.app.options.secondaries); l[i].order = v; ui.app.choose('secondaries', l); },
-    launch(ui, a, el, p) { ui.app.start(p.config ?? {}); }
+    launch(ui, a, el, p) { const { gone, needs, ...c } = p.config ?? {}; ui.app.start(c); }
   }
 };
 function shown(ui, p, id) { (p.look ??= {})[p.tab] = id; ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); }

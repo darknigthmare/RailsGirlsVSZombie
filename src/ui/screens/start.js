@@ -38,7 +38,7 @@ export const title = {
   on: { resume: ui => ui.app.resume(), siege: ui => ui.go('loadout', { config: { mode: 'MODE001', map: 'M001' } }) }, back() {}
 };
 
-const ENTRIES = ['campaign', 'modes', 'elysium', 'garage', 'wardrobe', 'photo', 'codex', 'records', 'options', 'save'];
+const ENTRIES = ['campaign', 'modes', 'elysium', 'garage', 'market', 'wardrobe', 'photo', 'codex', 'records', 'options', 'save'];
 export const menu = {
   id: 'menu', title: 'menu.title', cls: 'clear',
   view(ui, p) {

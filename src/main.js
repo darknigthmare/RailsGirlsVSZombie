@@ -21,13 +21,14 @@ import { defaults, restore, assisted, graphicsOf } from './ui/settings.js';
 import { assistAim, onTarget, nearest, foePoint } from './ui/aim.js';
 import { lookOf, wear } from './ui/look.js';
 import { t, setLang } from './ui/text.js';
-import { live } from './ui/meta.js';
+import { live, prepare, meta } from './ui/meta.js';
 import { Profile } from './meta/profile.js';
 import { consume } from './game/events.js';
 import { setSky, stepAtmosphere } from './game/atmosphere.js';
 import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
+const HUB = import.meta.glob('./ui/elysium/index.js'); // chargé seulement quand on y entre
 const query = new URLSearchParams(location.search), STORE = 'dead-siege-options', RUN = 'dead-siege-run', touch = matchMedia('(pointer:coarse)').matches;
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = s => { try { return JSON.parse(s ?? 'null'); } catch { return null; } };
@@ -93,13 +94,13 @@ class App {
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return JSON.parse(JSON.stringify(c)); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
     this.sound.start(); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
-    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); this.arm(config); this.dress(config.hero); this.game = game; this.watch(game);
+    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
     if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
@@ -117,7 +118,7 @@ class App {
   pause(on = !this.paused) { if (this.mode !== 'fight') return; this.paused = on; this.controls.clear(); this.pending = {}; if (on) { this.ui.pause(); this.renderer.domElement.style.cursor = ''; this.store(); } else { this.ui.close(); this.renderer.domElement.style.cursor = 'none'; } }
   abandon() { write(RUN, null); this.savedRun = undefined; this.home(); }
   // Fin de partie : gains, records, puis plus rien à reprendre.
-  finish() { if (this.game.settled) return this.gains; this.game.settled = true; write(RUN, null); this.savedRun = undefined; try { this.gains = this.profile.finish(this.game, { assisted: assisted(options), options }) ?? {}; } catch (e) { console.error(e); this.gains = {}; } return this.gains; }
+  finish() { if (this.game.settled) return this.gains; this.game.settled = true; write(RUN, null); this.savedRun = undefined; try { this.game.assisted = assisted(options); this.gains = (meta('campaign').settle ?? ((p, g) => p.finish(g)))(this.profile, this.game) ?? {}; } catch (e) { console.error(e); this.gains = {}; } return this.gains; }
 
   // --- Reprise ----------------------------------------------------------------------------
   store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { write(RUN, null); this.savedRun = undefined; this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
@@ -134,7 +135,7 @@ class App {
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
   async loadMap(id) { if (id === this.mapId) return; this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.setSky(1, this.game?.weather ?? 'MET03', true); }
-  async elysium() { try { const m = await import('./ui/elysium/index.js'); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
+  async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
 
   // --- Commandes ----------------------------------------------------------------------------
   bind() {

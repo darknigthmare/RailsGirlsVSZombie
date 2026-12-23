@@ -18,7 +18,7 @@ const HUES = {
   blue: /blue|navy|ocean|sky|azure|sapphire|marine|sailor|cyan|neon|digital/i, green: /green|emerald|jungle|toxic|forest|olive|army|camo|recruit|ranger/i, gold: /gold|sun|amber|desert|sand|honey|champagne|royal|queen|empress/i, steel: /steel|chrome|silver|iron|metal|armor|cyber|android/i
 };
 const LOOKUP = {
-  Coton: /coton|toile|tablier|paréo|peignoir/i, Denim: /denim/i, Cuir: /cuir/i, Latex: /latex|néoprène/i, Vinyle: /vinyle/i, Satin: /satin|soie|velours|robe/i, Dentelle: /dentelle|résille/i, Maille: /maille|maillot/i,
+  Coton: /coton|toile|tablier|paréo|peignoir|turquoise|variable/i, Denim: /denim/i, Cuir: /cuir/i, Latex: /latex|néoprène/i, Vinyle: /vinyle/i, Satin: /satin|soie|velours|robe/i, Dentelle: /dentelle|résille/i, Maille: /maille|maillot|une pièce/i,
   Tactique: /kevlar|kaki|tactique/i, Composite: /composite/i, Métal: /métal|chrome|laiton|rivets|chaînes/i, Holographique: /holo|lumière|néon/i
 };
 export const MATTERS = Object.keys(LOOKUP);

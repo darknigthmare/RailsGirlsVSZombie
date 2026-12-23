@@ -7,6 +7,8 @@ import { bible, data } from '../../sim/core.js';
 import { GENERATORS } from '../../sim/generators.js';
 import * as Cards from '../../sim/cards.js';
 import * as Shop from '../../sim/shop.js';
+import { meta } from '../meta.js';
+import { scene } from './campaign.js';
 import { SUPERS } from '../../sim/supers.js';
 
 const pc = v => Math.round(v * 100), comma = (v, n = 1) => { const s = v.toFixed(n).replace(/\.?0+$/, ''); return t('comma') === ',' ? s.replace('.', ',') : s; };
@@ -100,23 +102,32 @@ function done(ui) { ui.app.consume(); ui.app.store(); ui.draw(); }
 const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = f(g); g.modules.power++; const b = f(g); g.modules.power--; return `. ${t('shop.walker', { a, b })}`; };
 
 // --- Résultat ---------------------------------------------------------------------------------
+// Même partie, nouvelle graine, avec la progression d'aujourd'hui.
+const again = ui => { const { seed, basis, ...c } = ui.app.config; return c; };
 export const result = {
   id: 'result', title: 'result.title', cls: 'veil',
   enter(ui, p) { p.gain = ui.app.finish(); },
   view(ui, p) {
-    const g = ui.app.game, won = g.phase === 'victory', r = g.result ?? {}, x = p.gain ?? {}, rank = r.rank ?? x.rank ?? '–', score = r.score ?? x.score, parts = r.parts, st = g.stats, tip = won ? null : g.stats.shots && st.hits / st.shots < 0.45 ? 'aim' : g.reason === 'charge' ? 'charge' : g.reason === 'enrage' ? 'boss' : g.modules.power < 2 ? 'power' : 'repair', next = g.config.chapter && won && bible.chapters[g.config.chapter];
+    const g = ui.app.game, won = g.phase === 'victory', r = g.result ?? {}, x = p.gain ?? {}, rank = r.rank ?? x.rank ?? '–', score = r.score ?? x.score, parts = r.parts, st = g.stats, tip = won ? null : g.stats.shots && st.hits / st.shots < 0.45 ? 'aim' : g.reason === 'charge' ? 'charge' : g.reason === 'enrage' ? 'boss' : g.modules.power < 2 ? 'power' : 'repair', c = x.chapter, m = x.mission, more = [...(x.unlocks ?? []), ...(c?.unlocks ?? []), ...(m?.unlocks ?? [])], fact = [...(c?.factions ?? []), ...(m?.factions ?? [])].filter(f => f.points), next = c?.won ? c : null;
     return h`<div class="evening ${won ? 'won' : 'lost'}"><h1>${t(won ? 'result.won' : 'result.lost')}</h1><p class="lead">${r.text && !won ? r.text : tr('reason.' + g.reason) ?? x.epitaph ?? t('result.x')}</p>${won && x.epitaph && h`<p class="quote">${x.epitaph}</p>`}${tip && h`<p class="note">${t('tip.' + tip)}</p>`}
       <div class="two"><section class="panel"><div class="rank"><b>${rank}</b><span>${score != null ? t('result.score', { n: comma(score) }) : ''}</span></div>${parts && h`<ul class="share">${Object.entries(parts).filter(([, v]) => v !== null).map(([k, v]) => { const max = { network: 40, accuracy: 25, early: 20, boss: 15 }[k]; return h`<li><span>${t('part.' + k)}</span>${meter(v / max, t('part.' + k), 'rose')}<b>${Math.round(v)} / ${max}</b></li>`; })}</ul>`}
         <dl class="facts"><div><dt>${t('result.day')}</dt><dd>${g.day}</dd></div><div><dt>${t('result.kills')}</dt><dd>${num(st.kills)}</dd></div><div><dt>${t('result.accuracy')}</dt><dd>${st.shots ? Math.round(st.hits / st.shots * 100) : 0} %</dd></div><div><dt>${t('result.heads')}</dt><dd>${num(st.heads)}</dd></div><div><dt>${t('result.combo')}</dt><dd>${st.bestCombo}</dd></div><div><dt>${t('result.gens')}</dt><dd>${g.gens.filter(o => o.hp > 0).length} / ${g.gens.length}</dd></div>${r.civilians?.total > 0 && h`<div><dt>${t('result.civil')}</dt><dd>${r.civilians.saved} / ${r.civilians.total}</dd></div>`}<div><dt>${t('load.crisis')}</dt><dd>${crisisName(g.crisis)}</dd></div></dl></section>
       <section class="panel"><h2>${t('result.gains')}</h2>${Object.values(x.resources ?? {}).some(Boolean) ? h`<div class="purse wrap">${Object.entries(x.resources).filter(([, n]) => n > 0).map(([id, n]) => h`<span>${amount(id, n)}<small>${bible.resources[id].name}</small></span>`)}</div>` : h`<p class="note">${t('result.nothing')}</p>`}
         ${Object.entries(x.xp ?? {}).length > 0 && h`<ul class="plain">${Object.entries(x.xp).map(([k, v]) => h`<li>${bible.weapons[k]?.name ?? k} <b>+${num(v)} XP</b></li>`)}${(x.levels ?? []).map(l => h`<li class="ok">${t('result.level', { name: l.name, n: l.to })}</li>`)}</ul>`}
-        ${x.loot?.length > 0 && h`<h3>${t('result.loot')}</h3><ul class="plain">${x.loot.map(l => h`<li><b>${l.name ?? t('result.coupons', { n: l.amount })}</b>${l.collection ? `, ${l.collection}` : ''}</li>`)}</ul>`}${x.unlocks?.length > 0 && h`<h3>${t('result.unlocks')}</h3><ul class="plain">${x.unlocks.slice(0, 12).map(u => h`<li><b>${u.name}</b>${u.reason ? `, ${u.reason}` : ''}</li>`)}${x.unlocks.length > 12 && h`<li>${t('result.more', { n: x.unlocks.length - 12 })}</li>`}</ul>`}
+        ${x.loot?.length > 0 && h`<h3>${t('result.loot')}</h3><ul class="plain">${x.loot.map(l => h`<li><b>${l.name ?? t('result.coupons', { n: l.amount })}</b>${l.collection ? `, ${l.collection}` : ''}</li>`)}</ul>`}${more.length > 0 && h`<h3>${t('result.unlocks')}</h3><ul class="plain">${more.slice(0, 12).map(u => h`<li><b>${u.name}</b>${u.reason ? `, ${u.reason}` : ''}</li>`)}${more.length > 12 && h`<li>${t('result.more', { n: more.length - 12 })}</li>`}</ul>`}
+        ${c?.recruits.length > 0 && h`<h3>${t('campaign.recruit')}</h3><p>${c.recruits.join(', ')}</p>`}${m?.won && h`<h3>${m.mission.name}</h3><div class="purse">${Object.entries(m.reward).filter(([, n]) => n > 0).map(([id, n]) => amount(id, n))}</div>`}
+        ${c?.civilians && h`<p>${t('campaign.civil', { saved: num(c.civilians.saved), total: num(c.civilians.total) })}</p>`}${x.archives?.length > 0 && h`<h3>${t('codex.archives')}</h3><ul class="plain">${x.archives.map(a => h`<li>${a.title}</li>`)}</ul>`}${fact.length > 0 && h`<h3>${t('codex.factions')}</h3><ul class="plain">${fact.map(f => h`<li>${f.name} <b>${f.points > 0 ? '+' : ''}${f.points}</b>${f.tier ? `, ${f.tier}` : ''}</li>`)}</ul>`}
         ${x.records?.length > 0 && h`<h3>${t('result.records')}</h3><ul class="plain">${x.records.map(o => h`<li>${o.label ?? o.id} <b>${o.value}</b>${o.previous != null ? ` (${o.previous})` : ''}</li>`)}</ul>`}${x.ranked === false || ui.app.assisted ? h`<p class="note">${t('set.assisted')}</p>` : ''}</section></div>
-      <div class="foot">${next ? button('chapter', t('result.chapter', { n: g.config.chapter + 1 }), { cls: 'go', focus: true }) : button('again', t('result.again'), { cls: 'go', focus: true })}${next && button('again', t('result.again'))}${button('change', t('result.change'))}${won && button('photo', t('menu.photo'))}${button('home', t('menu.title'))}</div></div>`;
+      <div class="foot">${next ? button('story', t('result.story'), { cls: 'go', focus: true }) : button('again', t('result.again'), { cls: 'go', focus: true })}${next && button('again', t('result.again'))}${button('change', t('result.change'))}${won && button('photo', t('menu.photo'))}${button('home', t('menu.title'))}</div></div>`;
   },
   on: {
-    again: ui => { const { seed, ...c } = ui.app.config; ui.app.start(c); }, change: ui => { const { seed, ...c } = ui.app.config; ui.app.home(); ui.go('menu', {}, { reset: true }); ui.go('loadout', { config: c }); },
-    chapter: ui => { const n = ui.app.config.chapter + 1; ui.app.home(); ui.go('menu', {}, { reset: true }); ui.go('campaign', { n }); ui.go('briefing', { chapter: n }); },
+    again: ui => ui.app.start(again(ui)), change: ui => { const c = again(ui); ui.app.home(); ui.go('menu', {}, { reset: true }); ui.go('loadout', { config: c }); },
+    // Après une victoire de campagne : la scène, le choix du chapitre, la fin s'il y en a une, puis la carte.
+    story(ui, a, el, p) {
+      const c = p.gain.chapter, n = c.chapter, map = () => { ui.go('menu', {}, { reset: true }); ui.go('campaign', { n: Math.min(20, n + 1) }); }, end = () => { map(); if (c.ending) scene(ui, c.ending.scenes, { set: 'terminal' }); };
+      const ask = c.choices[0], lines = [...c.scenes.outro, ...(ask ? [{ who: ask.who, text: ask.question, choices: ask.options.map(o => ({ value: o.id, text: `${o.name}. ${o.text}` })) }] : [])]; ui.app.home(); ui.go('menu', {}, { reset: true });
+      scene(ui, lines, { set: 'terminal', then: v => { if (ask && v !== undefined) meta('campaign').choose(ui.app.profile, ask.id, v); end(); } });
+    },
     photo: ui => { const hero = ui.app.config.hero; ui.app.home(); ui.go('menu', {}, { reset: true }); ui.go('photo', { hero }); }, home: ui => { ui.app.home(); ui.go('menu', {}, { reset: true }); }
   },
   back(ui) { ui.app.home(); }
