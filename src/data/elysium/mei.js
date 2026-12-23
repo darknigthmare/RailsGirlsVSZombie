@@ -122,14 +122,14 @@ Elena: Pousse-toi. Tu trembles. Je tiens la pince.
 - Merci d'être… en ligne.
 * Clic. L'œil bleu s'allume. Numéro 91 regarde les trois visages au-dessus de lui, tousse, et dit : « Vous êtes nombreux. »
 
-# EVT126 M012
-* Project Lazarus, niveau moins neuf. Une aile effondrée. Il y a des gens derrière : trois chercheurs, et un drone qui émet encore, tout faible, depuis cent vingt jours.
-- C'est Numéro 88. Je l'avais cru perdu. Il a trouvé un passage d'air et il est resté dedans. Il leur a fait de la lumière.
+# EVT126 M013
+* Iron Fortress, sous le mur d'enceinte. Un atelier effondré. Il y a des gens derrière : trois mécaniciens, et un drone qui émet encore, tout faible, depuis cent vingt jours.
+- C'est Numéro 76. Je l'avais cru perdu. Il a trouvé un passage d'air et il est resté dedans. Il leur a fait de la lumière.
 Iris: Le sas se referme dans sept minutes. Il y a de la place pour un passage. Pas pour deux.
 * L'ouverture est haute comme une chaise. Mei a Numéro 91 dans les mains. C'est exactement pour cela qu'il a été fait. Elle ne le lâche pas.
 - C'est simple. Il entre, il élargit, ils sortent. Il ne ressort pas. C'est… sa fonction. C'est la fonction. Je l'ai fait quatre-vingt-dix fois.
 ? Numéro 91 allume son œil. « D'accord », dit-il. Il a une toute petite voix.
-> moi | On élargit nous-mêmes. À la main. | Vous avez creusé avec Mei, à la main, au niveau moins neuf. Vous n'avez perdu personne, pas même un drone.
+> moi | On élargit nous-mêmes. À la main. | Vous avez creusé avec Mei, à la main, sous l'Iron Fortress. Vous n'avez perdu personne, pas même un drone.
 - À la main ? Comme les gens de la montagne ?
 V: On est deux. Et Iris tient le sas.
 Iris: Je le tiens. Creusez.
@@ -138,10 +138,10 @@ Iris: Je le tiens. Creusez.
 V: Et ça le ramène.
 - … Je n'avais jamais mis de câble. En quatre-vingt-dix fois. Personne ne m'a dit de mettre un CÂBLE.
 =
-* Trois chercheurs sortent en clignant des yeux. La dernière porte contre elle un petit drone cabossé, vert menthe, une aile en moins. Numéro 88.
+* Trois mécaniciens sortent en clignant des yeux. Le dernier porte contre lui un petit drone cabossé, vert menthe, une aile en moins. Numéro 76.
 Iris: Le sas. Maintenant. Tous. Je vous en prie.
 - Tous. Oui. TOUS !
-* Dans le wagon, Mei a deux drones sur les genoux. Elle a sorti le carnet. Elle cherche la ligne 88. Il y a une date dessus. Elle la barre, très proprement, à la règle.
+* Dans le wagon, Mei a deux drones sur les genoux. Elle a sorti le carnet. Elle cherche la ligne 76. Il y a une date dessus. Elle la barre, très proprement, à la règle.
 - Je n'avais jamais barré une date.
 
 # EVT127 Q14
@@ -149,7 +149,7 @@ Iris: Le sas. Maintenant. Tous. Je vous en prie.
 - Fais attention au plafond, ils dorment. Et au sol, il compose.
 V: Il compose ?
 - L'aspirateur. Regarde la poussière. « Miette sous le lit / je t'évite et je reviens / automne partout. » C'est un défaut de trajectoire. Je ne le corrige pas.
-* Le mur du fond est couvert de petites plaques vertes. Quatre-vingt-dix. Sous chacune, un perchoir vide. L'une des plaques a été retournée : 88.
+* Le mur du fond est couvert de petites plaques vertes. Quatre-vingt-dix. Sous chacune, un perchoir vide. L'une des plaques a été retournée : 76.
 - C'est la chambre des robots. Moi, je dors… quelque part. Là. Sous les plans.
 ? Il y a une table. Elle est pour deux personnes. L'une des deux places est occupée par un étau.
 > etau | Retirer l'étau. | Vous avez libéré une chaise chez Mei. L'étau dort désormais sur l'étagère, avec une couverture.

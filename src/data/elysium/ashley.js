@@ -115,14 +115,14 @@ V: Il n'a pas de nom.
 V: Ce n'est pas nul.
 - Bon. Au lit, renard. Demain, je te cherche un nom. Ou je t'en laisse sans. On verra lequel fait le moins mal.
 
-# EVT006 M001
-* Le hall du salon d'armement existe encore, derrière l'avenue. Les affiches montrent Ashley, trois mètres de haut, souriant à une mitrailleuse.
+# EVT006 M003
+* Le hall du salon d'armement existe encore, dans la grande galerie du Dead Mall. Les affiches montrent Ashley, trois mètres de haut, souriant à une mitrailleuse.
 - Je suis plus grande que dans mon souvenir. Et j'ai de meilleures dents.
-V: Le wagon tient la rue. Tu as dix minutes.
+V: Le wagon tient la galerie. Tu as dix minutes.
 - Stand quarante-deux. C'est là. Ne regarde pas l'affiche, elle te suit des yeux, ils ont payé quelqu'un pour ça.
 * Sous une table renversée : un registre des entrées, gonflé d'humidité. Des noms, des heures, des signatures.
 - Ils faisaient signer tout le monde, à cause des armes. Tout le monde, Régul. Même les vestes grises.
-Elena: Ici le wagon. Ça bouge au bout de l'avenue. Je ne veux presser personne, mais je presse un peu.
+Elena: Ici le wagon. Ça bouge du côté des escalators. Je ne veux presser personne, mais je presse un peu.
 ? La page du dernier jour colle aux autres. Il faudrait du temps pour la détacher, ou l'emporter comme elle est.
 > page | Prends la page. Seulement elle, et doucement. | Vous avez décollé la bonne page, sous le nez de la horde.
 - Doucement, doucement… Je n'ai jamais rien fait doucement. Voilà. Quatorze heures six. « Paul Verdier. »
@@ -134,7 +134,7 @@ Elena: Ici le wagon. Ça bouge au bout de l'avenue. Je ne veux presser personne,
 =
 Elena: Vous êtes à bord ? Dites-moi que vous êtes à bord.
 - On est à bord. Démarre. Et Elena… ne mets pas la radio tout de suite.
-* Le wagon quitte l'avenue. Elle ne fait aucune blague pendant deux stations. Vous comptez.
+* Le wagon quitte la galerie. Elle ne fait aucune blague pendant deux stations. Vous comptez.
 - Je t'entends compter, Régul.
 
 # EVT007 Q14

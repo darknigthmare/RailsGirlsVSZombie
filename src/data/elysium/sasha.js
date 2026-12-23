@@ -123,18 +123,18 @@ V: On peut rester par terre un moment.
 V: Je suis l'arbitre.
 * Elle s'allonge sur le tapis, les bras en croix. Vous aussi. Une demi-heure. La lampe de gymnase s'éteint, puis se rallume toute seule. Personne ne se relève.
 
-# EVT096 M006
-* Terminal Zero, hangar de maintenance. Elle est venue chercher des batteries de piste. Au-dessus de la porte, le tableau des départs s'est arrêté sur sept heures quarante.
-- Les batteries sont au fond. Quatre. Deux chacun.
+# EVT096 M007
+* La sous-station du tunnel, juste sous Terminal Zero. Elle est venue chercher des bobines de transformateur. Au-dessus du quai de la navette, le tableau des vols s'est arrêté sur sept heures quarante.
+- Les bobines sont au fond. Quatre. Deux chacun.
 Bianca: J'ai la boîte noire du vol. Elle était dans la tour. Tu veux que je te dise ?
-* Bianca a dit ça dans la radio, d'une voix que vous ne lui connaissiez pas. Sasha a déjà une batterie sur l'épaule. Elle s'arrête.
+* Bianca a dit ça dans la radio, d'une voix que vous ne lui connaissiez pas. Sasha a déjà une bobine sur l'épaule. Elle s'arrête.
 - C'est quoi, ton « tu veux » ?
 Bianca: Ça veut dire que j'ai écouté. Et que ça se dit, ou que ça ne se dit pas. C'est toi, le commandant de bord.
-? La batterie pèse cinquante kilos. Elle ne pense pas à la poser.
-> poser | Pose la batterie d'abord. | Vous avez fait poser la batterie à Sasha avant qu'elle entende. Elle s'est assise dessus.
+? La bobine pèse cinquante kilos. Elle ne pense pas à la poser.
+> poser | Pose la bobine d'abord. | Vous avez fait poser la bobine à Sasha avant qu'elle entende. Elle s'est assise dessus.
 * Elle la pose. Elle s'assoit dessus. Elle a l'air très grande et très jeune capitaine.
 - Vas-y.
-> main | Prendre l'autre bout de la batterie. | Vous avez porté la batterie avec Sasha pendant que Bianca parlait. À deux, on tient mieux.
+> main | Prendre l'autre bout de la bobine. | Vous avez porté la bobine avec Sasha pendant que Bianca parlait. À deux, on tient mieux.
 * Vous prenez l'autre poignée. La charge se partage d'un coup.
 - Ok. … Vas-y, Bianca. On tient.
 =
@@ -142,7 +142,7 @@ Bianca: Ils ont déjà coupé les moteurs une fois, à cause des oiseaux. Ils on
 - Elles chantent quoi ?
 Bianca: Je ne sais pas. Un truc idiot. Avec des claquements de mains.
 - … L'échauffement. C'est l'échauffement. Oh, les filles.
-Bianca: Horde côté piste. Je vous donne trois minutes. J'aurais aimé pouvoir vous donner plus.
+Bianca: Horde côté tunnel. Je vous donne trois minutes. J'aurais aimé pouvoir vous donner plus.
 * Dans le wagon, Sasha ne parle pas. Et puis sa main se met à taper sur sa cuisse. Deux coups, un silence, trois coups. Vous attrapez le rythme au troisième passage.
 
 # EVT097 Q14
