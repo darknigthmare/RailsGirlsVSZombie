@@ -68,7 +68,7 @@ V: Toutes les trente-deux mesures.
 =
 V: Tu comptais les cœurs ?
 - Il fallait bien compter quelque chose.
-- J'ai commencé il y a longtemps, tu sais. À vingt-trois ans, je ne sais pas ce que j'aime comme musique. Je sais ce qui marche.
+- J'ai commencé il y a longtemps, tu sais. À vingt-cinq ans, je ne sais pas ce que j'aime comme musique. Je sais ce qui marche.
 V: Et là, tout de suite ?
 - Là, j'aimerais quelque chose de lent. Que personne n'achèterait.
 * Vous mettez quelque chose de lent. Elle danse les yeux fermés. Elle se trompe de pied et, au lieu de s'excuser, elle continue du mauvais.

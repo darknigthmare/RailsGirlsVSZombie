@@ -23,7 +23,8 @@ Les six premières viennent du prototype. **Le violet est réservé à Genesis**
 - Cel-shading à trois tons, contour variable plus épais à l'extérieur, reflets de cheveux dessinés.
 - Proportions adultes : 7 à 7,5 têtes. Mâchoires, mains et cous définis. Yeux stylisés sans dépasser un quart du visage en hauteur.
 - Un matériau dominant par héroïne : cuir pour Morgan, verre pour Akira, laine pour Freya.
-- 24 expressions, 15 visèmes.
+- 24 expressions, 15 visèmes. La bouche suit le texte de la réplique.
+- 28 gestes par héroïne, produits par le code ([D125](17-decisions.md)).
 
 ## Infectés
 

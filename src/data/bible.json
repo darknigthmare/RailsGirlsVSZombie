@@ -3,7 +3,7 @@
   "H001": {
    "id": "H001",
    "name": "Ashley",
-   "age": 24,
+   "age": 26,
    "height": 168,
    "job": "Mannequin de salons d'armement",
    "verb": "Enchaîner",
@@ -466,7 +466,7 @@
   "H011": {
    "id": "H011",
    "name": "Luna",
-   "age": 23,
+   "age": 25,
    "height": 164,
    "job": "Chanteuse",
    "verb": "Rythmer",
@@ -478,7 +478,7 @@
     95
    ],
    "silhouette": "couettes roses longues et basses, micro-casque, veste de scène.",
-   "colors": "rose vif, lilas, blanc. Femme de 23 ans : visage, corps et maintien d'adulte, aucun code enfantin.",
+   "colors": "rose vif, lilas, blanc. Femme de 25 ans : visage, corps et maintien d'adulte, aucun code enfantin.",
    "story": "Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : « Restez chez vous. » Des gens l'ont écoutée parce que c'était elle.",
    "wants": "dire enfin quelque chose de vrai.",
    "wrong": "elle croit que sa voix ne sait que vendre.",

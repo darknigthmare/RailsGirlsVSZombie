@@ -13,7 +13,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 
 | ID | Nom | Âge | Taille | Métier d'avant | Verbe | Plateforme | A/D/M/S |
 |---|---|---:|---:|---|---|---|---|
-| H001 | Ashley | 24 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
+| H001 | Ashley | 26 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
 | H002 | Raven | 29 | 178 | Mercenaire de Black Shield | Encaisser | T002 Iron Bastion | 95/90/40/35 |
 | H003 | Akira | 25 | 165 | Hackeuse | Surcharger | T006 Reactor | 90/50/70/75 |
 | H004 | Victoria | 34 | 180 | Officière d'artillerie | Ordonner | T011 Avalanche | 95/75/45/60 |
@@ -23,7 +23,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 | H008 | Morgan | 30 | 176 | Pyrotechnicienne de concert | Embraser | T007 Hellhound | 95/65/60/35 |
 | H009 | Rebecca | 32 | 170 | Urgentiste | Protéger | T013 Medic Rail | 45/80/65/100 |
 | H010 | Sasha | 27 | 182 | Volleyeuse internationale | Relancer | T008 Thunder | 75/85/75/90 |
-| H011 | Luna | 23 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
+| H011 | Luna | 25 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
 | H012 | Scarlet | 33 | 177 | Héritière et bibliophile | Marquer | T016 Phantom | 85/65/65/70 |
 | H013 | Mei | 25 | 160 | Roboticienne | Déployer | T014 Engineer | 65/60/70/100 |
 | H014 | Freya | 35 | 185 | Garde-côte polaire | Figer | T009 Frostbite | 80/85/50/80 |
@@ -178,7 +178,7 @@ Capitaine d'une équipe nationale dont l'avion n'est jamais arrivé à Terminal 
 
 ## H011 — Luna
 
-**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 23 ans : visage, corps et maintien d'adulte, aucun code enfantin.
+**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 25 ans : visage, corps et maintien d'adulte, aucun code enfantin.
 
 Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : *« Restez chez vous. »* Des gens l'ont écoutée parce que c'était elle.
 
@@ -322,7 +322,7 @@ Aeternum l'a construite pour parler au Collectif. Elle s'est réveillée dans le
 
 Huit gabarits adultes sans effet en jeu : MOR01 athlétique (Morgan, Carmen, Yuki), MOR02 élancée (Akira, Jillian, Bianca), MOR03 pulpeuse (Elena, Rebecca, Scarlet), MOR04 musclée (Raven, Sasha, Roxanne), MOR05 petite adulte (Luna, Mei), MOR06 grande (Victoria, Freya), MOR07 équilibrée (Ashley, Nyx, Iris), MOR08 synthétique (Aurora).
 
-Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 173 paramètres : proportions 12, torse 18, bras 14, jambes 16, visage 20, yeux 18, nez 12, bouche 14, oreilles 8, cheveux 12, peau 10, maquillage 10, physique 9. Les curseurs de proportions et de visage sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 21 ans.
+Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 56 curseurs et 10 couleurs ([D129](17-decisions.md)) : proportions 5, silhouette 7, visage 9, nez 5, bouche 7, yeux 13, sourcils 6, maquillage 2, cheveux 2. Ils sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 25 ans. Le moteur est fait (`src/render/pilots/creator.js`), l'écran reste à faire.
 
 ## Progression
 
