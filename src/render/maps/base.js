@@ -2,6 +2,7 @@
 // Une carte hérite de Decor, remplit this.k (gros volumes) et this.s (détails), puis appelle this.finish().
 // Pour la lumière globale, tout ce qui éclaire porte userData.light = { color, power, radius } (lampes, enseignes, feux, repères posés par glowAt).
 // Pour le streaming, finish() range les pièces par zone (this.zoneOf) dans des groupes marqués userData.chunk = true ; userData.zone donne leur nom.
+import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { G, FOG, lightCone, pbr } from '../env.js';
 import { NOISE } from '../glsl.js';
@@ -57,11 +58,7 @@ export class Decor {
     m.userData.light = { color, power: opt.power ?? 5, radius: Math.max(w, h) * 1.6, on: () => s.now }; this.signs.push(s); return this.add(m); }
   // Petites pièces peintes : plusieurs couleurs unies tiennent dans une seule matière, la teinte passe dans les sommets. Un appel au lieu d'un par couleur.
   // this.small : matières fondues dans les pièces répétées et mobiles. this.plain : matières fondues aussi dans les zones. À remplir avant de dessiner.
-  fuse(kit, list) {
-    const all = [...kit.sets.keys()].filter(m => list?.has(m)); if (all.length < 2) return kit; const M = this.tinted ??= pbr({ color: 0xffffff, roughness: 0.62, metalness: 0.12, vertexColors: true }, { scale: 2.2, bump: 0.008, vary: 0.45, grime: 0.5 }), out = kit.sets.get(M) ?? [];
-    for (const m of all) { for (const g of kit.sets.get(m)) { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = m.userData.albedo ?? m.color.toArray(); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); out.push(g); } kit.sets.delete(m); const o = kit.solids.get(m); if (o) { kit.solids.set(M, [...(kit.solids.get(M) ?? []), ...o]); kit.solids.delete(m); } }
-    kit.sets.set(M, out); return kit;
-  }
+  fuse(kit, list) { return fuse(kit, list, this.tinted ??= tinted()); }
   // Pièce répétée : fill(kit) la dessine une fois, places donne [x, y, z, ry, échelle, rx, rz] pour chaque copie. Une matière = un appel de dessin.
   many(fill, places, { cast = true } = {}) {
     if (!places.length) return []; const k = new Kit(), g = new T.Group(); fill(k); this.fuse(k, this.small).build(g); const o = new T.Object3D();
