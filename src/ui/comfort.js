@@ -1,8 +1,7 @@
 // Aides visuelles posées sur l'image du jeu : contours d'infectés et formes simplifiées pour les phobies. Ne touche ni aux règles ni aux points de vie.
 import * as T from 'three';
-import { bible } from '../sim/core.js';
-const LAYER = 9, INSECT = /spider|insect|wasp|hornet|roach|larva|maggot|mantis|moth|fly\b|beetle|worm|centipede|mosquito|swarm|hive|arach|parasite|araign|insect|ver\b|larve|essaim/i, RAT = /\brat|rodent|rongeur/i;
-export const phobia = (id, o) => { const z = bible.infected[id] ?? bible.bosses[id]; if (!z) return false; const s = `${z.name} ${z.text ?? ''}`; return (o.phobiaInsects && INSECT.test(s)) || (o.phobiaRats && RAT.test(s)); };
+import { phobia } from './phobia.js';
+const LAYER = 9;
 export class Comfort {
   constructor(app) { this.app = app; this.stand = new Map(); this.geo = new T.CapsuleGeometry(1, 1, 4, 12); this.mat = new T.MeshStandardMaterial({ color: 0x8a8f98, roughness: 0.8 }); this.eye = new T.MeshBasicMaterial({ color: 0xffcc66 }); }
   option(k, v) { if (k === 'outlineColor' && this.edge) this.edge.uniforms.uColor.value.set(v); if (k === 'outline' && !v) this.free(); if (k.startsWith('phobia')) this.dirty = true; }

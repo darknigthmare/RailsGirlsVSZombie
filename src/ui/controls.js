@@ -27,7 +27,7 @@ export class Controls {
     canvas.addEventListener('wheel', e => { if (active()) this.hits.add(e.deltaY < 0 ? 'WheelUp' : 'WheelDown'); }, { passive: true });
     addEventListener('keydown', e => {
       if (this.capture) { e.preventDefault(); e.stopPropagation(); this.capture(e.code); return; }
-      if (e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.code !== 'Escape') return; if (this.map.pause.includes(e.code)) { onPause(); return; }
+      if (e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.code !== 'Escape') return; if (this.map.pause.includes(e.code)) { if (onPause(e.code)) e.preventDefault(); return; }
       if (!active()) return; this.device = 'keys'; this.press(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Tab') e.preventDefault();
     }, true);
     addEventListener('keyup', e => this.release(e.code));

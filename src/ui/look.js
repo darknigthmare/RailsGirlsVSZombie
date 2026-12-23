@@ -11,7 +11,7 @@ export const standard = hero => { const name = heroByName(hero)?.outfits[0]; ret
 export const signatures = hero => (heroByName(hero)?.outfits ?? []).map(n => Object.values(bible.costumes).find(c => c.name === n)?.id).filter(Boolean);
 export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}; return { costume: h.costume ?? standard(hero), hair: h.hair ?? null, colors: h.colors ?? null, level: app.options.level }; }
 export function wear(pilot, hero, look, options) {
-  if (options) { pilot.motion = options.motion; pilot.physics = [0, 0.5, 1][options.physics] ?? 1; pilot.wear = options.wear; }
-  if (pick('COSTUMES')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level: look.level, colors: look.colors ?? undefined });
+  if (options) { pilot.motion = options.motion; pilot.physics = [0, 0.5, 1][options.physics] ?? 1; if (typeof pilot.wear === 'function') pilot.wear(options.wear ? undefined : 0); else pilot.wear = options.wear; }
+  if (pick('COSTUMES') || pick('EXPRESSIONS')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level: look.level, colors: look.colors ?? undefined });
   const known = P.LOOKS?.[hero] ? hero : 'Ashley'; pilot.dress(known, look.level === LEVELS[0] ? 'Tactical' : 'Glamour');
 }

@@ -17,10 +17,11 @@ import { Stage } from './ui/stage.js';
 import { Controls } from './ui/controls.js';
 import { Comfort } from './ui/comfort.js';
 import { Journal, replay } from './ui/journal.js';
-import { defaults, restore, assisted } from './ui/settings.js';
+import { defaults, restore, assisted, graphicsOf } from './ui/settings.js';
 import { assistAim, onTarget, nearest, foePoint } from './ui/aim.js';
 import { lookOf, wear } from './ui/look.js';
 import { t, setLang } from './ui/text.js';
+import { live } from './ui/meta.js';
 import { Profile } from './meta/profile.js';
 import { consume } from './game/events.js';
 import { setSky, stepAtmosphere } from './game/atmosphere.js';
@@ -49,9 +50,9 @@ class App {
   get saved() { return this.savedRun ??= parse(read(RUN)); }
 
   async init() {
-    const q = this.quality = query.has('q') ? Number(query.get('q')) : options.quality === 'auto' ? (touch ? 0 : 1) : options.quality;
+    this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? (touch ? 0 : 2) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
-    this.ratio = Number(query.get('ratio')) || Math.min(devicePixelRatio, [1, 1.25, 1.75][q]); renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
+    this.top = this.maxRatio(); this.ratio = Number(query.get('ratio')) || this.top; renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.store(); this.fail(); });
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
     await progress(12, t('load.sky')); this.sky = new Sky(renderer, q); scene.add(this.sky.dome);
@@ -70,31 +71,40 @@ class App {
   // --- Réglages ------------------------------------------------------------------
   choose(k, v) { options[k] = v; this.save(); if (!this.pilot) return; if (k === 'hero' || k === 'level' || k === 'outfit') this.dress(); if (k === 'weapon' || k === 'platform') this.arm(options); }
   option(k, v, quiet) {
-    options[k] = v; const { fx, horde, pilot, sound } = this; if (k === 'motion' && pilot) pilot.motion = v; if (k === 'gore' && fx) { fx.gore = horde.gore = v > 0; fx.goreLevel = horde.goreLevel = v; if (fx.decals) fx.decals.visible = v > 0; }
+    if (k.startsWith('graphics.')) { options.graphics[k.slice(9)] = v; k = 'graphics'; } else options[k] = v; if (k === 'graphics' || k === 'quality') this.setGraphics(); const { fx, horde, pilot, sound } = this; if (k === 'motion' && pilot) pilot.motion = v; if (k === 'gore' && fx) { fx.gore = horde.gore = v > 0; fx.goreLevel = horde.goreLevel = v; if (fx.decals) fx.decals.visible = v > 0; }
     if (sound.volume && (k in sound.volume || (k === 'weapons' && 'sfx' in sound.volume))) { sound.volume[k in sound.volume ? k : 'sfx'] = v; sound.apply(); } if (k === 'level' || k === 'physics' || k === 'wear') { if (pilot && !quiet) this.dress(); } this.comfort?.option(k, v); if (k === 'bindings') this.controls.rebind(); if (!quiet) { this.save(); this.ui.settings(); }
   }
+  // Image : chaque module de rendu lit app.graphics et peut offrir setGraphics(graphics) pour changer à chaud. Le niveau global ne change qu'au rechargement.
+  setGraphics() {
+    if (!this.renderer) return; const tier = options.quality === 'auto' || query.has('q') ? this.tier : options.quality, g = this.graphics = graphicsOf(options, tier); this.needsReload = Math.min(2, tier) !== Math.min(2, this.built);
+    for (const m of [this.stream, this.sky, this.post, this.world, this.fx, this.horde]) m?.setGraphics?.(g); this.top = this.maxRatio(); if (!query.has('ratio')) { this.ratio = Math.min(this.ratio, this.top); if (!g.adaptive) this.ratio = this.top; if (this.comfort) this.resize(); }
+  }
+  maxRatio() { return Math.max(0.4, Math.min(devicePixelRatio, 2) * this.graphics.scale / 100); }
+  imageNow() { const s = this.renderer.getDrawingBufferSize(new T.Vector2()); return { w: s.x, h: s.y, fps: Math.round(1 / (this.avg ?? 1 / 60)) }; }
+  resetOptions(keys) { const base = defaults(false, touch); for (const k of keys) { const [a, b] = k.split('.'); this.option(k, structuredClone(b ? base[a][b] : base[a])); } }
   save() { write(STORE, JSON.stringify(options)); }
   dress(hero = this.config?.hero ?? options.hero) { wear(this.pilot, hero, lookOf(this, hero), options); }
   arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); }
 
   // --- Déroulement ----------------------------------------------------------------------
-  setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; document.querySelector('#touch').classList.toggle('on', touch || this.controls.device === 'touch'); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
+  setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; const tap = m === 'fight' && (touch || this.controls.device === 'touch'); document.querySelector('#touch').classList.toggle('on', tap); document.body.classList.toggle('touching', tap); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
   scene3d(want) { if (want) this.stage.show(want); else this.stage?.hide(); }
   home() { this.paused = false; this.later = null; this.controls.clear(); this.horde.clear(); this.fx.clear(); this.hole = 0; this.super = null; this.config = null; this.journal = null; this.ui.hud.reset(); this.dress(); this.game = this.newGame({ map: this.mapId }); this.arm(options); this.setSky(1, 'MET03'); this.setMode('title'); if (options.seen || query.has('manual') || query.has('debug')) this.ui.title(); else this.ui.go('first', {}, { reset: true }); }
-  newGame(config = {}) { return new Siege(this.full(config)); }
+  newGame(config = {}) { return this.create(this.full(config)); }
+  create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return JSON.parse(JSON.stringify({ ...this.profile.loadout?.(c), ...c })); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return JSON.parse(JSON.stringify(c)); }
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
-  async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, new Siege(c)); }
+  async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
-    this.sound.start(); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
-    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: bible.maps[config.map].name })); } if (config.map !== this.mapId) await this.loadMap(config.map); this.arm(config); this.dress(config.hero); this.game = game; this.watch(game);
+    this.sound.start(); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
+    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); this.arm(config); this.dress(config.hero); this.game = game; this.watch(game);
     if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
   async warm(config, game) {
-    const ids = new Set([game.rules.boss]); try { const probe = new Siege(config); for (let d = 1; d <= Math.min(12, probe.lastDay); d++) { probe.day = d; for (const w of schedule(probe)) ids.add(w.id); } } catch (e) { console.warn('horde', e); Object.keys(data.infected).forEach(id => ids.add(id)); } this.species = [...ids].filter(Boolean);
+    const ids = new Set([game.rules.boss]); try { const probe = this.create(config); for (let d = 1; d <= Math.min(12, probe.lastDay); d++) { probe.day = d; for (const w of schedule(probe)) ids.add(w.id); } } catch (e) { console.warn('horde', e); Object.keys(data.infected).forEach(id => ids.add(id)); } this.species = [...ids].filter(Boolean);
     try { this.horde.warmup(game, this.species); } catch (e) { console.warn('horde', e); } const ghosts = []; for (const id of this.species) { try { const e = this.horde.make(id, 0); e.holder.position.set(0, -30, -12); this.scene.add(e.holder); ghosts.push(e); } catch { /* espèce encore sans modèle */ } if (ghosts.length % 4 === 0) await progress(60 + 30 * ghosts.length / this.species.length); }
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {}); for (const e of ghosts) this.horde.release(e);
   }
@@ -114,7 +124,7 @@ class App {
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start(); this.ui.close(); await progress(5, t('load.replay'));
     try {
-      const { game, journal, extra } = await replay(text, c => { const g = new Siege(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack);
+      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
     } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
@@ -128,7 +138,7 @@ class App {
 
   // --- Commandes ----------------------------------------------------------------------------
   bind() {
-    this.controls.bind(this.renderer.domElement, { active: () => this.mode === 'fight' && !this.paused, onPause: () => { if (this.mode === 'fight') this.pause(); }, onMove: (x, y) => this.ui.cross(x, y) }); this.ui.cross(this.pointer.x, this.pointer.y); this.renderer.domElement.addEventListener('pointerdown', () => this.sound.start());
+    this.controls.bind(this.renderer.domElement, { active: () => this.mode === 'fight' && !this.paused, onPause: code => { if (this.mode !== 'fight' || (this.paused && (code === 'Escape' || this.ui.stack.length > 1 || this.ui.modal))) return false; this.pause(); return true; }, onMove: (x, y) => this.ui.cross(x, y) }); this.ui.cross(this.pointer.x, this.pointer.y); this.renderer.domElement.addEventListener('pointerdown', () => this.sound.start());
     addEventListener('blur', () => { this.controls.clear(); if (this.mode === 'fight' && !this.paused && !query.has('manual') && !query.has('debug')) this.pause(true); }); addEventListener('resize', () => this.resize());
     addEventListener('pagehide', () => this.store()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'fight' && !this.paused && !query.has('manual')) this.pause(true); else this.store(); } });
   }
@@ -145,10 +155,15 @@ class App {
   bump(v) { this.shake = Math.min(1.4, this.shake + v); }
 
   // --- Boucle ------------------------------------------------------------------------------------
-  loop(now) { requestAnimationFrame(n => this.loop(n)); const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; const pad = this.controls.pad(dt, (x, y) => this.ui.cross(x, y)); if (pad.length) this.padMenu(pad); this.advance(dt); this.adapt(dt); this.draw(dt); }
+  loop(now) {
+    requestAnimationFrame(n => this.loop(n)); if (now - this.last < 1000 / this.graphics.fps - 3) return; const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; const pad = this.controls.pad(dt, (x, y) => this.ui.cross(x, y)); if (pad.length) this.padMenu(pad); this.advance(dt); this.adapt(dt); this.draw(dt);
+  }
   padMenu(list) { if (this.mode === 'fight' && !this.paused) { if (this.controls.hit('pause')) this.pause(true); return; } this.ui.padPress(list); if (this.paused && list.includes('Pad9')) this.pause(false); }
-  // Résolution dynamique : la fluidité passe avant le nombre de pixels.
-  adapt(dt) { if (options.quality !== 'auto' || document.hidden || query.has('ratio')) return; this.avg = (this.avg ?? 1 / 60) * 0.97 + dt * 0.03; if ((this.wait = (this.wait ?? 3) - dt) > 0) return; const top = Math.min(devicePixelRatio, 1.25); let r = this.ratio; if (this.avg > 1 / 48) r = Math.max(0.6, r - 0.12); else if (this.avg < 1 / 58) r = Math.min(top, r + 0.06); if (r !== this.ratio) { this.ratio = r; this.resize(); } this.wait = 1.2; }
+  // Résolution dynamique : la fluidité visée passe avant le nombre de pixels. Un gestionnaire de qualité (stream.adapt) prend le relais s'il existe.
+  adapt(dt) {
+    this.avg = (this.avg ?? 1 / 60) * 0.97 + dt * 0.03; if (document.hidden || query.has('ratio')) return; if (this.stream?.adapt) { this.stream.adapt(dt, this); return; } if (!this.graphics.adaptive || (this.wait = (this.wait ?? 3) - dt) > 0) return; const goal = this.graphics.fps, r = this.ratio, fps = 1 / this.avg;
+    this.wait = 1.2; const next = fps < goal * 0.8 ? Math.max(this.top * 0.5, r - 0.12) : fps > goal * 0.96 ? Math.min(this.top, r + 0.06) : r; if (next !== r) { this.ratio = next; this.resize(); }
+  }
 
   advance(real) {
     if (this.paused) return; const g = this.game, dt = this.mode === 'fight' ? real * options.speed / 100 : real; this.dt = dt; if (this.later && (this.later.t -= dt) <= 0) { const run = this.later.run; this.later = null; run(); }

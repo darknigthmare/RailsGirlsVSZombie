@@ -74,6 +74,7 @@ export class Hud {
       case 'loot': this.app.ui.toast(t('hud.loot'), 'good'); break;
       case 'day': { this.reset(); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name} : ${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)} : ${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
       case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
+      case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: e.text, x: e.x, z: e.z ?? 0 }); break;
       case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
     }
   }
@@ -88,9 +89,9 @@ export class Hud {
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
-    const { el } = this, c = el['h-c'], fill = goal?.progress ?? null, showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; c.hidden = !showCharge && fill === null;
+    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
-    const text = goal ? (typeof goal === 'string' ? goal : goal.text ?? '') : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+    const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
   }
   text(n, v) { if (n.textContent !== v) n.textContent = v; }
   boss(b, s) {

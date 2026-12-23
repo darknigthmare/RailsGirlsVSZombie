@@ -17,7 +17,7 @@ export class UI {
   }
   // Applique thème, taille, contraste et palette à toute la page.
   settings() {
-    const o = this.app.options, d = document.documentElement; if (o.lang !== lang()) setLang(o.lang); d.lang = o.lang; d.dataset.theme = o.theme; d.dataset.palette = o.palette; d.dataset.contrast = o.contrast ? 'high' : 'normal'; d.dataset.hud = o.hud; d.dataset.calm = o.calm; d.dataset.motion = o.motion < 1 ? 'less' : 'full';
+    const o = this.app.options, d = document.documentElement; if (o.lang !== lang()) setLang(o.lang); d.lang = o.lang; d.dataset.theme = o.theme; d.dataset.palette = o.palette; d.dataset.contrast = o.contrast ? 'high' : 'normal'; d.dataset.hud = o.hud; d.dataset.calm = o.calm; d.dataset.subbox = o.subtitleBox ? 'on' : 'off'; d.dataset.motion = o.motion < 1 ? 'less' : 'full';
     d.style.setProperty('--text', o.text / 100); d.style.setProperty('--thumb', o.touchSize + 'px'); d.style.setProperty('--thumb-a', o.touchOpacity / 100); d.style.setProperty('--sub', o.subtitleSize / 100); this.hud.settings();
     for (const [k, s] of [['left', '◀'], ['right', '▶'], ['up', '▲'], ['down', '▼']]) { const b = $(`[data-do=${k}]`); if (b) { b.textContent = s; b.setAttribute('aria-label', t('act.' + k)); } } for (const b of $$('#touch [data-do]')) { const k = b.dataset.do; b.setAttribute('aria-label', t('act.' + k)); if (!['left', 'right', 'up', 'down'].includes(k)) b.textContent = t('touch.' + k); }
     const r = $('#rotate'); if (r) r.textContent = t('rotate');
@@ -31,7 +31,8 @@ export class UI {
     const screen = this.screens[id]; if (!screen) { console.warn('écran inconnu', id); return; } this.leave(); if (reset) this.stack = []; else if (replace) this.stack.pop();
     this.stack.push({ screen, p: { ...p } }); this.enter();
   }
-  back() { const s = this.now; if (s?.back) return s.back(this, this.p); if (this.stack.length < 2) return; this.app.sound.play('ui'); this.leave(); this.stack.pop(); this.enter(); }
+  back() { const s = this.now; if (s?.back) return s.back(this, this.p); this.app.sound.play('ui'); this.pop(); }
+  pop() { if (this.stack.length < 2) return; this.leave(); this.stack.pop(); this.enter(); }
   leave() { const s = this.now; if (s && !this.closed) s.leave?.(this, this.p); }
   enter() { const { now: s, p } = this; this.closed = false; this.hovered = null; this.menu.hidden = false; s.enter?.(this, p); if (this.now !== s) return; this.app.scene3d?.(s.stage ? s.stage(this, p) : null); this.draw(true); }
   // Ferme les menus pour laisser la place au combat.
@@ -53,7 +54,7 @@ export class UI {
 
   keydown(e) {
     if (this.closed || e.defaultPrevented || this.app.controls?.capture) return; this.keys = true; if (this.modal) { if (e.key === 'Escape') { e.preventDefault(); this.modal(false); } else if (e.key === 'Tab') this.trap(e, $('#dialog')); return; }
-    if (e.key === 'Escape' && this.stack.length) { if (this.now.id !== 'pause') { e.preventDefault(); this.back(); } return; } if (this.now?.key?.(this, e, this.p)) { e.preventDefault(); return; }
+    if (e.key === 'Escape' && this.stack.length) { e.preventDefault(); this.back(); return; } if (this.now?.key?.(this, e, this.p)) { e.preventDefault(); return; }
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], a = document.activeElement; if (!d || /^(SELECT|TEXTAREA)$/.test(a?.tagName) || (a?.tagName === 'INPUT' && (d[0] || a.type === 'number'))) return; e.preventDefault(); this.step(...d);
   }
   trap(e, root) { const l = $$(FOCUS, root), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); }
