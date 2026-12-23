@@ -11,7 +11,7 @@ export default {
   U126: { stats: { genHp: 0.1 }, on: taken('U126', refreshGens) },
   U127: { stats: { charge: 0.04 } },
   U128: { on: { genDown: (s, c) => { if (!c.saved) c.gen.lostOn = s.day; }, income: (s, c, r) => { for (const g of s.gens) if (g.hp <= 0 && g.lostOn === s.day) c.gained += s.genCharge(g) * 0.3 * r; } } },
-  U129: { needs: s => s.rules.build && freeCell(s) !== undefined, on: taken('U129', s => { const slot = freeCell(s); if (slot === undefined) { s.credits += GENERATORS.GEN03.price; return; } s.gens = s.gens.filter(g => g.slot !== slot); const gen = s.makeGen('GEN03', slot); s.gens.push(gen); s.emit('build', { slot, gen }); }) },
+  U129: { needs: s => s.rules.build && s.freeSlots().length > 0, on: taken('U129', s => { const slot = freeCell(s); if (slot === undefined) { s.credits += GENERATORS.GEN03.price; return; } s.gens = s.gens.filter(g => g.slot !== slot); const gen = s.makeGen('GEN03', slot); s.gens.push(gen); s.emit('build', { slot, gen }); }) },
   U130: { on: { genHit: (s, c, r) => { const near = alive(s).filter(g => g !== c.gen && gap(g, c.gen) <= 7); if (!near.length || !(c.value > 0)) return; const share = c.value * 0.15 * r; c.value -= share; for (const g of near) g.hp = Math.max(1, g.hp - share / near.length); } } },
   // Un coup dure une seconde : les griffes frappent en continu.
   U131: { on: { genHit: (s, c) => { const g = c.gen; if (!(c.value > 0)) return; if (once(s, 'U131-' + g.uid)) { g.guardUntil = s.time + 1; s.emit('shield', { target: g, points: 0 }); } if (g.guardUntil > s.time) c.value = 0; } } },

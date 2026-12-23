@@ -1,6 +1,6 @@
 // Compare les vingt héroïnes avec le même tireur automatique, les mêmes graines et la même façon d'acheter.
 // Ce tireur est moyen : visée tremblante, temps de réaction, réflexes simples pour les compétences. Il mesure les écarts entre kits, pas le plaisir ni la difficulté réelle.
-// Usage : node tools/balance/heroes.mjs [parties=200] [crise=I] [arme=W001] [prénoms séparés par des virgules]
+// Usage : node tools/balance/heroes.mjs [parties=200] [crise=II] [arme=W001] [prénoms séparés par des virgules]
 import { fork } from 'node:child_process';
 import { Siege, HEROES } from '../../src/sim/siege.js';
 import { local, weakest, onBeat } from '../../src/sim/cards/tools.js';
@@ -12,7 +12,7 @@ const WHEN = { // Quand presser la compétence ; par défaut dès que trois infe
   Sasha: s => s.gun.ammo < s.magazine * 0.25 && s.foes.length > 1, Yuki: s => s.foes.length > 2 || s.foes.some(f => f.max > 400), Raven: s => s.invaders.length > 0 || !!s.boss, Aurora: s => (s.gun.heat > 40 && s.foes.length > 2) || s.shotsInFlight.length > 0
 };
 const ULTIMATE = { Elena: s => s.gens.some(g => g.hp <= 0) || weakest(s)?.hp < weakest(s)?.max * 0.5, Rebecca: s => weakest(s)?.hp < weakest(s)?.max * 0.45, Yuki: s => s.foes.filter(f => f.hp < f.max * 0.35).length > 3 || s.foes.length > 8 || !!s.boss };
-export function play(config, { sigma = 1.5, react = 0.4, head = 0.14, seconds = 2200, inspect } = {}) {
+export function play(config, { sigma = 2.2, react = 0.5, head = 0.14, seconds = 2200, inspect } = {}) {
   const s = new Siege(config), random = rng(config.seed ^ 0x77aa11), noise = () => (random() + random() + random() - 1.5) / 1.5; let goal = null, wait = 0, high = false, ox = 0, oy = 0, drift = 0;
   for (let t = 0; t < seconds; t += STEP) {
     if (s.phase === 'victory' || s.phase === 'defeat') break;
@@ -36,7 +36,7 @@ export function play(config, { sigma = 1.5, react = 0.4, head = 0.14, seconds = 
 export function score(hero, count, crisis, weapon, first = 1, options) {
   const r = { hero, wins: 0, days: 0, charge: 0, lost: {}, count }; for (let seed = first; seed < first + count; seed++) { const s = play({ seed, hero, crisis, weapon }, options); if (s.phase === 'victory') r.wins++; else r.lost[s.reason ?? 'temps'] = (r.lost[s.reason ?? 'temps'] ?? 0) + 1; r.days += s.day; r.charge += s.charge; } return r;
 }
-const [, file, count = '200', crisis = 'I', weapon = 'W001', names] = process.argv;
+const [, file, count = '200', crisis = 'II', weapon = 'W001', names] = process.argv;
 if (process.argv[2] === 'part') { process.on('message', m => { process.send(score(m.hero, m.count, m.crisis, m.weapon)); }); }
 else if (file?.endsWith('heroes.mjs')) {
   const jobs = names ? names.split(',') : Object.keys(HEROES), total = jobs.length, done = [];
