@@ -5,7 +5,15 @@ import { WORLD } from './text/world.js';
 
 export const TEXT = { ...SYSTEM, ...PLAY, ...WORLD }; // clé : [français, anglais]
 let at = 0;
-export const setLang = v => { at = v === 'en' ? 1 : 0; };
+// Le catalogue, la campagne et les archives sont écrits en français. Leur anglais vit dans text/en/, chargé au premier passage en anglais seulement ;
+// il s'échange alors sur place, et onLang prévient l'écran ouvert. english() rend la promesse de ce chargement.
+let book = null, loading = null; const heard = new Set();
+export const onLang = f => { heard.add(f); return () => heard.delete(f); };
+export const english = () => (loading ??= import('./text/en/tables.js').then(m => { book = m; }));
+const settle = () => { if (!book) return; book.speak(at ? 'en' : 'fr'); for (const f of heard) f(); };
+export const setLang = v => { const next = v === 'en' ? 1 : 0; if (next === at) return; at = next; if (book || !at) settle(); else english().then(settle).catch(e => console.warn('Anglais du catalogue indisponible :', e)); };
+// Traduit une valeur du jeu qui sert aussi de clé (famille, rareté, élément…) ou une phrase courte de la partie. Inconnue : rendue telle quelle.
+export const say = fr => (at && book ? book.word(fr) ?? fr : fr);
 export const lang = () => (at ? 'en' : 'fr');
 export const tr = (key, v) => { const s = TEXT[key]?.[at]; return s === undefined ? undefined : v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s; };
 export const t = (key, v) => tr(key, v) ?? key;
