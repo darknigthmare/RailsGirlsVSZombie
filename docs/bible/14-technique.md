@@ -61,18 +61,18 @@ PAUSE depuis COMBAT et FINAL_ASSAULT
 MAIN_MENU ↔ ELYSIUM, WARDROBE, PHOTO_MODE
 ```
 
-Toute transition absente de cette liste est une erreur levée en test.
+Toute transition absente de cette liste est une erreur levée en test (`tests/net-donnees.test.mjs`).
 
 ## Données
 
 Fiche commune : `id, name, category, dependencies, assets, contentRating, status, license, version`. Un fichier manquant vaut `null`, jamais un faux chemin.
 
-Validation à chaque build : identifiants uniques, références résolues, aucun cycle, licences renseignées, statut prouvé.
+Validation à chaque passage des tests : identifiants uniques, références résolues, aucun cycle (`tests/net-donnees.test.mjs`). Licences et statuts : tenus à la main, tous les assets sont faits par le code.
 
 ## Sauvegarde
 
-- `schemaVersion` + migrations testées ; la sauvegarde précédente est gardée.
-- Trois blocs : profil, partie en cours, options. Sauvegarde en nuage par la plateforme.
+- Version + migrations testées ; la sauvegarde précédente est gardée, comme toute sauvegarde abîmée ou venue d'un jeu plus récent (D124).
+- Trois blocs : profil, partie en cours, options, réunis dans un seul fichier à l'export. Un fichier est lu et contrôlé en entier avant de toucher à la progression. Sauvegarde en nuage par la plateforme : hors version web.
 - Écriture à chaque intermission. Reprise au début de la boutique, avec l'état des graines : recharger ne change pas les offres.
 - Un achat est une transaction : solde vérifié, débit et objet écrits ensemble, identifiant unique.
 
@@ -95,7 +95,15 @@ Cibles non mesurées. Le détail du budget GPU est en [page 19](19-rendu-next-ge
 
 ## Coop
 
-2 à 4 joueurs, serveur autoritaire, prédiction du déplacement, reconnexion complète. Fait partie de la 1.0, après la slice. Rien dans la slice ne doit l'empêcher ; rien ne doit l'anticiper.
+Deux joueuses, sur la même machine ou à distance ; au-delà, la machine pilote (D43, D120). Il n'y a pas de serveur.
+
+- **Pas verrouillé.** Chaque page envoie ses commandes, jamais l'état. Un pas n'est joué que lorsque les deux jeux de commandes sont là. Un délai de 1 à 20 pas, réglé seul d'après la liaison, absorbe la latence.
+- **Contrôle.** Somme de contrôle de l'état toutes les 120 images. En cas d'écart, l'hôtesse renvoie son journal et l'invitée rejoue la partie.
+- **Coupure.** Sans nouvelle, la partie attend et le dit. Un nouveau code ramène l'invitée au même point ; l'hôtesse peut aussi continuer avec une IA.
+- **Messages reçus.** Taille, type et bornes vérifiés, sinon la liaison est coupée. Ni texte libre ni code ne circulent : dix phrases toutes faites, envoyées par numéro.
+- **Calcul.** Les deux pages comparent la version des règles et les fonctions mathématiques du navigateur ; si elles diffèrent, elles passent à des fonctions calculées par le jeu, identiques partout.
+
+Preuves : `tests/net-*.test.mjs` (latence de 90 ms, 15 % de pertes, doublons, divergence, coupure) et `tools/qa/duo.mjs` (deux pages, vraie liaison).
 
 ## Chaîne d'assets
 

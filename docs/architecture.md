@@ -64,12 +64,27 @@ Chaque mode vit dans `src/sim/modes/` ; `index.js` les assemble. En plus de `rul
 | `s.visibility`, `s.seen(foe)` | portée de vue en mètres (99 : claire) et visibilité réelle : lampe, lumières, yeux |
 | `s.weather` `s.nextWeather` `s.dayEvent` `s.nextEvent` | état du jour et annonce de la veille |
 | `s.frost` `s.lights` `s.lamp` `s.eyes` `s.railBlock` | givre du rail (0 à 1), lumières au sol, lampe, yeux seuls visibles, moitié de rail coupée |
-| `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première |
+| `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première. `s.second` : la deuxième place humaine (`src/sim/modes/seats.js`), `seatView(s)` : la partie vue de cette place |
 | `s.sectors`, `s.boss.lastHope` | chapitre 20 ; `config.slowBosses` devient `bossMemory` |
 
 Événements : `notice` {text, sub, x, z}, `allyIn` `allyOut` {ally, safe}, `rescued`, `objective`, `pickup`, `gate`, `gateDone`, `nodeWake`, `railFrost`, `railThaw`, `wingFire`, `wingReload`, `lastHope`. Annonces nouvelles de `telegraph` : `lightning`, `leak`, `jolt`, `sand`, `crate`, `wave`. En Boss Rush, `s.boss` vaut `null` entre deux boss alors que la phase reste `boss`.
 
 `node tools/balance/modes.mjs modes|chapitres|missions 6 I bon` mesure la difficulté avec le robot tireur.
+
+## Partie à deux
+
+`src/sim/modes/seats.js` donne à la deuxième joueuse ses propres arme, héroïne, vie et énergie dans une seule simulation. `src/net` ne connaît ni rendu ni écran, sauf `remote.js` et `local.js` qui le relient au jeu :
+
+| Fichier | Rôle |
+|---|---|
+| `lockstep.js` | pas verrouillé, délai, sommes de contrôle |
+| `frames.js` `config.js` | paquets et configuration, contrôlés à la réception |
+| `session.js` | accueil, synchronisation par le journal, pause, coupure, reprise |
+| `signal.js` `rtc.js` | codes `DS1-…` et liaison WebRTC directe |
+| `exact.js` `digest.js` `version.js` | mathématiques identiques partout, somme de contrôle, version des règles |
+| `remote.js` `local.js` | séance à distance, manette sur la même machine |
+
+`node tools/qa/duo.mjs <dossier> jeu|local|bloque` joue une partie entre deux pages du même navigateur.
 
 ## Boss
 
