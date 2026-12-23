@@ -26,6 +26,8 @@ export function levelFor(options, costumeId) {
 }
 export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}, costume = h.costume ?? standard(hero); return { costume, hair: h.hair ?? null, colors: h.colors ?? null, level: levelFor(app.options, costume) }; }
 // Coud d'avance une tenue visée par le pointeur ou le clavier, sans rien changer à l'écran.
+// Dès le chargement de l'interface, donc à l'écran titre : le premier changement de tenue n'attend plus rien.
+if (typeof document !== 'undefined') setTimeout(() => pick('warmUp')?.(), 0);
 export const ahead = (hero, look, options) => pick('prepare')?.(hero, look.costume, { hair: look.hair ?? undefined, level: levelFor(options, look.costume) });
 // Avec les réglages du joueur, le niveau demandé par l'appelant ne compte pas : levelFor tranche toujours.
 export function wear(pilot, hero, look, options) {

@@ -48,17 +48,33 @@ function covered(lines, c, has) {
   for (let i = lines.length - 1; i >= 0; i--) {
     const a = lines[i];
     if (a.name === 'soutif') { if (has('top') || body) lines.splice(i, 1); else lines[i] = { ...a, name: 'top', f: new Set([...a.f].filter(f => MATTERS.includes(f))), k: {} }; }
-    else if (a.name === 'body') { const { d, neck = 'coeur', back, ...k } = a.k; lines[i] = { ...a, k: BUSTIER.has(neck) ? { ...k, neck: 'rond' } : a.k }; }
+    else if (a.name === 'body') { const { d, neck = 'coeur', back, ...k } = a.k; lines[i] = { ...a, k: BUSTIER.has(neck) ? { ...k, neck: 'rond' } : a.k, f: c.collection === 'Bunny Squadron' ? a.f : new Set([...a.f].filter(f => f !== 'queue')) }; }
+    else if (a.name === 'plastron' && a.f.has('galbe')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'galbe')) };
     else if (a.name === 'jupe' && a.f.has('ouverte')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'ouverte')) };
   }
+  // Étoffe un peu tendue, ni métal ni nombril dessiné : le haut se lit comme un vêtement.
+  lines.forEach((a, i) => { if (a.name === 'top' && !a.f.has('ample') || a.name === 'body') lines[i] = { ...a, mat: a.mat === MAT.metal ? MAT.satin : a.mat, k: { ...a.k, relax: 30 } }; });
   const over = body ?? lines.find(a => a.name === 'top');
   if (over && !BOTTOMS.some(has)) { const s = [1, 0, 2].find(k => !skinny(c.colors[k]) && !fleshy(c.colors[k]) && far(c.colors[k], tint(over.slot)) > 120); lines.push(...parse(`short ${['P', 'S', 'B'][s] ?? 'n'} tactique low=0.68${has('ceinture') ? ' sport' : ''}`)); }
   // Avec un short, l'ourlet descend à mi-cuisse et les sangles passent dessous.
   if (has('short')) for (let i = lines.length - 1; i >= 0; i--) {
     const a = lines[i], drop = f => new Set([...a.f].filter(n => n !== f));
-    if (a.name === 'portejarretelles') lines.splice(i, 1); else if (a.name === 'bas') lines[i] = { ...a, f: drop('noeuds') }; else if (a.name === 'harnais') lines[i] = { ...a, f: drop('croix') };
+    if (a.name === 'bas') lines[i] = { ...a, f: drop('noeuds') }; else if (a.name === 'harnais') lines[i] = { ...a, f: drop('croix') };
     else if (a.name === 'short') lines[i] = { ...a, k: { ...a.k, low: Math.min(a.k.low ?? 0.68, 0.7) } }; else if (a.name === 'sangles' && (a.k.y ?? 0.76) > 0.6) lines[i] = { ...a, k: { ...a.k, y: 0.645, n: Math.min(a.k.n ?? 2, 2) } };
   }
+  // Sous un pantalon ou une veste fermée, rien des dessous ne ressort en relief.
+  const shut = lines.some(a => a.name === 'veste' && a.f.has('fermee')), split = ['short', 'pantalon', 'leggings'].some(has);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const a = lines[i];
+    if (split && (a.name === 'portejarretelles' || a.name === 'jarretiere') || shut && a.name === 'corset') lines.splice(i, 1);
+    else if (split && a.name === 'bas' && a.f.has('noeuds')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'noeuds')) };
+    else if (split && a.name === 'veste' && a.f.has('queuedepie')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'queuedepie')) };
+  }
+  // Jambes d'une combinaison courte : un bas opaque prend la suite.
+  const suit = lines.find(a => a.name === 'combi'); if (suit?.k.low > 0.2 && !['bas', 'collants', 'leggings', 'pantalon', 'sous'].some(has)) lines.push(...parse('bas n latex nus'));
+  // Une même teinte claire du cou aux pieds se lirait comme un corps nu : gants et bas changent alors de couleur.
+  const cloth = over ?? suit, same = a => far(tint(a.slot ?? 0), tint(cloth.slot ?? 0)) < 70, low = lines.find(a => a.name === 'jupe' || a.name === 'short');
+  if (cloth && far(tint(cloth.slot ?? 0), NOIR) > 170 && (!low || same(low) || low.mat === MAT.holo)) for (const n of ['bas', 'gants', 'collants']) { const i = lines.findIndex(a => a.name === n); if (i >= 0 && lines[i].slot !== undefined && same(lines[i])) lines[i] = { ...lines[i], slot: [1, 0, 2].find(k => !skinny(c.colors[k]) && !fleshy(c.colors[k]) && far(c.colors[k], tint(cloth.slot ?? 0)) > 150) ?? SLOT.noir }; }
   const sous = lines.findIndex(a => a.name === 'sous'); if (over && sous >= 0 && far(tint(over.slot), tint(lines[sous].slot)) < 90) lines[sous] = { ...lines[sous], slot: far(tint(over.slot), NOIR) > 90 ? SLOT.noir : [1, 2, 0].find(k => !skinny(c.colors[k]) && !fleshy(c.colors[k]) && far(c.colors[k], tint(over.slot)) > 120) ?? SLOT.noir };
 }
 
@@ -69,7 +85,7 @@ export function piecesOf(id, level, hero) {
   if (level === 0 && !has('sous') && !has('combi')) extra('sous n');
   if (level === 0) covered(lines, c, has);
   // Version Tactical : ni collants chair ni étoffe couleur de peau, la tenue doit se lire comme couverte au premier regard.
-  if (level === 0) lines.forEach((a, i) => { if (!CLOTH.has(a.name)) return; if (a.slot === SLOT.skin) lines[i] = { ...a, slot: SLOT.noir }; else if (a.slot < 6 && skinny(c.colors[a.slot])) lines[i] = { ...a, slot: [0, 1, 2].find(k => !skinny(c.colors[k])) ?? SLOT.noir }; });
+  if (level === 0) lines.forEach((a, i) => { if (!CLOTH.has(a.name)) return; if (a.slot === SLOT.skin) lines[i] = { ...a, slot: SLOT.noir }; else if (a.slot < 6 && skinny(c.colors[a.slot])) lines[i] = { ...a, slot: [0, 1, 2].find(k => !skinny(c.colors[k]) && !(['body', 'top'].includes(a.name) && lines.some(b => b !== a && ['jupe', 'short'].includes(b.name) && b.slot === k))) ?? SLOT.noir }; });
   if (!['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has)) extra('bottes n cuir y=0.3');
   // Sous-couche : toujours là, opaque, dessinée selon le décolleté.
   if (!has('soutif') && !has('body')) { const t = lines.find(a => a.name === 'corset' && !a.f.has('sous')) ?? lines.find(a => a.name === 'top') ?? lines.find(a => a.name === 'combi'), n = t?.k.neck ?? (t?.name === 'corset' ? 'coeur' : ''), d = t?.k.d ?? DEPTH[n] ?? 1.33; lines.push(...parse(`soutif B satin ${n === 'v' || n === 'plongeant' || n === 'licou' || has('chemise') || has('kimono') ? 'plongeant' : 'bandeau'} cache d=${Math.min(1.272, d - 0.014).toFixed(3)}`)); }
@@ -83,6 +99,8 @@ export function piecesOf(id, level, hero) {
   // Le volant du corset disparaît sous une traîne ou un tablier.
   if (has('traine') || has('tablier')) lines.forEach((a, i) => { if (a.name === 'corset' && a.f.has('volant')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'volant')) }; });
   const s = SIGN[HEROES[hero]?.sig]; if (s) { const text = LIGHT.has(c.collection) ? s[1] : s[0], alt = s[2].some(has); if (!alt) lines.push(...parse(text)); else if (s[1] !== s[0] && !s[2].includes(parse(s[1])[0].name) && !has(parse(s[1])[0].name)) lines.push(...parse(s[1])); }
+  // Un sac se porte par-dessus la cape.
+  if (has('cape')) lines.forEach((a, i) => { if (a.name === 'sac') lines[i] = { ...a, k: { ...a.k, z: 0.078 } }; });
   // Tablier et cape se posent sur la jupe : elle se coud avant eux.
   return lines.sort((a, b) => ORDER(a.name) - ORDER(b.name));
 }
