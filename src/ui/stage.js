@@ -11,6 +11,8 @@ import { wear } from './look.js';
 import { clamp } from './dom.js';
 
 // Butée basse : l'objectif ne descend jamais sous le genou (0,5 m), et il vise toujours au-dessus de la taille.
+// Vue large du décor seul : sans elle, un écran sans personnage garderait l'angle de l'écran précédent.
+export const WIDE = { viewKey: 'decor', view: { yaw: 0.2, pitch: 0.03, dist: 4.4, y: 1.3, x: 0, fov: 40 } };
 export const KNEE = 0.5;
 export function boundView(v, free = false) {
   const o = { ...v, dist: clamp(v.dist, free ? 0.55 : 0.9, 7), fov: clamp(v.fov, 15, 75), y: clamp(v.y, free ? 0.95 : 0.3, 2.4), x: clamp(v.x ?? 0, -2, 2), pitch: clamp(v.pitch, -0.6, 1.2) };

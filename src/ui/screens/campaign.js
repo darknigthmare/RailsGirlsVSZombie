@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
 import { head, purse, price, crisisName } from './common.js';
 import { bible, heroByName } from '../../sim/core.js';
 import { meta } from '../meta.js';
-import { portrait } from '../stage.js';
+import { portrait, WIDE } from '../stage.js';
 import { lookOf } from '../look.js';
 
 // Position des stations sur le plan, en pour cent. Une ligne par acte.
@@ -63,7 +63,7 @@ export const briefing = {
 export const tellEnding = (ui, e) => scene(ui, e.scenes, { set: 'terminal', then: () => ui.go('ending', { ending: { name: e.name, image: e.image } }) });
 // La fin de l'histoire : son nom, son image, ce que la joueuse a traversé, et ce qu'il reste à voir.
 export const ending = {
-  id: 'ending', title: 'end.title', cls: 'ending', stage: () => ({ kind: 'none', set: 'terminal' }),
+  id: 'ending', title: 'end.title', cls: 'ending', stage: () => ({ kind: 'none', set: 'terminal', ...WIDE }),
   view(ui, p) {
     const d = ui.app.profile.data, c = d.campaign, all = meta('campaign').endingsOpen?.(ui.app.profile) ?? [], seen = all.filter(e => e.seen).length, people = Object.values(d.heroes).filter(o => o.unlocked).length, { name = '', image = '' } = p.ending ?? {};
     return h`<div class="closing"><h1>${name}</h1><p class="quote">${image}.</p><ol class="terminus" aria-label="${t('end.seen', { n: seen, all: all.length })}">${all.map(e => h`<li class="${e.seen ? 'seen' : ''} ${e.name === name ? 'here' : ''}"><i></i><span>${e.seen ? e.name : t('end.unseen')}</span></li>`)}</ol>

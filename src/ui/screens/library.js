@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
 import { head, purse, bars, has, buyBox, buy, price, crisisName, mounts, ARMS, armsOf } from './common.js';
 import { bible, data } from '../../sim/core.js';
 import { meta } from '../meta.js';
-import { portrait } from '../stage.js';
+import { portrait, WIDE } from '../stage.js';
 import { lookOf } from '../look.js';
 import { phobia } from '../phobia.js';
 
@@ -101,7 +101,7 @@ export const records = {
 // --- Dialogue : ui.go('dialogue', { set, lines: [{ who, text, pose, expression, choices: [{ text, value }] }], then(value) }) ---------------
 export const dialogue = {
   id: 'dialogue', title: 'talk.title', cls: 'talking',
-  stage(ui, p) { const l = p.lines[p.i ?? 0], who = bible.heroes[l.who]?.name ?? l.who, real = Object.values(bible.heroes).some(x => x.name === who); if (real) p.seen = who; const n = p.seen; return n ? { ...portrait(n, lookOf(ui.app, n), { pose: l.pose, expression: l.expression }), set: l.set ?? p.set ?? 'library', viewKey: 'talk' + n, margin: { left: 0, right: 0, bottom: innerHeight * 0.25 } } : { kind: 'none', set: p.set ?? 'library' }; },
+  stage(ui, p) { const l = p.lines[p.i ?? 0], who = bible.heroes[l.who]?.name ?? l.who, real = Object.values(bible.heroes).some(x => x.name === who); if (real) p.seen = who; const n = p.seen; return n ? { ...portrait(n, lookOf(ui.app, n), { pose: l.pose, expression: l.expression }), set: l.set ?? p.set ?? 'library', viewKey: 'talk' + n, margin: { left: 0, right: 0, bottom: innerHeight * 0.25 } } : { kind: 'none', set: p.set ?? 'library', ...WIDE }; },
   view(ui, p) { const l = p.lines[p.i ??= 0]; return h`<div class="speech">${l.who && h`<h2>${l.who}</h2>`}<p role="status">${l.text}</p>${l.choices ? h`<div class="stack">${l.choices.map((c, i) => button('choose', c.text, { arg: i, focus: !i }))}</div>` : h`<div class="row">${button('next', t(p.i < p.lines.length - 1 ? 'talk.next' : 'talk.end'), { cls: 'go', focus: true })}${p.lines.length > 2 && button('skip', t('talk.skip'))}<span class="note">${p.i + 1} / ${p.lines.length}</span></div>`}</div>`; },
   on: {
     next(ui, a, el, p) { if (p.i < p.lines.length - 1) { p.i++; refresh(ui, p, dialogue); ui.menu.querySelector('[data-focus]')?.focus(); } else end(ui, p); }, skip(ui, a, el, p) { const i = p.lines.findIndex((l, n) => n > p.i && l.choices); if (i < 0) end(ui, p); else { p.i = i; refresh(ui, p, dialogue); } },
