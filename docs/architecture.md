@@ -55,3 +55,9 @@ node tools/qa/studio.mjs sortie.png "kind=foe&ids=Z001"    un modèle seul (foe,
 node tools/qa/shots.mjs dossier 1 titre,jour1,boss         le jeu réel, scène par scène
 node tools/qa/play.mjs dossier clavier                     un vrai parcours au clavier
 ```
+
+## Décors et corps communs
+
+`Ground` (`src/render/ground.js`) : sol mouillable avec vrais reflets ; `surface` est le morceau de GLSL propre à la carte. `railKit` (`src/render/maps/rail.js`) : voie qui suit `track.at(u)`. `ring()` (`src/sim/maps/common.js`) : voie circulaire tournée vers l'extérieur. Chaque carte a deux fichiers du même nom, `src/sim/maps/M0xx.js` (règles) et `src/render/maps/M0xx.js` (image), qui lisent les mêmes positions.
+
+`app.carrier` est le repère de la plateforme : tourelle, pilote et caméra y vivent. `app.start(config)` lance une partie, `app.loadMap(id)` change le décor.
