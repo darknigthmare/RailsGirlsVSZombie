@@ -5,6 +5,7 @@ import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
 import { Post } from '../render/post.js';
 import { Fx } from '../render/fx.js';
+import { matterInit } from '../render/matter/index.js';
 import { SHAPES } from '../sim/shapes.js';
 
 const q = new URLSearchParams(location.search), kind = q.get('kind') ?? 'foe', ids = (q.get('ids') ?? 'Z001').split(','), time = Number(q.get('t') ?? 1), Q = Number(q.get('q') ?? 0), day = Number(q.get('day') ?? 2);
@@ -12,7 +13,7 @@ const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 async function main() {
   if (kind === 'map') return (await import('./mapshot.js')).default(q);
   if (kind === 'matter') return (await import('./mattershot.js')).default(q);
-  const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement);
+  const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement); matterInit(renderer, Q);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.1, 500), sky = new Sky(renderer, 0), s = skyFor(day); sky.set(s); sky.uniforms.uCover.value = 0.5; sky.uniforms.uDense.value = 1; scene.add(sky.dome); sky.render(true); scene.environment = sky.environment(); scene.environmentIntensity = 1.3;
   const sun = new T.DirectionalLight(0xffe2c4, 1.9), fill = new T.DirectionalLight(0xa9b8ff, 1.5); sun.position.set(-6, 11, kind === 'map' ? -8 : 9); fill.position.set(5, 7, 12); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(sun, fill, new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.8)); G.uFog.value = num('fog', 0.002); G.uWet.value = num('wet', 0.2); G.uRain.value = num('rain', 0);
   const floor = () => { const m = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({ color: 0x3a3b40, roughness: 0.95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m); };
