@@ -19,6 +19,10 @@ const FLOATS = new Set(['fly', 'dive', 'leap', 'burrow', 'climb', 'cling', 'perc
 // Hauteur du sol : une carte à étages peut fournir map.floor(x, z).
 export const floor = (s, f) => s.map.floor?.(f.x, f.z) ?? f.land ?? 0;
 // Sous terre ou sous l'eau : l'altitude suit le relief.
+// Capacité ou radar qui dévoile (statistiques reveal, radar), ou cible marquée par un tir : les invisibles et les cachés se voient. s.revealing est tenu par effects.js.
+export const shown = (s, f) => !!s.revealing || f.revealed > 0;
+// Arme silencieuse (statistique quiet) : le tir n'attire et ne réveille personne.
+export const loud = s => s.gun.firing > 0.15 && !(s.sum('quiet') > 0);
 export const sink = (s, f, depth) => { f.y = floor(s, f) - depth; };
 
 // --- Signal, puis acte. 0,6 s au moins, 1 s pour une élite -----------------------------
@@ -105,7 +109,8 @@ const specs = (f, spec) => (f.mix ? [spec, ...f.mix] : [spec]);
 export function behaviour(spec) {
   const alone = [spec], all = f => (f.mix ? specs(f, spec) : alone);
   return {
-    ...(spec.preferGen && { preferGen: spec.preferGen }),
+    // Le silence est géré ici : l'attaque s'arrête, mais un saut, un vol ou un terrier en cours va à son terme.
+    hushed: true, ...(spec.preferGen && { preferGen: spec.preferGen }),
     spawn(s, f) { f.state ??= 'walk'; f.t = 0; f.cool = {}; f.act = null; copy(f); spec.spawn?.(s, f); },
     step(s, f, dt) {
       if (f.act && s.time - f.seen > dt * 2.5) interrupt(s, f); f.seen = s.time; f.t += dt; const list = all(f);

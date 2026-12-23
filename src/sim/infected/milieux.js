@@ -1,5 +1,5 @@
 // G — Milieux : le lieu les cache, le lieu les trahit.
-import { set, go, gap, goalOf, inReach, strike, board, camp, away, advance, mutate, resize, clamp, drop, floor, acted, sink } from './kit.js';
+import { set, go, gap, goalOf, inReach, strike, board, camp, away, advance, mutate, resize, clamp, drop, floor, acted, sink, shown } from './kit.js';
 
 export default {
   // Nage sous la surface jusqu'à six mètres de sa cible. L'électricité traverse l'eau.
@@ -12,12 +12,13 @@ export default {
   Z062: {
     aimed(s, f, near, sure) { if (sure || near > 1.3 || f.state === 'sand' || s.time < (f.dust ?? 0) || f.aboard) return; f.dust = s.time + 4; f.act = null; f.untouchable = f.hidden = true;
       f.veer = s.hordeRandom() < 0.5 ? -1 : 1; set(f, 'sand'); acted(s, f, 'sand'); },
-    states: { sand(s, f, dt) { const c = Math.cos(f.heading), n = Math.sin(f.heading); f.x += (f.veer * c + n * 0.8) * 3 * dt; f.z += (c * 0.8 - f.veer * n) * 3 * dt;
+    states: { sand(s, f, dt) { f.hidden = !shown(s, f); const c = Math.cos(f.heading), n = Math.sin(f.heading); f.x += (f.veer * c + n * 0.8) * 3 * dt; f.z += (c * 0.8 - f.veer * n) * 3 * dt;
       if (f.t > 1.1) { f.untouchable = f.hidden = false; set(f, 'walk'); } } }
   },
   // Blanc sur blanc : seule sa buée se voit au loin. Le feu le découvre et le blesse.
   Z063: {
-    tick(s, f, dt) { const seen = f.burn || f.marks.Feu || f.act || gap(f, s.pilot) < 11 || s.time - (f.hurtAt ?? -9) < 0.8; f.fade = clamp((f.fade ?? 0.85) + (seen ? -2.5 : 0.8) * dt, 0, 0.85);
+    tick(s, f, dt) { const seen = shown(s, f) || f.burn || f.marks.Feu || f.act || gap(f, s.pilot) < 11 || s.time - (f.hurtAt ?? -9) < 0.8;
+      f.fade = clamp((f.fade ?? 0.85) + (seen ? -2.5 : 0.8) * dt, 0, 0.85);
       if ((f.breath = (f.breath ?? 0) - dt) <= 0) { f.breath = 1.7; s.emit('breath', { foe: f }); } }, hit(s, f, c) { if (c.element === 'Feu') c.value *= 1.7; },
     acts: { pounce: { seconds: 0.8, wait: 4, first: 0.5, when: (s, f) => gap(goalOf(s, f), f) < 6, go(s, f) { const g = goalOf(s, f), l = gap(g, f); if (l > 1.4) away(f, g, 1.4 - l);
       strike(s, f, g, f.dps * 2.8); } } }
@@ -65,7 +66,7 @@ export default {
   },
   // Va droit au générateur qui rapporte le plus et boit la charge : 0,2 point par seconde. Rien d'autre n'est aussi urgent.
   Z070: {
-    preferGen: g => 1.5 / (0.5 + g.charge), tick(s, f, dt) { if (!f.attack || !f.target?.gen) { if (f.state === 'drink') set(f, 'walk'); f.sip = 0; return;
+    preferGen: g => 1.5 / (0.5 + g.charge), tick(s, f, dt) { if (!f.attack || !f.target?.gen || f.silenced > 0) { if (f.state === 'drink') set(f, 'walk'); f.sip = 0; return;
       } if (!f.sip) s.emit('foeSignal', { foe: f, kind: 'drink', seconds: 0.8 }); f.sip += dt; if (f.sip < 0.8) return; if (f.state !== 'drink') { set(f, 'drink');
       s.emit('drain', { foe: f, gen: f.target }); } s.charge = Math.max(0, s.charge - 0.2 * dt); }
   }

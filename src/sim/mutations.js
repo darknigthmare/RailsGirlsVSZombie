@@ -15,7 +15,7 @@ const RULES = {
   MUT05: { apply(s, f) { immune(f, 'Corrosion'); }, death(s, f, c) { if (!c.cancel) s.zone({ kind: 'toxic', x: f.x, z: f.z, r: 2.6, life: 5, dps: 3, hostile: true, from: f }); } },
   MUT06: { apply(s, f) { immune(f, 'Électricité'); }, step(s, f, dt) { if (!f.attack && !f.aboard) return; if ((f.spark = (f.spark ?? 0) - dt) <= 0) { f.spark = 3;
     s.jam = Math.max(s.jam ?? 0, 0.3); s.emit('spark', { foe: f, seconds: 0.3 }); } } },
-  MUT07: { apply() {}, saves(s, f, c) { if (f.risen || f.gone || c.burn || c.element === 'Feu' || c.element === 'Plasma') return false; f.risen = true; f.hp = f.max * 0.3; f.lie = 0.9;
+  MUT07: { apply() {}, saves(s, f, c) { if (f.risen || f.gone || f.noCorpse || c.burn || c.element === 'Feu' || c.element === 'Plasma') return false; f.risen = true; f.hp = f.max * 0.3; f.lie = 0.9;
     f.state = 'rise'; f.t = 0; f.act = null; c.cancel = true; s.emit('raise', { foe: f, x: f.x, z: f.z }); return true; } },
   MUT08: { apply() {}, step(s, f, dt) { if (!f.marks.Genesis && !(f.noRegen > 0)) f.hp = Math.min(f.max, f.hp + f.max * 0.05 * dt); } }
 };

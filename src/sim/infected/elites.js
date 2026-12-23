@@ -1,5 +1,5 @@
 // H — Élites : chacune change la règle du combat tant qu'elle est debout. Signaux d'une seconde au moins.
-import { set, gap, goalOf, inReach, strike, allies, summon, camp, face, nearest, rush, open, whole, shielded, live, resize } from './kit.js';
+import { set, gap, goalOf, inReach, strike, allies, summon, camp, face, nearest, rush, open, whole, shielded, live, resize, shown } from './kit.js';
 
 const slam = (s, f, k, r = 1.8) => { const x = f.x + Math.sin(f.heading) * 1.3, z = f.z + Math.cos(f.heading) * 1.3; camp(s, f, x, z, r, f.dps * k, 12); s.emit('slam', { x, z }); };
 export default {
@@ -36,7 +36,7 @@ export default {
   // Invisible. Son cœur bat plus vite à mesure qu'il approche ; un coup ou un son le dévoile.
   Z076: {
     tick(s, f, dt) {
-      const seen = f.act || f.attack || f.marks.Sonique || s.sum('radar') > 0 || s.time - (f.hurtAt ?? -9) < 1.5; f.fade = Math.min(0.97, Math.max(0, (f.fade ?? 0.97) + (seen ? -4 : 1.2) * dt));
+      const seen = f.act || f.attack || f.marks.Sonique || shown(s, f) || s.time - (f.hurtAt ?? -9) < 1.5; f.fade = Math.min(0.97, Math.max(0, (f.fade ?? 0.97) + (seen ? -4 : 1.2) * dt));
         f.hidden = f.fade > 0.95;
       const l = gap(goalOf(s, f), f); if ((f.pulse = (f.pulse ?? 0) - dt) <= 0) { f.pulse = Math.min(1.4, Math.max(0.45, l / 18)); s.emit('heartbeat', { foe: f, near: Math.max(0, 1 - l / 30) });
         }

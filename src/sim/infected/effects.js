@@ -36,6 +36,7 @@ export function foeEffects(species, director) {
           } });
       },
       step(s, { dt }) {
+        s.revealing = s.reveal === true || s.sum('reveal') > 0 || s.sum('radar') > 0;
         s.slime = s.zones.filter(o => o.kind === 'slime'); if (!s.slime.length) s.slime = null; if (s.hudJam > 0) s.hudJam = Math.max(0, s.hudJam - dt);
         if (s.order && (s.time > s.order.until || !(s.order.gen.hp > 0) || !(s.order.by.hp > 0))) s.order = null;
         if (s.corpses.length && s.time - s.corpses[0].t > 30) s.corpses.shift();

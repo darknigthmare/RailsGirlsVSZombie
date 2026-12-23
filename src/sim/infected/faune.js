@@ -1,5 +1,5 @@
 // D — Faune : la bête garde sa façon de chasser.
-import { set, go, gap, goalOf, inReach, strike, camp, clamp, face, floor, rush, open, away, drop, nearest, allies, elite, leave, sink } from './kit.js';
+import { set, go, gap, goalOf, inReach, strike, camp, clamp, face, floor, rush, open, away, drop, nearest, allies, elite, leave, sink, loud } from './kit.js';
 
 const FLY = { floats: true, spawn(s, f) { f.y = (f.y ?? 0) + 4 + f.seed * 2; f.high = f.y; set(f, 'fly'); f.orbit = f.seed * 6.28; } };
 // Course en ligne : blesse chaque installation une fois par passage. Renvoie vrai quand la ligne est finie.
@@ -49,7 +49,7 @@ export default {
     ...FLY,
     acts: { latch: { seconds: 0.7, wait: 2.5, first: 0.5, in: 'fly', when: (s, f) => gap(f, f.prey ?? goalOf(s, f)) < 2.2, go(s, f) { const g = f.prey ?? goalOf(s, f);
       if (gap(g, f) < 3.4) strike(s, f, g, g === s.pilot ? 3 : 7); set(f, 'fly'); } } },
-    states: { fly(s, f, dt) { const loud = s.gun.firing > 0.15; if (loud) f.heard = s.time; const near = s.time - (f.heard ?? -9) < 1.5; f.prey = near ? s.pilot : goalOf(s, f);
+    states: { fly(s, f, dt) { if (loud(s)) f.heard = s.time; const near = s.time - (f.heard ?? -9) < 1.5; f.prey = near ? s.pilot : goalOf(s, f);
       f.orbit += dt * 3; go(s, f, { x: f.prey.x + Math.sin(f.orbit) * 1.1, z: f.prey.z - 0.8 + Math.cos(f.orbit * 1.7) * 0.8 }, dt, near ? 1.4 : 0.6);
       const y = gap(f, f.prey) < 5 ? 1.7 : f.high; f.y += clamp(y + Math.sin(f.age * 7) * 0.35 - f.y, -1, 1) * 4 * dt; } },
     hit(s, f, c) { if (c.element === 'Sonique') { c.value *= 2; s.stun(f, 2); } }

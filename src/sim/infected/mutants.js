@@ -1,5 +1,5 @@
 // C — Mutants. Z021 et Z022 gardent exactement leurs chiffres ; seuls leurs signaux s'ajoutent.
-import { set, go, gap, goalOf, inReach, strike, summon, board, camp, face, front, block, heal, whole, floor, acted, crowd, pace, away, sink } from './kit.js';
+import { set, go, gap, goalOf, inReach, strike, summon, board, camp, face, front, block, heal, whole, floor, acted, crowd, pace, away, sink, shown } from './kit.js';
 
 export default {
   // Les coups restent continus ; le signal rythme l'animation et le son du sol.
@@ -7,7 +7,7 @@ export default {
     if (was > 0.7 && f.beat <= 0.7) s.emit('foeSignal', { foe: f, kind: 'slam', seconds: 0.7 }); if (f.beat <= 0) { f.beat = 2; acted(s, f, 'slam'); } } },
   Z022: {
     walk(s, f, dt) {
-      f.attack = inReach(s, f); if (!f.attack || !f.target) return false; const was = f.spit ?? 1; f.spit = was - dt;
+      f.attack = inReach(s, f); if (!f.attack || !f.target) return false; if (f.silenced > 0) { f.spit = 1; return true; } const was = f.spit ?? 1; f.spit = was - dt;
         if (was > 0.8 && f.spit <= 0.8) s.emit('foeSignal', { foe: f, kind: 'spit', seconds: 0.8 });
       if (f.spit <= 0) { f.spit = 2; acted(s, f, 'spit'); s.shoot(f, f.target, { kind: 'acid', damage: f.dps * 2, y: f.h * 0.85 }); s.emit('spit', { foe: f }); } return true;
     }
@@ -62,7 +62,7 @@ export default {
   // Une caisse, ou un des nôtres, qui n'était pas là tout à l'heure. Son ombre ment.
   Z030: {
     spawn(s, f) { f.mask = f.seed < 0.5 ? 'crate' : 'ally'; f.spot = 7 + f.seed * 6; f.hold = 3 + f.seed * 4; },
-    acts: { reveal: { seconds: 0.8, wait: 999, first: 0, in: 'disguise', when: (s, f) => f.t > f.hold || f.hp < f.max * 0.999, go(s, f) { f.mask = null; f.speed *= 1.9; } } },
+    acts: { reveal: { seconds: 0.8, wait: 999, first: 0, in: 'disguise', when: (s, f) => shown(s, f) || f.t > f.hold || f.hp < f.max * 0.999, go(s, f) { f.mask = null; f.speed *= 1.9; } } },
     states: { disguise() {} }, walk(s, f, dt) { if (!f.mask || f.hp < f.max) { f.mask = null; return false; } if (gap(goalOf(s, f), f) < f.spot) { set(f, 'disguise'); return true;
       } go(s, f, goalOf(s, f), dt); return true; },
     hit(s, f, c) { if (f.state === 'disguise') c.value *= 1.6; }

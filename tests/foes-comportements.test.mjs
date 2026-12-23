@@ -186,3 +186,22 @@ test('garde-fous : renforts, relèves et copies ne dépassent jamais 90 infecté
     run(s, 25, t => { if (t % 1 < STEP) for (const f of s.foes.slice(0, 4)) hit(s, f, 'torso', 400); top = Math.max(top, s.foes.length); });
     assert.ok(top <= Math.max(n, MAX_FOES), `${n} puis ${top}`);
 });
+
+const plain = () => { const s = new Siege({ seed: 5 }); s.rules.fullRoster = true; s.startDay(); s.queue = []; return s; };
+const turn = (s, seconds) => { for (let t = 0; t < seconds; t += STEP) s.step(STEP, {}); return s.drain(); };
+test('arsenal : le silence coupe les attaques spéciales sans figer un vol', () => {
+  const run = hush => { const s = plain(), f = s.spawn('Z022', 0, -20), b = s.spawn('Z034', 3, -30); if (hush) f.silenced = b.silenced = 9; const seen = turn(s, 5);
+    return { b, n: seen.filter(e => e.type === 'foeSignal').length }; };
+  assert.ok(run(false).n > 0); const { b, n } = run(true); assert.equal(n, 0); assert.ok(b.y > 1, 'le corbeau vole toujours');
+});
+test('arsenal : reveal dévoile le Stalker et le Mimic, quiet laisse dormir et ne guide pas', () => {
+  const s = plain(); s.fx.set('essai', [{ id: 'essai', stats: { reveal: 1, quiet: 1 } }]); const k = s.spawn('Z076', 0, -38); turn(s, 1); assert.ok(!k.hidden && k.fade < 0.1);
+  const q = plain(); const h = q.spawn('Z076', 0, -38); turn(q, 1); assert.ok(h.hidden);
+  const sleepers = quiet => { const s = plain(); if (quiet) s.fx.set('essai', [{ id: 'essai', stats: { quiet: 1 } }]); const f = s.spawn('Z010', 0, -30); f.wake = 2; turn(s, 3); return f.state;
+    };
+  assert.notEqual(sleepers(false), 'sleep'); assert.equal(sleepers(true), 'sleep');
+});
+test('arsenal : un mort sans corps ne nourrit et ne relève personne', () => {
+  const s = plain(), a = s.spawn('Z001', 0, -30), b = s.spawn('Z001', 1, -30); turn(s, 0.1); a.noCorpse = true; s.hurt(a, 9999); s.hurt(b, 9999);
+    assert.deepEqual(s.corpses.map(c => c.uid), [b.uid]);
+});

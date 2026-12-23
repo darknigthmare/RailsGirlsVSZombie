@@ -64,6 +64,7 @@ export default {
   Z010: {
     spawn(s, f) { if (f.raised) return; advance(s, f, 0.25 + s.hordeRandom() * 0.4); f.y = floor(s, f); f.crawl = true; f.wake = 3 + s.hordeRandom() * 6; set(f, 'sleep'); },
     acts: { wake: { seconds: 1, wait: 999, first: 0, in: 'sleep', when: (s, f) => f.t > f.wake || f.hp < f.max, go(s, f) { f.crawl = false; f.lie = 0.6; set(f, 'rise'); } } },
-    states: { sleep() {} }, hit(s, f, c) { if (f.state === 'sleep') c.value *= 1.5; }
+    // Sans coup de feu bruyant, ils dorment trois fois plus longtemps.
+    states: { sleep(s, f, dt) { if (s.sum('quiet') > 0) f.wake += dt * 0.67; } }, hit(s, f, c) { if (f.state === 'sleep') c.value *= 1.5; }
   }
 };
