@@ -10,6 +10,7 @@ import { SHAPES } from '../sim/shapes.js';
 const q = new URLSearchParams(location.search), kind = q.get('kind') ?? 'foe', ids = (q.get('ids') ?? 'Z001').split(','), time = Number(q.get('t') ?? 1), Q = Number(q.get('q') ?? 0), day = Number(q.get('day') ?? 2);
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 async function main() {
+  if (kind === 'sky') return (await import('./skylab.js')).default(q);
   if (kind === 'map') return (await import('./mapshot.js')).default(q);
   if (kind === 'matter') return (await import('./mattershot.js')).default(q);
   const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement);

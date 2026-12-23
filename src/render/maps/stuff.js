@@ -49,7 +49,7 @@ const FACADE = {
   }`,
   color: 'vec3 fLight;float fH;facade(diffuseColor.rgb,vW,normalize(vWN),cameraPosition,gGlass,fLight,fH);roomCol=fLight;gDetail+=fH*26.;',
   rough: 'roughnessFactor=mix(roughnessFactor,.15,gGlass);', metal: 'metalnessFactor=mix(metalnessFactor,.55,gGlass);',
-  emissive: 'totalEmissiveRadiance+=roomCol*1.5;'
+  emissive: 'totalEmissiveRadiance+=roomCol*1.5*(.22+.78*uLamps);'
 };
 
 // Enseigne au néon dessinée dans un canevas. opt : { font, power, frame }.
