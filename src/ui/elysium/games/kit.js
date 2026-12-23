@@ -11,8 +11,8 @@ export class Game {
   setup() {}
   sound(n) { this.sounds.push(n); }
   pop(text, x, y, color = '#ffcc66', size = 34) { this.fx.push({ text, x, y, color, size, t: 0 }); if (this.fx.length > 24) this.fx.shift(); }
-  tick(dt, input) { if (this.done) return; this.t += dt; for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < 1.1); this.step(dt, input); }
-  finish(stars, score = this.score) { if (this.done) return; this.done = true; this.score = Math.max(0, Math.round(score)); this.stars = clamp(Math.round(stars), 0, 3); this.won = this.stars > 0; this.sound(this.won ? 'win' : 'lose'); }
+  tick(dt, input) { if (this.done) return; this.t += dt; for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < 1.1); this.step(dt, input); if (this.done) this.score = this.final; }
+  finish(stars, score = this.score) { if (this.done) return; this.done = true; this.final = this.score = Math.max(0, Math.round(score)); this.stars = clamp(Math.round(stars), 0, 3); this.won = this.stars > 0; this.sound(this.won ? 'win' : 'lose'); }
   effects(g) { for (const f of this.fx) { g.globalAlpha = 1 - Math.pow(f.t / 1.1, 3); txt(g, f.text, f.x, f.y - 46 * ease(f.t), f.size, f.color, 'center', true); } g.globalAlpha = 1; }
   end() {}
 }
