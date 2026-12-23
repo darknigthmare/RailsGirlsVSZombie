@@ -50,6 +50,8 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D54 | Technologies et ravitaillement | Catégories et prix, sans liste | Huit articles de chaque, chiffrés dans `src/sim/cards/goods.js` | La boutique en avait besoin | À valider |
 | D55 | Signature d'Elena sans générateur détruit | Rien ne se passait | Elle répare alors 12 % de tout le réseau | Une signature ne doit jamais être perdue | Tranché |
 | D56 | Cycle du jour | Crépuscule au jour 1, aube au jour 10 | L'heure avance pendant le combat : chaque jour du siège a sa tranche d'heures (crépuscule au jour 1, vraies nuits, aube au jour 10). Réglage `clock` : `siege` par défaut, `full` pour dix journées complètes de l'aube au soir, `fixed` pour figer l'heure. | La page 19 fixe le crépuscule du jour 1 et l'aube du jour 10 ; une journée complète chaque jour les effacerait. | À confirmer |
+| D57 | Dispersion en mouvement et en tir soutenu | Cartes U104, U110 et U123, sans valeur de départ | La fiche donne l'ouverture totale (D32) : rouler ou tirer longtemps ne l'élargit pas. Ces cartes et Roxanne resserrent le cône dans ces deux situations, de 40 % au plus chacune | Le cône montait à 180 % de la fiche, ce qui faisait rater les armes et déréglait les boss | À confirmer |
+| D58 | Crossed Rails | Tenir trois jours sur la forteresse | La batterie de la Brotherhood tire avec la joueuse dès l'aube ; les deux autres restent hostiles | Trois batteries hostiles rendaient la mission perdue avec l'équipement de base ; le texte annonce déjà cette alliance | À confirmer |
 
 ## Ce que cette édition a inventé
 

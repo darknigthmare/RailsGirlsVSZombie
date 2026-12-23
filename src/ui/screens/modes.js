@@ -61,7 +61,7 @@ const KIND = { weapon: 'weapons', platform: 'platforms', armor: 'armors', superw
 const LV = [5, 10, 15];
 export const loadout = {
   id: 'loadout', title: 'load.title', cls: 'sides',
-  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); },
+  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); },
   stage(ui, p) {
     const o = ui.app.options, k = p.look?.[p.tab], margin = { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 300 : innerWidth * 0.3 }, hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
     if (!p.tab || p.tab === 'crisis' || p.tab === 'armor' || hero) { const n = hero ?? o.hero; return { kind: 'pilot', set: 'dock', margin, viewKey: 'pilot', view: { yaw: 0.35, pitch: 0.03, dist: 4.3, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; }
@@ -71,7 +71,7 @@ export const loadout = {
   view(ui, p) {
     const o = ui.app.options, tab = p.tab ??= 'hero', e = energy(o), max = mounts(o.platform), over = o.secondaries.length > max, training = p.config?.mode === 'MODE019' || p.config?.mode === 'MODE008';
     return h`${head(ui, p.title ?? t('load.title'))}<div class="left"><nav class="line tight" aria-label="${t('load.title')}">${TABS.map(k => h`<button class="stop" data-act="tab" data-arg="${k}" aria-current="${String(k === tab)}"><b>${t('load.' + k)}</b><small>${this.current(o, k)}</small></button>`)}</nav><div class="picks" data-scroll="${'pick' + tab}">${this[tab](ui, o, p)}</div></div>
-      <aside class="right"><div class="panel">${this.detail(ui, o, p)}</div></aside>
+      <aside class="right"><div class="panel" data-scroll="${'fiche' + tab}">${this.detail(ui, o, p)}</div></aside>
       <footer class="launch"><div class="power ${e.ok ? '' : 'bad'}"><span>${t('load.energy', { used: e.used, max: e.max })}</span><span class="bar"><i style="width:${Math.min(100, e.used / e.max * 100)}%"></i></span></div>${!e.ok && h`<p class="warn">${t('load.over')}</p>`}${over && h`<p class="warn">${t('load.mounts', { n: max })}</p>`}
         ${button('launch', t('load.go'), { cls: 'go big', off: ((!e.ok || over) && !training) || (p.config?.gone && [o.hero, o.partner].includes(p.config.gone)), focus: true })}</footer>`;
   },
@@ -95,7 +95,7 @@ export const loadout = {
     if (p.tab === 'hero' || p.tab === 'partner') {
       const n = k ?? (p.tab === 'hero' ? o.hero : o.partner); if (!n) return h`<h2>${t('none')}</h2><p>${t('load.alone')}</p>`; const x = Object.values(bible.heroes).find(z => z.name === n), duo = p.tab === 'partner' && duoFor(o.hero, n), kit = x.kit ?? {}, own = d.heroes[n];
       return h`<h2>${x.name}</h2><p class="note">${t('hero.is', { age: x.age, height: x.height, job: x.job })}</p>${own?.unlocked && h`<p class="note">${t('hero.level', { n: own.level })}</p>`}${bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}
-        ${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
+        ${p.tab === 'hero' && n === 'Aurora' && o.hero === n && h`<h3>${t('load.copy')}</h3><p class="note">${t('load.copy.x')}</p>${choice(t('load.copy'), 'copy', copies(ui).map(z => [z.name, z.name, (z.signature ?? z.kit?.signature)?.name]), copyOf(ui), 'rows')}`}${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
       const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
@@ -120,11 +120,15 @@ export const loadout = {
     second(ui, id, el, p) { const o = ui.app.options, i = o.secondaries.findIndex(s => s.weapon === id); if (i < 0 && !has(ui, 'weapons', id)) return refuse(ui, el, p, id); const list = [...o.secondaries]; if (i >= 0) list.splice(i, 1); else { if (list.length >= mounts(o.platform)) list.shift(); if (mounts(o.platform)) list.push({ weapon: id, order: 'Focus' }); } ui.app.choose('secondaries', list); shown(ui, p, id); },
     equip(ui, arg, el, p) { const [k, id] = arg.split(':'); if (!has(ui, KIND[k], id)) return refuse(ui, el, p, id); ui.app.choose(k, id); shown(ui, p, id); },
     crisis(ui, v) { ui.app.choose('crisis', v); ui.draw(); },
+    copy(ui, n) { ui.app.choose('copy', n); ui.draw(); },
     variant(ui, v) { ui.app.choose('superVariant', v || null); ui.draw(); }, profile(ui, v) { ui.app.choose('profile', v || null); ui.draw(); },
     input(ui, k, v) { if (k === 'secondWeapon') { ui.app.choose(k, v); return; } const i = Number(k.split(':')[1]), l = structuredClone(ui.app.options.secondaries); l[i].order = v; ui.app.choose('secondaries', l); },
     launch(ui, a, el, p) { const { gone, needs, ...c } = p.config ?? {}; ui.app.start(c); }
   }
 };
+// Omega Protocol : les héroïnes recrutées, sauf Aurora ; sans choix valable, Ashley, comme dans les règles.
+const copies = ui => Object.values(bible.heroes).filter(z => z.name !== 'Aurora' && (z.name === 'Ashley' || has(ui, 'heroes', z.name)));
+const copyOf = ui => (copies(ui).some(z => z.name === ui.app.options.copy) ? ui.app.options.copy : 'Ashley');
 function shown(ui, p, id) { (p.look ??= {})[p.tab] = id; ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); }
 function refuse(ui, el, p, id) { shown(ui, p, id); ui.toast(t('notyet')); }
 export { icon };

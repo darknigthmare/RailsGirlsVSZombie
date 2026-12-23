@@ -29,7 +29,7 @@ const COLOR = /* glsl */`
   }else if(K==3){
     float cr=smoothstep(.03,.0,abs(n3(vec3(vO.x*9.,vO.y*4.,vO.z*9.))-.5));diffuseColor.rgb*=.65+.55*gDetail;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.05,.03),max(cr*.6,smoothstep(.75,.25,ao)*.7));gDetail-=cr*.5;
   }else if(K==5){
-    vec2 c=cell3(vO*7.);float edge=smoothstep(.0,.16,c.y);diffuseColor.rgb*=mix(.28,1.05,edge)*(.75+.5*h31(floor(c.xxx*40.)));gDetail+=edge*1.5-c.x*.9;
+    vec2 c=cell3(vO*7.);float edge=smoothstep(.0,.22,c.y);diffuseColor.rgb*=mix(.28,1.05,edge)*(.75+.5*h31(floor(c.xxx*40.)));gDetail+=edge*1.05-c.x*.8;
   }else if(K==6){
     float r=abs(n3(vec3(vO.x*8.,vO.y*1.5,vO.z*8.)+big*2.)-.5)*2.;float g=smoothstep(.0,.35,r);diffuseColor.rgb*=mix(.25,1.15,g)*(.7+.6*fine);gDetail+=g*2.6;float moss=smoothstep(.5,.7,big)*clamp(wn.y+.4,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.085,.022)*(.6+fine),moss*.8);
   }else if(K==7){
@@ -71,7 +71,7 @@ export function skin({ rage = 0xff5a14, open = 0xffb040, seed = 0.5 } = {}) {
   const u = { uState: { value: new T.Vector4(0, 1, 0, seed) }, uFx: { value: new T.Vector4(0, 0, 0, 0) }, uRage: { value: new T.Color(rage) }, uOpenC: { value: new T.Color(open) }, uBeat: { value: 0 } };
   const m = pbr({ vertexColors: true, roughness: 0.6, side: T.DoubleSide }, {
     space: 'object', lobes: true, decals: false, cover: 0.6, wear: 0.12, micro: 'grain', scale: 2.2, bump: 0.034, vary: 0.35, grime: 0.35, wet: 0.7, key: 'boss-skin', uniforms: u, pars: PARS, color: COLOR, emissive: EMISSIVE,
-    rough: 'roughnessFactor=clamp(vMat.y+(gDetail-.5)*.3+(int(vKind+.5)==2?gCrack*.45:0.),.05,1.);', metal: 'metalnessFactor=vMat.x*(int(vKind+.5)==2?1.-gCrack*.8:1.);',
+    rough: 'roughnessFactor=clamp(vMat.y+(gDetail-.5)*(int(vKind+.5)==5||int(vKind+.5)==6?-.35:.3)+(int(vKind+.5)==2?gCrack*.45:0.),.05,1.);', metal: 'metalnessFactor=vMat.x*(int(vKind+.5)==2?1.-gCrack*.8:1.);',
     patch: s => { s.vertexShader = 'attribute vec4 aMat;flat varying float vKind;varying vec4 vMat;varying float vBack;\n' + s.vertexShader.replace('vO=position;', 'vO=position;vKind=aMat.w;vMat=aMat;vBack=normal.y;'); }
   });
   return { material: m, u };

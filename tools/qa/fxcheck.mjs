@@ -21,4 +21,13 @@ for (const e of [...Object.keys(bible.elements ?? {}), null]) { fx.explosion(0, 
 for (const k of PROP_KINDS) propMesh({ kind: k }); personMesh(1, true); for (const k of Object.keys(FLYING)) FLYING[k].make();
 const cast = new Cast(fx.scene, fx), g = { props: [{ id: 'chest', kind: 'chest', x: 0, y: 0.6, z: -4, hp: 1 }, { id: 'q', kind: 'inconnu', x: 1, y: 1, z: -4, hp: 1 }], allies: [{ uid: 4, kind: 'civils', people: 4, x: 2, y: 0, z: -5, hp: 50, max: 100 }] };
 for (let i = 0; i < 9; i++) { g.allies[0].x += 0.05; cast.update(g, 1 / 30, t); run(1); } g.props[0].hp = 0; g.props = []; g.allies = []; for (let i = 0; i < 80; i++) { cast.update(g, 1 / 30, t); run(1); }
-if (cast.leaving.length || cast.people.size || cast.props.size) throw Error('objets restants'); fx.clear(); fx.dispose(); console.log('aucune erreur');
+if (cast.leaving.length || cast.people.size || cast.props.size) throw Error('objets restants'); fx.clear(); fx.dispose(); // Machines : aucune valeur folle, et un compte de triangles raisonnable pour chaque plateforme, chaque arme et chaque générateur.
+{
+  const { PLATFORM_MODELS, LIVERIES, platformPlan } = await import('../../src/render/machines/platforms.js'), { GEN_MODELS, Generators, RANK } = await import('../../src/render/machines/generators.js'), { WEAPON_MODELS, weaponPlan } = await import('../../src/render/machines/weapons.js'), { Scene } = await import('three');
+  const size = q => { const p = q.plan ?? q; let n = 0; for (const m of [...p.fixed, ...p.moving.flatMap(q => q.meshes)]) { const a = m.geometry.attributes.position.array; for (const v of a) if (!Number.isFinite(v)) throw Error('NaN'); n += a.length / 9; } return n; }, top = {};
+  const weigh = (kind, id, plan) => { const n = Math.round(size(plan)); if (n > (top[kind]?.[1] ?? 0)) top[kind] = [id, n]; if (n < 300 || n > 60000) throw Error(kind + ' ' + id + ' : ' + n + ' triangles'); };
+  for (const id of Object.keys(WEAPON_MODELS)) weigh('arme', id, weaponPlan(id)); for (const id of Object.keys(PLATFORM_MODELS)) weigh('plateforme', id, platformPlan(id)); for (const l of Object.keys(LIVERIES)) weigh('livrée', l, platformPlan('T001', l));
+  const g = new Generators(new Scene(), new Proxy({}, { get: () => () => {} })), ids = Object.keys(GEN_MODELS); for (const id of ids) for (const branch of Object.keys(RANK)) for (const rank of [0, 1, 2, 3]) weigh('générateur', id, g.plan(id, branch, rank));
+  g.update(ids.map((id, slot) => ({ id, slot, x: slot * 3, z: -4, hp: slot * 8, max: 100, off: slot % 3 ? 0 : 2, guard: slot % 2 })), 0.02, 1, true); g.dispose(); console.log('machines les plus lourdes :', JSON.stringify(top));
+}
+console.log('aucune erreur');
