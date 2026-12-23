@@ -49,7 +49,7 @@ export class UI {
     this.rail();
   }
   // Le wagon rejoint l'élément choisi : c'est la seule animation des menus (120 ms).
-  rail() { for (const r of $$('.tabs,.line', this.menu)) { const s = $('[aria-selected=true],[aria-current=true]', r); if (!s) continue; let w = $('.wagon', r); if (!w) { w = document.createElement('i'); w.className = 'wagon'; r.append(w); const b = this.wagon?.[r.className]; if (b) { w.style.cssText = b; void w.offsetWidth; } } w.style.cssText = `left:${s.offsetLeft}px;top:${s.offsetTop}px;width:${s.offsetWidth}px;height:${s.offsetHeight}px`; (this.wagon ??= {})[r.className] = w.style.cssText; } }
+  rail() { for (const r of $$('.tabs,.line', this.menu)) { const s = $('[aria-selected=true],[aria-current=true]', r); if (!s) continue; if (r.scrollWidth > r.clientWidth) r.scrollLeft = s.offsetLeft - 48; let w = $('.wagon', r); if (!w) { w = document.createElement('i'); w.className = 'wagon'; r.append(w); const b = this.wagon?.[r.className]; if (b) { w.style.cssText = b; void w.offsetWidth; } } w.style.cssText = `left:${s.offsetLeft}px;top:${s.offsetTop}px;width:${s.offsetWidth}px;height:${s.offsetHeight}px`; (this.wagon ??= {})[r.className] = w.style.cssText; } }
   act(name, arg, el) { const s = this.now; if (name === 'back') return this.back(); if (name === 'go') return this.go(arg); s?.on?.[name]?.(this, arg, el, this.p); }
 
   keydown(e) {
