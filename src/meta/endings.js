@@ -1,0 +1,2 @@
+// Les cinq fins, par ordre de priorité. if : 'absente' ou 'toutes', selon que la pilote partie au chapitre 19 est revenue.
+export const ENDINGS = [{ id: 'omega', name: 'Omega Awakening', scenes: [] }, { id: 'elysium', name: 'Elysium Forever', scenes: [] }, { id: 'genesis', name: 'Genesis Contained', scenes: [] }, { id: 'humanity', name: 'Humanity Rising', scenes: [] }, { id: 'lasthope', name: 'Last Hope', scenes: [] }];
