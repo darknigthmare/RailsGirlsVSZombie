@@ -50,7 +50,7 @@ vec3 dome(vec3 d,vec4 p){
   #endif
   if(uAurora>.01)c+=aurora(d)*uAurora;
   if(uRainbow>.005)c+=bow(d)*uRainbow*(.25+dot(c,vec3(.33)))*smoothstep(-.02,.1,d.y);
-  c=c*p.a+p.rgb;c+=uFlash*vec3(.62,.74,1.2)*(.03+.25*(1.-p.a))*(.35+1.6*exp(-distance(d,normalize(uBolt))*5.));
+  c=c*p.a+p.rgb;c+=uFlash*vec3(.62,.74,1.2)*(.02+.13*(1.-p.a))*(.35+1.6*exp(-distance(d,normalize(uBolt))*5.));
   // Rideaux de pluie ou de neige au loin, penchés par le vent, sous la base des nuages.
   if(uCurtain>.01){float lean=az+d.y*.55,r=textureLod(tMap,vec2(lean*.16+uTime*.0006,.31),0.).r*.7+textureLod(tMap,vec2(lean*.47-uTime*.001,.73),0.).b*.3,f=n2(vec2(lean*26.,d.y*1.3+uTime*.18))*.6+n2(vec2(lean*61.,d.y*2.+uTime*.3))*.4;float a=uCurtain*smoothstep(.36,.02,d.y)*smoothstep(.28,.72,r)*(.80+.20*f);c=mix(c,(uHorizon*.62+uZenith*.55)*(1.+uFlash*2.),a*.82);}
   // Mur qui avance : bourgeons éclairés par l'astre, crête déchirée, pied dans l'ombre.

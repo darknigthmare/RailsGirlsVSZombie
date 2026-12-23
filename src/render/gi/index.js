@@ -38,7 +38,7 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
     const { renderer, scene, camera } = app, c = this.cfg; if (this.dirty || this.renderer !== renderer) this.build(renderer); this.ticked = true; state.frame++; state.gl = renderer.getContext(); U.uGiFrame.value = c.taa ? state.frame % 64 : 0; scene.updateMatrixWorld(); camera.updateMatrixWorld();
     const sun = app.sun ?? this.findSun(scene), focus = this.focus(app), base = app.carrier?.position.y ?? 0, t = app.time ?? state.frame / 60; if (sun && sun !== this.shadows?.sun) { this.shadows?.dispose(); this.shadows = new Shadows(sun, c); }
     if (sun) { sun.getWorldPosition(this.sunDir).sub(sun.target.getWorldPosition(V)).normalize(); this.sunE.copy(sun.color).multiplyScalar(sun.intensity * this.sunGain); U.uGiSoft.value = 0.011 + 0.05 * Math.max(0, 1 - (app.air?.dull ?? 1)) + (app.air?.fog ?? 0) * 0.3; }
-    for (const l of [app.fx?.light, app.fx?.boom]) if (l) l.userData.transient = true;
+    for (const l of [app.fx?.light, app.fx?.boom]) if (l) (l.userData ??= {}).transient = true;
     this.grid.base = base; const list = this.grid.update(scene, focus, t); if (this.shadows) { if (this.shadows.shadow) this.shadows.shadow.eye = camera; this.shadows.pick(list, focus, dt); } this.grid.flush();
     // Une seule mise à jour des ombres par image, partagée par le reflet du sol et l'image principale.
     if (this.shadows?.shadow) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
