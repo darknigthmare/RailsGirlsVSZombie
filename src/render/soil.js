@@ -29,16 +29,18 @@ export class Soil {
   clear() { this.list.length = 0; SOIL.uSpots.value = 0; }
 }
 // À placer dans la couleur du sol, une fois gPud connu. Ne touche que l'eau des flaques, sauf les racines, qui courent sous le bitume.
-export const SPOT_PARS = /* glsl */`uniform vec4 uSpot[${SPOTS}],uSpotT[${SPOTS}];uniform float uSpots;uniform vec2 uBeat;vec3 gArc=vec3(0.);float gIce=0.;`;
+export const SPOT_PARS = /* glsl */`uniform vec4 uSpot[${SPOTS}],uSpotT[${SPOTS}];uniform float uSpots;uniform vec2 uBeat;vec3 gArc=vec3(0.);float gIce=0.;
+// Distance à une crête du bruit : la même largeur partout, jamais de pâté là où le bruit est plat.
+float crest(vec2 p){float a=n2(p),x=n2(p+vec2(.08,0.))-a,y=n2(p+vec2(0.,.08))-a;return abs(a-.5)/max(length(vec2(x,y))*12.5,.4);}`;
 export const SPOT_COLOR = /* glsl */`
         if(uSpots>.5){for(int i=0;i<${SPOTS};i++){if(float(i)>=uSpots)break;vec4 s=uSpot[i],b=uSpotT[i];vec2 e=vW.xz-s.xy;float l=length(e);if(l>s.z)continue;float rim=1.-smoothstep(s.z*.55,s.z,l);
           if(s.w<4.5){if(gPud<.02)continue;
             if(s.w<1.5){float q=l-b.x*3.4;gRip+=e/max(l,.05)*sin(q*15.)*exp(-q*q*5.)*(1.-b.y)*b.z*rim*gPud;}
-            else if(s.w<2.5){vec2 p=vW.xz*1.7+vec2(fbm2(vW.xz*3.1+floor(uTime*17.)*3.7),fbm2(vW.xz*2.7-floor(uTime*17.)*5.1))*1.5;float v=abs(n2(p)-.5),w=max(.03,fwidth(v)*.7);gArc+=(vec3(1.1,2.2,4.4)*smoothstep(w,0.,v)+vec3(.05,.12,.3))*rim*gPud*b.z*pow(1.-b.y,1.4);}
+            else if(s.w<2.5){vec2 p=vW.xz*1.7+vec2(fbm2(vW.xz*3.1+floor(uTime*17.)*3.7),fbm2(vW.xz*2.7-floor(uTime*17.)*5.1))*1.5;float v=crest(p),w=max(.055,fwidth(v)*.7);gArc+=(vec3(1.1,2.2,4.4)*smoothstep(w,0.,v)+vec3(.05,.12,.3))*rim*gPud*b.z*pow(1.-b.y,1.4);}
             else if(s.w<3.5){float grow=smoothstep(0.,.5,b.x)*(1.-smoothstep(.72,1.,b.y)),f=l/s.z+(fbm2(vW.xz*4.+b.w*9.)-.5)*.55;gIce=max(gIce,smoothstep(grow,grow-.16,f)*gPud*min(b.z,1.));}
             else{float f=l/(s.z*(.45+.55*smoothstep(0.,9.,b.x)))+(fbm2(vW.xz*2.6+vec2(uTime*.05,b.w*7.))-.5)*.9,k=smoothstep(1.,.25,f)*(1.-smoothstep(.45,1.,b.y))*min(b.z,1.)*step(.01,uGore);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.006,.008),k*gPud*.9);gRip*=1.-.3*k;}
           }else{ // Racines : des veines larges au pied, fines au bout, soulèvent le bitume. Une onde part du centre à chaque temps.
-            vec2 p=vW.xz*.52+b.w*17.;p+=(vec2(n2(p*2.3),n2(p*2.3+7.7))-.5)*.75;float reach=min(1.,b.x*.45)*(1.-smoothstep(.8,1.,b.y)),k=l/s.z,v=min(abs(n2(p)-.5),abs(n2(p*1.9+4.)-.5)*1.7),w=.034*(1.-k*.75),px=fwidth(v);float line=smoothstep(w+px,w*.25,v)*smoothstep(reach,reach-.18,k)*rim;
+            vec2 p=vW.xz*.52+b.w*17.;p+=(vec2(n2(p*2.3),n2(p*2.3+7.7))-.5)*.75;float reach=min(1.,b.x*.45)*(1.-smoothstep(.8,1.,b.y)),k=l/s.z,v=min(crest(p),crest(p*1.9+4.)*.62),w=.075*(1.-k*.75),px=fwidth(v);float line=smoothstep(w+px,w*.25,v)*smoothstep(reach,reach-.18,k)*rim;
             float beat=pow(.5+.5*cos(6.2832*(uBeat.x-k*.8)),5.);gDetail+=line*1.4;diffuseColor.rgb*=1.-.6*line;gArc+=vec3(.62,.17,1.5)*line*(.22+uBeat.y*beat*1.5)*b.z;}
         }
         if(gIce>.01){float c=smoothstep(.05,.0,abs(fbm2(vW.xz*2.4+3.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.55,.64)*(.7+.5*n2(vW.xz*8.))+c*.25,gIce*.85);gDetail+=gIce*(c*.6+n2(vW.xz*13.)*.25);gRip*=1.-gIce;gPud*=1.-.72*gIce;}}
@@ -121,7 +123,7 @@ const winds = [];
 export function blast(x, y, z, r) { winds.push({ x, y, z, r, t: 0 }); if (winds.length > 3) winds.shift(); }
 export function blow(dt) { let n = 0; for (const b of winds) if ((b.t += dt) < 1) winds[n++] = b; winds.length = n; for (let i = 0; i < 3; i++) { const b = winds[i], k = PUSH.uPushK.value[i]; if (!b) { k.set(0, 0); continue; } PUSH.uPush.value[i].set(b.x, b.y, b.z, b.r); k.set(b.r * 2.6 * (1 - Math.exp(-b.t * 5.5)), (1 - b.t) ** 1.5); } }
 export const hush = () => { winds.length = 0; blow(0); };
-export const PUSH_GLSL = 'uniform vec4 uPush[3];uniform vec2 uPushK[3];void shove(inout vec3 p,inout float a){for(int i=0;i<3;i++){float s=uPushK[i].y,R=uPushK[i].x;if(s<.01)continue;vec3 d=p-uPush[i].xyz;float l=length(d),g=exp(-pow((l-R)*1.1,2.));p+=d/max(l,.1)*g*s*1.5;a*=(1.+g*s*3.2)*mix(1.,smoothstep(R*.5,R,l),s);}}';
+export const PUSH_GLSL = 'uniform vec4 uPush[3];uniform vec2 uPushK[3];void shove(inout vec3 p,inout float a){for(int i=0;i<3;i++){float s=uPushK[i].y,R=uPushK[i].x;if(s<.01)continue;vec3 d=p-uPush[i].xyz;float l=length(d),g=exp(-pow((l-R)*1.1,2.));p+=d/max(l,.1)*g*s*2.;a*=(1.+g*s*6.)*mix(1.,smoothstep(R*.5,R,l),s);}}';
 
 // Temps de la musique : x phase en temps, y force. Sans musique, un cœur lent.
 export function pulse(beat, t, calm) { const v = uBeat.value; v.x = beat ? beat.beat : t * 1.1; v.y = calm ? 0.35 : beat ? 1 : 0.7; }

@@ -134,6 +134,15 @@ export class Place {
   }
   // Pièce qui cède : jour où elle se fissure, jour où elle tombe. fall(node, k) reçoit l'avancement 0..1.
   stage(node, { crack = 4, fall = 7, run }) { this.stages.push({ node, crack, fall, run, k: null }); return node; }
+  // Bassin d'une carte (this.basin) : balles, corps, décharges, froid et feu le touchent. splash() de la carte dit où est l'eau.
+  event(e, game) {
+    const w = this.basin; if (!w) return; w.gore = this.gore; const KIND = { Électricité: 'shock', Plasma: 'shock', Glace: 'cryo', Feu: 'fire' }, wet = (x, z, element, k = 1) => { if (KIND[element]) this.splash(x, z, k, KIND[element]); };
+    if (e.type === 'fire') { w.flash?.(0.9, 0.55, 0.22); if (e.end?.miss && e.end.ground) { this.splash(e.end.x, e.end.z, 1, 'bullet'); if (Math.random() < 0.5) wet(e.end.x, e.end.z, game?.base?.element); } }
+    else if (e.type === 'hit' && !e.area && e.foe) { if (Math.random() < 0.5) this.splash(e.foe.x + (e.d?.x ?? 0) * 0.6, e.foe.z + (e.d?.z ?? 0) * 0.6, 0.7, 'blood'); }
+    else if (e.type === 'death' && e.foe) { this.splash(e.foe.x, e.foe.z, 1.3, 'body'); this.splash(e.foe.x, e.foe.z, 1.4, 'blood'); }
+    else if (e.type === 'explosion') { this.splash(e.x, e.z, Math.min(2.4, (e.r ?? 3) * 0.5), 'body'); wet(e.x, e.z, e.element, Math.min(2, (e.r ?? 3) * 0.5)); }
+    else if (e.type === 'zone' && e.zone) wet(e.zone.x, e.zone.z, e.zone.element, Math.min(2, (e.zone.r ?? 2) * 0.5));
+  }
   // Un objet interactif reste visible tant qu'il existe dans la partie ; à l'atelier il n'y a pas de partie, on le montre.
   alive(game, id) { return !game?.site || !!game.props?.some(p => p.id === id); }
   // Lumière d'ambiance propre à un intérieur, faite de quelques panneaux lumineux : [couleur, puissance, x, y, z, largeur, hauteur].

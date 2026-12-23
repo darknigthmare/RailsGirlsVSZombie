@@ -78,7 +78,7 @@ Validation à chaque build : identifiants uniques, références résolues, aucun
 
 ## Performance
 
-Pour le web : 60 images/s visées, 30 au minimum, trois qualités (légère, haute, ultra). En mode automatique, la définition baisse avant la fluidité. **Aucune mesure n'a encore été faite sur une vraie carte graphique.** Le tableau suivant décrit la version Unreal.
+Pour le web : 60 images/s visées, 30 au minimum, quatre qualités (Basse, Moyenne, Haute, Cinéma). En mode automatique, la définition baisse avant la fluidité. **Aucune mesure n'a encore été faite sur une vraie carte graphique.** Le tableau suivant décrit la version Unreal.
 
 | Niveau | Images/s | Infectés actifs | Foule lointaine |
 |---|---:|---:|---:|
