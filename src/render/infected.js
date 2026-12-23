@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { sculpt, rig } from './sculpt.js';
 import { pbr } from './env.js';
-import { SHAPES } from '../sim/siege.js';
+import { SHAPES } from '../sim/shapes.js';
+import { BOSS_SPECIES } from './bosses.js';
 
 const P = (bone, color, a, b, ra, rb = ra, k = 0.05, s = 1) => ({ bone, color, a, b, ra, rb, k, s });
 const lump = (amp, f) => (x, y, z) => amp * Math.sin(x * f + 1.3) * Math.sin(y * f * 1.1) * Math.sin(z * f + 0.7);
@@ -79,11 +80,12 @@ function flesh(eye, u, eyeColor, state) {
   });
 }
 
+const spec = id => SPECIES[id] ?? BOSS_SPECIES[id] ?? (id[0] === 'B' ? SPECIES.B001 : SPECIES.Z001);
 const cache = new Map();
 function species(id, variant) {
   const key = id + variant;
   if (!cache.has(key)) {
-    const s = SPECIES[id], b = body(s.variants[variant]), names = Object.keys(b.J);
+    const s = spec(id), b = body(s.variants[variant]), names = Object.keys(b.J);
     const geometry = sculpt(b.parts, names, { cell: s.cell, noise: lump(0.008 * b.u, 14 / b.u) });
     const piece = prefix => { const list = b.parts.filter(p => prefix.includes(p.bone)); return sculpt(list, names, { cell: s.cell * 1.25 }); };
     cache.set(key, { ...b, geometry, eyeColor: s.eyeColor, limbs: id === 'B001' ? {} : { armL: piece(['armL', 'foreL']), armR: piece(['armR', 'foreR']), legL: piece(['legL', 'shinL']), legR: piece(['legR', 'shinR']) } });
@@ -97,6 +99,7 @@ export class Horde {
     this.maxCorpses = [14, 26, 40][quality]; this.gore = true; this.calm = false;
     this.pieceMaterial = pbr({ vertexColors: true, roughness: 0.6 }, { space: 'object', scale: 3.4, bump: 0.02, vary: 0.6, grime: 0.7, key: 'piece', color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.008,.008),smoothstep(.4,.6,gDetail));' });
   }
+  // game (facultatif) : ne prépare que les espèces que la partie peut faire venir.
   warmup() { for (const id of Object.keys(SPECIES)) SPECIES[id].variants.forEach((_, v) => species(id, v)); }
 
   make(id, variant) {
@@ -125,7 +128,7 @@ export class Horde {
   }
 
   spawn(foe) {
-    const n = SPECIES[foe.id].variants.length, e = this.make(foe.id, Math.floor(foe.seed * n) % n);
+    const n = spec(foe.id).variants.length, e = this.make(foe.id, Math.floor(foe.seed * n) % n);
     e.foe = foe; e.walk = foe.seed * 20; e.lx = foe.x; e.lz = foe.z; e.fall = 0;
     const scale = SHAPES[foe.id].h / (e.s.u * 1.78) * (0.95 + foe.seed * 0.09); e.holder.scale.setScalar(scale);
     this.scene.add(e.holder); this.live.set(foe.uid, e);
@@ -152,7 +155,7 @@ export class Horde {
     if (f.lostArm) b[f.side < 0 ? 'armL' : 'armR'].scale.setScalar(0.001);
     if (f.crawl) b[f.lostLeg < 0 ? 'legL' : 'legR'].scale.setScalar(0.001);
     if (f.boss) this.poseBoss(e, t);
-    e.holder.position.set(f.x, 0, f.z); e.holder.rotation.y = f.heading;
+    e.holder.position.set(f.x, f.y ?? 0, f.z); e.holder.visible = !f.hidden; e.holder.rotation.y = f.heading;
     e.state.x += ((f.slow > 0 ? 1 : 0) - e.state.x) * Math.min(1, dt * 7);
   }
   poseBoss(e, t) {

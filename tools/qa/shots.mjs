@@ -2,13 +2,14 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { slot } from './studio.mjs';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const [out = 'shots', q = '1', only] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const server = await createServer({ server: { port: Number(process.env.PORT ?? 5199), hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
+await slot(); const server = await createServer({ server: { port: Number(process.env.PORT ?? 0), hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
 page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' || (/THREE|shader/i.test(m.text()) && !/parallel_shader/.test(m.text()))) errors.push(m.text().slice(0, 1500)); });
-const started = Date.now(); await page.goto(`http://localhost:${process.env.PORT ?? 5199}/?manual&q=${q}&seed=11`); await page.waitForFunction(() => window.siege?.cut !== undefined || window.siege?.mode === 'title', null, { timeout: 90000 }).catch(() => {}); console.log('chargement', Date.now() - started, 'ms');
+const started = Date.now(); await page.goto(`${server.resolvedUrls.local[0]}?manual&q=${q}&seed=11`); await page.waitForFunction(() => window.siege?.cut !== undefined || window.siege?.mode === 'title', null, { timeout: 90000 }).catch(() => {}); console.log('chargement', Date.now() - started, 'ms');
 // Avance la partie sans dessiner, puis dessine quelques images.
 const run = (seconds, setup) => page.evaluate(([s, f]) => { const a = window.siege, h = 1 / 30; if (f) new Function('a', f)(a); for (let t = 0; t < s; t += h) { a.advance(h); a.fx.update(0, a.time, 0); if (t > s - 1.5) { a.horde.update(h, a.time); a.fx.update(h, a.time, 0); } } for (let i = 0; i < 2; i++) { a.white = 0; if (a.key) a.key.intensity = a.mode === 'title' ? 7 : 0; const r = a.renderer.info; r.autoReset = false; r.reset(); a.advance(h); a.draw(h); } }, [seconds, setup]);
 const AIM = `if(!a.old)a.old=a.input.bind(a);const old=a.old;a.input=()=>{const i=old(),g=a.game,f=g.foes.reduce((m,o)=>!m||o.z>m.z?o:m,null);if(f){const p=a.project(f.x,f.h*.68,f.z);a.pointer.x=p.x;a.pointer.y=p.y;a.ui.cross(p.x,p.y);Object.assign(i,old());i.fire=true;}return i;};`;

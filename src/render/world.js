@@ -104,8 +104,10 @@ export function materials() {
 }
 
 export class World {
-  constructor(scene, renderer, quality) {
-    this.scene = scene; this.quality = quality; this.renderer = renderer;
+  constructor(parent, renderer, quality) {
+    // Tout le décor vit dans un groupe, pour pouvoir être libéré d'un coup.
+    const scene = new T.Group(); parent.add(scene); this.root = scene;
+    this.scene = parent; this.quality = quality; this.renderer = renderer;
     const M = this.M = materials(), R = seeded(4211), k = new Kit(), small = new Kit();
     this.flicker = [];
 
@@ -259,7 +261,7 @@ export class World {
           #include <opaque_fragment>`);
       }
     }));
-    this.ground.rotation.x = -Math.PI / 2; this.ground.receiveShadow = true; this.scene.add(this.ground);
+    this.ground.rotation.x = -Math.PI / 2; this.ground.receiveShadow = true; this.root.add(this.ground);
   }
 
   // Seconde vue, symétrique par rapport au sol : la rue se reflète vraiment dans ses flaques.
@@ -283,4 +285,5 @@ export class World {
   update(t, calm) {
     for (const { m, rate } of this.flicker) { const n = Math.sin(t * 13.7 + rate * 90) * Math.sin(t * 5.1 + rate * 20) * Math.sin(t * 31); const on = !calm && n > 0.62 ? 0.25 : 1; m.material.color.copy(m.userData.power).multiplyScalar(on); if (m === this.pinkSign) this.pinkLight.intensity = 170 * on; }
   }
+  dispose() { this.scene.remove(this.root); this.mirror.dispose(); this.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
 }
