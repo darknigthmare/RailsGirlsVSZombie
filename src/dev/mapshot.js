@@ -2,6 +2,7 @@
 // ids=M001 weather=MET04 day=1 u=0 track=0 t=2 | from=MET03&k=0.6 : à mi-transition | wear=0..1 : usure | foes=14 (0 : personne) | sim=8 : secondes simulées avant l'image
 // hour=18.5 : heure imposée (config.hour)
 // cam=CAM001 mode=fight|title|shop|end | cx cy cz lx ly lz fov : cadrage libre dans le repère de la plateforme | state='{"dark":1}' : copié dans game.decor | flash=1 : éclair
+// scale=grand : la version Grand Siège de la carte ; py=0..1 : hauteur du réticule.
 // q=0..3 : niveau ; off=ssgi,ssr,volumes : éléments éteints ; frames=24 : images de suite, pour poser les accumulations temporelles.
 // window.pose('weather=MET04&u=3') recompose la vue sans reconstruire la carte (tools/qa/maps.mjs s'en sert).
 import { gi } from '../render/gi/index.js';
@@ -17,11 +18,11 @@ import { setSky, stepAtmosphere, wearOf, WEATHER_LOOK } from '../game/atmosphere
 import { updateCamera } from '../game/camera.js';
 
 export default async function shoot(q0) {
-  let id = (q0.get('ids') ?? 'M001').split(',')[0]; const level = Number(q0.get('q') ?? 0), Q = Math.min(2, level), graphics = Object.fromEntries((q0.get('off') ?? '').split(',').filter(Boolean).map(k => [k, false]));
+  let id = (q0.get('ids') ?? 'M001').split(',')[0]; const level = Number(q0.get('q') ?? 0), Q = Math.min(2, level), scale = q0.get('scale') ?? undefined, graphics = Object.fromEntries((q0.get('off') ?? '').split(',').filter(Boolean).map(k => [k, false]));
   const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.append(renderer.domElement);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500), sky = new Sky(renderer, Q), sun = new T.DirectionalLight(0xffffff, 2), fill = new T.DirectionalLight(0x8fa6ff, 0.5), ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55), carrier = new T.Group();
   sun.castShadow = true; sun.shadow.mapSize.setScalar([1024, 2048, 4096][Q]); sun.shadow.camera.near = 1; sun.shadow.camera.far = 130; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sky.dome, sun, sun.target, fill, fill.target, ambient, carrier);
-  const fx = new Fx(scene, Q); let t0 = performance.now(), world = await createMap(id, { scene, renderer, quality: Q }), built = Math.round(performance.now() - t0); const options = { motion: 1, calm: false, clear: false };
+  const fx = new Fx(scene, Q); let t0 = performance.now(), world = await createMap(id, { scene, renderer, quality: Q, scale }), built = Math.round(performance.now() - t0); const options = { motion: 1, calm: false, clear: false };
   const app = { scene, renderer, camera, sky, sun, fill, ambient, carrier, fx, world, options, mapId: id, quality: Q, shake: 0, flash: 0, bolt: 1e9, view: { pos: new T.Vector3(), look: new T.Vector3() }, sound: { play() {} } };
   app.post = new Post(renderer, scene, camera, level, graphics); let horde, gens, turret, pilot; const dt = 1 / 20;
   if (q0.get('bare') !== '1') {
@@ -29,12 +30,12 @@ export default async function shoot(q0) {
     horde = new Horde(scene, fx, Q); gens = new Generators(scene, fx); turret = new Turret(carrier); turret.weapon('W001'); pilot = new Pilot(carrier); pilot.dress('Ashley', 'Tactical');
   }
   // Change de carte sans relancer la page : les programmes communs restent compilés.
-  window.load = async next => { id = next; t0 = performance.now(); const old = world; world = app.world = await createMap(id, { scene, renderer, quality: Q }); old.dispose(); built = Math.round(performance.now() - t0); app.mapId = id; app.warm = false; };
+  window.load = async next => { id = next; t0 = performance.now(); const old = world; world = app.world = await createMap(id, { scene, renderer, quality: Q, scale }); old.dispose(); built = Math.round(performance.now() - t0); app.mapId = id; app.warm = false; };
   // Chaque appel recompose la scène pour d'autres paramètres, sans reconstruire la carte.
   window.pose = search => {
-    const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ map: id, seed: num('seed', 11) });
+    const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ map: id, seed: num('seed', 11), scale });
     if (q.has('hour')) (game.config ??= {}).hour = num('hour', 12);
-    horde?.clear(); fx.clear(); app.climate = null; Object.assign(app, { mode, title: mode === 'title' || mode === 'end', time: 5, flash: 0, zoom: num('zoom', 0), precise: num('zoom', 0) > 0, cut: null, pointer: { x: innerWidth / 2 + num('px', 0) * innerWidth / 2, y: innerHeight * 0.45 } }); options.camera = q.get('cam') ?? 'CAM001';
+    horde?.clear(); fx.clear(); app.climate = null; Object.assign(app, { mode, title: mode === 'title' || mode === 'end', time: 5, flash: 0, zoom: num('zoom', 0), precise: num('zoom', 0) > 0, cut: null, pointer: { x: innerWidth / 2 + num('px', 0) * innerWidth / 2, y: innerHeight * num('py', 0.45) } }); options.camera = q.get('cam') ?? 'CAM001';
     // Partie réelle, avancée jusqu'au moment voulu ; la voie et la position demandées restent imposées.
     if (day > 1) { game.phase = 'shop'; game.day = day - 1; game.nextWeather = weather; }
     if (mode === 'fight') game.startDay(); else { game.day = day; game.phase = mode === 'end' ? 'victory' : 'shop'; } game.weather = weather; const p = game.pilot; p.track = num('track', 0); const hold = () => { p.u = num('u', 0); p.v = 0; p.hp = 100; game.place(); }; hold();

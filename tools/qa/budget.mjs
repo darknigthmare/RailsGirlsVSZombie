@@ -1,4 +1,4 @@
-// Budget de dessin, carte par carte, en combat : node tools/qa/budget.mjs [--q 1] [--maps M001,M007,M009,M014,M018] [--foes 12] [--boss] [--frames 24] [--detail 12] [--out f.json] [--shots dossier] [--strict]
+// Budget de dessin, carte par carte, en combat : node tools/qa/budget.mjs [--q 1] [--maps M001,M007,M009,M014,M018] [--foes 12] [--boss] [--frames 24] [--detail 12] [--out f.json] [--shots dossier] [--strict] [--scale grand]
 // Chaque appel et chaque triangle est attribué à une passe (image, reflet, ombres…) et à une famille (décor, infectés, plateforme…). Les dessins sont comptés mais pas exécutés, sauf pour les vues demandées par --shots.
 // Une ligne « charge » s'ajoute sur la première carte : 40 infectés et un boss. Sort 1 si BUDGET (src/render/stream/limits.js) est dépassé avec --strict. JEU=<dossier> mesure une version déjà compilée.
 import { createRequire } from 'node:module';
@@ -25,7 +25,7 @@ const setup = () => {
     const kind = object.isBatchedMesh ? 'lot' : object.isInstancedMesh ? 'série' : object.isSkinnedMesh ? 'corps' : object.isPoints ? 'points' : 'seul', k = [pass, fam, kind, material.name || object.name || object.material?.userData?.key || object.material?.type || ''].join('|'), e = tally.rows.get(k) ?? [0, 0]; e[0] += i.calls - c; e[1] += i.triangles - t; tally.rows.set(k, e);
   };
   window.scene = async (map, count, boss) => {
-    window.dry = true; a.home(); await a.start({ map, seed: 11 }); const g = a.game; g.phase = 'shop'; g.day = 4; g.nextWeather = 'MET04'; a.next(); a.setSky(5, 'MET04', true); g.queue = []; for (const x of g.gens) x.hp = x.max = 1e9; g.pilot.hp = g.pilot.max = 1e9; if (boss) g.startBoss();
+    window.dry = true; a.home(); await a.start({ map, seed: 11, ...(window.scale && { scale: window.scale }) }); const g = a.game; g.phase = 'shop'; g.day = 4; g.nextWeather = 'MET04'; a.next(); a.setSky(5, 'MET04', true); g.queue = []; for (const x of g.gens) x.hp = x.max = 1e9; g.pilot.hp = g.pilot.max = 1e9; if (boss) g.startBoss();
     const ids = ['Z001', 'Z002', 'Z021', 'Z022'], cols = 8; for (let i = 0; i < count; i++) { const f = g.spawn(ids[i % 4], (i % cols - (cols - 1) / 2) * 2.4, -7 - Math.floor(i / cols) * 6 - (i % 3)); if (f) f.hp = f.max = 1e9; } a.consume(); a.setMode('fight'); a.ui.hide(); await S.settled;
     window.wantPhotos = [...ids, ...new Set([...g.foes].map(f => f.id))];
     // Tout ce qui s'affine en arrière-plan doit être arrivé : corps complets, niveaux de détail, sondes.
@@ -45,7 +45,7 @@ const picture = async (name, map, n, boss) => {
 const num = v => (v >= 1e4 ? (v / 1e6).toFixed(2) + ' M' : v.toFixed(0)), report = {}, limit = BUDGET[Math.min(BUDGET.length - 1, q)]; let bad = 0;
 const group = (rows, f) => { const m = new Map(); for (const [k, c, t] of rows) { const g = f(k.split('|')), e = m.get(g) ?? [0, 0]; e[0] += c; e[1] += t; m.set(g, e); } return [...m].sort((a, b) => b[1][0] - a[1][0]); }, line = l => l.map(([k, [c, t]]) => `${k} ${num(c)}/${num(t)}`).join('   ');
 try {
-  await page.goto(`${server.url}?manual&q=${q}&seed=11&ratio=${opt('ratio', '0.75')}`); await page.waitForFunction(() => window.siege?.mode === 'title'); await page.evaluate(setup);
+  await page.goto(`${server.url}?manual&q=${q}&seed=11&ratio=${opt('ratio', '0.75')}`); await page.waitForFunction(() => window.siege?.mode === 'title'); await page.evaluate(setup); await page.evaluate(k => { window.scale = k; }, opt('scale', null));
   for (const [name, map, n, boss] of [...maps.map(m => [m, m, foes, false]), ...(has('boss') ? [[`${maps[0]} charge`, maps[0], 40, true]] : [])]) {
     await page.evaluate(([m, n, b]) => window.scene(m, n, b), [map, n, boss]); const r = report[name] = await page.evaluate(n => window.count(n), frames), over = r.calls > limit.calls || r.triangles > limit.triangles; bad += over;
     console.log(`${name.padEnd(12)} appels ${num(r.calls)} (max ${r.callsMax})   triangles ${num(r.triangles)} (max ${num(r.trianglesMax)})   ${over ? 'AU-DELÀ' : 'dans le budget'} ${limit.calls} / ${num(limit.triangles)}`);

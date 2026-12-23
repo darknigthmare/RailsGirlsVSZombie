@@ -137,6 +137,7 @@ export function formation(s, id, budget, at = s.dayTime + 1.3) { install(s); con
   return g.out.sort((a, b) => a.at - b.at); }
 
 export function schedule(s) {
+  if (s.grand) return s.grand.schedule();
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, at = Math.min(day, rules.days.length) - 1, length = rules.days[at],
     threat = rules.threat[Math.min(at, rules.threat.length - 1)];
   const total = Math.floor(threat * rules.density * rules.crisis), season = rules.rosterDay ?? day, all = roster(s); let pool = all.filter(z => z.fromDay <= season);
