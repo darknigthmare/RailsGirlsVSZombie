@@ -35,6 +35,10 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D29 | Ambition visuelle | Bon rendu web | Le plus beau possible dans un navigateur, avec les mêmes intentions que la version Unreal : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
 | D30 | Plateformes | Web, mobile, PC | Navigateur sur PC d'abord, mobile en qualité légère. PC natif et consoles avec Unreal, plus tard | Conséquence de D28 | Tranché |
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
+| D40 | Recharge de la super-arme | 2 points/s par générateur, soit 10 s à cinq ; MODE017 la veut toutes les 40 s | Un dixième de ce débit hors MODE017 : environ 100 s avec cinq générateurs | Sinon le mode Mayhem serait plus lent que tous les autres | À confirmer |
+| D41 | Enrage en campagne | 180 s pour un boss de 30 000 PV | 180 s par tranche de 30 000 PV, jamais moins de 180 s | Le robot tireur met 230 à 400 s à abattre les boss des derniers chapitres | À confirmer |
+| D42 | Météo de M001 | Pluie et brouillard dans sa liste, avec une réserve | Ils n’y tombent que par EVH05 et EVH01 ; le Classic Siege de référence n’a qu’un ciel sans effet | La page 19 les réserve aux événements | À confirmer |
+| D43 | Coopération MODE011 | Jusqu’à quatre joueurs en ligne | Variante locale : équipières sur la même machine, second jeu de commandes ou pilotage automatique | Aucun serveur prévu | À confirmer |
 
 ## Ce que cette édition a inventé
 

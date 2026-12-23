@@ -45,6 +45,25 @@ On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une l
 
 **Voies.** Une carte a des `tracks` avec `at(u) → { x, y, z, yaw }`. yaw 0 regarde vers −z, positif tourne à gauche. `pilot.x/y/z/yaw` suivent. `input.climb` ±1 emprunte un lien.
 
+## Modes, météo et événements
+
+Chaque mode vit dans `src/sim/modes/` ; `index.js` les assemble. En plus de `rules`, `setup`, `step`, `dayOver` et `bossDead`, un mode peut avoir `prepare(config, brut)` (impose carte, pilote ou graine avant la création), `finish(s)` (remplit `s.result`) et des fonctions nommées comme un crochet (`dayStart`, `kill`…). `prepareConfig(config)` donne la configuration complète avant de charger le décor.
+
+| Champ lu par l'interface et le rendu | Contenu |
+|---|---|
+| `s.mode.objective(s)` | `{ text, value, goal, unit?, secondary?, list? }` |
+| `s.markers` | repères du moment : `{ kind: 'tirer', 'aller', 'garder', 'viser' ou 'épargner', x, y, z, text, ref }` |
+| `s.result` | `{ objective, text, civilians: { saved, total }, score, rank, parts, medal, points }`, plus `chapter`, `secondary`, `task` en campagne |
+| `s.visibility`, `s.seen(foe)` | portée de vue en mètres (99 : claire) et visibilité réelle : lampe, lumières, yeux |
+| `s.weather` `s.nextWeather` `s.dayEvent` `s.nextEvent` | état du jour et annonce de la veille |
+| `s.frost` `s.lights` `s.lamp` `s.eyes` `s.railBlock` | givre du rail (0 à 1), lumières au sol, lampe, yeux seuls visibles, moitié de rail coupée |
+| `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première |
+| `s.lastHope`, `s.sectors` | chapitre 20 |
+
+Événements : `notice` {text, sub, x, z}, `allyIn` `allyOut` {ally, safe}, `rescued`, `objective`, `pickup`, `gate`, `gateDone`, `nodeWake`, `railFrost`, `railThaw`, `wingFire`, `wingReload`, `lastHope`. Annonces nouvelles de `telegraph` : `lightning`, `leak`, `jolt`, `sand`, `crate`, `wave`. En Boss Rush, `s.boss` vaut `null` entre deux boss alors que la phase reste `boss`.
+
+`node tools/balance/modes.mjs modes|chapitres|missions 6 I bon` mesure la difficulté avec le robot tireur.
+
 ## Règles non négociables
 
 Toutes les pages de `docs/bible`, et surtout : héroïnes adultes et ça se voit ; suggestif, jamais explicite ; aucun dégât ne déshabille ; aucun cadrage glamour pendant une attaque, une blessure ou une mort ; aucune tenue ne devient transparente ; aucun enfant infecté ; violet réservé à Genesis (Nyx exceptée) ; tenue et gore réglés séparément ; danger signalé par le son *et* l'image au moins 0,6 s avant (1 s pour un boss) ; jamais d'argent réel.
