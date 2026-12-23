@@ -141,8 +141,15 @@ const POSE = {
   sit: { hips: [-0.06, 0, 0], legL: [-1.5, 0.1, 0.05], legR: [-1.5, -0.1, -0.05], shinL: [1.45, 0, 0], shinR: [1.4, 0, 0], armL: [-0.35, 0, 0.1], armR: [-0.35, 0, -0.1], foreL: [-0.75, 0, -0.2], foreR: [-0.75, 0, 0.2] },
   work: { chest: [0.12, 0, 0], head: [0.2, 0, 0], armL: [-0.65, 0, 0.12], armR: [-0.7, 0, -0.12], foreL: [-0.95, 0, -0.2], foreR: [-0.9, 0, 0.2] },
   talk: { armL: [-0.2, 0, 0.2], foreL: [-1.3, 0, -0.1], armR: [0.03, 0, -0.12], foreR: [-0.35, 0, 0], legL: [0, 0, 0.04], legR: [0.03, 0, -0.03] },
-  dance: { armL: [-0.7, 0, 0.7], armR: [-0.7, 0, -0.7], foreL: [-1.4, 0, 0], foreR: [-1.4, 0, 0], legL: [0, 0, 0.1], legR: [0, 0, -0.1] }, walk: { armL: [0, 0, 0.08], armR: [0, 0, -0.08], foreL: [-0.3, 0, 0], foreR: [-0.3, 0, 0] }
+  dance: { armL: [-0.7, 0, 0.7], armR: [-0.7, 0, -0.7], foreL: [-1.4, 0, 0], foreR: [-1.4, 0, 0], legL: [0, 0, 0.1], legR: [0, 0, -0.1] }, walk: { armL: [0, 0, 0.08], armR: [0, 0, -0.08], foreL: [-0.3, 0, 0], foreR: [-0.3, 0, 0] },
+  // Petits gestes : ils durent quelques secondes, puis la personne reprend sa pose.
+  wave: { armL: [0.05, 0, 0.12], foreL: [-0.3, 0, 0], armR: [-0.5, 0, -1.9], foreR: [-0.9, 0, -0.5], head: [0, 0, -0.08] },
+  think: { armL: [-0.45, 0, 0.05], foreL: [-1.35, 0, -1.0], armR: [-0.75, 0, -0.05], foreR: [-2.1, 0, 0.35], head: [0.14, 0, 0.1] },
+  laugh: { chest: [0.16, 0, 0], head: [-0.16, 0, 0.06], armL: [-0.55, 0, 0.1], foreL: [-1.5, 0, -0.9], armR: [0.1, 0, -0.15], foreR: [-0.5, 0, 0] },
+  stretch: { chest: [-0.14, 0, 0], head: [-0.2, 0, 0], armL: [-2.75, 0, 0.3], armR: [-2.75, 0, -0.3], foreL: [-0.45, 0, -0.3], foreR: [-0.45, 0, 0.3] },
+  shrug: { armL: [-0.15, 0, 0.42], armR: [-0.15, 0, -0.42], foreL: [-1.25, 0, 0.55], foreR: [-1.25, 0, -0.55], head: [0, 0, 0.14] }
 };
+export const GESTURES = ['wave', 'think', 'laugh', 'stretch', 'shrug'];
 const REST = ['stand', 'hip', 'cross', 'back', 'talk'];
 export class Figure {
   constructor(key, look, lights) {
@@ -150,13 +157,23 @@ export class Figure {
     this.b = bones; this.mesh = new T.SkinnedMesh(sculpt(key, look), this.mat); this.mesh.frustumCulled = false; this.mesh.add(bones.hips); this.mesh.updateMatrixWorld(true); this.mesh.bind(new T.Skeleton(NAMES.map(n => bones[n])), new T.Matrix4()); this.mesh.bindMode = 'attached'; this.mesh.scale.setScalar(this.scale); this.now = {}; for (const n of NAMES) this.now[n] = [0, 0, 0]; this.lift = 0; this.gaze = 0; this.pose = 'stand'; this.gait = 0; this.tone = 0; if (look.hero) this.mat.uniforms.uRim.value.set(look.trim).lerp(new T.Color(1, 0.8, 0.9), 0.5).multiplyScalar(0.9);
   }
   // Pose la personne dans une salle : origine de la salle, place locale et lampes de cette salle.
-  place(origin, spot, lights) { if (lights) for (const k of Object.keys(lights)) this.mat.uniforms[k] = lights[k]; const y = spot.pose === 'sit' ? spot.y : spot.y; this.spot = spot; this.mesh.position.set(origin.x + spot.x, origin.y + y, (origin.z ?? 0) + spot.z); this.mesh.rotation.y = spot.ry; this.mat.uniforms.uHome.value.set(spot.x, y, spot.z); this.mat.uniforms.uYaw.value = spot.ry; this.pose = spot.pose === 'stand' ? (this.look.rest ?? REST[this.seed % REST.length]) : spot.pose; this.home = spot.pose; this.snap = true; }
+  place(origin, spot, lights) { if (lights) for (const k of Object.keys(lights)) this.mat.uniforms[k] = lights[k]; const y = spot.pose === 'sit' ? spot.y : spot.y; this.spot = spot; this.mesh.position.set(origin.x + spot.x, origin.y + y, (origin.z ?? 0) + spot.z); this.mesh.rotation.y = spot.ry; this.mat.uniforms.uHome.value.set(spot.x, y, spot.z); this.mat.uniforms.uYaw.value = spot.ry; this.pose = spot.pose === 'stand' ? (this.look.rest ?? REST[this.seed % REST.length]) : spot.pose; this.home = spot.pose; this.snap = true; this.base = this.pose; this.yaw = spot.ry; this.toward = null; this.act = null; this.next = 6 + (this.seed % 23); }
+  // Un geste, le temps voulu ; assise ou au travail, la personne garde sa place et ne bouge que la tête.
+  gesture(name, secs = 2.4) { if (this.home === 'stand' && POSE[name]) { this.act = name; this.pose = name; this.left = secs; } }
+  // Se tourner vers quelqu'un (abscisse dans la salle), ou null pour reprendre sa place.
+  face(x) { this.toward = x === null || this.home !== 'stand' ? null : Math.max(-1.15, Math.min(1.15, Math.atan2(x - this.spot.x, 0.9))); }
+  alive(dt, calm) {
+    if (this.act && (this.left -= dt) <= 0) { this.act = null; this.pose = this.base; } if (this.home !== 'stand') return;
+    if (!this.act && !this.talking && !calm && (this.next -= dt) <= 0) { this.beat = (this.beat ?? this.seed) + 1; this.next = 11 + (this.beat * 7 % 17); this.gesture(GESTURES[this.beat * 3 % 5], 2.2); }
+    const want = this.toward ?? this.spot.ry, d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); if (Math.abs(d) > 0.004) { this.yaw += d * (1 - Math.exp(-dt * 3.2)); this.mesh.rotation.y = this.yaw; this.mat.uniforms.uYaw.value = this.yaw; }
+  }
   update(dt, t, focus) {
     const s = this.seed, k = this.snap ? 1 : 1 - Math.exp(-dt * 6), P = POSE[this.pose] ?? POSE.stand, br = Math.sin(t * 1.5 + s), sway = Math.sin(t * 0.55 + s * 1.7), B = this.b; this.snap = false;
     for (const n of NAMES) { const g = P[n] ?? [0, 0, 0], v = this.now[n]; for (let i = 0; i < 3; i++) v[i] += (g[i] - v[i]) * k; B[n].rotation.set(v[0], v[1], v[2]); }
     const sit = this.pose === 'sit' ? 1 : 0; this.lift += ((sit ? -0.82 : 0) - this.lift) * k; B.hips.position.y = 0.93 + this.lift; B.chest.rotation.x += br * 0.018; B.spine.rotation.z += sway * 0.022; B.hips.rotation.z -= sway * 0.018; B.armL.rotation.x += br * 0.02; B.armR.rotation.x += br * 0.02; B.footL.rotation.x = sit * 0.05; B.footR.rotation.x = sit * 0.05;
     const look = focus ?? Math.sin(t * 0.23 + s) * Math.sin(t * 0.11 + s * 2) * 0.7; this.gaze += (look - this.gaze) * (1 - Math.exp(-dt * 2.5)); B.head.rotation.y += this.gaze; B.head.rotation.x += Math.sin(t * 0.7 + s) * 0.03; B.head.rotation.z += sway * 0.03;
     if (this.pose === 'work') { B.foreL.rotation.x += Math.sin(t * 4 + s) * 0.12; B.foreR.rotation.x += Math.sin(t * 5.1 + s) * 0.16; } if (this.pose === 'talk') { B.foreL.rotation.x += Math.sin(t * 2.1 + s) * 0.18; B.foreL.rotation.z += Math.sin(t * 1.7 + s) * 0.14; } if (this.pose === 'dance') { const a = t * 6.2 + s; B.hips.position.y += Math.abs(Math.sin(a)) * 0.035; B.hips.rotation.z += Math.sin(a) * 0.1; B.chest.rotation.z -= Math.sin(a) * 0.14; B.armL.rotation.x += Math.sin(a) * 0.4; B.armR.rotation.x -= Math.sin(a) * 0.4; B.legL.rotation.x += Math.sin(a) * 0.18; B.legR.rotation.x -= Math.sin(a) * 0.18; B.shinL.rotation.x += Math.max(0, -Math.sin(a)) * 0.35; B.shinR.rotation.x += Math.max(0, Math.sin(a)) * 0.35; }
+    if (this.pose === 'wave') B.foreR.rotation.z += Math.sin(t * 8) * 0.35; if (this.pose === 'laugh') { const h = Math.abs(Math.sin(t * 7)); B.chest.rotation.x += h * 0.05; B.head.rotation.x -= h * 0.05; }
     if (this.pose === 'walk') { const a = this.gait += dt * 5.4; for (const [L, R, q] of [['legL', 'shinL', 1], ['legR', 'shinR', -1]]) { B[L].rotation.x = -Math.sin(a) * 0.5 * q; B[R].rotation.x = Math.max(0, Math.cos(a) * q) * 0.75 + 0.08; } B.armL.rotation.x = Math.sin(a) * 0.42; B.armR.rotation.x = -Math.sin(a) * 0.42; B.hips.position.y += Math.abs(Math.cos(a)) * 0.02 - 0.015; }
     if (this.talking) { B.head.rotation.x += Math.sin(t * 9) * 0.02 + Math.sin(t * 3.1) * 0.03; } this.mat.uniforms.uBlush.value += ((this.tone || 0) - this.mat.uniforms.uBlush.value) * Math.min(1, dt * 3);
   }

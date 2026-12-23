@@ -238,13 +238,23 @@ V: Le demi-sucre.
 - … Oui.
 * Sans plaque dorsale, elle est chaude et beaucoup moins haute qu'on ne croit. Elle met un moment à fermer les bras. Puis elle ne les rouvre plus.
 - On ne m'avait pas demandé la permission depuis longtemps.
+> non~ | Je laisse cela au rapport. Mais je reste dans l'équipe. | Vous avez dit non à Raven. Elle a noté : « Répondu clairement. » C'est un compliment.
+- Reçu.
+* Elle hoche la tête une fois. Ses mains retrouvent leur place, dans le dos. Puis elle les en sort, exprès.
+- Vous avez répondu. Vous n'avez pas tourné autour. J'apprécie. Vraiment.
+V: Vous allez marcher devant, maintenant ?
+- Non. J'ai dit une chose qui me faisait peur, et le plafond a tenu. Je marche à côté.
+V: Le café, demain ?
+- Demi-sucre. Vous le finirez. Ce sera un café. C'est déjà beaucoup.
+* La minuterie éteint la salle. Elle rallume, reprend son chiffon, et vous en tend un deuxième.
 =
 - Une condition. Vous ne vous mettez jamais devant moi pour me sauver.
 V: Vous non plus.
 - C'est injuste.
 V: C'est réciproque.
 - … Accepté. Tu peux dire « tu », maintenant. Je crois que tu peux.
-* Elle vous embrasse comme elle fait tout : sans prévenir, sans reculer. La minuterie éteint la salle. Aucun de vous ne cherche l'interrupteur.
+[adulte] * Elle vous embrasse comme elle fait tout : sans prévenir, sans reculer. La minuterie éteint la salle. Aucun de vous ne cherche l'interrupteur.
+[sobre] * Elle vous prend la main comme elle fait tout : sans prévenir, sans reculer. La minuterie éteint la salle. Aucun de vous ne cherche l'interrupteur. Au bout d'un moment, elle dit : « Je vous raccompagne. » Et elle marche à côté.
 
 # EVT020 Q05
 * Vingt et une heures, rapport du soir. Marcus fait l'appel au micro. Raven est debout au fond, comme toujours, et bouge les lèvres en même temps que lui.
@@ -285,12 +295,17 @@ Marcus: À côté de Raven. Je note l'emplacement exact ?
 V: Je suis exactement là où je veux être.
 - … C'est recevable.
 =
-* Le couloir des résidences, après. Six plaques au mur, un grand lit défait, des bougies. Elle a poussé la chaise dehors.
-- Je n'ai plus besoin de veiller près de la porte. J'ai demandé à Ashley. Elle prend le premier tour. Elle a promis de se taire.
-V: Et tu l'as crue ?
-- Non. Au moins, on l'entendra.
-- Reste. Ce n'est pas un ordre. C'est mieux.
-* Dans le couloir, une voix chantonne faux. Raven sourit, compte jusqu'à deux, et ferme la porte.
+[adulte] * Le couloir des résidences, après. Six plaques au mur, un grand lit défait, des bougies. Elle a poussé la chaise dehors.
+[adulte] - Je n'ai plus besoin de veiller près de la porte. J'ai demandé à Ashley. Elle prend le premier tour. Elle a promis de se taire.
+[adulte] V: Et tu l'as crue ?
+[adulte] - Non. Au moins, on l'entendra.
+[adulte] - Reste. Ce n'est pas un ordre. C'est mieux.
+[adulte] * Dans le couloir, une voix chantonne faux. Raven sourit, compte jusqu'à deux, et ferme la porte.
+[sobre] * Le couloir des résidences, après. Six plaques au mur, un grand lit défait, des bougies. Elle a laissé la chaise dehors, et une deuxième à côté.
+[sobre] - Je n'ai plus besoin de veiller près de la porte. Mais j'aime bien ce couloir. Assieds-toi.
+[sobre] V: On surveille quoi ?
+[sobre] - Rien. C'est nouveau. Ça se fait très bien à deux.
+[sobre] * Dans le couloir, une voix chantonne faux. Raven sourit, compte jusqu'à deux, et pose sa tête sur votre épaule. Quand elle rentre dormir, elle dit bonne nuit la première.
 `,
   talks: `
 Le mur est tient. J'ai regardé. | Deux fois cette nuit ? => Quatre. Il fait nuit longtemps. | Vous devriez dormir. => Le mur dort pour moi.

@@ -50,7 +50,7 @@ void main(){
   if(t0<32000.){
 #ifdef PANO
     // Aucune accumulation dans le temps ici : peu de hasard, sinon le ciel se couvre de grain.
-    jit=.4+.25*jit;
+    ivec2 g=ivec2(gl_FragCoord.xy)&1;jit=.32+.12*float(g.x*2+(g.x^g.y));
 #endif
     float t=t0+jit*(46.+t0*.0125)*uStride,hop=0.;int calm=0;
     for(int i=0;i<STEPS;i++){
@@ -95,7 +95,7 @@ void main(){vec2 g=(vUv-.5)*${SHADOW_AREA}.;float ds=(min(uTop,3200.)-BASE)/uSha
 
 // Un niveau par qualité. view : taille de l'image des nuages par rapport à l'écran (0 : panorama seulement) ; stride : longueur des pas ; bands : images pour refaire le panorama.
 export const LEVELS = [
-  { view: 0, steps: 30, cone: 3, stride: 2.1, pano: [768, 176], panoSteps: 28, bands: 32, shade: 96, shadeEvery: 24 },
+  { view: 0, steps: 30, cone: 3, stride: 1.35, pano: [1152, 256], panoSteps: 46, bands: 64, shade: 96, shadeEvery: 24 },
   { view: 1 / 3, steps: 44, cone: 4, stride: 1.5, pano: [512, 144], panoSteps: 24, bands: 32, shade: 128, shadeEvery: 16 },
   { view: 1 / 2, steps: 68, cone: 5, stride: 1.05, pano: [640, 176], panoSteps: 28, bands: 32, shade: 192, shadeEvery: 10 },
   { view: 1 / 2, steps: 110, cone: 6, stride: 0.7, pano: [896, 240], panoSteps: 34, bands: 32, shade: 256, shadeEvery: 6 }

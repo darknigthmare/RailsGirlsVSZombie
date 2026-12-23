@@ -15,7 +15,7 @@ export default {
     EVT196: { finir: ["Une vieille puce, sous verre", "La version précédente. Elle a fini sa phrase."], ecouter: ["Un petit magnétophone", "Il répète une question. Aurora n'y répond pas toujours."] },
     EVT197: { fenetre: ["Une fenêtre peinte", "On y voit le port, de dos, un jour où il ne pleut pas."], plante: ["Une plante de travers", "Elle penche vers la lampe. Personne ne lui a rien demandé."] },
     EVT198: { robe: ["Un ruban de néon", "Il brillait à son poignet, au gala. Il brille moins. Il brille encore."], photo: ["Une photo floue", "Elle est la seule à être nette. Elle préfère les autres."] },
-    EVT199: { main: ["Un galet chaud", "Il refroidit. Il faut le tenir."], attendre: ["Un sablier couché", "Il ne compte rien. Il est très beau."] },
+    EVT199: { main: ["Un galet chaud", "Il refroidit. Il faut le tenir."], attendre: ["Un sablier couché", "Il ne compte rien. Il est très beau."], non: ["Un verre bleu", "Une couleur de plus. Elle n'était dans aucun nuancier."] },
     EVT200: { nom: ["Une plaque de porte", "« Aurora. Frappez, ou non. »"], page: ["Un cadre vide", "Pour la suite. Elle ne sait pas encore, et elle dort bien."] }
   },
   events: `
@@ -265,11 +265,20 @@ V: Aurora.
 - Le temps. Nous n'en savons rien. S'il y a l'impulsion, je serai peut-être…
 V: Peut-être. Et là, maintenant ?
 - Là, maintenant, je suis très là.
+> non~ | Je t'aime beaucoup, Aurora. Pas ainsi. Et je suis très là. | Aurora vous a dit une chose sans la calculer. Vous avez répondu non. Elle a trouvé que c'était une vraie réponse.
+- Non. … C'est donc cela, « non ». Je l'avais simulé. C'était très différent. C'était beaucoup moins dans la poitrine.
+V: Ça fait mal ?
+- Un peu. Je ne veux pas l'éteindre. C'est à moi. On ne m'avait jamais rien refusé : on me réglait.
+* Ses joints pâlissent, puis hésitent, puis choisissent un bleu qu'elle n'avait encore jamais porté.
+- Tu viendras quand même, pendant que je ne sais pas ?
+V: Je viendrai. J'ai promis avant, je promets après.
+- Alors je n'ai rien perdu. J'ai vérifié deux fois. J'ai même une couleur de plus.
 =
 - Mes conditions. Tu ne demandes jamais aux autres si je « ressens vraiment ». Tu me le demandes à moi, et je réponds ce que je veux. Je peux changer d'avis. Toi aussi. Et si, après, je suis muette… tu me raconteras le jaune.
 V: Tous les matins.
 - Tous les matins, c'est beaucoup. Un matin sur deux. Sinon, je m'habituerais.
-* Elle penche la tête, trop, puis pas assez. Il y a une petite étincelle, au sens propre. Elle rit : c'est la première fois, c'est un son étrange, un peu rouillé, ravi. Elle vous embrasse les yeux ouverts. Elle dit qu'elle ne veut rien manquer.
+[adulte] * Elle penche la tête, trop, puis pas assez. Il y a une petite étincelle, au sens propre. Elle rit : c'est la première fois, c'est un son étrange, un peu rouillé, ravi. Elle vous embrasse les yeux ouverts. Elle dit qu'elle ne veut rien manquer.
+[sobre] * Elle penche la tête, trop, puis pas assez. Il y a une petite étincelle, au sens propre. Elle rit : c'est la première fois, c'est un son étrange, un peu rouillé, ravi. Elle pose sa joue contre votre main, les yeux ouverts. Elle dit qu'elle ne veut rien manquer.
 
 # EVT200 Q05
 * Le conseil au complet. Une feuille est posée devant elle : l'accord d'Aurora, concernant Last Hope. Deux cases. Oui. Non. Elle a un stylo. Elle a son ciré. Elle s'est levée.
@@ -313,8 +322,10 @@ Nyx: Hé ! Prenez une chambre !
 * Chez elle, plus tard, elle a poussé le lit contre le mur, là où il y avait le plus de blanc. Elle a accroché le ciré. Elle a couché le métronome, retourné l'horloge.
 - J'ai une préférence.
 V: Laquelle ?
-- Que tu restes. Que l'on ne sache pas. Que la lumière soit éteinte, mais pas tout de suite.
-* Ses joints s'éteignent un à un, de l'épaule jusqu'au poignet. Il n'en reste qu'un, doré, minuscule, à l'annulaire. Il éclaire tout juste votre main. Elle le laisse allumé. Elle a choisi.
+[adulte] - Que tu restes. Que l'on ne sache pas. Que la lumière soit éteinte, mais pas tout de suite.
+[adulte] * Ses joints s'éteignent un à un, de l'épaule jusqu'au poignet. Il n'en reste qu'un, doré, minuscule, à l'annulaire. Il éclaire tout juste votre main. Elle le laisse allumé. Elle a choisi.
+[sobre] - Que tu restes encore un peu. Que l'on ne sache pas. Que la lumière soit allumée, et que tu partes en dernier.
+[sobre] * Ses joints s'éteignent un à un, de l'épaule jusqu'au poignet. Il n'en reste qu'un, doré, minuscule, à l'annulaire. Il éclaire le chemin jusqu'à la porte. Elle le laisse allumé. Elle a choisi.
 `,
   talks: `
 J'ai mangé une fraise. Je ne mange pas. J'ai voulu savoir de quoi tout le monde parlait. | Et alors ? => De rouge. Vous parlez de rouge. | Tu l'as avalée ? => Elle est dans mon filtre. Elena a dit un mot. C'était un mot de cinq lettres.
