@@ -4,6 +4,7 @@
 // L'objet d'origine reste en place, simplement masqué (layers) : si la carte le cache, le déplace ou change sa matière, le décor suit.
 import * as T from 'three';
 import { attribute, sibling } from './geometry.js';
+import { twin, follow } from './twin.js';
 
 const frustum = new T.Frustum(), clip = new T.Matrix4(), ball = new T.Sphere(), eye = new T.Vector3(), SMALL = 0.35, IDENTITY = new T.Matrix4();
 // Pixels couverts par un mètre à la distance d. Une caméra orthographique (ombres) a une échelle fixe.
@@ -67,7 +68,7 @@ export class Scenery {
     const attributes = {}, room = Math.ceil(ni * (this.detail ? 1.76 : 1)), index = nv > 65535 ? new Uint32Array(room) : new Uint16Array(room), parts = [], own = []; for (const n of names) { const a = cuts[0].attributes[n]; attributes[n] = { array: new a.array.constructor(nv * a.size), size: a.size, normalized: a.normalized }; }
     let v0 = 0, i0 = 0; cuts.forEach((c, k) => { for (const n of names) attributes[n].array.set(c.attributes[n].array, v0 * attributes[n].size); for (let i = 0; i < c.index.length; i++) index[i0 + i] = c.index[i] + v0; const first = parts.length; for (const p of c.parts) parts.push({ ...p, start: p.start + i0 }); own.push([first, parts.length, i0, c.index.length]); v0 += c.attributes.position.array.length / 3; i0 += c.index.length; });
     const g = new T.BufferGeometry(); for (const n of names) g.setAttribute(n, attribute(attributes[n])); g.setIndex(new T.BufferAttribute(index, 1));
-    const o = list[0], b = new StaticBatch(o.material, g, parts, ni); b.castShadow = o.castShadow; b.receiveShadow = o.receiveShadow; b.renderOrder = o.renderOrder; b.eyeCamera = this.camera; this.root.add(b); b.updateMatrixWorld(true); this.batches.push(b);
+    const o = list[0], b = new StaticBatch(twin(o.material, 'lot'), g, parts, ni); b.base = o.material; b.castShadow = o.castShadow; b.receiveShadow = o.receiveShadow; b.renderOrder = o.renderOrder; b.eyeCamera = this.camera; this.root.add(b); b.updateMatrixWorld(true); this.batches.push(b);
     list.forEach((m, k) => { const [a, z, start, count] = own[k], old = m.geometry; m.geometry = sibling(g, index.slice(start, start + count)); old.dispose(); this.links.push({ m, b, a, z, mask: m.layers.mask, on: null, material: m.material }); m.layers.mask = 0; }); this.sync();
   }
   // Niveaux de détail, calculés après l'affichage : par lots, pour ne pas bloquer un Worker longtemps.
@@ -84,7 +85,7 @@ export class Scenery {
   // À appeler une fois par image, avant le rendu : suit la visibilité, la place et la matière des objets d'origine.
   sync() {
     if (this.ready?.length) { const [b, l] = this.ready.pop(); b.addLevels(l); } // un lot par image : le renvoi des tampons ne fait pas d'à-coup
-    inv.copy(this.root.matrixWorld).invert(); const owners = new Map();
+    for (const b of this.batches) follow(b.base, b.material); inv.copy(this.root.matrixWorld).invert(); const owners = new Map();
     for (const l of this.links) {
       if (l.free) continue; const { m } = l, o = m.parent; let on = !!o && m.visible;
       if (on) { if (!owners.has(o)) owners.set(o, this.watch(o)); const w = owners.get(o); on = w > 0; if (w < 0 || m.material !== l.material || m.position.lengthSq() > 1e-10 || Math.abs(m.quaternion.w) < 0.9999999 || m.scale.x !== 1) { this.release(l); continue; } }

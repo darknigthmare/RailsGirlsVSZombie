@@ -1,11 +1,12 @@
 // Fondu par trame : deux versions d'un objet se croisent pixel par pixel, sans transparence ni tri. La matière ordinaire n'est jamais modifiée :
 // une copie qui jette des pixels ne sert que pendant le tiers de seconde du passage, pour garder le rejet précoce des pixels cachés le reste du temps.
 import * as T from 'three';
+import { clone } from './twin.js';
 
 export const NOISE_CUT = 'uniform vec2 uFade;void main(){{float fn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade.y>0.?fn>=uFade.x:fn<uFade.x)discard;}';
 const inject = s => { s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, NOISE_CUT); };
 export function fadeOf(base) {
-  const data = base.userData; base.userData = {}; const m = base.clone(); base.userData = data; const u = { value: new T.Vector2(1, 1) }; m.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uFade = u; inject(s); }; m.customProgramCacheKey = () => base.customProgramCacheKey() + '|fondu'; m.userData = { ...data, fade: u.value };
+  const m = clone(base), u = { value: new T.Vector2(1, 1) }; m.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uFade = u; inject(s); }; m.customProgramCacheKey = () => base.customProgramCacheKey() + '|fondu'; m.userData.fade = u.value;
   if (base.isShaderMaterial) { m.uniforms = { ...base.uniforms, uFade: u }; } return m;
 }
 // Réserve : le même objet qui passe et repasse un seuil reprend sa copie.

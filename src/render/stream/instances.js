@@ -2,6 +2,7 @@
 // Les originaux restent maîtres de leur place : ils sont masqués, et leurs matrices sont recopiées dès qu'elles bougent. Rien à changer dans la carte qui les anime.
 import * as T from 'three';
 import { fits, fixed } from './batch.js';
+import { twin, follow } from './twin.js';
 
 // Visible, et toujours rattaché à la racine.
 const shown = (o, root) => { for (; o && o !== root; o = o.parent) if (!o.visible) return false; return !!o; };
@@ -15,11 +16,11 @@ const inv = new T.Matrix4(), rel = new T.Matrix4(), NONE = new T.Matrix4().makeS
 export class LiveInstances {
   constructor(root) { this.root = root; this.sets = []; }
   // À appeler une fois la réunion des maillages fixes terminée : elle passe d'abord.
-  scan() { for (const list of repeats(this.root)) { const o = list[0], m = new T.InstancedMesh(o.geometry, o.material, list.length); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.name = 'répétitions réunies'; m.userData.noGI = m.userData.keep = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.root.add(m); for (const q of list) q.layers.mask = 0; this.sets.push({ list, m, old: list.map(() => new Float32Array(16)) }); } }
+  scan() { for (const list of repeats(this.root)) { const o = list[0], m = new T.InstancedMesh(o.geometry, twin(o.material, 'série'), list.length), base = o.material; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.name = 'répétitions réunies'; m.userData.noGI = m.userData.keep = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.root.add(m); for (const q of list) q.layers.mask = 0; this.sets.push({ list, m, base, old: list.map(() => new Float32Array(16)) }); } }
   sync() {
     if (!this.sets.length) return; inv.copy(this.root.matrixWorld).invert();
     for (const s of this.sets) {
-      let moved = false; for (let i = 0; i < s.list.length; i++) { const o = s.list[i]; let on = shown(o, this.root); if (on && o.material !== s.m.material) { o.layers.mask = 1; on = false; } const e = on ? o.matrixWorld.elements : NONE.elements, q = s.old[i]; let same = true; for (let k = 0; k < 16; k++) if (Math.abs(q[k] - e[k]) > 1e-6) { same = false; break; } if (same) continue; q.set(e); s.m.setMatrixAt(i, on ? rel.multiplyMatrices(inv, o.matrixWorld) : NONE); moved = true; }
+      follow(s.base, s.m.material); let moved = false; for (let i = 0; i < s.list.length; i++) { const o = s.list[i]; let on = shown(o, this.root); if (on && o.material !== s.base) { o.layers.mask = 1; on = false; } const e = on ? o.matrixWorld.elements : NONE.elements, q = s.old[i]; let same = true; for (let k = 0; k < 16; k++) if (Math.abs(q[k] - e[k]) > 1e-6) { same = false; break; } if (same) continue; q.set(e); s.m.setMatrixAt(i, on ? rel.multiplyMatrices(inv, o.matrixWorld) : NONE); moved = true; }
       if (moved) { s.m.instanceMatrix.needsUpdate = true; s.m.computeBoundingSphere(); }
     }
   }
