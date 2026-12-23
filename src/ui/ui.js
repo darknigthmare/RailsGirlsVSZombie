@@ -1,7 +1,7 @@
 // Interface : registre d'écrans, navigation clavier/manette, dialogues. ui.go('garage', { tab: 'weapon' }), ui.back().
 // Un écran : { id, title, cls?, stage?(ui, p), view(ui, p) → h``, on: { action(ui, arg, el, p) }, enter?, leave?, back? }. p garde l'état de l'écran tant qu'il est dans la pile.
 import { h, $, $$ } from './dom.js';
-import { t, setLang, lang } from './text.js';
+import { t, setLang, onLang, lang } from './text.js';
 import { Hud } from './hud.js';
 import { bible } from '../sim/core.js';
 import { SCREENS } from './screens/index.js';
@@ -14,6 +14,7 @@ export class UI {
     for (const n of ['input', 'change']) this.menu.addEventListener(n, e => { const b = e.target.closest('[data-in]'); if (b && (n === 'input') === (b.type === 'range' || b.type === 'color' || b.type === 'search')) this.now?.on?.input?.(this, b.dataset.in, b.type === 'checkbox' ? b.checked : b.value, b, this.p); });
     for (const [n, k] of [['pointerover', 'hover'], ['focusin', 'hover']]) this.menu.addEventListener(n, e => { const b = e.target.closest('[data-hover]'); const v = b?.dataset.hover ?? null; if (v !== this.hovered) { this.hovered = v; this.now?.[k]?.(this, v, this.p); } });
     addEventListener('keydown', e => this.keydown(e)); this.settings();
+    onLang(() => { if (!this.closed && this.now) this.draw(); }); // l'anglais du catalogue arrive après le premier affichage
   }
   // Applique thème, taille, contraste et palette à toute la page.
   settings() {

@@ -1,6 +1,6 @@
 // Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
 import { h, $, $$, clamp } from './dom.js';
-import { t, num, tr, lang } from './text.js';
+import { say, t, num, tr, lang } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
@@ -36,7 +36,7 @@ export class Hud {
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
   mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.classList.add('on', kind); }
-  say(text, sub = '', s = 1.8) { const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
   fly(p, text) { if (!p || p.behind || this.app.options.hud === 'minimal') return; const n = document.createElement('div'); n.className = 'fly'; n.textContent = text; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; this.root.append(n); setTimeout(() => n.remove(), 700); }
   reset() { this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly', this.root).forEach(n => n.remove()); }
 
@@ -76,7 +76,7 @@ export class Hud {
       case 'objective': this.say(e.line, '', 1.6); break;
       case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name} : ${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)} : ${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
       case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
-      case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: e.text, x: e.x, z: e.z ?? 0 }); break;
+      case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: say(e.text), x: e.x, z: e.z ?? 0 }); break;
       case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
     }
   }
