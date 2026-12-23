@@ -116,7 +116,7 @@ const CONDITIONS = {
 export const endingReady = (profile, id) => CONDITIONS[id](profile);
 // Première condition remplie, dans l'ordre de priorité.
 export function resolveEnding(profile) { return tell(profile, ENDINGS.find(e => CONDITIONS[e.id](profile))); }
-function tell(profile, e) { const a = away(profile), gone = a && !a.back ? a.name : null, fill = t => t.replaceAll('{absente}', gone ?? ''); return { ...e, scenes: e.scenes.filter(s => (s.if === 'absente' ? !!gone : s.if === 'toutes' ? !gone : true)).map(s => ({ ...s, text: fill(s.text) })) }; }
+function tell(profile, e) { const a = away(profile), gone = a && !a.back ? a.name : null, fill = t => t.replaceAll('{absente}', gone ?? ''); return { ...e, scenes: e.scenes.filter(s => !gone || s.who !== gone).filter(s => (s.if === 'absente' ? !!gone : s.if === 'toutes' ? !gone : true)).map(s => ({ ...s, text: fill(s.text) })) }; }
 // Une première fin vue, toutes les autres se rejouent depuis le chapitre 20.
 export const endingsOpen = profile => ENDINGS.map(e => ({ ...e, seen: profile.data.campaign.endings.includes(e.id), ready: CONDITIONS[e.id](profile), open: profile.data.campaign.endings.length > 0 || (!!profile.data.campaign.done[20] && resolveEnding(profile).id === e.id) }));
 export function seeEnding(profile, id) {

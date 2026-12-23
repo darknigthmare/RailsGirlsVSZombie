@@ -40,7 +40,7 @@ export function permanentEffects(profile) {
   const live = (key, s) => (craft[s.weapon]?.[key] ?? 0) + (key === 'damage' ? levels[s.hero] ?? 0 : 0) + (picks[s.hero] ?? []).reduce((n, v) => n + (v.stats?.[key] ?? 0), 0);
   const raw = (key, s, c) => (fixed[key] ?? 0) + live(key, s) + (conditional[key] ?? []).reduce((n, o) => n + (c && o.test(c) ? o.v : 0), 0);
   const keys = new Set([...Object.keys(fixed), ...Object.keys(conditional), 'damage', 'magazine', 'cooling', 'reload', 'heat', 'skillDuration', 'skillCooldown', 'signatureDuration', 'energy']), stats = {};
-  const power = POWER_CAP - Math.max(0, fixed.fireRate ?? 0) - Math.max(0, fixed.crit ?? 0);
+  const power = Math.max(0, (1 + POWER_CAP) / ((1 + Math.max(0, fixed.fireRate ?? 0)) * (1 + Math.max(0, fixed.crit ?? 0))) - 1);
   for (const k of keys) stats[k] = FREE.has(k) ? s => raw(k, s) : k === 'damage' ? (s, c) => clamp(raw(k, s, c), 0, power) : (s, c) => clamp(raw(k, s, c), -POWER_CAP, POWER_CAP);
   const startCredits = factionRule(profile, 'startCredits'), startCharge = researchRule(profile, 'startCharge');
   const main = { id: 'PERM', stats, on: { setup: s => { if (s.rules.noCharge !== true) s.charge = Math.min(s.rules.chargeTarget, s.charge + startCharge); s.credits += startCredits; }, skill: (s, c) => picks[s.hero]?.[0].on?.skill?.(s, c), signature: (s, c) => picks[s.hero]?.[1].on?.signature?.(s, c) } };

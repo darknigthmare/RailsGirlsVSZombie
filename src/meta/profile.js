@@ -160,11 +160,11 @@ export class Profile {
     const arm = this.addWeaponXp(g.weapon, w); if (arm.level) out.levels.push(arm.level); out.unlocks.push(...arm.unlocks);
     for (const chest of g.found ?? []) if (chest.kind === 'costume') out.loot.push(this.openChest(chest));
     // Première victoire d'un boss avec cette pilote : une tenue assurée, celle du boss d'abord.
-    const mine = d.heroes[g.hero]?.bosses; for (const id of g.slain ?? []) { d.codex.bosses[id] = (d.codex.bosses[id] ?? 0) + 1; if (mine && !mine[id]) { mine[id] = 1; out.loot.push(this.openChest({ source: `Première victoire de ${g.hero} sur ${bible.bosses[id]?.name ?? g.boss?.name ?? 'un boss'}`, roll: g.lootRandom() }, BOSS_COSTUMES[id])); } }
+    const mine = d.heroes[g.hero]?.bosses; for (const id of g.slain ?? []) { d.codex.bosses[id] = (d.codex.bosses[id] ?? 0) + 1; if (mine && !mine[id]) { mine[id] = 1; out.loot.push(this.openChest({ source: `Première victoire ${/^[AEIOUÉ]/.test(g.hero) ? 'd’' : 'de '}${g.hero} sur ${bible.bosses[id]?.name ?? g.boss?.name ?? 'un boss'}`, roll: g.lootRandom() }, BOSS_COSTUMES[id])); } }
     // Affinité : une mission ou un chapitre réussi ensemble rapproche.
     if (won && (g.config.mission || g.config.chapter)) for (const name of new Set([g.hero, g.partner])) if (d.heroes[name]) this.addAffinity(name, 8 + (d.research.RS59?.done ? 2 : 0));
     d.history.unshift({ mode, map: g.config.map, mission: g.config.mission?.id ?? null, chapter: g.config.chapter ?? null, hero: g.hero, weapon: g.weapon, crisis: g.crisis, won, day: g.day, score, rank, kills: g.stats.kills, seconds: Math.round(g.time), reason: g.reason ?? null }); d.history.length = Math.min(d.history.length, HISTORY);
-    out.evening = this.nextEvening(); out.unlocks.push(...out.evening.unlocks, ...this.collect(g)); this.save(); return out;
+    const { unlocks, ...evening } = this.nextEvening(); out.evening = evening; out.unlocks.push(...unlocks, ...this.collect(g)); this.save(); return out;
   }
   newRecords(g, score, rank) {
     const r = this.data.records, out = [], won = g.phase === 'victory', key = g.config.mission ? `MISSION:${g.config.mission.id}` : g.config.chapter ? `CHAPITRE:${g.config.chapter}:${g.crisis}` : `${g.config.mode}:${g.crisis}`, title = g.config.mission?.name ?? (g.config.chapter ? `Chapitre ${g.config.chapter}` : bible.modes[g.config.mode]?.name ?? 'Siège') + `, crise ${CRISIS_NAMES[g.crisis] ?? g.crisis}`;

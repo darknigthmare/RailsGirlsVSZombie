@@ -69,7 +69,7 @@ export function missionEffect(mission) {
   return { id: mission.id, on: {
     setup(s) {
       const at = Math.max(1, Number(mission.map.slice(1))), days = mission.days;
-      Object.assign(s.rules, { days: [45, 55, 65, 75].slice(0, days), threat: [12, 17, 22, 28].slice(0, days).map(v => v + Math.round(at * 0.5)), noCharge: true, chargeTarget: 9999, bossHp: 24000 + 900 * at });
+      Object.assign(s.rules, { days: [45, 55, 65, 75].slice(0, days), threat: [12, 17, 22, 28].slice(0, days).map(v => v + Math.round(at * 0.5)), noCharge: true, chargeTarget: 9999, bossHp: 18000 + 700 * at });
       s.mission = { id: mission.id, name: mission.name, type: mission.type, goal: mission.goal, kind: r.kind, label: r.label ?? '', progress: 0, need: 1, part: 0, line: mission.goal }; k.setup?.(s, r, s.mission);
     },
     dayStart(s) { k.day?.(s, r, s.mission); },
