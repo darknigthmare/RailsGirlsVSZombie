@@ -17,6 +17,18 @@ export function assets(v, out = new Set(), depth = 0, seen = new Set()) {
 }
 export const bytesOf = v => { let n = 0; for (const a of assets(v)) n += a.isBufferGeometry ? geometryBytes(a) : a.isTexture ? textureBytes(a) : a.isRenderTarget ? a.width * a.height * 8 : 2048; return n; };
 
+// Portée : tout ce qu'un décor, un bloc ou un écran a créé, rendu d'un seul geste. Une ressource tenue par plusieurs portées ne part qu'avec la dernière.
+//   const s = new Scope(); s.tree(groupe) ou s.own(texture) ; s.close()
+const held = new Map();
+export class Scope {
+  constructor() { this.mine = new Set(); this.closed = false; }
+  // Une ressource arrivée après la fermeture (Worker en retard) est rendue tout de suite, sauf si quelqu'un d'autre la tient.
+  own(r) { if (!r?.dispose || r.userData?.shared || this.mine.has(r)) return r; if (this.closed) { if (!held.has(r)) r.dispose(); return r; } this.mine.add(r); held.set(r, (held.get(r) ?? 0) + 1); return r; }
+  // materials : false laisse les matières et leurs textures à la carte.
+  tree(root, materials = true) { root.traverse(o => { if (o.geometry) this.own(o.geometry); if (o.isInstancedMesh || o.isBatchedMesh) this.own(o); if (o.skeleton) this.own(o.skeleton); for (const m of [o.material].flat()) if (m && (materials || m.userData.own)) for (const a of assets(m)) this.own(a); }); return root; }
+  close() { if (this.closed) return; this.closed = true; for (const r of this.mine) { const n = held.get(r) - 1; if (n > 0) held.set(r, n); else { held.delete(r); r.dispose(); } } this.mine.clear(); }
+}
+
 const all = new Map();
 export class Shelf {
   constructor(name, { bytes = 64e6, free = v => { for (const a of assets(v)) a.dispose(); } } = {}) { Object.assign(this, { name, limit: bytes, free }); this.items = new Map(); this.used = 0; this.tick = 0; this.hits = 0; this.misses = 0; this.dropped = 0; }

@@ -13,6 +13,7 @@
 //   Volumes qui cachent : Kit relève seul les boîtes pleines de plus de 4 m ; sinon groupe.userData.occluder = [largeur, hauteur, profondeur].
 //
 // CACHES       const models = shelf('infectés', { bytes: 96e6 }) : s'utilise comme une Map, bornée en octets. take/give comptent les utilisateurs. Voir cache.js.
+// PORTÉES      const s = new Scope() ; s.tree(groupe) ; s.close() : rend tout ce qu'un décor a créé, sauf ce qu'une autre portée tient encore.
 // TEXTURES     app.stream.textures.detail('metal') et .progressive((ctx, l, h) => …) : du flou au fin selon la taille à l'écran. Voir textures.js.
 // WORKERS      pool.run(nom, données) : tâches de ../workers/jobs.js, avec repli sur le fil principal. work.add(générateur, { key, rank }) : travail étalé, quelques ms par image.
 // IMPOSTEURS   mill(app.stream.foes.impostors, emplacements, places, t) : foule de fond faite des vraies espèces. Voir impostor.js.
@@ -37,8 +38,8 @@ import { measure } from './geometry.js';
 import { percentile } from './limits.js';
 import { screenSize } from './lod.js';
 
-export { ChunkStream, linePlan, gridPlan, ringPlan, evictable } from './chunks.js';
-export { shelf, shelves, Shelf } from './cache.js';
+export { ChunkStream, linePlan, gridPlan, ringPlan, ringOf, evictable } from './chunks.js';
+export { shelf, shelves, Shelf, Scope } from './cache.js';
 export { levelsOf, pickLevel, pickSize, screenSize, rateFor } from './lod.js';
 export { Fades, fadeOf } from './fade.js';
 export { mill, Impostors } from './impostor.js';
@@ -54,7 +55,7 @@ export function* buildKit(kit, group = new T.Group(), opts) { const all = kit.se
 const STORE = 'dead-siege-machine', frustum = new T.Frustum(), clip = new T.Matrix4(), size = new T.Vector2(), P = new T.Vector3();
 export class Stream {
   constructor(app) {
-    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext());
+    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext()); ChunkStream.upload = g => this.uploader.add(g);
     this.history = []; this.quality = start(app.tier ?? app.quality ?? 1); this.base = null; this.pending = true; this.compiled = 0; this.programs = 0; this.last = null; this.panel = null; this.lodOn = true; this.tick = 0; this.missing = 0; renderer.info.autoReset = false; this.view = { height: 720, occlusion: this.occlusion, frustum };
     this.key = e => { if (e.code === 'F8') { e.preventDefault(); this.togglePanel(); } }; globalThis.addEventListener?.('keydown', this.key);
   }
@@ -83,13 +84,16 @@ export class Stream {
     const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
     const extra = ghosts.map(e => e.holder), fades = []; for (const e of ghosts) if (e.mesh?.isSkinnedMesh && !e.own?.make && fades.length < 2) { const m = new T.SkinnedMesh(e.mesh.geometry, fadeOf(e.mesh.material)); m.skeleton = e.mesh.skeleton; m.bindMatrix = e.mesh.bindMatrix; fades.push(m); }
     try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
-    for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
+    for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
+    // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
+    if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); while (on) { this.work.run(24); await until0(); } } report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
+    this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
   sample(id, v, had) { if (v && id[0] === 'B') return null; try { const e = this.app.horde.make(id, v); if (v && (e.own?.make || had.some(q => q.key === e.key))) { this.app.horde.release(e); return null; } return e; } catch { return null; } }
   // Effets cachés jusqu'à leur premier usage : tirs, impacts, onde de choc, rayon.
   effects() { const out = []; for (const o of this.app.scene.children) if (!o.visible && o !== this.world?.root) out.push(o); return out; }
-  photos(ids) { const { app, foes } = this; if (!this.imposters) return; if (!foes.impostors) foes.setImpostors(app.renderer, app.scene, Math.min(3, this.quality.tier)); for (const id of ids) for (let v = 0; v < 4; v++) { try { const known = app.horde.pool[Object.keys(app.horde.pool).find(k => k.startsWith(id) && k.replace(id, '').replace('.', '') === String(v))]; if (!known) break; foes.photograph(id, v); } catch (e) { console.warn('imposteur', id, e); break; } } }
+  photos(ids) { const { app, foes } = this, out = []; if (!this.imposters) return out; if (!foes.impostors) foes.setImpostors(app.renderer, app.scene, Math.min(3, this.quality.tier)); for (const id of ids) for (let v = 0; v < 4; v++) { try { const known = app.horde.pool[Object.keys(app.horde.pool).find(k => k.startsWith(id) && k.replace(id, '').replace('.', '') === String(v))]; if (!known) break; const p = foes.photograph(id, v); if (p) out.push(p); } catch (e) { console.warn('imposteur', id, e); break; } } return out; }
   imposters = true;
   // Rend les corps que la partie suivante n'utilise pas : exemplaires en réserve, tampons graphiques, étagères.
   release(keep) {

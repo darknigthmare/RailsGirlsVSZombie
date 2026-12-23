@@ -1,18 +1,19 @@
 // Mesure de performance. Usage : node tools/qa/perf.mjs [--q 2] [--map M001] [--maps M001,M007] [--foes 60] [--frames 60] [--changes 10] [--out rapport.json] [--shots dossier] [--strict] [--off]
 // Rejoue une scène chargée (60 infectés, un boss, forte pluie), puis change dix fois de carte. Sort 1 si un seuil de src/render/stream/limits.js est dépassé.
 // --strict : les temps comptent aussi. --off : sans streaming ni niveaux de détail, pour comparer.
-// Sans vraie carte graphique (SwiftShader), les temps ne disent rien d'un ordinateur de joueur : seuls les comptes (appels, triangles, mémoire, programmes, fuites) sont fiables.
+// Les dessins sont comptés mais pas exécutés (dry.mjs), sauf avec --shots ou --draw. Sans vraie carte graphique (SwiftShader), les temps ne disent rien d'un ordinateur de joueur : seuls les comptes (appels, triangles, mémoire, programmes, fuites) sont fiables.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { slot } from './studio.mjs';
+import { dry } from './dry.mjs';
 import { judge, LIMITS, TIMES, percentile } from '../../src/render/stream/limits.js';
 
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; }, has = k => args.includes('--' + k);
 const q = opt('q', '2'), map = opt('map', 'M001'), foes = +opt('foes', 60), count = +opt('frames', 60), changes = +opt('changes', 10), maps = opt('maps', 'M002,M001').split(','), shots = opt('shots', null);
 await slot(); const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.setDefaultTimeout(240000);
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.setDefaultTimeout(400000); if (!shots && !has('draw')) await page.addInitScript(dry);
 page.on('pageerror', e => errors.push(String(e.stack ?? e).slice(0, 900))); page.on('console', m => { if (m.type() === 'error' || (/THREE|shader/i.test(m.text()) && !/parallel_shader|deprecated/i.test(m.text()))) errors.push(m.text().slice(0, 900)); });
 const say = (n, v) => console.log(n.padEnd(46), v), t0 = Date.now(); let code = 1;
 try {

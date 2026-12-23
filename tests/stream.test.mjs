@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { weld, cut, simplify } from '../src/render/stream/mesh.js';
 import { Work, until, budgetFor } from '../src/render/stream/schedule.js';
-import { linePlan, gridPlan, ringPlan, evictable, ChunkStream } from '../src/render/stream/chunks.js';
-import { Shelf } from '../src/render/stream/cache.js';
+import { linePlan, gridPlan, ringPlan, evictable, ringOf, ChunkStream } from '../src/render/stream/chunks.js';
+import { Shelf, Scope } from '../src/render/stream/cache.js';
 import { Occlusion, occludersOf } from '../src/render/stream/occlusion.js';
 import { decide, start, guessTier, MIN_SCALE } from '../src/render/stream/quality.js';
 import { pickLevel, pickSize, rateFor, levelsOf, screenSize } from '../src/render/stream/lod.js';
@@ -51,6 +51,15 @@ test('rail : jamais un trou visible, mémoire bornée et rendue', async () => {
 test('blocs de même nature : une construction, plusieurs places', async () => {
   const root = new T.Group(), work = new Work(); let n = 0; const s = new ChunkStream(root, { work, plan: linePlan({ length: 10, ahead: 3, behind: 0, spare: 0 }), kind: k => (k % 2 ? 'a' : 'b'), describe: k => ({ x: 0, z: k * 10, r: 6 }), build: () => { n++; return new T.Group().add(new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial())); } });
   await s.ready({ z: 1 }, { z: 1 }); assert.equal(n, 2); assert.equal([...s.live.values()].filter(e => e.node?.visible).length, 4); assert.ok(!s.stand.mesh.visible || s.waits === 0); s.dispose();
+});
+test('anneaux de détail : hystérésis, le plus proche d’abord, l’ancien reste en attendant', async () => {
+  assert.equal(ringOf(59, [60, 120]), 0); assert.equal(ringOf(61, [60, 120]), 1); assert.equal(ringOf(61, [60, 120], 0), 0); assert.equal(ringOf(70, [60, 120], 0), 1); assert.equal(ringOf(55, [60, 120], 1), 1); assert.equal(ringOf(500, [60, 120], 0), 2);
+  const root = new T.Group(), work = new Work(), order = []; const s = new ChunkStream(root, { work, rings: [15], plan: linePlan({ length: 10, ahead: 3, behind: 3, spare: 0 }), describe: k => ({ x: 0, z: k * 10 + 5, r: 5 }), build: (k, l) => { order.push(`${k}:${l}`); const g = new T.Group(); g.userData.level = l; return g; } });
+  await s.ready({ z: 5 }); assert.equal(order[0], '0:0'); const away = order.map(o => Math.abs(parseInt(o))); assert.deepEqual(away, [...away].sort((a, b) => a - b)); const far = s.live.get(3); assert.equal(far.node.userData.level, 1);
+  s.update({ z: 31 }); assert.equal(far.node.userData.level, 1, 'l’ancien niveau reste affiché'); assert.ok(far.node.visible); while (work.size) work.run(1); await wait(1); s.update({ z: 31 }); assert.equal(far.node.userData.level, 0); s.dispose(); assert.equal(root.children.length, 0);
+});
+test('portées : une ressource partagée part avec la dernière', () => {
+  let n = 0; const g = new T.BoxGeometry(), m = new T.MeshBasicMaterial(); g.addEventListener('dispose', () => n++); m.addEventListener('dispose', () => n += 10); const a = new Scope(), b = new Scope(); a.tree(new T.Mesh(g, m)); b.tree(new T.Mesh(g, m), false); a.close(); assert.equal(n, 10); b.close(); b.close(); assert.equal(n, 11); const late = new T.BoxGeometry(); let gone = 0; late.addEventListener('dispose', () => gone++); a.own(late); assert.equal(gone, 1);
 });
 test('étagère : bornée, compte ses utilisateurs, libère', () => {
   let freed = []; const s = new Shelf('essai', { bytes: 100, free: (v, k) => freed.push(k) }); s.set('a', 1, 60); s.take('a'); s.set('b', 2, 60); assert.ok(s.has('a') && s.has('b'), 'une valeur prise reste'); s.give('a'); assert.deepEqual(freed, ['a']); s.set('c', 3, 10); s.keepOnly(['c']); assert.deepEqual([...s.keys()], ['c']); assert.equal(s.used, 10);

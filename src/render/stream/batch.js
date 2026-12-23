@@ -5,13 +5,14 @@
 import * as T from 'three';
 import { attribute, sibling } from './geometry.js';
 
-const frustum = new T.Frustum(), clip = new T.Matrix4(), ball = new T.Sphere(), eye = new T.Vector3(), SMALL = 0.35;
+const frustum = new T.Frustum(), clip = new T.Matrix4(), ball = new T.Sphere(), eye = new T.Vector3(), SMALL = 0.35, IDENTITY = new T.Matrix4();
 // Pixels couverts par un mètre à la distance d. Une caméra orthographique (ombres) a une échelle fixe.
 export function pixelsPerMeter(camera, height) { return camera.isOrthographicCamera ? { flat: true, k: height * camera.zoom / (camera.top - camera.bottom) } : { flat: false, k: height * camera.projectionMatrix.elements[5] / 2 }; }
 
 export class StaticBatch extends T.BatchedMesh {
   constructor(material, geometry, parts, used = geometry.index.count) {
-    super(1, 3, 3, material); this.geometry.dispose(); this.geometry = geometry; this._geometryInitialized = true; this.parts = parts; this.name = 'décor réuni'; this.userData.batch = this.userData.noGI = true; this.shown = 0; this.matrixAutoUpdate = false; this.height = 720; this.bias = 1; this.used = used; this.grow(parts.length);
+    // Toutes les plages lisent la même matrice, l'identité : les deux textures sont remplies une fois pour toutes.
+    super(parts.length, 3, 3, material); this._matricesTexture.image.data.set(IDENTITY.elements); this._matricesTexture.needsUpdate = this._indirectTexture.needsUpdate = true; this.geometry.dispose(); this.geometry = geometry; this._geometryInitialized = true; this.parts = parts; this.name = 'décor réuni'; this.userData.batch = this.userData.noGI = true; this.shown = 0; this.matrixAutoUpdate = false; this.height = 720; this.bias = 1; this.used = used; this.grow(parts.length);
     const b = new T.Box3(); for (const p of parts) b.expandByPoint(eye.set(p.x - p.r, p.y - p.r, p.z - p.r)).expandByPoint(eye.set(p.x + p.r, p.y + p.r, p.z + p.r)); this.boundingBox = b; this.boundingSphere = b.getBoundingSphere(new T.Sphere()); this.raycast = () => {};
   }
   grow(n) { this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); }
@@ -41,7 +42,7 @@ export class StaticBatch extends T.BatchedMesh {
   dispose() { this.geometry.dispose(); this._matricesTexture?.dispose(); this._indirectTexture?.dispose(); this.dispatchEvent({ type: 'dispose' }); return this; }
 }
 
-const IDENTITY = new T.Matrix4(), rel = new T.Matrix4(), inv = new T.Matrix4();
+const rel = new T.Matrix4(), inv = new T.Matrix4();
 export const fits = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && !o.userData.keep && o.visible && !Array.isArray(o.material) && !!o.material && !o.material.transparent && o.material.visible && !o.morphTargetInfluences && o.geometry?.attributes.position?.isBufferAttribute
   && !o.geometry.isInstancedBufferGeometry && !o.material.isShaderMaterial && !o.customDepthMaterial && o.onBeforeRender === T.Object3D.prototype.onBeforeRender && !o.children.length && o.geometry.attributes.position.count >= 3 && o.frustumCulled;
 const layout = o => Object.entries(o.geometry.attributes).map(([k, a]) => k + a.itemSize + a.array.constructor.name + !!a.normalized).sort().join() + '|' + o.material.uuid + '|' + o.castShadow + o.receiveShadow + '|' + o.renderOrder;
