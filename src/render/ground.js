@@ -8,7 +8,7 @@ export const STREET = /* glsl */`
         big=fbm2(vW.xz*.11+2.);float grain=mix(.5,h21(floor(vW.xz*90.)),smoothstep(.9,.25,fwidth(vW.x*90.)));
         diffuseColor.rgb*=.55+.5*big+.22*grain;gDetail=gDetail*.5+grain*.35;
         // Fissures et rustines.
-        float cr=abs(fbm2(vW.xz*.55+fbm2(vW.xz*1.3)*1.6)-.47);float crack=smoothstep(.012,.0,cr);diffuseColor.rgb*=1.-.7*crack;gDetail-=crack*1.4;
+        float cr=abs(fbm2(vW.xz*.55+fbm2(vW.xz*1.3)*1.6)-.47);float crack=smoothstep(.012,.0,cr);diffuseColor.rgb*=1.-.7*crack;gDetail-=crack*.45*smoothstep(26.,6.,distance(cameraPosition,vW));
         vec2 pc=floor(vW.xz/vec2(5.,7.));float patch_=step(.8,h21(pc))*step(abs(fract(vW.x/5.)-.5),.36)*step(abs(fract(vW.z/7.)-.5),.4);diffuseColor.rgb*=1.-.38*patch_;
         // Marquage usé.
         float worn=smoothstep(.34,.6,fbm2(vW.xz*2.6));
