@@ -1,5 +1,6 @@
 // Horde : fait vivre, bouger et tomber les corps des infectés. Les corps eux-mêmes sont dans src/render/creatures/.
 import * as T from 'three';
+import { pending } from './stream/foundry.js';
 import { rig } from './sculpt.js';
 import { SHAPES } from '../sim/shapes.js';
 import { BOSS_SPECIES } from './bosses.js';
@@ -30,7 +31,8 @@ export const timing = { built: 0, ms: 0, worst: 0 };
 // Modèle d'une espèce, construit à la première demande puis partagé. Clé suivie de « ~ » : forme simplifiée pour les phobies.
 // quick : d'abord la forme lointaine, bien plus rapide ; le détail suit image après image (Horde.step).
 function model(id, variant, plain = false, quick = false) {
-  const key = id + '.' + variant + (plain ? '~' : ''), old = models.get(key); if (old) { if (old.draft && !quick) finish(old, old.m.geometry()); return old; }
+  const key = id + '.' + variant + (plain ? '~' : ''); if (pending.has(key)) quick = false; // déjà fabriqué par les Workers : rien à étaler
+  const old = models.get(key); if (old) { if (old.draft && !quick) finish(old, old.m.geometry()); return old; }
   const t = clock(), S = ROSTER[id], m = plain ? S.plain(variant) : S.make(variant), names = Object.keys(m.J), J = m.J, chest = J.chest ? 'chest' : names[Math.min(1, names.length - 1)];
   const s = { m, J, names, h: m.h, geometry: m.geometry(quick && !plain ? 2 : 0), lods: [], plain, draft: quick && !plain, limbs: {}, mount: m.mount ?? [chest, 0, J[chest][2] + (J.chest && m.f ? 0.02 : 0.1), J[chest][3], 1], low: m.low };
   s.kids = Object.fromEntries(names.map(n => [n, names.filter(c => { for (let p = c; p; p = J[p][0]) if (p === n) return true; return false; })]));
@@ -51,15 +53,16 @@ export class Horde {
   }
 
   // Prépare les espèces que la partie peut envoyer ; sans partie, les quatre premières. Le reste se construit à la demande.
-  warmup(game) {
-    const ids = idsFor(game); let t = clock();
+  warmup(game, list) {
+    const ids = list?.length ? list.filter(id => ROSTER[id]) : idsFor(game); let t = clock();
     for (const id of ids) for (let v = 0; v < count(id); v++) if (clock() - t < 1500) species(id, v); else this.queue.push([id, v]);
     for (const id of ids) for (let v = 0; v < count(id); v++) this.queue.push([id, v, 1], [id, v, 2]);
   }
+  // Dans le jeu complet (distance infinie), la simplification des niveaux est faite ailleurs : seuls les corps pleins sont préparés.
   // Construction étalée : une pièce de chair au plus par image.
   // Le corps en cours avance d'une pièce de chair ; fini, il remplace la version provisoire sur tous ceux qui la portent.
   step() {
-    if (!this.job) { const [id, v, l = 0] = this.queue.shift() ?? []; if (!id) return; if (!ROSTER[id]) { species(id, v); return; } const s = model(id, v, false, true); if (l ? s.lods[l] : !s.draft) return; this.job = { s, l, g: s.m.slices(l) }; return; }
+    if (!this.job) { const [id, v, l = 0] = this.queue.shift() ?? []; if (!id || (l && this.distance === Infinity)) return; if (!ROSTER[id]) { species(id, v); return; } const s = model(id, v, false, true); if (l ? s.lods[l] : !s.draft) return; this.job = { s, l, g: s.m.slices(l) }; return; }
     const { s, l, g } = this.job, t = clock(), r = g.next(); timing.slice = Math.max(timing.slice ?? 0, clock() - t); if (!r.done) return; this.job = null; if (l) { if (s.lods[l]) r.value.dispose(); else s.lods[l] = r.value; return; }
     if (!s.draft) { r.value.dispose(); return; } finish(s, r.value); for (const e of [...this.live.values(), ...this.corpses]) if (e.s === s && !e.lodOn) e.mesh.geometry = s.geometry;
   }
