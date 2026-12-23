@@ -118,6 +118,11 @@ export class Body {
     this.pieces.push({ geo, bone, paint, m: new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)) }); return this;
   }
   put(geo, bone, paint, matrix) { this.pieces.push({ geo, bone, paint, m: matrix.clone() }); return this; }
+  // Point de la peau atteint depuis l'intérieur du corps, dans la direction d (repère du modèle).
+  skin(from, d) {
+    const S = this.s, l = Math.hypot(...d), L = this.layers.flatMap(q => q.parts).filter(q => String(q.bone)[0] !== '@' && !q.cut); let t = 3 * S; const at = q => from.map((c, i) => c * S + d[i] / l * q);
+    for (let i = 0; i < 90 && t > 0; i++) { const e = field(L, ...at(t)); if (e < 0.002 * S) break; t -= Math.max(0.003 * S, e * 0.8); } return at(t).map(c => c / S);
+  }
   chainWeight(chain, x, y, z, v, si, sw) {
     const { o, dir, len, n, bones } = chain, s = Math.max(0, Math.min(1, ((x - o[0]) * dir[0] + (y - o[1]) * dir[1] + (z - o[2]) * dir[2]) / len)) * (n - 1), i = Math.min(n - 2, Math.floor(s)), f = s - i, k = f * f * (3 - 2 * f);
     si[v * 4] = this.names.indexOf(bones[i]); si[v * 4 + 1] = this.names.indexOf(bones[i + 1]); sw[v * 4] = 1 - k; sw[v * 4 + 1] = k;
