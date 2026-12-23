@@ -6,7 +6,7 @@ import { setupSecondaries, setupSupport, stepSecondaries } from './secondaries.j
 import { PLATFORMS } from './platforms.js';
 import { SUPERS } from './supers.js';
 import { cardEffects, drawCards } from './cards.js';
-import { HEROES } from './heroes.js';
+import { HEROES, heroTuning } from './heroes.js';
 import { DUOS, duoFor } from './duos.js';
 import { GENERATORS, GENERATOR_EFFECTS, placement, upgradePrice, upgradeGen, sellPrice, sellGen } from './generators.js';
 import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
@@ -60,7 +60,7 @@ export class Siege {
     for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
     this.base = weaponStats(this.weapon, this.evolution); this.kit = HEROES[this.hero];
-    this.fx.set('hero', this.kit.effects); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
+    this.fx.set('hero', this.kit.effects); this.fx.set('tuning', heroTuning(this.hero)); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;

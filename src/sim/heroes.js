@@ -1,7 +1,7 @@
 // Kits des pilotes, clé = prénom. Noms, recharges et textes viennent de la bible ; les effets sont dans heroes/.
 // active / signature : { name, text, cooldown?, seconds, effect?, start(s, input), step(s, dt, input) } ; defense : { name, text, cooldown, damage }. État de l'outil : s.tool = { cooldown, haste, power, alert }.
 import { bible } from './core.js';
-import { gap, strike, targetable } from './cards/tools.js';
+import { gap, isMain, strike, targetable } from './cards/tools.js';
 import guns from './heroes/guns.js';
 import guards from './heroes/guards.js';
 import blades from './heroes/blades.js';
@@ -23,6 +23,11 @@ function defense(def) {
     }
   } };
 }
+// Réglage fin (D68). Une arme qui chauffe vite est limitée par son canon : les kits qui refroidissent ou soutiennent y gagnent, ceux qui frappent à part y perdent.
+// Dégâts de l'arme principale, à pleine valeur dès 46 de chaleur par seconde (W009), nuls jusqu'à 27 (W001). Mesuré par tools/balance/heroes.mjs.
+export const HOT = { Nyx: 0.32, Bianca: 0.3, Freya: 0.22, Morgan: 0.14, Rebecca: 0.09, Roxanne: 0.09, Yuki: 0.06, Mei: -0.09, Aurora: -0.09, Elena: -0.1, Carmen: -0.11, Akira: -0.18, Iris: -0.07, Jillian: -0.05 };
+const hot = s => Math.max(0, Math.min(1, (s.base.heat / s.base.interval - 27.5) / 18));
+export const heroTuning = name => (HOT[name] ? [{ id: name + '-chaud', stats: { damage: (s, c) => (!c || isMain(c) ? HOT[name] * hot(s) : 0) } }] : []);
 export const HEROES = Object.fromEntries(Object.values(bible.heroes).map(h => {
   const k = KITS[h.name], tool = h.defense.match(/^([^,(]+?)(?:, ([^(]+?))? \((?:recharge )?(\d+) s\)/);
   return [h.name, {
