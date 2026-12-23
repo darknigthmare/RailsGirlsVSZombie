@@ -47,7 +47,12 @@ void main(){
   float mu=dot(d,uLightDir),ph=min(mix(hg(mu,.78),hg(mu,-.28),.42),5.),ph2=mix(1.,ph,.42),ph3=mix(1.,ph,.16);
   float t0=shell(d.y,BASE),t1=min(shell(d.y,uTop),34000.),jit=fract(h33(vec3(gl_FragCoord.xy,7.)).x*.55+52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uJit);
   vec3 L=vec3(0.);float Tr=1.,depth=0.,mass=0.,back=0.;
-  if(t0<32000.){float t=t0+jit*(46.+t0*.0125)*uStride,hop=0.;int calm=0;
+  if(t0<32000.){
+#ifdef PANO
+    // Aucune accumulation dans le temps ici : peu de hasard, sinon le ciel se couvre de grain.
+    jit=.4+.25*jit;
+#endif
+    float t=t0+jit*(46.+t0*.0125)*uStride,hop=0.;int calm=0;
     for(int i=0;i<STEPS;i++){
       if(t>t1||Tr<.012)break;
       vec3 p=d*t;float alt=t*d.y+t*t*(1.-d.y*d.y)/1200000.,ds=(46.+t*.0125)*uStride,lod=clamp(log2(t*.00022),0.,3.),n=density(p,alt,lod,t<9000.?2.:1.);
@@ -90,7 +95,7 @@ void main(){vec2 g=(vUv-.5)*${SHADOW_AREA}.;float ds=(min(uTop,3200.)-BASE)/uSha
 
 // Un niveau par qualité. view : taille de l'image des nuages par rapport à l'écran (0 : panorama seulement) ; stride : longueur des pas ; bands : images pour refaire le panorama.
 export const LEVELS = [
-  { view: 0, steps: 30, cone: 3, stride: 2.1, pano: [512, 144], panoSteps: 26, bands: 24, shade: 96, shadeEvery: 24 },
+  { view: 0, steps: 30, cone: 3, stride: 2.1, pano: [768, 176], panoSteps: 28, bands: 32, shade: 96, shadeEvery: 24 },
   { view: 1 / 3, steps: 44, cone: 4, stride: 1.5, pano: [512, 144], panoSteps: 24, bands: 32, shade: 128, shadeEvery: 16 },
   { view: 1 / 2, steps: 68, cone: 5, stride: 1.05, pano: [640, 176], panoSteps: 28, bands: 32, shade: 192, shadeEvery: 10 },
   { view: 1 / 2, steps: 110, cone: 6, stride: 0.7, pano: [896, 240], panoSteps: 34, bands: 32, shade: 256, shadeEvery: 6 }
