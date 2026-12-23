@@ -10,6 +10,7 @@ import { met, sourcesOf, catalog } from './catalog.js';
 import { ARCHIVES } from './archives.js';
 import { storyOf } from './story.js';
 import { ENDINGS } from './endings.js';
+import { echoesOf, futureOf } from '../sim/modes/aftermath.js';
 export { MISSIONS, FESTIVAL_MISSIONS, missionById, missionForEvent, ENDINGS, ARCHIVES };
 
 const names = new Set(Object.values(bible.heroes).map(h => h.name));
@@ -48,7 +49,7 @@ const recount = profile => { const v = profile.data.campaign.civilians; v.saved 
 export const civilianShare = profile => { const v = profile.data.campaign.civilians; return v.total ? v.saved / v.total : 0; };
 export function chapters(profile) {
   const c = profile.data.campaign;
-  return bible.chapters.map(ch => { const done = c.done[ch.number] ?? null; return { ...ch, recruits: ch.recruits.filter(r => names.has(r)), bossId: bossId(ch.boss), state: done ? 'done' : ch.number === 1 || c.done[ch.number - 1] ? 'open' : 'locked', result: done, civilians: c.civilians.by[ch.number] ?? { saved: 0, total: CIVILIANS[ch.number - 1] }, choice: CHOICES.find(o => o.chapter === ch.number) ?? null, missions: missionsOf(profile, ch.map), archives: ARCHIVES.filter(a => a.map === ch.map && c.archives.includes(a.id)).length }; });
+  return bible.chapters.map(ch => { const done = c.done[ch.number] ?? null; return { ...ch, recruits: ch.recruits.filter(r => names.has(r)), bossId: bossId(ch.boss), state: done ? 'done' : ch.number === 1 || c.done[ch.number - 1] ? 'open' : 'locked', result: done, civilians: c.civilians.by[ch.number] ?? { saved: 0, total: CIVILIANS[ch.number - 1] }, choice: CHOICES.find(o => o.chapter === ch.number) ?? null, echoes: echoesOf(c.choices, ch.number), missions: missionsOf(profile, ch.map), archives: ARCHIVES.filter(a => a.map === ch.map && c.archives.includes(a.id)).length }; });
 }
 // Configuration de Siege d'un chapitre, ou null s'il est encore fermé. more : { hero, weapon, platform, ... } choisis par le joueur.
 export function chapterConfig(profile, n, crisis = '0', more = {}) {
@@ -122,7 +123,7 @@ const CONDITIONS = {
 export const endingReady = (profile, id) => CONDITIONS[id](profile);
 // Première condition remplie, dans l'ordre de priorité.
 export function resolveEnding(profile) { return tell(profile, ENDINGS.find(e => CONDITIONS[e.id](profile))); }
-function tell(profile, e) { const a = away(profile), gone = a && !a.back ? a.name : null, fill = t => t.replaceAll('{absente}', gone ?? ''); return { ...e, scenes: e.scenes.filter(s => !gone || s.who !== gone).filter(s => (s.if === 'absente' ? !!gone : s.if === 'toutes' ? !gone : true)).map(s => ({ ...s, text: fill(s.text) })) }; }
+function tell(profile, e) { const a = away(profile), gone = a && !a.back ? a.name : null, fill = t => t.replaceAll('{absente}', gone ?? ''); return { ...e, scenes: e.scenes.filter(s => !gone || s.who !== gone).filter(s => (s.if === 'absente' ? !!gone : s.if === 'toutes' ? !gone : s.if?.includes(':') ? profile.data.campaign.choices[s.if.split(':')[0]] === s.if.split(':')[1] : true)).map(s => ({ ...s, text: fill(s.text) })) }; }
 // Une première fin vue, toutes les autres se rejouent depuis le chapitre 20.
 export const endingsOpen = profile => ENDINGS.map(e => ({ ...e, seen: profile.data.campaign.endings.includes(e.id), ready: CONDITIONS[e.id](profile), open: profile.data.campaign.endings.length > 0 || (!!profile.data.campaign.done[20] && resolveEnding(profile).id === e.id) }));
 export function seeEnding(profile, id) {
