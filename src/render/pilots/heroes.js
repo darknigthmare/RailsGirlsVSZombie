@@ -3,7 +3,7 @@
 // brow : [hauteur, pente, épaisseur]. mouth : [largeur, épaisseur]. make : [fard, rougeur]. mark : 1 grain de beauté, 2 taches de rousseur, 3 lignes d'androïde.
 export const MORPHS = {
   MOR01: { rib: 1.0, waist: 0.98, hips: 0.98, bust: 0.98, thigh: 1.02, calf: 1.03, arms: 1.06, shoulders: 1.05, legs: 1.01 }, MOR02: { rib: 0.95, waist: 0.93, hips: 0.94, bust: 0.88, thigh: 0.93, calf: 0.94, arms: 0.93, shoulders: 0.98, legs: 1.035 },
-  MOR03: { rib: 1.02, waist: 0.99, hips: 1.07, bust: 1.15, thigh: 1.08, calf: 1.03, arms: 1.04, shoulders: 0.98, legs: 0.99 }, MOR04: { rib: 1.06, waist: 1.06, hips: 1.0, bust: 1.0, thigh: 1.1, calf: 1.1, arms: 1.2, shoulders: 1.12, legs: 1.0 },
+  MOR03: { rib: 1.02, waist: 0.99, hips: 1.07, bust: 1.15, thigh: 1.08, calf: 1.03, arms: 1.04, shoulders: 0.98, legs: 0.99 }, MOR04: { rib: 1.06, waist: 1.06, hips: 1.0, bust: 1.0, thigh: 1.1, calf: 1.1, arms: 1.12, shoulders: 1.09, legs: 1.0 },
   MOR05: { rib: 0.99, waist: 0.96, hips: 1.02, bust: 1.0, thigh: 1.02, calf: 1.0, arms: 0.98, shoulders: 0.98, legs: 1.0, head: 0.985 }, MOR06: { rib: 1.03, waist: 1.0, hips: 1.02, bust: 1.05, thigh: 1.02, calf: 1.02, arms: 1.06, shoulders: 1.07, legs: 1.025 },
   MOR07: { rib: 0.99, waist: 0.96, hips: 1.0, bust: 1.02, thigh: 1.0, calf: 1.0, arms: 1.0, shoulders: 1.0, legs: 1.015 }, MOR08: { rib: 0.98, waist: 0.92, hips: 1.0, bust: 1.0, thigh: 0.99, calf: 0.97, arms: 0.96, shoulders: 1.0, legs: 1.045 }
 };

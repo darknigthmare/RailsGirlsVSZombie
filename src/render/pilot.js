@@ -39,7 +39,7 @@ const pack = x => [x.o[0], x.s, x.a, x.p, x.o[1], x.s, x.a, x.p, ...x.g, x.r, x.
 
 export class Pilot {
   constructor(scene) {
-    this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.level = 2;
+    this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.level = 2; this.worn = null; this.damage = 0;
     this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, glow: { value: 1 }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
     this.col = Array.from({ length: 12 }, () => new T.Color());
     const c = () => ({ value: new T.Color() }), v = () => ({ value: vec() }); this.face = { uE: { value: Array.from({ length: 7 }, () => vec()) }, uEye: { value: Array.from({ length: 4 }, () => vec()) }, uIris: c(), uIris2: c(), uLash: c(), uBrow: c(), uLip: c(), uShade: c(), uMake: v(), uSkin: c(), uTint: c(), uBang: v(), uMark: v() }; this.uh = { uHair: c(), uHair2: c(), uHair3: c(), uScalp: c(), uHairK: v() };
@@ -65,7 +65,7 @@ export class Pilot {
     const J = fit.joints.footL, f = arch(out.heel.h), a = J[1] * Math.cos(f) + (0.085 * fit.S - J[2]) * Math.sin(f) + out.heel.th; this.heel = { lift: Math.max(0, a - J[1]), ankle: Math.max(a, J[1]), pitch: f / D }; this.shown = null; if (fresh) { this.was = null; this.snap = true; } return this;
   }
   paint(h, col, H) {
-    const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx, e.cy, e.tilt, e.w); E[1].set(e.up, e.lo, e.pk, e.lash); E[2].set(e.rx, e.ry, 0.6, h.mouth[1]); E[3].set(33, 17.5, h.brow[0], h.brow[1]);
+    const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx + 1.6, e.cy - 1, e.tilt, e.w * 1.28); E[1].set(e.up * 1.36, e.lo * 1.3, e.pk, e.lash * 1.15); E[2].set(e.rx * 1.38, e.ry * 1.36, 0.6, h.mouth[1] * 1.15); E[3].set(34.5, 19.5, h.brow[0] + e.up * 0.34 + 1.6, h.brow[1]);
     f.uIris.value.set(h.iris[0]); f.uIris2.value.set(h.iris[1]); f.uLash.value.set(h.lash); f.uBrow.value.set(h.brow[3]); f.uLip.value.set(h.lip); f.uShade.value.set(h.lip).multiplyScalar(0.55); f.uMake.value.set(h.make[0] * 0.55, h.make[1] * 0.5, h.mouth[0], h.brow[2]); f.uSkin.value.set(h.skin); f.uTint.value.set(h.skin); f.uBang.value.set(H.line, 0, 0.0035, 210); const m = h.mark ?? [0]; f.uMark.value.set(m[0], m[1] ?? 0, m[2] ?? 0, m[3] ?? 0);
     uh.uHair.value.set(h.hair[0]); uh.uHair2.value.set(h.hair[1]); uh.uHair3.value.set(h.hair[2]); uh.uScalp.value.set(h.skin); uh.uHairK.value.set(h.fade[0], h.fade[1], H.holo || (H.energy ? 2 : 0), (H.energy ?? 0) * 0.5);
   }
@@ -78,8 +78,8 @@ export class Pilot {
   defeat() { if (this.level) this.dress(this.hero, this.costume, { ...this.options, level: 0 }); return this.pose('Défaite').expression('Épuisement'); }
   look(point) { this.target = point ? new T.Vector3(point.x, point.y, point.z) : null; return this; }
   talk(seconds = 2) { this.talkFor = Math.max(0, seconds); return this; }
-  // Usure : 0 neuve, 1 poussière, 2 rayures, 3 plaques fendues, 4 très abîmée. Le corps reste intact et couvert.
-  wear(n = 0) { this.st.wear.value = clamp(Number(n) || 0, 0, 4); return this; }
+  // Usure : 0 neuve, 1 poussière, 2 rayures, 3 plaques fendues, 4 très abîmée. Sans valeur : suit pilot.damage (0..1). Le corps reste intact et couvert.
+  wear(n) { this.worn = n === undefined || n === null ? null : clamp(Number(n) || 0, 0, 4); this.st.wear.value = this.worn ?? clamp(this.damage ?? 0, 0, 1) * 4; return this; }
 
   prop(name, seat) {
     if (this.propName !== name) { if (this.held) { this.model.remove(...this.held); this.held = null; props.drop(this.propKey); } this.propName = name; if (name) { this.propKey = `${this.hero}|${name}`; const g = props.take(this.propKey, () => buildProp(name, this.fit)); this.held = [this.skin(g, this.mat.cloth, true), this.skin(g, this.mat.line, false)]; } }
@@ -101,7 +101,7 @@ export class Pilot {
     else if (!still) { const k = Math.floor(tt * 0.45); gx = (Math.sin(k * 12.9) * 0.16) * calm; gy = Math.sin(k * 7.3) * 0.07 * calm - (name === 'Tourelle' ? aimY * 0.5 : 0); }
     const kt = Math.min(1, d * 5); this.turn[0] += (clamp(gx, -0.6, 0.6) * (this.target ? 0.55 : 0.35) - this.turn[0]) * kt; this.turn[1] += (clamp(gy, -0.35, 0.35) * 0.5 - this.turn[1]) * kt; b.head.quaternion.multiply(q1.setFromEuler(new T.Euler(-this.turn[1], this.turn[0], 0, 'YXZ'))); const kg = this.snap ? 1 : Math.min(1, d * 22); this.gaze[0] += (clamp((gx - this.turn[0]) * 2.2, -1, 1) - this.gaze[0]) * kg; this.gaze[1] += (clamp((gy - this.turn[1]) * 2.2, -1, 1) - this.gaze[1]) * kg;
     this.mimic(d, tt, name, idle, firing); this.flow(d, t, velocity, wind, still ? 0 : m * (this.physics ?? 1), still);
-    if (this.snap) this.snap = false;
+    if (this.worn === null) st.wear.value = clamp(this.damage ?? 0, 0, 1) * 4; if (this.snap) this.snap = false;
   }
 
   mimic(d, t, name, idle, firing) {

@@ -7,7 +7,7 @@ import { HEROES } from './heroes.js';
 import { MAT, SLOT } from './shader.js';
 
 export const LEVELS = ['Tactical', 'Glamour', 'Ecchi', 'Ecchi accentué'], COLOR_NAMES = ['primaire', 'secondaire', 'bordures', 'métal', 'motifs', 'émission'];
-const MATTERS = ['coton', 'denim', 'cuir', 'latex', 'vinyle', 'satin', 'dentelle', 'maille', 'tactique', 'composite', 'metal', 'holo'], WORDS = { latex: 'latex synthétique', tactique: 'textile tactique', metal: 'métal', holo: 'fibre holographique' };
+const MATTERS = ['coton', 'denim', 'cuir', 'latex', 'vinyle', 'satin', 'dentelle', 'maille', 'tactique', 'composite', 'metal', 'holo', 'velours', 'fourrure'], WORDS = { latex: 'latex synthétique', tactique: 'textile tactique', metal: 'métal', holo: 'fibre holographique' };
 export const COSTUMES = Object.fromEntries(RECIPES.trim().split('\n').map(line => {
   const [id, colors, recipe] = line.split('|'), c = bible.costumes[id], mats = MATTERS.filter(m => new RegExp(`\\b${m}\\b`).test(recipe)).map(m => WORDS[m] ?? m);
   return [id, { id, name: c.name, collection: c.collection, recipe, materials: mats, colors: colors.trim().split(/\s+/).map(h => parseInt(h, 16)) }];
@@ -47,10 +47,13 @@ export function piecesOf(id, level, hero) {
   return lines;
 }
 
-const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
+const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, border: 2, glow: 5, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
 const num = v => (typeof v === 'string' ? parseInt(v.replace('#', ''), 16) : v);
+const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 44 && Math.abs(hue) < 26 ? a.reduce((v, x, i) => v * 256 + Math.round(x * [0.66, 0.6, 0.58][i]), 0) : c; };
 export function palette(id, hero, colors) {
   const p = COSTUMES[id].colors.slice(), h = HEROES[hero]; if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
+  // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit.
+  for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }
 export function tailorFor(id, level, hero) {

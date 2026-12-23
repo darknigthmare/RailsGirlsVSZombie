@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { baseBody, smooth, skinAt, armCoord, armPoint, BONE, WRIST, NECK, NAMES } from './body.js';
 import { normals } from './head.js';
+import { footAt } from './foot.js';
 
 const HX = y => 0.128 + 0.026 * smooth(1.30, 1.262, y) + 0.06 * smooth(1.27, 1.235, y); // emmanchure
 export const armhole = HX;
@@ -10,10 +11,9 @@ let parts;
 function prepared() {
   if (parts) return parts;
   parts = baseBody().map(p => {
-    const V = p.pos.length / 3, q = new Array(V), nb = Array.from({ length: V }, () => []);
+    const V = p.pos.length / 3, q = new Array(V);
     for (let v = 0; v < V; v++) { const x = p.pos[v * 3], y = p.pos[v * 3 + 1], z = p.pos[v * 3 + 2], [u, k, w] = armCoord(x, y, z); q[v] = { x, ax: Math.abs(x), y, z, u, k, w, s: x < 0 ? -1 : 1, arm: p.part === 1 ? 1 : Math.abs(x) - HX(y), nz: p.nor[v * 3 + 2], ny: p.nor[v * 3 + 1], nx: Math.abs(p.nor[v * 3]), part: p.part }; }
-    for (let i = 0; i < p.idx.length; i += 3) for (let k = 0; k < 3; k++) nb[p.idx[i + k]].push(p.idx[i + (k + 1) % 3]);
-    return { ...p, V, q, nb };
+    return { ...p, V, q };
   });
   return parts;
 }
@@ -46,19 +46,47 @@ export { armPoint };
 
 const noise = (x, y, z) => Math.sin(x * 61 + 1.3 * Math.sin(y * 47 + z * 23)) * Math.sin(y * 71 + 1.7 * Math.sin(x * 39 - z * 51)) * Math.sin(z * 57 + x * 31);
 // Plis : diagonales aux articulations, plus calmes ailleurs.
-export const crease = (q, k = 1) => { const at = (c, w, v) => Math.exp(-(((v - c) / w) ** 2)); const e = q.arm > 0.01 ? at(0.27, 0.07, q.u) + 0.6 * at(0.47, 0.05, q.u) + 0.35 : q.y < 0.95 ? at(0.49, 0.075, q.y) + 0.8 * at(0.16, 0.07, q.y) + 0.55 * at(0.84, 0.05, q.y) + 0.3 : at(1.05, 0.07, q.y) + 0.3; const t = q.arm > 0.01 ? q.u * 170 + q.w * 60 : q.y * 175 + q.x * 55 * q.s + q.z * 40; return k * (0.0024 * e * Math.sin(t + 2.2 * noise(q.x * 0.5, q.y * 0.5, q.z * 0.5)) + 0.0012 * noise(q.x, q.y * 0.6, q.z)); };
+export const crease = (q, k = 1) => {
+  const at = (c, w, v) => Math.exp(-(((v - c) / w) ** 2)), arm = q.arm > 0.01, e = arm ? at(0.272, 0.05, q.u) + 0.55 * at(0.47, 0.035, q.u) + 0.5 * at(0.02, 0.04, q.u) : q.y < 0.95 ? at(0.49, 0.055, q.y) + 0.7 * at(0.17, 0.05, q.y) + 0.6 * at(0.85, 0.035, q.y) : 0.8 * at(1.045, 0.045, q.y);
+  const n = noise(q.x * 0.35, q.y * 0.35, q.z * 0.35), t = arm ? q.u * 125 + q.w * 45 : q.y * 120 + q.x * 38 * q.s + q.z * 30, w = Math.sin(t + 2 * n), ridge = w > 0 ? w * w : -0.35 * w * w;
+  return k * (0.0042 * e * ridge * (0.55 + 0.45 * n) + 0.0009 * noise(q.x * 0.4, q.y * 0.25, q.z * 0.4));
+};
 
 // Coupes franches du tronc au cou, au poignet et à la cheville, sous la tête, les mains et les pieds.
 let cutBody; const seam = p => cutBody ??= Float32Array.from(p.q, q => Math.max(q.y - 1.451, 0.107 - q.y, q.ax > 0.3 ? q.u - WRIST + 0.01 : -1));
+
+// Bout de chaussure : les orteils disparaissent sous une forme lisse. th : tour du dessus, de 0 (extérieur) à π (intérieur).
+const toeTop = z => { const e = Math.max(0, (z - 0.092) / 0.065); return (0.0505 - 0.17 * Math.max(0, Math.min(z, 0.15) - 0.05)) * Math.sqrt(Math.max(0.0004, 1 - Math.min(1, e) ** 2.6)); };
+function toePoint(z, th, off, s) { const [w, c] = footAt(z), a = Math.cos(th), b = Math.sin(th), e = 1 / 1.25; return [s * (c + Math.sign(a) * Math.abs(a) ** e * (w + off)), Math.max(-0.002, Math.abs(b) ** e * (toeTop(z) + off * 0.8)), z]; }
+function toeBlend(C, n, off, from) {
+  for (let v = 0; v < n; v++) { const i = v * 3, z = C.rest[i + 2], k = smooth(from - 0.03, from, z); if (k <= 0) continue; const s = C.rest[i] < 0 ? -1 : 1, [w, c] = footAt(z), X = (C.rest[i] * s - c) / w, Y = Math.max(0, C.rest[i + 1]) / toeTop(z), q = toePoint(z, Math.atan2(Math.sign(Y) * Math.abs(Y) ** 1.25, Math.sign(X) * Math.abs(X) ** 1.25), off, s); for (let a = 0; a < 3; a++) C.pos[i + a] += (q[a] - C.pos[i + a]) * k; }
+}
+function toeCap(t, off, from, o) {
+  for (const s of [-1, 1]) { const M = 13, N = 20, pos = [], idx = [], edge = []; for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) { const z = from - 0.0015 + (0.1565 + off - from) * Math.sin(i / M * 1.5708), k = Math.min(z, 0.1565); const p = toePoint(k, j / N * Math.PI, off * (1 - 0.7 * smooth(0.13, 0.158, z)), s); pos.push(p[0], p[1], z); edge.push(0.05); }
+    for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; if (s > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const S = s > 0 ? 'L' : 'R'; t.add({ pos: new Float32Array(pos), idx }, { ...o, bind: (x, y, z) => { const k = smooth(0.07, 0.1, z); return [['foot' + S, 1 - k], ['toe' + S, k]]; } }); }
+}
+// Bande fine : la zone est redécoupée plus finement, sinon une couture de deux millimètres se perd entre deux sommets.
+function refine(p, mask, m, levels) {
+  const near = 0.0095, ids = new Map(), V = [], tri = [], T3 = p.idx; const take = v => { let k = ids.get(v); if (k === undefined) { ids.set(v, k = V.length); V.push({ q: p.q[v], m: m[v], n: [p.nor[v * 3], p.nor[v * 3 + 1], p.nor[v * 3 + 2]], w: [0, 1, 2, 3].filter(c => p.sw[v * 4 + c] > 0).map(c => [p.si[v * 4 + c], p.sw[v * 4 + c]]) }); } return k; };
+  for (let i = 0; i < T3.length; i += 3) if (Math.min(m[T3[i]], m[T3[i + 1]], m[T3[i + 2]]) < near) tri.push(take(T3[i]), take(T3[i + 1]), take(T3[i + 2])); if (!tri.length) return null; let cur = tri;
+  for (let l = 0; l < levels; l++) {
+    const mids = new Map(), next = [], lim = near * 0.55 ** (l + 1), mid = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let c = mids.get(k); if (c !== undefined) return c; const A = V[a], B = V[b], n = [0, 1, 2].map(i => A.n[i] + B.n[i]), L = Math.hypot(...n) || 1, x = (A.q.x + B.q.x) / 2, y = (A.q.y + B.q.y) / 2, z = (A.q.z + B.q.z) / 2, w = A.w.map(e => [e[0], e[1] / 2]); for (const e of B.w) { const h = w.find(r => r[0] === e[0]); if (h) h[1] += e[1] / 2; else w.push([e[0], e[1] / 2]); } const [u, kk, ww] = armCoord(x, y, z), q = { x, ax: Math.abs(x), y, z, u, k: kk, w: ww, s: x < 0 ? -1 : 1, arm: p.part === 1 ? 1 : Math.abs(x) - HX(y), nz: n[2] / L, ny: n[1] / L, nx: Math.abs(n[0] / L), part: p.part }; c = V.length; V.push({ q, m: mask(q), n: n.map(e => e / L), w }); mids.set(k, c); return c; };
+    for (let i = 0; i < cur.length; i += 3) { const a = cur[i], b = cur[i + 1], c = cur[i + 2], d = mid(a, b), e = mid(b, c), f = mid(c, a); for (const [x, y, z] of [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]) if (Math.min(V[x].m, V[y].m, V[z].m) < lim) next.push(x, y, z); } cur = next;
+  }
+  const n = V.length, o = { part: p.part, V: n, q: V.map(v => v.q), idx: cur, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), si: new Uint16Array(n * 4), sw: new Float32Array(n * 4) }, mm = new Float32Array(n);
+  V.forEach((v, i) => { mm[i] = v.m; o.pos[i * 3] = v.q.x; o.pos[i * 3 + 1] = v.q.y; o.pos[i * 3 + 2] = v.q.z; for (let k = 0; k < 3; k++) o.nor[i * 3 + k] = v.n[k]; const w = v.w.sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, e) => a + e[1], 0); w.forEach((e, k) => { o.si[i * 4 + k] = e[0]; o.sw[i * 4 + k] = e[1] / s; }); });
+  return cur.length ? { p: o, m: mm } : null;
+}
 
 export class Tailor {
   constructor() { this.shells = []; this.free = []; this.flags = {}; }
 
   // mask(q) < 0 dans l'étoffe, en mètres. off : écart à la peau (nombre ou fonction). relax : tension du tissu.
-  shell(mask, { off = 0.004, slot = 0, mat = 1, pat = 0, trim = -1, tw = 0.006, stitch = 0, fold = 0, relax = 0, layer = off, hem = true, on = [0, 1, 2], cover = true, sway = 0, scallop = 0, minimum } = {}) {
+  shell(mask, { off = 0.004, slot = 0, mat = 1, pat = 0, trim = -1, tw = 0.006, stitch = 0, fold = 0, relax = 0, layer = off, hem = true, on = [0, 1, 2], cover = true, sway = 0, scallop = 0, toe = 0, toeFrom = 0.07, minimum } = {}) {
     const P = prepared(), o = typeof off === 'function' ? off : () => off, lay = typeof layer === 'function' ? 0.004 : layer;
-    P.forEach((p, i) => { if (!on.includes(p.part)) return; const m = new Float32Array(p.V); let any = false; for (let v = 0; v < p.V; v++) { m[v] = mask(p.q[v]); if (m[v] < 0) any = true; } if (any) this.shells.push({ p, i, m, off: o, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, fold, relax, layer: lay, hem, cover, sway, scallop, minimum }); });
-    return this;
+    P.forEach((p, i) => { if (!on.includes(p.part)) return; const m = new Float32Array(p.V); let low = 9; for (let v = 0; v < p.V; v++) { m[v] = mask(p.q[v]); if (m[v] < low) low = m[v]; } if (low > 0.0095) return; let use = { p, m }; if (low > -0.0075) use = refine(p, mask, m, low > -0.0019 ? 2 : 1); if (use) this.shells.push({ ...use, i, mask, off: o, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, fold, relax, layer: lay, hem, cover, sway, scallop, toe, from: toeFrom, minimum }); });
+    if (toe) toeCap(this, toe, toeFrom, { slot, mat, pat }); return this;
   }
   // Pièce libre. bind : os, 'auto' (peau la plus proche) ou fonction(x, y, z) → [[os, poids]…].
   add(geo, { slot = 0, mat = 1, pat = 0, trim = -1, tw = 0, bind = 'auto', edge, sway, warp, stitch = 0, at, rot, scale, both = false } = {}) {
@@ -85,18 +113,18 @@ export class Tailor {
   carve(s, all) {
     const { p, m } = s, V = p.V, over = all.filter(o => o !== s && o.p === p && o.cover && o.layer > s.layer + 0.0005), hidden = new Uint8Array(V);
     for (const o of over) for (let v = 0; v < V; v++) if (o.m[v] < -0.011) hidden[v] = 1;
-    const cap = Math.ceil(V * 1.3) + 400, C = { pos: new Float32Array(cap * 3), nor: new Float32Array(cap * 3), rest: new Float32Array(cap * 3), edge: new Float32Array(cap * 4), si: new Uint16Array(cap * 4), sw: new Float32Array(cap * 4), sway: new Float32Array(cap * 2), idx: [], n: 0 };
+    let inside = V; if (m) { inside = 0; for (let v = 0; v < V; v++) if (m[v] < 0.002) inside++; } const cap = Math.min(Math.ceil(V * (V < 3000 ? 3 : 1.3)), inside * 3 + 1500) + 600, C = { pos: new Float32Array(cap * 3), nor: new Float32Array(cap * 3), rest: new Float32Array(cap * 3), edge: new Float32Array(cap * 4), si: new Uint16Array(cap * 4), sw: new Float32Array(cap * 4), sway: new Float32Array(cap * 2), idx: [], n: 0 };
     const map = new Int32Array(V).fill(-1), cuts = new Map(), hems = [], src = [];
     const push = (a, b, t) => {
-      const n = C.n++, i = n * 3, j = n * 4, A = a * 3, B = b * 3; for (let k = 0; k < 3; k++) { C.pos[i + k] = C.rest[i + k] = p.pos[A + k] + (p.pos[B + k] - p.pos[A + k]) * t; C.nor[i + k] = p.nor[A + k] + (p.nor[B + k] - p.nor[A + k]) * t; }
-      const l = Math.hypot(C.nor[i], C.nor[i + 1], C.nor[i + 2]) || 1; C.nor[i] /= l; C.nor[i + 1] /= l; C.nor[i + 2] /= l; C.edge[j] = m ? -(m[a] + (m[b] - m[a]) * t) : 0; C.edge[j + 1] = s.tw; C.edge[j + 2] = s.stitch; C.edge[j + 3] = s.scallop;
+      if (C.n >= cap - 2) throw new Error('Atelier : réserve de sommets dépassée'); const n = C.n++, i = n * 3, j = n * 4, A = a * 3, B = b * 3; for (let k = 0; k < 3; k++) { C.pos[i + k] = C.rest[i + k] = p.pos[A + k] + (p.pos[B + k] - p.pos[A + k]) * t; C.nor[i + k] = p.nor[A + k] + (p.nor[B + k] - p.nor[A + k]) * t; }
+      const l = Math.hypot(C.nor[i], C.nor[i + 1], C.nor[i + 2]) || 1; C.nor[i] /= l; C.nor[i + 1] /= l; C.nor[i + 2] /= l; C.edge[j] = m ? -(m[a] + (m[b] - m[a]) * t) : 0; C.edge[j + 1] = s.tw; C.edge[j + 2] = s.stitch; C.edge[j + 3] = s.scallop ?? 0;
       if (t < 0.001) for (let k = 0; k < 4; k++) { C.si[j + k] = p.si[a * 4 + k]; C.sw[j + k] = p.sw[a * 4 + k]; } else { const w = []; for (const [v, q] of [[a, 1 - t], [b, t]]) for (let k = 0; k < 4; k++) { const e = p.sw[v * 4 + k] * q; if (!e) continue; const h = w.find(r => r[0] === p.si[v * 4 + k]); if (h) h[1] += e; else w.push([p.si[v * 4 + k], e]); } w.sort((x, y) => y[1] - x[1]); let sum = 0; for (let k = 0; k < 4 && k < w.length; k++) sum += w[k][1]; for (let k = 0; k < 4 && k < w.length; k++) { C.si[j + k] = w[k][0]; C.sw[j + k] = w[k][1] / sum; } }
       src.push(t > 0.5 ? b : a); return n;
     };
     const at = v => (map[v] >= 0 ? map[v] : (map[v] = push(v, v, 0)));
     const cut = (a, b) => { const k = a < b ? a * V + b : b * V + a; let c = cuts.get(k); if (c === undefined) { const [x, y] = a < b ? [a, b] : [b, a]; c = push(x, y, Math.min(0.999, Math.max(0.0011, m[x] / (m[x] - m[y])))); cuts.set(k, c); } return c; };
     for (let i = 0; i < p.idx.length; i += 3) {
-      const a = p.idx[i], b = p.idx[i + 1], c = p.idx[i + 2]; if (hidden[a] && hidden[b] && hidden[c]) continue;
+      const a = p.idx[i], b = p.idx[i + 1], c = p.idx[i + 2]; if (hidden[a] && hidden[b] && hidden[c]) continue; if (s.toe && p.part === 2 && Math.min(p.pos[a * 3 + 2], p.pos[b * 3 + 2], p.pos[c * 3 + 2]) > s.from) continue;
       if (!m) { C.idx.push(at(a), at(b), at(c)); continue; } const A = m[a] < 0, B = m[b] < 0, D = m[c] < 0, n = A + B + D; if (!n) continue; if (n === 3) { C.idx.push(at(a), at(b), at(c)); continue; }
       const [x, y, z] = n === 1 ? (A ? [a, b, c] : B ? [b, c, a] : [c, a, b]) : (!A ? [a, b, c] : !B ? [b, c, a] : [c, a, b]);
       if (n === 1) { const q = cut(x, y), r = cut(x, z); C.idx.push(at(x), q, r); hems.push(q, r); } else { const q = cut(x, y), r = cut(x, z); C.idx.push(q, at(y), at(z), q, at(z), r); hems.push(r, q); }
@@ -114,6 +142,7 @@ export class Tailor {
         if (s.fold) for (let v = 0; v < n; v++) { const f = crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]); for (let k = 0; k < 3; k++) X[v * 3 + k] += N[v * 3 + k] * f; }
       } else for (let v = 0; v < n; v++) { const f = h[v] + (s.fold ? crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]) : 0); for (let k = 0; k < 3; k++) C.pos[v * 3 + k] += C.nor[v * 3 + k] * f; }
       if (s.relax || s.fold || s.off.length) { const N = normals(C.pos.subarray(0, n * 3), C.idx), k0 = s.fold || s.relax ? 1 : 0.8; for (let i = 0; i < n * 3; i++) C.nor[i] = N[i] * k0 + C.nor[i] * (1 - k0); }
+      if (s.toe && p.part === 2) toeBlend(C, n, s.toe, s.from);
       if (s.sway) for (let v = 0; v < n; v++) { C.sway[v * 2] = s.sway * smooth(0.02, 0.0, C.edge[v * 4]) * 0.2; }
       if (s.hem) for (let i = 0; i < hems.length; i += 2) { // ourlet : petit mur jusqu'à la peau
         const q = hems[i], r = hems[i + 1], dup = [q, r].map((v, e) => { const t = e ? q : r, ex = C.pos[t * 3] - C.pos[v * 3], ey = C.pos[t * 3 + 1] - C.pos[v * 3 + 1], ez = C.pos[t * 3 + 2] - C.pos[v * 3 + 2], sg = e ? -1 : 1, nx = C.nor[v * 3], ny = C.nor[v * 3 + 1], nz = C.nor[v * 3 + 2], wx = sg * (ey * nz - ez * ny), wy = sg * (ez * nx - ex * nz), wz = sg * (ex * ny - ey * nx), L = Math.hypot(wx, wy, wz) || 1, res = []; for (const inn of [0, 1]) { const c = C.n++; if (c >= cap - 4) return null; for (let k = 0; k < 3; k++) { C.pos[c * 3 + k] = inn ? C.rest[v * 3 + k] - C.nor[v * 3 + k] * 0.0015 + (0) : C.pos[v * 3 + k]; C.rest[c * 3 + k] = C.rest[v * 3 + k]; } C.nor[c * 3] = wx / L; C.nor[c * 3 + 1] = wy / L; C.nor[c * 3 + 2] = wz / L; for (let k = 0; k < 4; k++) { C.edge[c * 4 + k] = C.edge[v * 4 + k]; C.si[c * 4 + k] = C.si[v * 4 + k]; C.sw[c * 4 + k] = C.sw[v * 4 + k]; } C.edge[c * 4] = 0.0004; C.sway[c * 2] = C.sway[v * 2]; res.push(c); } return res; });

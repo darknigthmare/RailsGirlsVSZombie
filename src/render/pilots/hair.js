@@ -43,7 +43,9 @@ class Coif {
   // Arc sur le crâne entre deux directions.
   arc(a, b, n, l0, l1, bulge = 0) { const u = dirOf(...a), v = dirOf(...b), w = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))) || 1e-4, o = []; for (let i = 0; i <= n; i++) { const t = i / n, s = Math.sin(w), d = add([u[0] * Math.sin((1 - t) * w) / s, u[1] * Math.sin((1 - t) * w) / s, u[2] * Math.sin((1 - t) * w) / s], v, Math.sin(t * w) / s), [az, el] = back(d); o.push(skull(az, el, l0 + (l1 - l0) * t + bulge * Math.sin(t * Math.PI))); } return o; }
   // Mèche de frange : racine (az, el), pointe (az, el), pli et décollement.
-  bang(a, b, w, { l0 = 0.014, l1 = 0.0145, bulge = 0.011, ...o } = {}) { const k = Math.abs(b[0]) < 66 && b[1] > -8 ? 9 : 0; return this.lock(this.arc(a, [b[0], b[1] - k], 5, l0, l1, bulge), w * 1.12, { root: 0.6, full: 0.5, tone1: 0.42, ...o }); }
+  bang(a, b, w, { l0 = 0.014, l1 = 0.0145, bulge = 0.011, ...o } = {}) { const k = Math.abs(b[0]) < 66 && b[1] > -8 ? 9 : 0; const e = b[1] - k, q = { root: 0.6, full: 0.42, tone1: 0.42, ...o }; if (o.blunt) return this.lock(this.arc(a, [b[0], e], 5, l0, l1, bulge), w * 1.12, q);
+    const s = b[0] >= a[0] ? 1 : -1, put = (da, de, k2, h) => { const p = this.arc(a, [b[0] + da, e + de], 5, l0 + h, l1 + h, bulge), z = p[5], y = p[4]; p[5] = [z[0] + s * 0.0035 * k2, z[1], z[2]]; p[4] = [y[0] - s * 0.0012, y[1], y[2]]; this.lock(p, w * k2, { ...q, seed: this.R() }); };
+    put(0, this.r(2.5), 0.98, 0); put(-s * (5.5 + this.r(1.5)), 5 + this.r(4), 0.55, 0.0012); return put(s * (4.5 + this.r(1.5)), 2.5 + this.r(5), 0.42, 0.002) ?? this; }
   // Cheveux tirés vers une attache.
   comb(to, { n = 26, from = -178, till = 178, w = 0.017, lift = 0.0125, low = 0, ...o } = {}) { for (let i = 0; i < n; i++) { const az = from + (till - from) * i / (n - 1), a = Math.abs(az), el = a < 40 ? 40 : a < 66 ? 24 : a < 80 ? 2 : a < 108 ? 8 : a < 125 ? -26 : -44; this.lock(this.arc([az, el + low], to, 6, lift - 0.004, lift + 0.004, 0.003), w, { flat: 0.42, root: 0.7, tip: 0.55, full: 0.4, tone1: 0.12, ...o }); } return this; }
   // Mèches de côté, devant l'oreille.

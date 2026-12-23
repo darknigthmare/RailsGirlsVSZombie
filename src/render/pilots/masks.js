@@ -24,7 +24,7 @@ export function top({ neck = 'rond', d, back, sleeve = null, low = 1.0, tip = 0,
 // Découpe elliptique : [côté f/b/s, x, y, rx, ry].
 export const hole = (q, [s, x, y, rx, ry]) => { if (s === 'f' && q.z < 0.01 || s === 'b' && q.z > -0.01 || q.ax > 0.2) return -1; const u = s === 's' ? (q.z - x) : q.ax - x, k = Math.hypot(u / rx, (q.y - y) / ry); return s === 's' && q.ax < 0.09 ? -1 : (1 - k) * Math.min(rx, ry); };
 // Culotte ou bas de body : cut 0 (short) à 1 (très échancré) ; back : couverture arrière.
-export const brief = ({ waist = 0.96, cut = 0.5, back = 0.5, dip = 0 } = {}) => q => { const h = q.z > -0.01 ? 0.818 + (0.12 + cut * 0.82) * Math.max(0, q.ax - 0.022) : 0.808 + (0.06 + (1 - back) * 0.62) * Math.max(0, q.ax - 0.018) + 0.35 * cut * Math.max(0, q.ax - 0.1), l = q.ax < 0.024 ? Math.min(h, 0.79 + q.ax * 1.1) : h; return Math.max(q.y - waist - (q.z > 0 ? -dip * smooth(0.09, 0, q.ax) : 0), l - q.y, (q.ax - 0.19) * 2); };
+export const brief = ({ waist = 0.96, cut = 0.5, back = 0.5, dip = 0 } = {}) => q => { const h = q.z > -0.01 ? 0.818 + (0.12 + cut * 0.82) * Math.max(0, q.ax - 0.022) : 0.808 + (0.06 + (1 - back) * 0.62) * Math.max(0, q.ax - 0.018) + 0.35 * cut * Math.max(0, q.ax - 0.1), l = q.ax < 0.024 ? Math.min(h, 0.782 + q.ax * 0.7) : h; return Math.max(q.y - waist - (q.z > 0 ? -dip * smooth(0.09, 0, q.ax) : 0), l - q.y, (q.ax - 0.19) * 2); };
 // Jambes : entre deux hauteurs. rise : taille.
 export const legs = ({ rise = 1.0, low = 0.1, dip = 0, tilt = 0 } = {}) => q => Math.max(q.y - rise + (q.z > 0 ? dip : -dip) * smooth(0.1, 0, q.ax), low + tilt * q.z - q.y, (q.ax - 0.2) * 2);
 export const oneLeg = (s, m) => q => Math.max(m(q), -q.x * s);
