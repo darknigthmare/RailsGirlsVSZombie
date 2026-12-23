@@ -1,5 +1,4 @@
 // Inferno Refinery (M010) : raffinerie en feu, torchère géante derrière la horde, tours de distillation, racks de tuyaux, passerelle haute.
-import { Ground } from '../ground.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
 import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable, hose } from './partsB.js';
 
@@ -25,8 +24,10 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     const lamp = glow(0xffa24a, 6), white = glow(0xfff0d8, 5), alarm = glow(0xff2a10, 5), hot = glow(0xff6a14, 4.5);
 
     // --- Sol, voies, passerelle de la voie haute ------------------------------------------
-    this.fires = LEAKS.map(l => new T.Vector4(l.x, l.z, 0, 0)); this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, key: 'M010' });
-    this.floorFires(); this.rails(k, M, { sleeper: 0.7 });
+    this.fires = LEAKS.map(l => new T.Vector4(l.x, l.z, 0, 0)); this.floor(SURFACE, {}, {
+      head: 'uniform vec4 uFire[3];float gEmber=0.,gOil=0.;', uniforms: { uFire: { value: this.fires } }, emissive: 'totalEmissiveRadiance+=gEmber*vec3(3.4,.62,.09);', metal: 'roughnessFactor=mix(roughnessFactor,.12,gOil*.8);'
+    });
+    this.rails(k, M, { sleeper: 0.7 });
     const deckY = 5.05, z0 = 3.4; k.box(M.grate, 21.4, 0.05, 3, 0, deckY, z0, 0, 0, 0, 0); for (const z of [z0 - 1.5, z0 + 1.5]) k.box(M.yellow, 21.6, 0.28, 0.14, 0, deckY - 0.1, z);
     for (let x = -10.5; x <= 10.6; x += 1.75) k.box(M.dark, 0.1, 0.18, 3, x, deckY - 0.13, z0, 0, 0, 0, 0);
     for (const x of [-10.4, -4.6, 4.6, 10.4]) { k.box(M.rust, 0.34, 5.2, 0.34, x, 2.6, z0 + 5.4); k.box(M.concrete, 0.8, 0.4, 0.8, x, 0.2, z0 + 5.4); k.box(M.rust, 0.26, 0.34, 7, x, deckY - 0.34, z0 + 2); bar(k, M.rust, [x, 3.2, z0 + 5.4], [x, 4.7, z0 + 3], 0.07); }
@@ -122,9 +123,5 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     for (const [y, z, sag] of [[8.6, -12, 1.4], [9.4, -22, 2], [8.2, -29, 1.2], [9, -40, 1.6]]) cable(s, M.rubber, [-17, y, z], [24.4, y - 0.6, z - 2], sag, 0.04, 40); for (let i = 0; i < 6; i++) cable(s, M.rubber, [-16.6, 7.6, 6 - i * 6], [-16.6, 7.6, -i * 6], 0.7, 0.03);
     const plates = [[-16.4, 3.4, -10, 1.571, 'ZONE 07-B', 'ÉTINCELLES INTERDITES', '#ffcc66'], [-19.9, 5.4, -6, 1.571, 'FOUR 3', 'NE PLUS JAMAIS OUVRIR', '#ff9a3d'], [6.4, 3.2, -28.6, 0, 'ÉVACUÉ 04:12', 'NEUF SORTIS SUR ONZE', '#f2ece0'], [24.2, 3.6, -20, -1.571, 'RASSEMBLEMENT', 'ATTENDRE LÉO ICI', '#9dffcf'], [-6.9, 3.1, -22.8, 0, 'BENZÈNE', 'VIDE ? NON.', '#ffcc66']];
     for (const [x, y, z, ry, big, small, c] of plates) { const o = this.add(sign(2.3, 0.95, (g, w, h) => { g.fillStyle = '#15100d'; g.fillRect(0, 0, w, h); g.strokeStyle = c; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); text(g, w, h, big, { color: c, y: 0.38, tall: 0.4 }); text(g, w, h, small, { color: c, y: 0.74, tall: 0.2, font: '700 60px Arial' }); }, { power: 0.7, size: 384, light: c })); o.position.set(x, y, z); o.rotation.y = ry; }
-  }
-  // Le sol lit la position et le rayon des trois incendies.
-  floorFires() {
-    const m = this.ground.mesh.material, old = m.onBeforeCompile; m.onBeforeCompile = s => { s.uniforms.uFire = { value: this.fires }; old(s); s.fragmentShader = s.fragmentShader.replace('float gDetail,', 'uniform vec4 uFire[3];float gEmber=0.,gOil=0.;float gDetail,').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gEmber*vec3(3.4,.62,.09);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,gOil*.8);'); };
   }
 }

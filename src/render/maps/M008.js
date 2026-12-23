@@ -1,5 +1,4 @@
 // Underground (M008) : grande station voûtée plongée dans le noir. L'horloge arrêtée, l'escalier d'où vient un jour froid, une rame déraillée encore allumée.
-import { Ground } from '../ground.js';
 import { Water } from '../water.js';
 import { HALF, PILLARS, FLARE } from '../../sim/maps/M008.js';
 import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, cable, hose, bundle, suitcase, barrel, sandbags, rock } from './partsB.js';
@@ -30,7 +29,7 @@ export default class Underground extends Place {
     }); M.rail = M.steel;
     const g = this.g = { warm: glow(0xffb765, 3.6), cold: glow(0xa9d4ff, 2.6), red: glow(0xff2412, 5), green: glow(0x36e09a, 2.6), neon: glow(0xeaf3ff, 4) };
 
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, size: 150, key: 'M008', polish: 0.6, roughness: 0.5, puddles: 1 });
+    this.floor(SURFACE, { size: 150, polish: 0.6, roughness: 0.5, puddles: 1 });
     this.rails(k, M, { sleeper: 0.62 }); for (const z of [0, 5.6]) for (const e of [-1, 1]) { for (const d of [-0.72, 0.72]) k.box(M.steel, 26, 0.13, 0.08, e * 27.5, 0.19, z + d, 0, 0, 0, 0); for (let i = 0; i < 30; i++) k.box(M.wood, 0.24, 0.12, 2.15, e * (15 + i * 0.85), 0.05, z, 0, 0, 0, 0); }
     this.vault(k, s, M, g, R); this.stairs(k, s, M, g, R); this.wreck(k, s, M, g, R); this.shops(k, s, M, g, R); this.build(k); this.build(s); this.boxes(M); this.phantom(M);
 

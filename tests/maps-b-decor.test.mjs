@@ -7,7 +7,7 @@ import { Siege } from '../src/sim/siege.js';
 // Dessin en deux dimensions factice : seules les mesures de texte comptent.
 const pen = new Proxy({ measureText: s => ({ width: String(s).length * 80 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) }, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => pen }) };
-const IDS = ['M007', 'M008', 'M010', 'M011', 'M012', 'M013', 'M015'], renderer = { capabilities: { getMaxAnisotropy: () => 8 } };
+const IDS = ['M007', 'M008', 'M010', 'M011', 'M012', 'M013', 'M015'], renderer = new Proxy({ shadowMap: {}, capabilities: { getMaxAnisotropy: () => 8 } }, { get: (o, k) => (k in o ? o[k] : k === 'getRenderTarget' ? () => null : () => {}), set: () => true });
 
 for (const id of IDS) test(`${id} : décor complet`, async () => {
   const { default: Decor } = await import(`../src/render/maps/${id}.js`), scene = new T.Scene(), decor = new Decor({ scene, renderer, quality: 1 });

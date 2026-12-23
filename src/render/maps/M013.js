@@ -1,7 +1,6 @@
 // Iron Fortress (M013) : la cour d'armes de la Brotherhood sous les lampes au sodium. Trois batteries lourdes, et la tour de commandement qui balaie les nuages.
-import { Ground } from '../ground.js';
 import { BATTERIES } from '../../sim/maps/M013.js';
-import { Place, T, G, NOISE, FOG, Kit, stock, pbr, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable, hose, desk, chair } from './partsB.js';
+import { Place, T, G, NOISE, FOG, Kit, stock, pbr, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable, hose, desk, chair, windy } from './partsB.js';
 
 const RED = [5, 0.35, 0.15], MINT = [0.35, 4.2, 2.3];
 // Grandes dalles d'armes : numéros au pochoir, traces de chenilles, boue, flaques d'huile, couronne de fer peinte au centre.
@@ -32,8 +31,8 @@ export default class IronFortress extends Place {
     }); M.rail = M.steel; M.top = M.plate; M.body = M.olive;
     const g = this.g = { sodium: glow(0xff9a2e, 6), window: glow(0xffa347, 1.8), red: glow(0xff2412, 5), white: glow(0xfff1dc, 5) };
 
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, key: 'M013', puddles: 1 }); this.rails(k, M, { sleeper: 0.7 });
-    this.rampart(k, s, M, g, R); this.walls(k, s, M, g, R); this.yard(k, s, M, g, R); this.keep(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.guns(M); this.flags(M);
+    this.floor(SURFACE, { puddles: 1 }); this.rails(k, M, { sleeper: 0.7 });
+    this.rampart(k, s, M, g, R); this.walls(k, s, M, g, R); this.yard(k, s, M, g, R); this.keep(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.weeds(); this.guns(M); this.flags(M);
 
     // --- Lampes au sodium, projecteurs, braseros, vapeur --------------------------------------------------
     this.lamps = MASTS.map(([x, z]) => this.point(0xff9430, 300, 30, x - Math.sign(x) * 1.2, 8.4, z)); this.gate = this.point(0xffa040, 620, 40, 0, 7, -52); this.muzzle = this.point(0xffc890, 0, 60, 0, 8, -34);
@@ -105,6 +104,12 @@ export default class IronFortress extends Place {
     for (const e of [-1, 1]) { k.rod(M.dark, 0.06, 5, e * 18.8, 2.5, -3.4); for (const a of [-0.7, 0.7]) k.add(new T.CylinderGeometry(0.34, 0.1, 0.5, 14, 1, true), M.silver, e * 18.8 + a * 0.4, 4.9, -3.4 + a * 0.5, 1.2, a, 0); }
   }
 
+  // Herbes sèches : elles poussent où personne ne marche, au pied des murs et dans les joints.
+  weeds() {
+    const m = windy(pbr({ color: 0x6b5a34, roughness: 1, side: T.DoubleSide }, { scale: 6, vary: 0.7, key: 'herbe' }), 0.35), k = new Kit(); for (let i = 0; i < 8; i++) { const b = new T.ConeGeometry(0.013, 0.5, 3, 1); b.translate(0, 0.24, 0); k.add(b, m, Math.cos(i) * 0.05, 0, Math.sin(i) * 0.05, Math.cos(i * 2.3) * 0.5, 0, Math.sin(i * 1.7) * 0.5); }
+    this.scatter(k.build().children[0].geometry, m, this.quality ? 700 : 300, (o, r) => { const e = r() < 0.5 ? -1 : 1, wall = r() < 0.7; o.position.set(wall ? e * (18.4 + r() * r() * 1.4 - 0.4) : Math.round((r() - 0.5) * 6) * 6 - 3 + (r() - 0.5) * 0.12, 0, 3 - r() * 50); o.rotation.y = r() * 6; o.scale.setScalar((wall ? 0.7 : 0.35) + r() * 0.8); }, { cast: false });
+  }
+
   // Une batterie : socle, tourelle blindée biseautée, deux tubes de neuf mètres, chargeur, feux d'état.
   guns(M) {
     this.batteries = BATTERIES.map((b, i) => {
@@ -125,7 +130,7 @@ export default class IronFortress extends Place {
 
   // Bannières déchirées : tissu animé par la carte graphique, emblème peint.
   flags(M) {
-    const cloth = pbr({ color: 0xffffff, roughness: 1, side: T.DoubleSide }, { key: 'bannière', scale: 2, vary: 0.5, color: 'vec2 u=vec2(vO.x/2.2+.5,vO.y/6.5+1.);if(u.y<.10+.16*n2(vec2(u.x*7.,3.))+.05*n2(vec2(u.x*23.,1.)))discard;float ho=n2(u*vec2(5.,9.)+vW.xz);if(ho>.86)discard;vec2 c=(u-vec2(.5,.62))*vec2(2.2,6.5);float crown=step(abs(c.x),.72)*step(-.42,c.y)*step(c.y,-.05+.55*abs(fract(c.x/.72*1.+.5)-.5)*2.)+step(abs(c.x),.72)*step(abs(c.y+.6),.07);diffuseColor.rgb=mix(vec3(.20,.022,.018),vec3(.62,.36,.10),clamp(crown,0.,1.)*.9)*(.6+.6*gDetail);diffuseColor.rgb*=1.-.5*step(.44,abs(u.x-.5));' }); const old = cloth.onBeforeCompile; cloth.onBeforeCompile = c => { old(c); c.vertexShader = c.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fl=-position.y/6.5;transformed.z+=sin(uFl*2.1+position.y*1.3+position.x*.9)*.42*fl;transformed.x+=sin(uFl*1.3+position.y*.8)*.14*fl;').replace('#include <common>', '#include <common>\nuniform float uFl;'); c.uniforms.uFl = G.uTime; };
+    const cloth = pbr({ color: 0xffffff, roughness: 1, side: T.DoubleSide }, { key: 'bannière', scale: 2, vary: 0.5, color: 'vec2 u=vec2(vO.x/2.2+.5,vO.y/6.5+1.);if(u.y<.10+.16*n2(vec2(u.x*7.,3.))+.05*n2(vec2(u.x*23.,1.)))discard;float ho=n2(u*vec2(5.,9.)+vW.xz);if(ho>.86)discard;vec2 c=(u-vec2(.5,.62))*vec2(2.2,6.5);float crown=step(abs(c.x),.72)*step(-.42,c.y)*step(c.y,-.05+.55*abs(fract(c.x/.72*1.+.5)-.5)*2.)+step(abs(c.x),.72)*step(abs(c.y+.6),.07);diffuseColor.rgb=mix(vec3(.20,.022,.018),vec3(.62,.36,.10),clamp(crown,0.,1.)*.9)*(.6+.6*gDetail);diffuseColor.rgb*=1.-.5*step(.44,abs(u.x-.5));' }); const old = cloth.onBeforeCompile; cloth.onBeforeCompile = c => { old(c); c.vertexShader = c.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fl=-position.y/6.5;transformed.z+=(sin(uFl*2.1+position.y*1.3+position.x*.9)*.42+uWind.z*.5)*fl*(.45+.55*length(uWind.xy));transformed.x+=sin(uFl*1.3+position.y*.8)*.14*fl;').replace('#include <common>', `#include <common>\nuniform float uFl;${/uniform vec3 uWind/.test(c.vertexShader) ? '' : 'uniform vec3 uWind;'}`); c.uniforms.uFl = G.uTime; c.uniforms.uWind = G.uWind; };
     const geo = new T.PlaneGeometry(2.2, 6.5, 6, 20).translate(0, -3.25, 0); for (const [x, y, z, ry] of [[-20.2, 9.9, -13, 1.571], [-20.2, 9.9, -29, 1.571], [20.2, 9.9, -13, -1.571], [20.2, 9.9, -29, -1.571], [-12.6, 13.6, -49.9, 0], [12.6, 13.6, -49.9, 0]]) { const m = this.mesh(geo, cloth, x, y, z, true); m.rotation.y = ry; const b = this.mesh(new T.CylinderGeometry(0.05, 0.05, 2.6, 8).rotateZ(Math.PI / 2), M.steel, x, y, z, true); b.rotation.y = ry; }
   }
 }

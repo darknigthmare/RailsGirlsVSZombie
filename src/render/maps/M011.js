@@ -1,5 +1,4 @@
 // Reactor Meltdown (M011) : hall circulaire éventré, piscine Tcherenkov sous les passerelles, pont polaire, tours de refroidissement.
-import { Ground } from '../ground.js';
 import { Water } from '../water.js';
 import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
@@ -13,11 +12,11 @@ const SURFACE = /* glsl */`
   if(inPool>.5&&walk<.5)discard;
   float ring_=r0/3.1,seg=floor(max(1.,r0*.52))*6.;vec2 pl=vec2(an/6.2831853*seg,ring_);vec2 pf=abs(fract(pl)-.5);float joint=max(smoothstep(.485,.497,pf.x),smoothstep(.478,.495,pf.y));
   float rv=smoothstep(.05,.03,length((abs(pf)-vec2(.44,.42))*vec2(1.6,1.)));
-  diffuseColor.rgb=vec3(.15,.165,.18)*mix(.72,1.16,h21(floor(pl)))*(.55+.6*big+.2*grain);gDetail=gDetail*.5+grain*.2-joint*.5+rv*.4;diffuseColor.rgb*=1.-joint*.55;gMetal=.55;
+  diffuseColor.rgb=vec3(.15,.165,.18)*mix(.72,1.16,h21(floor(pl)))*(.55+.6*big+.2*grain);gDetail=gDetail*.5+grain*.2-joint*.5+rv*.4;diffuseColor.rgb*=1.-joint*.55;gPlate=.55;
   float rub=smoothstep(.42,.62,fbm2(vW.xz*.5+8.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.12,.085)*(.6+.6*grain),rub*.35);
   float worn=smoothstep(.28,.55,fbm2(vW.xz*2.2));float lines=step(abs(r0-10.4),.09)+step(abs(r0-17.4),.32)*step(.5,fract(an*17.2))+step(abs(r0-30.8),.32)*step(.5,fract(an*28.6))+step(abs(ks-2.9),.07)*step(10.6,r0)*(1.-inPool);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.42,.05)*(.5+.5*grain),clamp(lines,0.,1.)*worn*.9);
-  gBlue=0.;if(inPool>.5){vec2 g=vW.xz*7.;vec2 gf=abs(fract(g)-.5);float w=fwidth(g.x)+fwidth(g.y);float hole=step(max(gf.x,gf.y),.34);if(hole>.5&&w<.9)discard;float edge=smoothstep(2.1,2.5,ks);diffuseColor.rgb=mix(vec3(.10,.11,.12)*(.6+.6*grain),vec3(.55,.34,.04),step(2.2,ks)*step(.5,fract(r0*1.4)));gBlue=.42*smoothstep(.5,1.2,w)*(1.-edge);ballast=1.;gMetal=.8;}
+  gBlue=0.;if(inPool>.5){vec2 g=vW.xz*7.;vec2 gf=abs(fract(g)-.5);float w=fwidth(g.x)+fwidth(g.y);float hole=step(max(gf.x,gf.y),.34);if(hole>.5&&w<.9)discard;float edge=smoothstep(2.1,2.5,ks);diffuseColor.rgb=mix(vec3(.10,.11,.12)*(.6+.6*grain),vec3(.55,.34,.04),step(2.2,ks)*step(.5,fract(r0*1.4)));gBlue=.42*smoothstep(.5,1.2,w)*(1.-edge);ballast=1.;gPlate=.8;}
   if(abs(r0-7.)<1.5){ballast=1.;diffuseColor.rgb*=.5+.3*step(.5,fract(an*40.));}`;
 
 // Ajouts au rendu commun de l'eau : assemblages de combustible et lueur en volume, vus par réfraction.
@@ -44,10 +43,10 @@ export default class Reactor extends Place {
     const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, size: 92, key: 'M011' }); const gm = this.ground.mesh.material, old = gm.onBeforeCompile;
-    gm.onBeforeCompile = c => { old(c); c.fragmentShader = c.fragmentShader.replace('float gDetail,', 'float gBlue=0.,gMetal=0.;float gDetail,').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;roughnessFactor=min(roughnessFactor,.62);'); };
+    this.floor(SURFACE, { size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);', metal: 'metalnessFactor=gPlate;roughnessFactor=min(roughnessFactor,.62);' });
     const pool = this.pool = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'black', y: -0.62, size: [62, 62], depth: '5.', share: this.ground, tint: [0, 0.3, 0.8], flow: [0.05, 0.03] }); pool.u.uHeat = this.heat; pool.u.uRods = this.rodsIn; pool.u.uFoam.value = 0.12;
-    pool.material.fragmentShader = pool.material.fragmentShader.replace('float depthAt(', `${RODS}float depthAt(`).replace('vec3 col=mix(below,refl', 'below+=cherenkov(v,n,vW);vec3 col=mix(below,refl');
+    pool.material.fragmentShader = pool.material.fragmentShader.replace('float depthAt(', `${RODS}float depthAt(`).replace('float fr=clamp(', 'below+=cherenkov(v,n,vW);float fr=clamp(');
+    this.mesh(new T.RingGeometry(POOL.inner - 0.5, POOL.outer + 0.5, 60).rotateX(-Math.PI / 2), M.dark, 0, -6.2, 0);
     const lip = (r, side) => { const g = new T.CylinderGeometry(r, r, 1.3, 72, 1, true); if (side < 0) { g.scale(-1, 1, 1); g.computeVertexNormals(); } return g; };
     k.add(lip(POOL.inner, 1), M.clinic, 0, -0.66, 0); const outer = new T.CylinderGeometry(POOL.outer, POOL.outer, 1.3, 72, 1, true); { const i = outer.index.array; for (let n = 0; n < i.length; n += 3) [i[n], i[n + 1]] = [i[n + 1], i[n]]; const nn = outer.attributes.normal; for (let n = 0; n < nn.count; n++) nn.setXYZ(n, -nn.getX(n), 0, -nn.getZ(n)); } k.add(outer, M.clinic, 0, -0.66, 0);
     for (let a = 0; a < 360; a += 5) for (const r of [POOL.inner - 0.1, POOL.outer + 0.1]) { const off = Math.abs(((a + 30) % 60) - 30) * RAD * r; if (off < 2.9) continue; const p = polar(a, r), w = r * 5 * RAD + 0.05; k.box(M.concrete, w, 0.2, 0.34, p.x, 0.08, p.z, 0, -a * RAD, 0, 0.03); }

@@ -5,6 +5,7 @@ import { G, FOG, pbr, glow } from '../env.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { railKit } from './rail.js';
+import { Ground } from '../ground.js';
 
 export { T, G, FOG, NOISE, Kit, seeded, pbr, glow, railKit };
 const obj = new T.Object3D(), DAMP = (a, b, k) => a + (b - a) * k;
@@ -19,14 +20,22 @@ const BRICKS = 'float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 bq=vec2(su/.44,vW.y/.15);b
 const TILES = 'float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 tq=vec2(su/.32,vW.y/.16);tq.x+=.5*mod(floor(tq.y),2.);vec2 tf=abs(fract(tq)-.5);float mo=max(smoothstep(.44,.48,tf.y),smoothstep(.47,.49,tf.x));float lost=step(.955,h21(floor(tq)+3.))*step(.42,n3(vW*.5));diffuseColor.rgb=mix(diffuseColor.rgb*mix(.86,1.08,h21(floor(tq))),vec3(.16,.14,.12),max(mo*.7,lost));gDetail=gDetail*.4+.3-mo*.6-lost;float run=smoothstep(.42,.8,n2(vec2(su*2.2,vW.y*.25))*n2(vec2(su*8.,vW.y*.5))*2.3);diffuseColor.rgb*=1.-vec3(.42,.5,.6)*run;';
 const PLANKS = 'float pu=abs(vWN.x)>.6?vW.z:vW.x;vec2 kq=vec2(pu/.24,vW.y*.35);float kid=floor(kq.x);float gap=smoothstep(.44,.49,abs(fract(kq.x)-.5));float gr=n2(vec2(pu*26.,vW.y*1.6+kid*7.));diffuseColor.rgb*=mix(.7,1.2,h11(kid*3.7))*(.7+.5*gr)*(1.-gap*.75);gDetail+=gr*.5-gap;';
 
+// Pied des murs : la crasse et l'ombre remontent sur un bon mètre, de façon irrégulière. Sans effet en étage ni sous le niveau zéro.
+const FOOT = 'float fo=smoothstep(1.25,.0,vW.y+(n3(vW*vec3(1.7,.9,1.7))-.5)*.7)*step(-.25,vW.y)*step(abs(normalize(vWN).y),.7);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.47,.44),fo);';
+// Même ombre côté sol : carte vue de dessus, calculée une fois à partir de tout ce qui est bâti près du sol.
+const MAP = 128, CELLS = 384, SHADE = /* glsl */`{vec2 fu=vW.xz/${MAP}.+.5;float ft=texture2D(tFoot,fu).r;float fe=ft*(.75+.5*n2(vW.xz*3.1));diffuseColor.rgb*=1.-.62*fe;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.93,.78),fe*.6);gDetail+=(n2(vW.xz*11.)-.5)*.35*smoothstep(.15,.6,ft);}`;
+const SWAY = 'vec4 gp=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\ngp=instanceMatrix*gp;\n#endif\nfloat gh=max(position.y,0.),gk=sin(uTime*1.7+gp.x*.35+gp.z*.27)*.6+sin(uTime*3.9+gp.x*1.3-gp.z)*.25+uWind.z*.8;transformed.xz+=uWind.xy*gk*gh*gh*';
+// Végétation : toute la carte plie sous le même vent, du bas vers le haut.
+export function windy(m, k = 0.02) { const old = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = c => { old.call(m, c); c.uniforms.uWind = G.uWind; c.uniforms.uTime = G.uTime; c.vertexShader = c.vertexShader.replace('#include <common>', `#include <common>\n${/uniform float uTime/.test(c.vertexShader) ? '' : 'uniform float uTime;'}${/uniform vec3 uWind/.test(c.vertexShader) ? '' : 'uniform vec3 uWind;'}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}${k.toFixed(4)};`); }; m.customProgramCacheKey = () => key.call(m) + 'vent' + k; return m; }
+
 // Matières communes. stock('steel', 'rust') ne crée que ce qui sert ; tint change la teinte sans nouveau programme.
 const STOCK = {
-  concrete: c => pbr({ color: c ?? 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 0.8 }), blocks: c => pbr({ color: c ?? 0x6e6d6b, roughness: 0.92 }, { scale: 0.9, bump: 0.03, grime: 0.5, color: BLOCKS, crack: 1, key: 'blocks' }),
-  bricks: c => pbr({ color: c ?? 0x5a2f25, roughness: 0.92 }, { scale: 0.8, bump: 0.03, grime: 0.6, color: BRICKS, crack: 1, key: 'bricks' }), tiles: c => pbr({ color: c ?? 0xa9a698, roughness: 0.28 }, { scale: 0.8, bump: 0.012, grime: 0.7, color: TILES, crack: 0.8, key: 'tiles' }),
-  plate: c => pbr({ color: c ?? 0x6c7076, roughness: 0.5, metalness: 0.75 }, { scale: 1.2, bump: 0.02, grime: 0.55, color: PLATE, key: 'plate' }), steel: c => pbr({ color: c ?? 0x8d9096, roughness: 0.38, metalness: 0.95 }, { scale: 4, bump: 0.004, grime: 0.6 }),
+  concrete: c => pbr({ color: c ?? 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 0.8, color: FOOT, key: 'béton' }), blocks: c => pbr({ color: c ?? 0x6e6d6b, roughness: 0.92 }, { scale: 0.9, bump: 0.03, grime: 0.5, color: BLOCKS + FOOT, crack: 1, key: 'blocks' }),
+  bricks: c => pbr({ color: c ?? 0x5a2f25, roughness: 0.92 }, { scale: 0.8, bump: 0.03, grime: 0.6, color: BRICKS + FOOT, crack: 1, key: 'bricks' }), tiles: c => pbr({ color: c ?? 0xa9a698, roughness: 0.28 }, { scale: 0.8, bump: 0.012, grime: 0.7, color: TILES + FOOT, crack: 0.8, key: 'tiles' }),
+  plate: c => pbr({ color: c ?? 0x6c7076, roughness: 0.5, metalness: 0.75 }, { scale: 1.2, bump: 0.02, grime: 0.55, color: PLATE + FOOT, key: 'plate' }), steel: c => pbr({ color: c ?? 0x8d9096, roughness: 0.38, metalness: 0.95 }, { scale: 4, bump: 0.004, grime: 0.6 }),
   dark: c => pbr({ color: c ?? 0x27282d, roughness: 0.6, metalness: 0.6 }, { scale: 3, bump: 0.006 }), rust: c => pbr({ color: c ?? 0x6d3b22, roughness: 0.85, metalness: 0.35 }, { scale: 3, bump: 0.02, vary: 0.8, grime: 0.8 }),
   paint: c => pbr({ color: c ?? 0x6b1718, roughness: 0.42, metalness: 0.3 }, { grime: 0.75, vary: 0.45 }), rubber: c => pbr({ color: c ?? 0x101113, roughness: 0.92 }, { scale: 5, bump: 0.01 }), glass: c => pbr({ color: c ?? 0x0a0d12, roughness: 0.08, metalness: 0.7 }, { bump: 0.001, vary: 0.1, grime: 0.5 }),
-  wood: c => pbr({ color: c ?? 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }), planks: c => pbr({ color: c ?? 0x57402d, roughness: 0.9 }, { scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, color: PLANKS, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
+  wood: c => pbr({ color: c ?? 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }), planks: c => pbr({ color: c ?? 0x57402d, roughness: 0.9 }, { scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, color: PLANKS + FOOT, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
   hazard: () => pbr({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }, { color: HAZARD, key: 'hz' }), grate: c => pbr({ color: c ?? 0x3f4248, roughness: 0.55, metalness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.004, color: GRATE, key: 'grate' }), burnt: c => pbr({ color: c ?? 0x1d1a19, roughness: 0.95, metalness: 0.3 }, { scale: 2.4, bump: 0.03, vary: 0.9, grime: 0.9 }),
   rock: c => pbr({ color: c ?? 0x5c5a58, roughness: 0.95 }, { scale: 0.8, bump: 0.05, vary: 0.7, grime: 0.6 }), clinic: c => pbr({ color: c ?? 0xc9ced2, roughness: 0.32 }, { scale: 1.2, bump: 0.004, vary: 0.12, grime: 0.35, color: 'float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 pf=abs(fract(vec2(su/1.9,vW.y/2.4))-.5);float seam=max(smoothstep(.488,.496,pf.x),smoothstep(.49,.496,pf.y))*step(abs(vWN.y),.5);diffuseColor.rgb*=1.-seam*.65;gDetail-=seam;', crack: 0.9, key: 'clinic' })
 };
@@ -42,8 +51,30 @@ export class Place {
   // Un ensemble posé à la racine est découpé en zones (streaming) ; ses pièces lumineuses sont signalées à la lumière globale.
   build(k, parent = this.root, opts) {
     this.luminous(k, parent); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
-    const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
+    this.footprint(k); const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
     for (const [name, kit] of zones) { if (!this.chunks.has(name)) { const g = new T.Group(); g.name = `${this.id} ${name}`; g.userData.chunk = true; this.chunks.set(name, this.add(g)); } kit.build(this.chunks.get(name), opts); }
+  }
+  // Sol de la carte : la surface propre à la carte, puis l'ombre au pied de ce qui est bâti.
+  floor(surface, opts, { head = '', uniforms = {}, metal = '', emissive = '' } = {}) {
+    this.feet = new Float32Array(CELLS * CELLS); this.footTex = new T.DataTexture(new Uint8Array(CELLS * CELLS), CELLS, CELLS, T.RedFormat); this.footTex.magFilter = this.footTex.minFilter = T.LinearFilter; this.trash.push(this.footTex);
+    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}${SHADE}`, key: this.id, ...opts }), m = g.mesh.material, old = m.onBeforeCompile;
+    m.onBeforeCompile = c => {
+      Object.assign(c.uniforms, uniforms, { tFoot: { value: this.footTex } }); old.call(m, c);
+      c.fragmentShader = c.fragmentShader.replace('float gDetail,', `uniform sampler2D tFoot;${head}float gDetail,`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${metal}`);
+    }; return g;
+  }
+  // Relève les arêtes basses des pièces : seules comptent celles qui touchent le sol et montent au-dessus du genou.
+  footprint(k, dx = 0, dz = 0) {
+    if (!this.feet) return; const F = this.feet, S = CELLS / MAP; this.footDirty = true;
+    for (const [m, list] of k.sets) { if (m.isMeshBasicMaterial || m.transparent) continue; for (const g of list) {
+      g.computeBoundingBox(); const b = g.boundingBox; if (b.min.y > 0.3 || b.max.y < 0.32 || b.max.x - b.min.x > 100) continue; const p = g.attributes.position.array, n = p.length;
+      for (let i = 0; i < n; i += 9) for (let j = 0; j < 3; j++) { const a = i + j * 3, c = i + (j + 1) % 3 * 3; if (p[a + 1] > 0.6 || p[c + 1] > 0.6) continue; const x0 = p[a] + dx, z0 = p[a + 2] + dz, ex = p[c] + dx - x0, ez = p[c + 2] + dz - z0, steps = Math.min(400, Math.ceil(Math.hypot(ex, ez) * S) + 1); for (let q = 0; q <= steps; q++) { const u = Math.floor((x0 + ex * q / steps) * S + CELLS / 2), v = Math.floor((z0 + ez * q / steps) * S + CELLS / 2); if (u >= 0 && v >= 0 && u < CELLS && v < CELLS) F[v * CELLS + u] = 1; } }
+    } }
+  }
+  // Deux flous superposés : un trait serré au contact, une ombre large autour.
+  bakeFeet() {
+    this.footDirty = false; const N = CELLS, blur = (src, r) => { let a = src; for (const step of [1, N]) { const out = new Float32Array(N * N); for (let l = 0; l < N; l++) { const at = step === 1 ? l * N : l; let sum = 0; for (let i = -r; i < N; i++) { if (i + r < N) sum += a[at + (i + r) * step]; if (i - r - 1 >= 0) sum -= a[at + (i - r - 1) * step]; if (i >= 0) out[at + i * step] = sum / (2 * r + 1); } } a = out; } return a; };
+    const near = blur(this.feet, 1), wide = blur(blur(this.feet, 3), 3), d = this.footTex.image.data; for (let i = 0; i < d.length; i++) d[i] = Math.min(255, (near[i] * 0.75 + Math.min(1, wide[i] * 3.2) * 0.62) * 255); this.footTex.needsUpdate = true;
   }
   // Zone d'une pièce, d'après son centre. Une carte circulaire la redéfinit par secteurs.
   zone(c) { return c.z < -58 || Math.abs(c.x) > 46 ? 'horizon' : c.z < -33 ? 'fond' : c.x < -15 ? 'ouest' : c.x > 15 ? 'est' : c.z > -5 ? 'voie' : 'champ'; }
@@ -79,7 +110,7 @@ export class Place {
   seal() { if (!this.envMap) return; this.lit = []; this.root.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !m.envMap) { m.envMap = this.envMap; m.envMapIntensity = this.envPower; this.lit.push(m); } }); }
   ambient(k) { for (const m of this.lit ?? []) m.envMapIntensity = this.envPower * k; }
   update(t, calm, dt = 1 / 60, game = null) {
-    this.time = t; const day = game?.day ?? 1; for (const s of this.stages) { const want = day >= s.fall ? 1 : day >= s.crack ? 0.18 : 0; if (s.k === null) s.k = want; if (s.k !== want || !s.done) { s.k = Math.abs(want - s.k) < 0.002 ? want : DAMP(s.k, want, Math.min(1, dt * 1.6)); s.done = s.k === want; s.run(s.node, s.k); } }
+    if (this.footDirty) this.bakeFeet(); this.time = t; const day = game?.day ?? 1; for (const s of this.stages) { const want = day >= s.fall ? 1 : day >= s.crack ? 0.18 : 0; if (s.k === null) s.k = want; if (s.k !== want || !s.done) { s.k = Math.abs(want - s.k) < 0.002 ? want : DAMP(s.k, want, Math.min(1, dt * 1.6)); s.done = s.k === want; s.run(s.node, s.k); } }
     for (const f of this.ticks) f(t, calm, Math.min(dt, 0.1), game, game?.site);
   }
   reflect(camera, hidden) { this.ground?.reflect(camera, hidden); }

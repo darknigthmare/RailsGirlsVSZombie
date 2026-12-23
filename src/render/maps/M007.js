@@ -1,5 +1,4 @@
 // Last Train (M007) : on regarde vers l'arrière du convoi. Tunnels, forêt, viaduc et ville fuient vers l'horizon ; la bouche du tunnel recule dans la neige.
-import { Ground } from '../ground.js';
 import { DECK, LINE, regionAt } from '../../sim/maps/M007.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock, cable, hose, suitcase, bundle } from './partsB.js';
 
@@ -41,7 +40,7 @@ export default class LastTrain extends Place {
     this.uS = { value: 0 }; this.uTail = { value: 0 }; this.uVia = { value: new T.Vector2(1e9, 1e9) }; this.inside = 0;
 
     // --- Wagons ------------------------------------------------------------------------------------
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${DECKING}}`, size: 130, key: 'M007', polish: 0.12, puddles: 0.55, roughness: 0.62 }); this.inject(this.ground.mesh.material, 'uniform float uTail;float gIron=0.;', { uTail: this.uTail }, 'metalnessFactor=gIron;'); this.rails(k, M, { sleeper: 0.9 });
+    this.floor(DECKING, { size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: { uTail: this.uTail }, metal: 'metalnessFactor=gIron;' }); this.rails(k, M, { sleeper: 0.9 });
     this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
 
     // --- Paysage ------------------------------------------------------------------------------------
@@ -69,7 +68,6 @@ export default class LastTrain extends Place {
       const j = calm ? 0 : (site?.jolt ?? 0), live = site ? (site.moving ? 1 : 0.15) : 1; for (const h of this.swing) h.rotation.z = Math.sin(t * 2.3 + h.position.z) * 0.07 * live + Math.sin(t * 19) * 0.22 * j; this.wake.visible = live > 0.5; g.red.color.setRGB(5, 0.4, 0.2).multiplyScalar(0.55 + 0.45 * Math.sin(t * 5)); this.warn(t, game);
     });
   }
-  inject(m, head, uniforms, metal = '') { const old = m.onBeforeCompile; m.onBeforeCompile = c => { Object.assign(c.uniforms, uniforms); old(c); c.fragmentShader = c.fragmentShader.replace('float gDetail,', `${head}float gDetail,`); if (metal) c.fragmentShader = c.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${metal}`); }; }
   warn(t, game) { const on = (game?.telegraphs ?? []).some(o => o.kind === 'jolt'); this.alarmM.color.setRGB(5, 2.2, 0.2).multiplyScalar(on ? (Math.sin(t * 16) > 0 ? 1.1 : 0.1) : 0.08); }
 
   // Wagon de tête : longerons, ranchers et chaînes, mâts de lampes, deux abris, paroi blindée de la voiture des civils derrière la pilote.

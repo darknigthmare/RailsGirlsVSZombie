@@ -1,5 +1,4 @@
 // Project Lazarus (M012) : hall blanc du laboratoire, trois sas, et derrière la verrière la cuve de Genesis qui bat comme un cœur.
-import { Ground } from '../ground.js';
 import { WALL, DOORS } from '../../sim/maps/M012.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, truss, cable, hose, suitcase, desk, chair, gurney } from './partsB.js';
 
@@ -38,8 +37,7 @@ export default class Lazarus extends Place {
     this.beat = { value: 0 }; this.root_ = { value: 0 }; this.lampColor = lamp.color.clone();
 
     // --- Sol ciré et voies encastrées ------------------------------------------------------------
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, size: 140, key: 'M012', polish: 0.85, roughness: 0.4, puddles: 0.3 }); const gm = this.ground.mesh.material, old = gm.onBeforeCompile;
-    gm.onBeforeCompile = c => { c.uniforms.uRoot = this.root_; old(c); c.fragmentShader = c.fragmentShader.replace('float gDetail,', 'uniform float uRoot;float gRoot=0.;float gDetail,').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gRoot*vec3(1.5,.22,3.);'); };
+    this.floor(SURFACE, { size: 140, polish: 0.85, roughness: 0.4, puddles: 0.3 }, { head: 'uniform float uRoot;float gRoot=0.;', uniforms: { uRoot: this.root_ }, emissive: 'totalEmissiveRadiance+=gRoot*vec3(1.5,.22,3.);' });
     this.rails(k, M, { sleeper: 0.8 });
 
     this.wall(k, s, M, { lamp, violet, screen }, R); this.hall(k, s, M, { lamp, screen, alarm, violet }, R); this.chamber(k, s, M, { violet, lamp }, R); this.cryo(k, s, M, violet, R); this.stories(k, s, M, screen, R);
