@@ -101,7 +101,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       k.rod(M.dark, 0.75, 1.6, fx, fh + 2.2, fz, 0, 0, 0, 1.15, 16); for (const a of [0.5, 2.6, 4.7]) bar(k, M.dark, [fx, fh - 1, fz], [fx + Math.cos(a) * 16, 0, fz + Math.sin(a) * 12], 0.04,
       4);
     const F = [[fx, fh + 2.6, fz, 9, 17], [fx + 0.8, fh + 2.4, fz + 0.4, 6, 11], [fx - 0.9, fh + 2.4, fz + 0.6, 5, 9]];
-      this.torch = this.point(0xff7a24, 3200, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
+      this.torch = this.point(0xff7a24, 1700, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
 
     // --- Vannes, bouches de fuite, mobilier -------------------------------------------------------------
     this.valves = LEAKS.map((l, i) => { const v = new Kit(), g = new T.Group(); g.position.set(l.vx, 0, l.vz); v.box(M.concrete, 1.3, 0.24, 0.9, 0, 0.12, 0);
@@ -153,7 +153,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       C.push([LEAKS[f].x + Math.cos(a) * d * FIRE_MAX, 0, LEAKS[f].z + Math.sin(a) * d * FIRE_MAX, (1.5 + R() * 1.1) * big + 0.5, (2 + R() * 2.4) * big + 0.5]);
       this.carpet.push([f, d * FIRE_MAX]); }
     this.burn = this.add(flames(C, { speed: 1.15 })); this.jets = this.add(flames(LEAKS.map(l => [l.x, 1, l.z, 1.6, 5.4]), { speed: 2.4, hot: [3, 4, 6], mid: [4.4, 2, 0.6] }));
-    this.fireLights = LEAKS.map(l => this.point(0xff6a1e, 0, 24, l.x, 2.6, l.z)); this.point(0xff7a2a, 150, 24, -18.4, 3, -6); if (q > 0) this.point(0xff8a3a, 120, 26, 8, 5.4, -30);
+    this.fireLights = LEAKS.map(l => this.point(0xff6a1e, 0, 24, l.x, 2.6, l.z)); this.point(0xff7a2a, 80, 24, -18.4, 3, -6); if (q > 0) this.point(0xff8a3a, 70, 26, 8, 5.4, -30);
     const smoke = [{ x: fx, y: fh + 13, z: fz, r: 4.5, h: 50, n: 12, dx: 34, dz: 10, dark: 0x070505, lit: 0xff5a18, power: 0.7, speed: 0.03, grow: 3.4, n: 20 }];
       for (const [x, z] of [[-20, -88], [42, -76]]) smoke.push({ x, y: 17, z, r: 8, h: 60, n: 18, dark: 0x060505, dx: 40, dz: 14, lit: 0xff4a10, power: 0.7, speed: 0.028, grow: 2.6 });
       smoke.push({ x: 14, y: 3.4, z: -27, r: 0.9, h: 16, n: 10, dx: 9, dz: -5, lit: 0xff6a20, power: 0.5, speed: 0.08 }, {
