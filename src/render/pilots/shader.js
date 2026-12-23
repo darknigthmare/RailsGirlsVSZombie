@@ -99,7 +99,7 @@ export function clothMaterial(colors, state) {
         else if(gM==3)col*=.93+.12*n3(vR*60.);
         else if(gM==7){vec2 q=pu*52.;vec2 f=fract(q)-.5;float r=length(f),a=atan(f.y,f.x);float l=step(abs(r-.33-.07*cos(a*6.)),.055)+step(r,.12)+ln(q.x,.05)*.6+ln(q.y,.05)*.6;col=mix(col*.66,col*1.18+.03,clamp(l,0.,1.));}
         else if(gM==15)col*=.78+.44*n3(vR*vec3(150.,60.,150.));
-        else if(gM==12){float h=dot(normalize(vViewPosition),normalize(vNormal))*1.5+vR.y*1.2;col=mix(col,.6+.4*cos(6.283*(h+vec3(0.,.33,.67))),.55);}
+        else if(gM==12){float h=dot(normalize(vViewPosition),normalize(vNormal))*.35+vR.y*1.9+vR.x*.9+vR.z*.5;col=mix(col,.6+.4*cos(6.283*(h+vec3(0.,.33,.67))),.55);}
         // Bordure, couture, ourlet.
         if(vE.y>0.&&ed<vE.y){col=uCol[int(vM.w+.5)];if(gM==7||sc2>.5){float sc=.5+.5*cos(pu.x*420.);col*=ed<vE.y*.45*sc?.62:1.;}col*=mix(.62,1.,smoothstep(0.,.0011,vE.y-ed));}
         if(vE.z>0.&&ed>0.){float st=vE.y+.0042;float dash=step(.35,fract((abs(dFdx(ed))>abs(dFdy(ed))?vR.y:vR.x+vR.z)*165.));float l=1.-smoothstep(.0,.0008,abs(ed-st)-.0004);col*=1.-l*dash*.42*vE.z*(1.-smoothstep(1.2,3.6,vViewPosition.z));}
@@ -122,7 +122,7 @@ export function clothMaterial(colors, state) {
       .replace('#include <opaque_fragment>', `
         float rimK=gK.z*.55;${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
-        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.05,.012,.008)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.7*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
+        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.05,.012,.008)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.22*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
         if(gM==4||gM==5)hard+=.5*smoothstep(.30,.34,1.-ndv)*smoothstep(.52,.48,1.-ndv)*smoothstep(-.1,.3,normal.y);
         outgoingLight+=hard*gK.x*gSheen*sl*(gM==11?diffuseColor.rgb*1.5+.1:gM==0?vec3(.35,.30,.28):gM==6?diffuseColor.rgb*1.1+.06:diffuseColor.rgb*.5+.33);
