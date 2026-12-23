@@ -68,6 +68,10 @@ export const MATTERS = {
   wood: { tex: 'wood', space: 'object', color: 0x6b4a2e, rough: 0.72, tint: [0x4a321f, 0.4], tone: 0.75, macro: 0.3, grime: 0.6, flow: 'y', relief: 0.5, mask: { color: 0x120c08, metal: 0, rough: 0.95, bias: 0 }, edge: { color: 0xa8845c, metal: 0, rough: 0.85, amount: 0.8 } },
   soil: { tex: 'soil', color: 0x4a3726, rough: 0.94, tint: [0x33251a, 0.6], tone: 0.7, macro: 0.4, relief: 0.7, mask: { color: 0x7a7064, metal: 0, rough: 0.8, bias: -0.1 } },
   grass: { tex: 'grass', color: 0x4c6230, rough: 0.78, tint: [0x77703a, 0.6], tone: 1, macro: 0.35, sss: 0.4, lobe: 0x9ac83a, relief: 0.5, mask: { color: 0x33281a, metal: 0, rough: 0.95, bias: -0.05 } },
+  sand: { tex: 'soil', size: 1.6, amp: 0.004, color: 0xa88a5c, rough: 0.95, tint: [0x8c6f46, 0.5], tone: 0.3, macro: 0.25, relief: 0.4 },
+  mud: { tex: 'soil', size: 1.1, amp: 0.02, color: 0x33271c, rough: 0.42, tint: [0x241b14, 0.6], tone: 0.45, macro: 0.4, roughVary: 0.9, coat: 0.35, coatRough: 0.18, relief: 1 },
+  gravel: { tex: 'rock', size: 0.7, amp: 0.02, color: 0x77726a, rough: 0.92, tint: [0x5a544c, 0.6], tone: 0.8, macro: 0.3, grime: 0.8, relief: 1 },
+  marble: { tex: 'ice', size: 2.4, amp: 0.0003, color: 0xc9c4ba, rough: 0.16, tint: [0x8d867c, 0.4], tone: 0.4, macro: 0.15, coat: 0.6, coatRough: 0.07, sss: 0.15, lobe: 0xffe8d0, grime: 0.5, crack: 1 },
   snow: { tex: 'snow', color: 0xdfe6ee, rough: 0.72, tint: [0xb8c8dc, 0.4], tone: 0.1, macro: 0.08, sss: 0.45, lobe: 0x86b4ff, relief: 0.4, cover: 0.3 },
   ice: { tex: 'ice', color: 0x7ba3b6, rough: 0.16, tint: [0x3f6c84, 0.6], tone: 0.5, macro: 0.2, coat: 0.9, coatRough: 0.06, sss: 0.5, lobe: 0x5ab8ff, grime: 0.1, relief: 1, mask: { color: 0xd6e6ee, metal: 0, rough: 0.5, bias: -0.1 } },
   rock: { tex: 'rock', color: 0x6b665f, rough: 0.9, tint: [0x4c4640, 0.5], tone: 0.7, macro: 0.35, grime: 0.6, relief: 0.8, edge: { color: 0x958f86, metal: 0, rough: 0.95, amount: 0.7 }, mask: { color: 0x3f4a2c, metal: 0, rough: 0.95, bias: -0.18 } },
@@ -89,6 +93,8 @@ const merge = (a, b = {}) => ({ ...a, ...b, mask: b.mask === null ? undefined : 
 export function describe(name, over) { const d = typeof name === 'string' ? MATTERS[name] : name; if (!d) throw new Error(`matière inconnue : ${name}`); return merge(d, over); }
 
 const HOLO = 'if(gL0.w>0.){float hv=dot(normalize(vWN),normalize(cameraPosition-vW));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.5+1.1*(.5+.5*cos(6.283*(hv*1.6+a*.6+vec3(0.,.33,.67))))),.8);}';
+// fade: true (bas-côtés, voir verge) : la matière s'efface vers uv.y = 1, les grains hauts en dernier.
+const FADE = 'diffuseColor.a*=smoothstep(.0,.3,1.-vUvM.y-.75*(1.-gDetail*.75-mac.y*.35)*smoothstep(0.,.55,vUvM.y));';
 const HEAT = { pars: 'uniform float uHeat;uniform vec2 uHeatAxis;', emissive: '{float hh=uHeat*smoothstep(uHeatAxis.x,uHeatAxis.y,vO.z);hh*=.82+.3*gDetail;vec3 k=vec3(smoothstep(.12,.6,hh),smoothstep(.42,.95,hh)*.62,smoothstep(.75,1.15,hh)*.4);totalEmissiveRadiance+=k*k*(1.+3.*hh*hh)*(1.-.4*gEdge);}' };
 const GLASS = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{float nv=saturate(dot(gSmooth,geometryViewDir)),fr=.04+.96*pow(1.-nv,5.);float spec=dot(totalSpecular,vec3(.33));diffuseColor.a=clamp(max(max(opacity,fr),max(gWet*.12,spec)+(1.-gOcc)*.5+gCov),0.,1.);outgoingLight=totalDiffuse+totalSpecular/max(diffuseColor.a,.05);}\n#include <opaque_fragment>'); };
 
@@ -101,6 +107,7 @@ function build(list, over = {}) {
   const uniforms = { ...over.uniforms }; let pars = over.pars ?? '', color = over.glsl ?? '', emissive = over.emissive ?? '';
   if (first.holo) color += HOLO; if (first.heat) { uniforms.uHeat = over.heatUniform ?? { value: over.heatNow ?? 0 }; uniforms.uHeatAxis = { value: new T.Vector2(...(over.heatAxis ?? [-0.7, -1.75])) }; pars += HEAT.pars; emissive += HEAT.emissive; }
   const opts = { color: 0xffffff, roughness: 0.7, metalness: 0, vertexColors: !!over.vertexColors, side: over.side ?? (first.side ?? T.FrontSide) };
+  if (over.fade) { Object.assign(opts, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); color += FADE; }
   if (first.glass !== undefined) Object.assign(opts, { transparent: true, opacity: over.opacity ?? first.glass, depthWrite: false });
   const lobes = defs.some(d => d.sss || d.hair || d.sheen || d.coat), m = pbr(opts, {
     space, cover: over.cover ?? first.cover ?? (space === 'world' ? 1 : 0.5), wet: over.wet ?? first.wet ?? 0.9, crack: over.crack ?? first.crack ?? 0, matter, count, lobes, relief: space === 'world' && defs.some(d => d.relief), decals: over.decals ?? space === 'world',

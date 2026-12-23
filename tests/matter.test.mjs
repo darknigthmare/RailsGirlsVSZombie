@@ -36,7 +36,7 @@ test('Sculpture : trois niveaux de détail, réunion, et résultat répétable',
 test('Matières : le catalogue entier se construit, en peu de programmes', () => {
   assert.ok(M.MATTER_NAMES.length >= 50); const keys = new Set(), used = new Set();
   for (const n of M.MATTER_NAMES) { const m = M.matter(n); assert.equal(m, M.matter(n), `${n} n’est pas partagée`); for (const k of Object.keys(m.userData.matter)) { const v = m.userData.matter[k].value; for (const u of Array.isArray(v) ? v : [v]) finite(u.toArray(), `${n}.${k}`); } finite(m.userData.albedo, n); keys.add(m.customProgramCacheKey()); used.add(M.MATTERS[n].tex); }
-  assert.ok(keys.size <= 9, `${keys.size} variantes`); for (const n of used) assert.ok(M.PATTERNS[n], `motif ${n} absent`); for (const n of M.MATTER_NAMES) assert.ok(M.MATTERS[n].glass !== undefined || !M.matter(n).transparent, `${n} est transparente`);
+  assert.ok(keys.size <= 9, `${keys.size} variantes`); for (const n of used) assert.ok(M.PATTERNS[n], `motif ${n} absent`); assert.ok(keys.size > 1); for (const n of M.MATTER_NAMES) assert.ok(M.MATTERS[n].glass !== undefined || !M.matter(n).transparent, `${n} est transparente`);
   assert.equal(M.matter('lace').transparent, false); assert.equal(M.matter('lace', { wet: 1 }).transparent, false); assert.throws(() => M.matter('adamantium'));
 });
 test('Matières : mélange, réglage à chaud, yeux et gore', () => {
@@ -57,6 +57,14 @@ test('Câble : longueur demandée, bouts exacts', () => { for (const slack of [0
 test('Ruines et tissus', () => {
   const g = M.brokenGlass(1.2, 1.6), c = M.brokenConcrete(0.8, 0.8, 0.3, { cell: 0.05 }); sound('vitre', g.standing); sound('éclats', g.fallen); sound('béton', c.concrete, 0.06); sound('fers', c.rebar);
   const d = M.drape({ w: 1, h: 1, nx: 14, ny: 14, at: (u, v) => [(u - 0.5), 0.9, (v - 0.5)], solids: [{ box: [[0, 0.3, 0], [0.25, 0.3, 0.25]] }], floor: 0, steps: 120 }); sound('drapé', d, 0.05); d.computeBoundingBox(); assert.ok(d.boundingBox.min.y > -0.01 && d.boundingBox.max.y < 0.7 && d.boundingBox.min.y < 0.4, 'le tissu repose sur la caisse');
+});
+test('Corps coulés, lames, bas-côtés', () => {
+  const S = (z, w, h, square, more) => ({ z, w, h, square, ...more }), g = M.hull([S(-0.5, 0.1, 0.1, 2), S(0, 0.2, 0.15, 6, { hard: true }), S(0.5, 0.15, 0.12, 8)]); sound('hull', g); sound('hull inversé', M.hull([S(0.5, 0.1, 0.1, 2), S(-0.5, 0.2, 0.15, 6)])); g.computeBoundingBox(); assert.ok(Math.abs(g.boundingBox.max.x - 0.2) < 0.01);
+  sound('lame', M.blade([[-0.4, -0.02], [0.3, -0.05], [0.5, 0.03], [-0.4, 0.02]], { dull: i => i === 3 })); for (const side of [1, -1]) sound('bas-côté', M.verge([[0, 0, 0], [4, 0, 0], [4, 0, 4]], { side })); assert.ok(M.matter('soil', { fade: true }).transparent);
+});
+test('Nature : formes saines, vent, semis', () => {
+  for (const k of ['tuft', 'fern', 'bush', 'ivy', 'litter', 'boulder']) { const g = M[k](); for (const [n, a] of Object.entries(g.attributes)) finite(a.array, `${k}.${n}`); assert.ok(g.index.count / 3 < 6000, `${k} trop lourd`); if (k !== 'boulder') assert.ok(g.attributes.aTip); }
+  const a = M.foliage(0x445522), b = M.foliage(0x998833); assert.equal(a.customProgramCacheKey(), b.customProgramCacheKey()); assert.equal(M.sow(M.tuft(), a, 20, (i, r) => (i % 2 ? null : [r(), 0, r()])).count, 10); assert.equal(M.muscle('haut', 0xaa8866, [0, 1.4, 0], [0, 1.1, 0], 0.05).length, 2);
 });
 test('Usure et occlusion cuites sur des géométries ordinaires', () => {
   const g = M.bakeWear(new T.BoxGeometry(1, 1, 1)); assert.ok(g.attributes.aWear.getX(0) > 0.5, 'un coin de boîte est une arête'); const a = M.bevelBox(1, 0.1, 1), b = M.bevelBox(0.3, 0.3, 0.3).translate(0, 0.21, 0); M.bakeOcclusion([a, b]); let max = 0; for (let i = 0; i < b.attributes.aWear.count; i++) max = Math.max(max, b.attributes.aWear.getY(i)); assert.ok(max > 0.15);

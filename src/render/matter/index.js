@@ -8,7 +8,7 @@
 //             La couleur des sommets multiplie celle de la matière quand vertexColors est vrai : une matière en 0xffffff prend celle du corps sculpté.
 //
 // SCULPTURE   sculpt(pièces, os, { cell, noise, soft, sharp, ao, curve }) → géométrie ; sculptLods(...) → trois niveaux ; await sculptAsync(...) → la même dans un Worker.
-//             Pièces : voir carve.js (cut, paint, fold, ripple, rough, box, fine, kind). Raccourcis : cap, ball, slab, dig, crease, bulge, folds, grain, paintOn.
+//             Pièces : voir carve.js (cut, paint, fold, ripple, rough, box, fine, kind). Raccourcis : cap, ball, slab, muscle, dig, crease, bulge, folds, grain, paintOn.
 //             Passer la définition d'os de rig() plutôt que la liste des noms garde le volume des coudes, des genoux et des épaules.
 //             carve() rend les tableaux bruts pos, normal, color, mat, blend, wear, joint, si, sw, index ; toGeometry() en fait :
 //               aMat   vec4  [lueur, tissu, dureté, brillant]      aBlend vec3  part des matières 1 à 3 de blend()
@@ -19,6 +19,11 @@
 // FORMES      hard.js : bevelBox, bevelRod, lathe, sweep, tube, plate, panel, bolts, rivets, weld, grille, cable, bentSheet, brokenGlass, brokenConcrete, drape, scatter.
 //             Toutes portent aWear : une matière « painted » ou « steel » y montre ses arêtes nues. bakeWear(géométrie) l'ajoute à n'importe quelle autre.
 //
+//             cast.js : hull(sections) coule un corps d'une seule pièce, du rond (square 2) au presque carré (square 8) ; blade(contour) lame affûtée ; verge(ligne) bas-côté, avec matter(nom, { fade: true }).
+//             Toutes les faces portent leurs mètres (uv en mètres) : un motif ne s'étire jamais. matter(nom, { uv: true }) s'en sert ; par défaut la matière est projetée, en mètres aussi.
+//
+// NATURE      nature.js : tuft, fern, bush, ivy, litter, boulder ; foliage(couleur, { sway }) ; sow(géométrie, matière, nombre, placer). Vent partagé : G.uWind.
+//
 // MARQUES     stamp('bullet', point, normale, { size, color, dir, keep }) → identifiant ; remove(id) ; wipe(keep). Sortes : STAMPS. Rien en Basse. Sur les matières du monde seulement.
 export { sculpt, sculptAsync, sculptLods, closeSculptors, carve, carveLods, fuse, toGeometry, rig, rgb } from '../sculpt.js';
 export { matter, blend, describe, tune, eye, tubeNeon, matterGore, releaseMatters, matterCount, MATTERS, MATTER_NAMES } from './surface.js';
@@ -27,6 +32,8 @@ export { keepVolume } from './shade.js';
 export { PATTERNS, MARKS } from './patterns.js';
 export * from './parts.js';
 export * from './hard.js';
+export * from './cast.js';
+export * from './nature.js';
 import { bakery, bakePending, bakeryQuality, releaseBakery, layerOf } from './bake.js';
 import { flush, wipe } from './decals.js';
 import { releaseMatters } from './surface.js';
