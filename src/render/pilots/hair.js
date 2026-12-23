@@ -36,10 +36,10 @@ class Coif {
 
   // Calotte : l'implantation suit le front, les tempes, l'oreille et la nuque. shave(az, el) → vrai si tondu.
   scalp({ lift = 0.0105, line = 0, nape = -46, shave, crown = 0.004, flat = false } = {}) {
-    line -= 2;
+    line -= 16;
     const N = 84, M = 16, pos = [], nor = [], tan = [], idx = [], base = this.pos.length / 3;
-    const low = this.low = az => { const a = Math.abs(((az + 540) % 360) - 180), k = (x0, y0, x1, y1) => y0 + (y1 - y0) * ease(Math.min(1, Math.max(0, (a - x0) / (x1 - x0)))); return a < 38 ? 38 + line - 2 * Math.cos(a / 38 * 1.57) : a < 62 ? k(38, 38 + line, 62, 22) : a < 76 ? k(62, 22, 76, -8) : a < 88 ? k(76, -8, 88, 3) : a < 104 ? k(88, 3, 104, 4) : a < 122 ? k(104, 4, 122, -34) : k(122, -34, 150, nape); };
-    for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) { const az = j / N * 360, l = low(az), el = l + (90 - l) * (i / M), sh = shave?.(((az + 540) % 360) - 180, el), k = sh ? 0.0016 : i === 0 ? 0.0004 : lift * Math.min(1, 0.45 + i * 0.35) + crown * ease(Math.max(0, el) / 90); pos.push(...skull(az, el, k)); nor.push(...unit(sub(skull(az, el, k + 0.01), skull(az, el, k)))); const e2 = Math.min(89, el + 1); tan.push(...unit(sub(skull(az, el - 1), skull(az, e2)))); this.hair.push(0, 0, 0, Math.floor(j / 3) / 28); this.tone.push(0, 0, ((j % 3) - 1) * (flat ? 0.2 : 0.75), sh ? 5 : 0); }
+    const low = this.low = az => { const a = Math.abs(((az + 540) % 360) - 180), k = (x0, y0, x1, y1) => y0 + (y1 - y0) * ease(Math.min(1, Math.max(0, (a - x0) / (x1 - x0)))); return a < 38 ? 38 + line - 3.5 * Math.cos(a / 38 * 1.57) ** 6 + 1.5 * Math.sin(a / 38 * 3.14) : a < 62 ? k(38, 38 + line, 62, 11) : a < 76 ? k(62, 11, 76, -10) : a < 88 ? k(76, -10, 88, 3) : a < 104 ? k(88, 3, 104, 4) : a < 122 ? k(104, 4, 122, -34) : k(122, -34, 150, nape); };
+    for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) { const az = j / N * 360, l = low(az) + (i ? 0 : Math.sin(j * 12.9898) * 1.3), el = l + (90 - l) * (i / M), sh = shave?.(((az + 540) % 360) - 180, el), k = sh ? 0.0016 : i === 0 ? 0.0004 : lift * Math.min(1, 0.45 + i * 0.35) + crown * ease(Math.max(0, el) / 90); pos.push(...skull(az, el, k)); nor.push(...unit(sub(skull(az, el, k + 0.01), skull(az, el, k)))); const e2 = Math.min(89, el + 1); tan.push(...unit(sub(skull(az, el - 1), skull(az, e2)))); this.hair.push(0, 0, 0, Math.floor(j / 3) / 28); this.tone.push(0, 0, ((j % 3) - 1) * (flat ? 0.2 : 0.75), sh ? 5 : 0); }
     for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = base + i * (N + 1) + j, b = a + N + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     this.pos.push(...pos); this.nor.push(...nor); this.tan.push(...tan); this.idx.push(...idx); this.lift = lift; return this;
   }
@@ -48,7 +48,9 @@ class Coif {
   // Mèche de frange : racine (az, el), pointe (az, el), pli et décollement.
   bang(a, b, w, { l0 = 0.014, l1 = 0.0145, bulge = 0.011, ...o } = {}) { const k = Math.abs(b[0]) < 66 && b[1] > -8 ? 9 : 0; const e = b[1] - k, q = { root: 0.22, full: 0.45, tone1: 0.42, ...o }; if (o.blunt) return this.lock(this.arc(a, [b[0], e], 5, l0, l1, bulge), w * 1.12, q);
     const s = b[0] >= a[0] ? 1 : -1, put = (da, de, k2, h) => { const p = this.arc(a, [b[0] + da, e + de], 5, l0 + h, l1 + h, bulge), z = p[5], y = p[4]; p[5] = [z[0] + s * 0.0035 * k2, z[1], z[2]]; p[4] = [y[0] - s * 0.0012, y[1], y[2]]; this.lock(p, w * k2, { ...q, seed: this.R() }); };
-    put(0, this.r(2.5), 0.98, 0); put(-s * (5.5 + this.r(1.5)), 5 + this.r(4), 0.55, 0.0012); return put(s * (4.5 + this.r(1.5)), 2.5 + this.r(5), 0.42, 0.002) ?? this; }
+    put(this.r(1.2), this.r(3.5), 1.06, 0); put(-s * (5 + this.r(2)), 4 + this.r(6), 0.5 + this.r(0.14), 0.0014); put(s * (4.5 + this.r(2)), 1.5 + this.r(6), 0.36 + this.r(0.1), 0.0024);
+    // Mèche rebelle : fine, décollée, qui part un peu de travers. Une sur deux.
+    if (this.R() < 0.5) put(-s * (9 + 4 * this.R()), -1 + this.r(4), 0.17, 0.005); return this; }
   // Cheveux tirés vers une attache.
   // Les racines suivent la lisière à pas égal, naissent fines sous la surface et s'épaississent ensuite : aucun bout coupé ne se voit.
   comb(to, { n = 26, from = -178, till = 178, w = 0.017, lift = 0.0125, low = 0, ...o } = {}) {

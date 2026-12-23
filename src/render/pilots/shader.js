@@ -152,7 +152,7 @@ export function faceMaterial(u, state) {
     Object.assign(s.uniforms, G, u, { uSkin2: state.skinShade });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRef;varying vec3 vR,vW,vNo;varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=vec3(position.x,aRef.x,position.z);vF=aRef;vNo=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;')
       // Éclairage du visage : normales adoucies, pour une ombre nette sans taches.
-      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.80));}\n#include <defaultnormal_vertex>');
+      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW,vNo;varying vec4 vF;uniform float uTime,uWet;uniform vec3 uSkin,uSkin2,uTint;uniform vec4 uBang,uMark;${NOISE}${FOG}${FACE}float gLit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -163,7 +163,7 @@ export function faceMaterial(u, state) {
         if(uMark.x>1.5&&uMark.x<2.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.;float f=0.;for(int i=0;i<16;i++){vec2 c=vec2(h11(float(i)*3.1)*56.-28.,34.+h11(float(i)*7.7)*13.);f=max(f,aa(length(mp-c)-.42-h11(float(i))*.3));}col=mix(col,col*vec3(.72,.50,.42),f*.8);}
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
         // Ombre portée de la frange et du menton.
-        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*.3*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.36*smoothstep(.060,.076,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
+        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*.3*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
         {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0012,-.0012,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.4195,1.4225,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
@@ -195,7 +195,9 @@ export function hairMaterial(u, state) {
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=.47;material.shade=mix(vec3(.56,.48,.60),vec3(1.),gGl);')
       .replace('#include <opaque_fragment>', `float rimK=.62;${RIM}
         {vec3 t=normalize(vTg);vec3 H=normalize(V+vec3(0.,1.05,.15));float sf=n2(vec2(vQ.z*15.+vH.w*71.,vH.w*13.)),j=.035*sin(vH.w*57.)+.10*(sf-.5);float th=dot(t,H)+j;float sp=sqrt(max(0.,1.-th*th)),nv=smoothstep(.12,.45,ndv);float b=smoothstep(.965,.992,sp)*nv*(.62+.5*sf);float b2=smoothstep(.86,.95,sp)*.24*nv;
-        float w=1.+uWet*.8;outgoingLight+=(b+b2)*w*(diffuseColor.rgb*1.05+.10)*(gSun*.95+.05)*(vQ.w>.5?.3:1.);}
+        float w=1.+uWet*.8;outgoingLight+=(b+b2)*w*(diffuseColor.rgb*1.05+.10)*(gSun*.95+.05)*(vQ.w>.5?.3:1.);
+        // Reflet en anneau : un bandeau net et dentelé fait le tour du crâne.
+        float zz=n2(vec2(vH.w*53.+vQ.z*1.6,vH.w*19.)),rt=vR.y-1.652+.05*(vR.z-.05)*step(0.,vR.z)-.022*zz+.006*vQ.z*vQ.z,rh=.0105*smoothstep(.22,.8,zz)*(1.-.75*abs(vQ.z));float ring=smoothstep(.0011,-.0011,abs(rt)-rh)*smoothstep(.30,.55,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35);outgoingLight+=ring*(diffuseColor.rgb*.75+.13)*(gSun*.9+.05)*(.55+.45*zz);}
         outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.3,gGl*.85);
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
