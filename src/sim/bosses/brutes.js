@@ -65,14 +65,15 @@ export const B003 = make({
 
 // --- B004 General : tuer les officiers -------------------------------------------------------------
 function muster(s, b, list) {
-  list.forEach((k, i) => annexe(s, b, 'officier', place(s, b, k, 21), { hp: 1000 * b.k, plate: b.stage === 1 ? 900 * b.k : 0, post: k, timer: 2.5 + i, act(s, f, dt) {
+  list.forEach((k, i) => annexe(s, b, 'officier', place(s, b, k, 21), { hp: 700 * b.k, plate: b.stage === 1 ? 500 * b.k : 0, onDeath: () => wound(s, b, 0.015), post: k, timer: 2.5 + i, act(s, f, dt) {
     // Un officier vivant fait venir ses hommes, deux par deux.
     f.attack = go(s, f, place(s, b, f.post, 15), 2.6, dt); f.heading = Math.atan2(s.pilot.x - f.x, s.pilot.z - f.z); if ((f.timer -= dt) <= 0) { f.timer = 6; s.emit('order', { foe: f });
       for (const e of [-1, 1]) mob(s, b, b.stage ? 'Z002' : 'Z001', { x: f.x + e, z: f.z - 1.5 }); }
   } }));
 }
 const officers = (s, b) => annexes(s, b, 'officier');
-const panic = { open: true, in: (s, b) => { show(b, true, 'medals'); part(b, 'medals').hot = true; }, out: (s, b) => show(b, false, 'medals') };
+// Sans officier, il s'avance pour rallier ses hommes : la cible grossit.
+const panic = { open: true, step: (s, b, dt) => { home(s, b, 0, 16, 5, dt); }, in: (s, b) => { show(b, true, 'medals'); part(b, 'medals').hot = true; }, out: (s, b) => show(b, false, 'medals') };
 export const B004 = make({
   depth: 25, limits: [0.66, 0.33, 0], cycle: [['order'], ['order'], ['designate']],
   states: {
@@ -80,7 +81,7 @@ export const B004 = make({
     command: { soak: 0.35, step: (s, b, dt) => { if (every(b, dt, 5, 1)) menace(s, b, { kind: 'mortar', lob: 'shell', harm: 25, seconds: 2 }); return !officers(s, b).length; }, to: 'exposed' },
     exposed: { time: 6, ...panic }, reloading: { time: 3, ...panic },
     designate: { time: 4, soak: 0.5, in(s, b) {
-      const [g, h] = [anyGen(s), anyGen(s)], spotter = annexe(s, b, 'officier', place(s, b, pick(s, [-0.7, -0.35, 0.35, 0.7]), 17), { hp: 900 * b.k, spotter: true }),
+      const [g, h] = [anyGen(s), anyGen(s)], spotter = annexe(s, b, 'officier', place(s, b, pick(s, [-0.7, -0.35, 0.35, 0.7]), 17), { hp: 700 * b.k, spotter: true }),
         cancel = () => spotter.hp <= 0; b.spotter = spotter;
       for (const t of new Set([g, h])) if (t) strikeGen(s, b, t, { kind: 'artillery', r: 3.4, harm: 60, seconds: 3.8, cancel }); strike(s, b,
         { kind: 'artillery', ...segment(s, s.pilot.u, 3.6), hurt: 28, seconds: 2.2, cancel });

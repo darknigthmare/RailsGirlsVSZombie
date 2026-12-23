@@ -1,0 +1,3 @@
+// Contour du pied vu de dessus : z, demi-largeur, décalage du centre. Sert aux semelles et aux bouts de chaussure.
+const SOLE = [[-0.074, 0.006, 0], [-0.066, 0.018, 0], [-0.05, 0.026, 0], [-0.025, 0.029, 0.001], [0.005, 0.0275, 0.004], [0.035, 0.029, 0.007], [0.062, 0.0355, 0.006], [0.088, 0.041, 0.003], [0.112, 0.0385, 0], [0.132, 0.031, -0.006], [0.148, 0.018, -0.011], [0.157, 0.005, -0.013]];
+export const footAt = z => { let i = 0; while (i < SOLE.length - 2 && SOLE[i + 1][0] < z) i++; const a = SOLE[i], b = SOLE[i + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0]))); return [a[1] + (b[1] - a[1]) * t, 0.07 + a[2] + (b[2] - a[2]) * t]; };

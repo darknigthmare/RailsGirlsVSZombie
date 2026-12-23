@@ -20,6 +20,10 @@ const flat = g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNor
 }, made = {};
 const boxes = new Map(), m4 = new T.Matrix4(), m3 = new T.Matrix3(), qt = new T.Quaternion(), eu = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(), at = new T.Vector3();
 
+// Au loin, la maille est plus large que l'écart entre les cuisses : la jambe droite se taille à part, sinon elles se souderaient.
+const RIGHT = /^(leg|shin|foot)R$/, LEFT = /^(leg|shin|foot)L$/;
+function limbs(parts) { const all = parts.flat(3), right = all.filter(q => RIGHT.test(q.bone)); return right.length && all.some(q => LEFT.test(q.bone)) ? [all.filter(q => !RIGHT.test(q.bone)), right] : [parts]; }
+
 export class Model {
   // h : taille de référence du modèle ; low : hauteur quand il rampe toujours.
   constructor(h = 1.78) { this.h = h; this.J = {}; this.patches = []; this.raw = []; }
@@ -60,8 +64,11 @@ export class Model {
   *slices(level = 0) {
     level = Number(level); const names = Object.keys(this.J), grow = [0, 0.18, 0.5][level], scale = [1, 1.9, 3.2][level], all = [];
     for (const p of this.patches) {
-      const { under, ...opts } = p.opts, cell = p.cell * scale, small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5, r = carve(level ? p.parts.filter(q => !small(q)) : p.parts, this.J, { ...opts, cell, grow: p.cell * grow, refine: !level, ao: level > 1 ? 0 : opts.ao });
-      all.push(under?.length ? hide(r, under) : r); yield;
+      const { under, ...opts } = p.opts, cell = p.cell * scale, small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5;
+      for (const parts of level > 1 ? limbs(p.parts.filter(q => !small(q))) : [level ? p.parts.filter(q => !small(q)) : p.parts]) {
+        const r = carve(parts, this.J, { ...opts, cell, grow: p.cell * grow, refine: !level, ao: level > 1 ? 0 : opts.ao }); all.push(under?.length ? hide(r, under) : r);
+      }
+      yield;
     }
     for (const r of this.raw) {
       if (level && r.fine) continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);

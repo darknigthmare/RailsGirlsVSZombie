@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { pbr, glow } from '../env.js';
 import { Kit } from '../kit.js';
+import { Textures } from '../stream/textures.js';
 import { matter, bakery } from '../matter/index.js';
 
 const FACADE = {
@@ -52,20 +53,23 @@ const FACADE = {
   }`,
   color: 'vec3 fLight;float fH;facade(diffuseColor.rgb,vW,normalize(vWN),cameraPosition,gGlass,fLight,fH);roomCol=fLight;gDetail+=fH*26.;',
   rough: 'roughnessFactor=mix(roughnessFactor,.15,gGlass);', metal: 'metalnessFactor=mix(metalnessFactor,.55,gGlass);',
-  emissive: 'totalEmissiveRadiance+=roomCol*1.5;'
+  emissive: 'totalEmissiveRadiance+=roomCol*1.5*(.22+.78*uLamps);'
 };
 
 // Enseigne au néon dessinée dans un canevas. opt : { font, power, frame }.
 export function neon(text, color, w, h, { font = 'italic 900 150px Georgia,serif', power = 5, frame = true } = {}) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
-  const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = font;
-  const fit = Math.min(1, 900 / x.measureText(text).width); x.translate(c.width / 2, c.height / 2); x.scale(fit, fit);
-  for (const [lw, a] of [[34, 0.05], [20, 0.12], [9, 1]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeText(text, 0, 0); }
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  if (frame) for (const [lw, a] of [[22, 0.1], [7, 0.9]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeRect(26, 26, c.width - 52, c.height - 52); }
-  const map = new T.CanvasTexture(c); map.anisotropy = 8;
+  const W = 1024, H = Math.round(1024 * h / w), mesh = new T.Mesh(new T.PlaneGeometry(w, h)); let map;
+  const draw = x => {
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = font;
+    const fit = Math.min(1, 900 / x.measureText(text).width); x.translate(W / 2, H / 2); x.scale(fit, fit);
+    for (const [lw, a] of [[34, 0.05], [20, 0.12], [9, 1]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeText(text, 0, 0); }
+    x.restore(); x.lineJoin = 'round';
+    if (frame) for (const [lw, a] of [[22, 0.1], [7, 0.9]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeRect(26, 26, W - 52, H - 52); }
+  };
+  // En jeu, l'enseigne se précise quand on s'en approche ; en atelier, elle est peinte d'un coup.
+  if (Textures.current) map = Textures.current.progressive(draw, { width: W, height: H, host: mesh, reach: Math.max(w, h) / 2 }); else { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d')); map = new T.CanvasTexture(c); } map.anisotropy = 8;
   const m = new T.MeshBasicMaterial({ map, color: new T.Color(color).multiplyScalar(power), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
-  const mesh = new T.Mesh(new T.PlaneGeometry(w, h), m); mesh.userData.power = m.color.clone(); return mesh;
+  mesh.material = m; mesh.userData.power = m.color.clone(); return mesh;
 }
 
 export function carKit(k, M, x, z, ry, paint, { roll = 0, burnt = false } = {}) {

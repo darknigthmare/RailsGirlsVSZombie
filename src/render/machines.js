@@ -1,100 +1,82 @@
-// Tourelle sur rail, trois armes et générateurs.
+// Tourelle sur rail : plateforme, arme principale, secondaires. Les modèles vivent dans machines/ ; ici, l'assemblage et le mouvement.
 import * as T from 'three';
-import { G, pbr, glow } from './env.js';
-import { Kit } from './kit.js';
-import { SLOTS } from '../sim/siege.js';
+import { assemble, move } from './machines/blueprint.js';
+import { edgeField } from './machines/edges.js';
+import { hotMetal, damagePaint, disposeMaterials } from './machines/mats.js';
+import { weaponPlan, weaponPaint, disposePlans, WEAPON_MODELS } from './machines/weapons.js';
+import { platformPlan, disposePlatforms, PLATFORM_MODELS, LIVERIES } from './machines/platforms.js';
+export { Generators, GEN_MODELS } from './machines/generators.js';
+export { Drones, DRONE_MODELS } from './machines/drones.js';
+export { PATTERNS } from './machines/mats.js';
+export { WEAPON_MODELS, PLATFORM_MODELS, LIVERIES };
 
-const obj = { space: 'object', scale: 3.2, bump: 0.005, grime: 0.55, vary: 0.35 };
+const GUN = new T.Vector3(0, 1.62, -0.1), MOUNTS = [[-1.2, 1.42, -0.3], [1.2, 1.42, -0.3], [0, 1.02, -1.1]], SMALL = 0.52;
+const turnTo = (o, k, v, q) => { const d = v - o[k]; o[k] += Math.atan2(Math.sin(d), Math.cos(d)) * q; };
+
+// Un exemplaire d'arme avec sa chaleur, son recul et ses mouvements.
+export class Gun {
+  constructor(id, { paint, evolution } = {}) {
+    const plan = weaponPlan(id, evolution), tip = Math.min(...plan.muzzles.map(m => m[2])), long = Math.abs(tip) > 1.5; this.id = id; this.plan = plan; this.heat = { value: 0 }; this.own = { hot: hotMetal(this.heat, long ? -0.55 : -0.35, tip) };
+    this.model = assemble(plan, weaponPaint(id, paint), this.own); this.g = this.model.group; this.shots = 0; this.age = 9; this.side = 0; this.kick = plan.muzzles.length > 1 ? plan.muzzles.map(() => 0) : [0]; this.s = { t: 0, dt: 0, spin: 0, heat: 0, shotAge: 9, shots: 0, firing: 0, fire: 0, reload: 0, ammo: 1, kick: this.kick, form: 0 };
+  }
+  shoot(power = 1) { this.side = this.shots++ % this.plan.muzzles.length; this.age = 0; this.kick[this.side] = Math.min(1, this.kick[this.side] + 0.75 * power); }
+  update(dt, t, { firing = false, heat = 0, reload = 0, ammo = 1, form = 0 } = {}) {
+    const s = this.s; this.age += dt; for (let i = 0; i < this.kick.length; i++) this.kick[i] *= Math.exp(-dt * 15); s.spin += ((firing ? 32 : 0) - s.spin) * Math.min(1, dt * (firing ? 7 : 2.4)); s.t = t; s.dt = dt; s.heat += (heat - s.heat) * Math.min(1, dt * 8); s.shotAge = this.age; s.shots = this.shots; s.firing = firing ? 1 : 0; s.fire += ((this.age < 0.12 ? 1 : 0) - s.fire) * Math.min(1, dt * 14); s.reload = reload; s.ammo = ammo; s.form = form;
+    this.heat.value = heat; move(this.model, s); this.g.position.z = Math.max(...this.kick) * 0.055;
+  }
+  port(list, out) { const p = list ?? [0.15, 0.05, 0]; this.g.updateWorldMatrix(true, false); return out.set(p[0], p[1], p[2]).applyMatrix4(this.g.matrixWorld); }
+  dispose() { this.g.removeFromParent(); this.own.hot.dispose(); }
+}
+
 export class Turret {
   constructor(scene) {
-    this.root = new T.Group(); scene.add(this.root); this.gun = new T.Group(); this.gun.position.set(0, 1.62, -0.1); this.root.add(this.gun); this.recoil = 0; this.spin = 0; this.heat = { value: 0 };
-    const armor = this.armor = pbr({ color: 0x59604e, roughness: 0.5, metalness: 0.55 }, { ...obj, color: 'float chip=smoothstep(.66,.7,fbm3(vO*5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.32,.31),chip);', key: 'armor' });
-    const steel = this.steel = pbr({ color: 0x7c8087, roughness: 0.32, metalness: 0.95 }, obj), dark = this.dark = pbr({ color: 0x1f2126, roughness: 0.48, metalness: 0.7 }, obj);
-    const pink = pbr({ color: 0xc2557f, roughness: 0.42, metalness: 0.3 }, obj), haz = pbr({ color: 0xffffff, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb=mix(vec3(.025),vec3(.72,.4,.02),step(.5,fract((vO.x+vO.y)*3.4)));', key: 'hzo' });
-    this.hot = pbr({ color: 0x53565c, roughness: 0.35, metalness: 0.95 }, { ...obj, uniforms: { uHeat: this.heat }, pars: 'uniform float uHeat;', emissive: 'float hh=uHeat*smoothstep(-.7,-1.75,vO.z);totalEmissiveRadiance+=vec3(3.6,.55,.08)*pow(hh,2.4);', key: 'hot' });
-    const k = new Kit();
-    k.box(armor, 2.5, 0.2, 2.0, 0, 0.62, 0.15, 0, 0, 0, 0.05); k.box(dark, 2.3, 0.22, 1.5, 0, 0.44, 0.1);
-    for (const x of [-0.85, 0.85]) for (const z of [-0.72, 0.72]) { k.rod(steel, 0.25, 0.09, x, 0.5, z, Math.PI / 2, 0, 0, 0.25, 28); k.rod(steel, 0.3, 0.03, x, 0.5, z * 0.93, Math.PI / 2, 0, 0, 0.3, 28); k.rod(dark, 0.08, 0.14, x, 0.5, z * 1.02, Math.PI / 2); k.box(dark, 0.34, 0.24, 0.12, x, 0.6, z * 1.12); }
-    // Tôles avant inclinées, garde-corps, caisses, câbles.
-    for (const s of [-1, 1]) {
-      k.box(armor, 0.82, 0.8, 0.055, s * 0.86, 1.05, -0.86, -0.22, s * -0.16, 0, 0.02); k.box(haz, 0.82, 0.1, 0.062, s * 0.86, 0.72, -0.8, -0.22, s * -0.16, 0);
-      for (let i = 0; i < 4; i++) k.add(new T.SphereGeometry(0.018, 8, 5), steel, s * (0.55 + i * 0.2), 1.38, -0.96 + i * 0.032 );
-      k.rod(steel, 0.022, 0.62, s * 1.18, 1.03, 0.95); k.rod(steel, 0.022, 0.62, s * 1.18, 1.03, 0.1); k.rod(steel, 0.022, 0.9, s * 1.18, 1.33, 0.52, Math.PI / 2); k.rod(steel, 0.016, 0.85, s * 1.18, 1.05, 0.52, Math.PI / 2);
-      k.box(dark, 0.18, 0.18, 0.12, s * 1.14, 1.42, -0.72); k.add(new T.CircleGeometry(0.066, 20), glow(0xffe1b8, 5), s * 1.14, 1.42, -0.785, 0, Math.PI, 0);
-    }
-    k.box(pink, 0.36, 0.3, 0.6, -0.98, 0.88, 0.45, 0, 0, 0, 0.03); k.box(dark, 0.38, 0.05, 0.62, -0.98, 0.95, 0.45); k.box(armor, 0.32, 0.36, 0.5, 0.98, 0.9, 0.5, 0, 0.06, 0, 0.03); k.box(dark, 0.2, 0.12, 0.2, 0.98, 1.13, 0.5);
-    k.rod(dark, 0.24, 0.12, 0, 0.78, -0.12, 0, 0, 0, 0.21, 28); k.rod(steel, 0.105, 0.72, 0, 1.13, -0.12, 0, 0, 0, 0.09, 20);
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.rod(steel, 0.016, 0.03, Math.cos(a) * 0.2, 0.85, -0.12 + Math.sin(a) * 0.2, 0, 0, 0, 0.016, 6); }
-    k.tube(dark, [[0.3, 0.74, 0.3], [0.45, 0.8, 0], [0.25, 1.1, -0.1], [0.12, 1.4, -0.05]], 0.022); k.tube(pink, [[-0.3, 0.74, 0.35], [-0.42, 0.79, 0.05], [-0.2, 1.05, -0.08], [-0.1, 1.38, -0.02]], 0.016);
-    for (let i = 0; i < 9; i++) k.box(dark, 1.5, 0.012, 0.03, 0, 0.726, 0.15 + i * 0.1);
-    k.build(this.root); this.weapons = {};
-    this.lamp = new T.SpotLight(0xffe2bd, 210, 46, 0.42, 0.75, 1.45); this.lamp.position.set(0, 1.9, -0.9); this.root.add(this.lamp, this.lamp.target); this.lamp.target.position.set(0, 0.6, -18);
+    this.root = new T.Group(); scene.add(this.root); this.gun = new T.Group(); this.gun.position.copy(GUN); this.gun.rotation.order = 'YXZ'; this.root.add(this.gun); this.hull = new T.Group(); this.root.add(this.hull); this.guns = []; this.side = []; this.wear = { armor: 1, engine: 1, power: 1, mount: 1 }; this.damageU = { value: 0 }; this.spin = 0; this.rolled = 0; this.lastX = null; this.fx = null; this.puff = 0; this.t = 0;
+    this.lamp = new T.SpotLight(0xffe2bd, 210, 46, 0.42, 0.75, 1.45); this.lamp.position.set(0, 1.9, -0.9); this.root.add(this.lamp, this.lamp.target); this.lamp.target.position.set(0, 0.6, -18); this.platform('T001');
   }
-  weapon(id) {
-    if (this.current) this.gun.remove(this.weapons[this.current].g); this.current = id;
-    if (!this.weapons[id]) this.weapons[id] = this.create(id); this.gun.add(this.weapons[id].g);
+  // options : { paint: { base, accent, metal, pattern }, evolution: 'W001-E02' }.
+  weapon(id, options = {}) {
+    if (!WEAPON_MODELS[id]) id = 'W001'; const key = JSON.stringify([id, options.paint, options.evolution, this.twin]); if (key === this.key) return; this.key = key; this.current = id; this.options = options; for (const g of this.guns) g.dispose();
+    this.guns = this.twin ? [-1, 1].map(s => { const g = new Gun(id, options), h = new T.Group(); h.position.x = s * this.twin; h.scale.setScalar(0.84); h.add(g.g); this.gun.add(h); g.holder = h; return g; }) : [new Gun(id, options)]; if (!this.twin) this.gun.add(this.guns[0].g); this.turnIndex = 0;
   }
-  create(id) {
-    const g = new T.Group(), k = new Kit(), { steel, dark, armor, hot } = this, R = Math.PI / 2; let rotor = null, muzzle = -1.8;
-    k.box(dark, 0.3, 0.12, 0.32, 0, -0.13, -0.02); for (const s of [-1, 1]) { k.box(steel, 0.03, 0.26, 0.2, s * 0.17, -0.02, -0.04); k.rod(dark, 0.045, 0.03, s * 0.19, 0.03, -0.04, 0, 0, R); }
-    // Poignées arrière.
-    for (const s of [-1, 1]) { k.rod(dark, 0.02, 0.2, s * 0.215, -0.19, 0.5, 0.25, 0, 0, 0.02); k.tube(steel, [[s * 0.07, -0.02, 0.36], [s * 0.18, -0.02, 0.44], [s * 0.215, -0.08, 0.49]], 0.014, 10); }
-    if (id === 'W001') {
-      k.box(armor, 0.19, 0.2, 0.85, 0, 0.03, -0.05, 0, 0, 0, 0.025); k.box(dark, 0.17, 0.06, 0.56, 0, 0.155, -0.05); k.box(steel, 0.05, 0.05, 0.3, 0.11, 0.05, 0.1); k.rod(hot, 0.034, 1.35, 0, 0.05, -1.12, R, 0, 0, 0.03, 18); k.rod(dark, 0.021, 0.9, 0, -0.03, -0.9, R);
-      for (let i = 0; i < 11; i++) k.rod(steel, 0.057, 0.014, 0, 0.05, -0.56 - i * 0.052, R, 0, 0, 0.057, 18); k.rod(dark, 0.047, 0.17, 0, 0.05, -1.82, R, 0, 0, 0.041, 14); for (let i = 0; i < 4; i++) k.box(steel, 0.1, 0.014, 0.012, 0, 0.05, -1.77 - i * 0.034);
-      k.box(armor, 0.24, 0.26, 0.34, -0.27, -0.12, -0.12, 0, 0, 0, 0.02); const brass = pbr({ color: 0xb98638, roughness: 0.28, metalness: 1 }, obj); for (let i = 0; i < 13; i++) { const q = i / 12, a = q * 2.1; k.rod(brass, 0.011, 0.125, -0.27 + 0.18 * q, 0.03 + Math.sin(a) * 0.07, -0.12, R, 0, 0, 0.009, 8); }
-      k.rod(steel, 0.008, 0.13, 0, 0.23, 0.12, 0, 0, 0, 0.008, 6); k.add(new T.TorusGeometry(0.03, 0.004, 6, 20), steel, 0, 0.29, 0.12); k.rod(steel, 0.006, 0.09, 0, 0.13, -1.62); k.tube(dark, [[-0.06, 0.18, -0.25], [0, 0.26, -0.2], [0, 0.26, 0], [0.0, 0.19, 0.03]], 0.013, 12); muzzle = -1.95;
-    } else if (id === 'W009') {
-      k.rod(armor, 0.17, 0.5, 0, 0.03, 0.02, R, 0, 0, 0.17, 24); k.rod(dark, 0.185, 0.07, 0, 0.03, -0.24, R, 0, 0, 0.185, 24); k.rod(steel, 0.1, 0.16, 0, 0.03, 0.33, R, 0, 0, 0.13, 20); k.box(dark, 0.17, 0.17, 0.32, 0.2, -0.05, 0.05); k.rod(armor, 0.2, 0.3, -0.4, -0.15, 0.05, R, 0, 0, 0.2, 26);
-      for (let i = 0; i < 12; i++) k.box(steel, 0.095, 0.02, 0.05, -0.2 + i * 0.002, -0.17 + i * 0.016, -0.03 - i * 0.002, 0, 0, 0.7);
-      rotor = new T.Group(); rotor.position.set(0, 0.03, 0); const r = new Kit(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; r.rod(hot, 0.027, 1.55, Math.cos(a) * 0.092, Math.sin(a) * 0.092, -1.05, R, 0, 0, 0.027, 14); }
-      for (const z of [-0.42, -0.95, -1.5]) r.rod(steel, 0.135, 0.045, 0, 0, z, R, 0, 0, 0.135, 26); r.rod(dark, 0.03, 1.3, 0, 0, -1, R); r.build(rotor); g.add(rotor); muzzle = -1.88;
-    } else {
-      const ice = glow(0x6fd8ff, 3.2); k.box(armor, 0.3, 0.3, 0.75, 0, 0.03, 0, 0, 0, 0, 0.05); k.rod(hot, 0.1, 1.05, 0, 0.04, -0.85, R, 0, 0, 0.13, 26); k.rod(dark, 0.17, 0.22, 0, 0.04, -1.42, R, 0, 0, 0.12, 26); k.rod(ice, 0.075, 0.02, 0, 0.04, -1.535, R, 0, 0, 0.075, 22);
-      for (let i = 0; i < 5; i++) k.add(new T.TorusGeometry(0.135, 0.016, 8, 30), i % 2 ? steel : ice, 0, 0.04, -0.5 - i * 0.16);
-      for (const s of [-1, 1]) { k.add(new T.CapsuleGeometry(0.1, 0.5, 6, 18), steel, s * 0.27, 0.08, 0.02, R); k.rod(ice, 0.103, 0.09, s * 0.27, 0.08, 0.06, R, 0, 0, 0.103, 22); k.tube(dark, [[s * 0.27, 0.08, -0.32], [s * 0.25, 0.14, -0.5], [s * 0.12, 0.13, -0.62]], 0.018, 12); } muzzle = -1.6;
-    }
-    k.build(g); return { g, rotor, muzzle };
+  // options : { livery: 'kawaii' | { base, accent, metal, pattern, livery } }.
+  platform(id, { livery } = {}) {
+    const key = JSON.stringify([id, livery]); if (key === this.wagonKey) return; this.wagonKey = key; if (this.wagon) { this.hull.remove(this.wagon.group); this.wagonPaint.dispose(); } const { plan, def, paint } = platformPlan(id, livery); this.wagonId = id; this.wagonPaint = damagePaint(paint, this.damageU); this.wagon = assemble(plan, paint, { paint: this.wagonPaint }); this.hull.add(this.wagon.group); this.mounts = def.mounts ?? MOUNTS; this.def = def;
+    for (const p of this.wagon.moving) p.rest = p.node.rotation.clone(); const twin = def.twin ?? 0; if (twin !== (this.twin ?? 0)) { this.twin = twin; if (this.current) { this.key = null; this.weapon(this.current, this.options); } } if (this.side.length) this.secondaries(this.side.map(s => s.spec));
   }
-  get muzzle() { this.gun.updateWorldMatrix(true, false); return new T.Vector3(0, 0.04, this.weapons[this.current].muzzle).applyMatrix4(this.gun.matrixWorld); }
-  update(dt, x, aim, firing, heat, shot) {
-    this.root.position.x = x; const w = this.weapons[this.current]; if (shot) this.recoil = Math.min(1, this.recoil + 0.7); this.recoil *= Math.exp(-dt * 18);
-    this.spin += ((firing ? 32 : 0) - this.spin) * Math.min(1, dt * (firing ? 7 : 2.4)); if (w.rotor) w.rotor.rotation.z += this.spin * dt; w.g.position.z = this.recoil * 0.07; this.heat.value = heat;
-    if (aim) { const o = new T.Vector3(x, 1.62, -0.1), yaw = Math.atan2(-(aim.x - o.x), -(aim.z - o.z)), pitch = Math.atan2(aim.y - o.y, Math.hypot(aim.x - o.x, aim.z - o.z)), q = Math.min(1, dt * 24); this.gun.rotation.order = 'YXZ'; this.gun.rotation.y += (yaw - this.gun.rotation.y) * q; this.gun.rotation.x += (pitch - this.gun.rotation.x) * q; this.lamp.target.position.set((aim.x - x) * 0.8, 0.6, Math.min(-8, aim.z)); }
+  secondaries(list = []) {
+    for (const s of this.side) { s.gun.dispose(); s.holder.removeFromParent(); s.post?.removeFromParent(); s.post?.geometry.dispose(); }
+    this.side = list.filter(o => o?.weapon ?? typeof o === 'string').slice(0, 3).map((o, i) => { const spec = typeof o === 'string' ? { weapon: o } : o, gun = new Gun(WEAPON_MODELS[spec.weapon] ? spec.weapon : 'W001', spec), holder = new T.Group(), at = this.mounts[i] ?? MOUNTS[i]; holder.rotation.order = 'YXZ'; holder.position.set(at[0], at[1] + 0.14, at[2]); holder.scale.setScalar(SMALL); holder.add(gun.g); this.root.add(holder);
+      const h = Math.max(0.12, at[1] - 0.72), post = new T.Mesh(edgeField(new T.CylinderGeometry(0.05, 0.085, h, 14).toNonIndexed()), this.wagonPaint); post.position.set(at[0], 0.72 + h / 2, at[2]); post.castShadow = true; this.root.add(post); return { spec, gun, holder, post, aim: new T.Vector3(at[0] * 2, 1.4, -14), wait: 0, sweep: i * 2 }; });
   }
-}
+  // État des modules, de 0 (hors service) à 1 (intact). Accepte les noms français de la bible ou des paliers 0 à 3.
+  damage(d = {}) { const read = (...k) => { for (const n of k) if (d[n] !== undefined) { const v = d[n]?.hp !== undefined ? d[n].hp / d[n].max : Number(d[n]); return v > 1 ? v / (v <= 3 ? 3 : 100) : v; } return 1; }; Object.assign(this.wear, { armor: read('armor', 'blindage'), engine: read('engine', 'moteur'), power: read('power', 'alimentation'), mount: read('mount', 'support') }); }
+  // Bouche qui vient de tirer, en coordonnées du monde.
+  get muzzle() { const g = this.guns[this.turnIndex ?? 0]; return g.port(g.plan.muzzles[g.side], new T.Vector3()); }
+  get eject() { const g = this.guns[this.turnIndex ?? 0]; return { at: g.port(g.plan.eject, new T.Vector3()), right: new T.Vector3(1, 0, 0).applyQuaternion(this.gun.getWorldQuaternion(new T.Quaternion())), none: g.plan.eject === null }; }
+  secondaryMuzzle(i) { const s = this.side[i]; return s ? s.gun.port(s.gun.plan.muzzles[s.gun.side], new T.Vector3()) : null; }
+  secondaryFire(i, end) { const s = this.side[i]; if (!s) return null; if (end) { s.aim.copy(this.root.worldToLocal(new T.Vector3(end.x, end.y, end.z))); s.wait = 1.2; this.point(s, 1); s.holder.updateMatrixWorld(true); } s.gun.shoot(); return this.secondaryMuzzle(i); }
+  point(s, q) { const a = s.aim, p = s.holder.position; turnTo(s.holder.rotation, 'y', Math.atan2(-(a.x - p.x), -(a.z - p.z)), q); s.holder.rotation.x += (Math.max(-0.5, Math.min(0.9, Math.atan2(a.y - p.y, Math.hypot(a.x - p.x, a.z - p.z)))) - s.holder.rotation.x) * q; }
 
-const TINT = { GEN01: 0x4dffb8, GEN02: 0x8fd0ff, GEN04: 0xffb347, GEN05: 0x7fb4ff, GEN06: 0xc6ff7a };
-export class Generators {
-  constructor(scene, fx) {
-    this.scene = scene; this.fx = fx; this.items = new Map(); this.shared = { steel: pbr({ color: 0x757a80, roughness: 0.4, metalness: 0.9 }, obj), dark: pbr({ color: 0x24262b, roughness: 0.5, metalness: 0.6 }, obj), armor: pbr({ color: 0x5c6a5f, roughness: 0.55, metalness: 0.45 }, { ...obj, color: 'float chip=smoothstep(.64,.68,fbm3(vO*4.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.33,.3),chip);', key: 'gen' }) };
-    this.lights = SLOTS.slice(0, 5).map(() => { const l = new T.PointLight(0x4dffb8, 0, 9, 1.8); scene.add(l); return l; });
+  update(dt, x, aim, firing, heat, shot, game) {
+    this.t += dt; this.root.position.x = x; const g = game?.gun, reload = g?.reload > 0 ? 1 - g.reload / (g.reloadFull || 1) : 0, info = this.info ??= {}; Object.assign(info, { firing, heat, reload: reload && Math.max(0.001, reload), ammo: g ? g.ammo / (game.magazine || 1) : 1, form: ((game?.day ?? 1) - 1) % 3 }); if (this.options?.evolution && this.current === 'W060') info.form = Number(String(this.options.evolution).slice(-1)) - 1;
+    if (shot) { this.turnIndex = ((this.turnIndex ?? 0) + 1) % this.guns.length; this.guns[this.turnIndex].shoot(); } for (const w of this.guns) w.update(dt, this.t, info); if (game?.hull) this.damage(game.hull.states ?? game.hull);
+    // Support abîmé : l'arme tremble et penche.
+    const loose = (1 - this.wear.mount) * 0.03; if (aim) { const yaw = Math.atan2(-(aim.x - x), -(aim.z - GUN.z)), pitch = Math.atan2(aim.y - GUN.y, Math.hypot(aim.x - x, aim.z - GUN.z)), q = Math.min(1, dt * 24); this.gun.rotation.z = loose * 2; turnTo(this.gun.rotation, 'y', yaw + Math.sin(this.t * 31) * loose, q); this.gun.rotation.x += (pitch + Math.sin(this.t * 27) * loose - this.gun.rotation.x) * q; this.lamp.target.position.set((aim.x - x) * 0.8, 0.6, Math.min(-8, aim.z)); }
+    this.roll(dt, game); for (const [i, s] of this.side.entries()) { const live = game?.secondaries?.[i]; s.wait -= dt; if (live?.target?.hp > 0) { s.aim.set(live.target.x, (live.target.y ?? 0) + (live.target.h ?? 1.6) * 0.6, live.target.z); this.root.worldToLocal(s.aim); } else if (s.wait < 0) s.aim.set(s.holder.position.x * 2 + Math.sin(this.t * 0.5 + s.sweep) * 6, 1.3, -14); this.point(s, Math.min(1, dt * 9)); s.gun.update(dt, this.t, { firing: s.gun.age < 0.3, heat: 0, ammo: 1, form: info.form }); }
   }
-  create(g) {
-    const group = new T.Group(), { steel, dark, armor } = this.shared, k = new Kit(), big = g.id === 'GEN02' ? 1.2 : 1, tall = g.id === 'GEN04' ? 1.2 : 1;
-    k.box(dark, 1.75, 0.16, 1.55, 0, 0.09, 0, 0, 0, 0, 0.04); k.rod(armor, 0.72, 0.32, 0, 0.32, 0, 0, 0, 0, 0.62, 8); k.rod(armor, 0.5, 0.22, 0, 1.62 * tall, 0, 0, 0, 0, 0.36, 8); k.rod(steel, 0.2, 0.16, 0, 1.78 * tall, 0, 0, 0, 0, 0.12, 16);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); k.box(armor, 0.17 * big, 1.18 * tall, 0.2, c * 0.58, 1.0 * tall, s * 0.58, 0, -a, 0, 0.03); k.rod(steel, 0.028, 1.15 * tall, c * 0.47, 1.0 * tall, s * 0.47); k.box(dark, 0.3, 0.2, 0.3, c * 0.88, 0.2, s * 0.8, 0, -a, 0); k.tube(dark, [[c * 0.6, 0.3, s * 0.6], [c * 0.98, 0.42, s * 0.7], [c * 1.08, 0.08, s * 0.9]], 0.04, 12); }
-    if (g.id === 'GEN02') for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) k.box(armor, 0.95, 0.85, 0.09, Math.sin(a) * 0.82, 0.62, Math.cos(a) * 0.82, -0.12, a, 0, 0.03);
-    if (g.id === 'GEN05') k.add(new T.SphereGeometry(0.3, 20, 10, 0, 6.3, 0, 1.6), steel, 0, 1.8, 0, Math.PI, 0, 0);
-    if (g.id === 'GEN06') for (const s of [-1, 1]) k.tube(steel, [[s * 0.4, 1.6, 0], [s * 0.85, 1.95, 0], [s * 1.05, 1.5, 0.15]], 0.045, 14);
-    k.build(group);
-    const u = { uTime: G.uTime, uC: { value: new T.Color(TINT[g.id]) }, uL: { value: 1 }, uHit: { value: 0 } };
-    const core = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.12 * tall, 32, 1, true), new T.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 p,n,v;varying vec2 q;void main(){p=position;q=uv;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 p,n,v;varying vec2 q;uniform float uTime,uL,uHit;uniform vec3 uC;float h(float x){return fract(sin(x*91.7)*4371.3);}void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6);float a=atan(p.z,p.x);float s=sin(a*3.+p.y*9.-uTime*5.)+sin(a*5.-p.y*13.+uTime*7.);float arc=smoothstep(.12,.0,abs(s-.6*sin(uTime*9.+p.y*7.)));float ring=smoothstep(.06,.0,abs(fract(q.y*3.-uTime*.7)-.5)-.02);float cut=mix(1.,step(.4,h(floor(uTime*14.))),step(uL,.25));gl_FragColor=vec4((uC*(.45+f*1.5+arc*2.6+ring*1.2)*(.25+uL)*cut+uHit*vec3(3.,.5,.3))*1.15,1.);}' }));
-    core.position.y = 1.0 * tall; group.add(core);
-    // Barre d'état lisible sans interface : elle baisse et rougit.
-    const bar = new T.Mesh(new T.PlaneGeometry(1.3, 0.085), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 q;void main(){q=uv;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 q;uniform float uL;uniform vec3 uC;void main(){float f=step(q.x,uL);float e=step(.03,q.x)*step(q.x,.97)*step(.2,q.y)*step(q.y,.8);gl_FragColor=vec4(mix(vec3(.02),uC*2.2,f*e),.85);}' })); bar.position.y = 2.25 * tall; bar.renderOrder = 6; group.add(bar);
-    group.position.set(g.x, 0, g.z); group.rotation.y = 0.12 * (g.slot % 3 - 1); group.traverse(o => { if (o === core || o === bar) o.castShadow = false; }); this.scene.add(group);
-    return { group, core, bar, u, id: g.id, tint: new T.Color(TINT[g.id]), last: g.hp, smoke: 0 };
-  }
-  update(gens, dt, t, active) {
-    const seen = new Set();
-    for (const g of gens) {
-      seen.add(g.slot); let i = this.items.get(g.slot); if (i && i.gen !== g) { this.scene.remove(i.group); i = null; } if (!i) { i = this.create(g); i.gen = g; this.items.set(g.slot, i); }
-      const l = g.hp / g.max; if (g.hp < i.last) i.u.uHit.value = Math.min(0.5, i.u.uHit.value + dt * 6); i.last = g.hp; i.u.uHit.value *= Math.exp(-dt * 6); i.u.uL.value = l * (active ? 1 : 0.55);
-      i.u.uC.value.copy(l > 0.5 ? i.tint : new T.Color(l > 0.25 ? 0xffb02e : 0xff2a1c)); i.core.visible = l > 0; i.bar.visible = l > 0 && l < 0.999; i.group.rotation.z = l > 0 ? 0 : 0.09;
-      if (l < 0.5 && (i.smoke -= dt) < 0) { i.smoke = l > 0 ? 0.16 : 0.09; this.fx.smoke(g.x + (Math.random() - 0.5) * 0.6, 1.5, g.z, l > 0 ? 0.5 : 0.85); if (l < 0.25) this.fx.sparks(g.x, 1.3, g.z, 2, 2.4); if (l === 0) this.fx.fire(g.x, 0.7, g.z, 1); }
+  // Roues, capacité et modules du wagon.
+  roll(dt, game) {
+    const p = game?.pilot, v = p?.v ?? 0, still = p ? p.still > 0.5 : true, w = this.wear, hurt = 1 - w.armor; this.rolled += v * dt; this.damageU.value += (hurt * 0.9 - this.damageU.value) * Math.min(1, dt * 4); const s = this.ws ??= { t: 0, dt: 0, spin: 0, heat: 0, shotAge: 9, shots: 0, firing: 0, fire: 0, reload: 0, ammo: 1, kick: [0], form: 0 }; s.t = this.t; s.dt = dt * (0.35 + 0.65 * w.power); s.firing = Math.min(1, Math.abs(v) / 6); move(this.wagon, s);
+    const live = game?.ability ?? game?.platformState?.active ?? (still ? 1 : 0); this.ready = (this.ready ?? 0) + ((typeof live === 'number' ? live : live ? 1 : 0) - (this.ready ?? 0)) * Math.min(1, dt * 4); let n = 0; for (const q of this.wagon.moving) if (q.type === 'plate') n++;
+    for (const q of this.wagon.moving) {
+      if (q.type === 'wheel') q.node.rotation.z = -this.rolled / q.r;
+      else if (q.type === 'deploy') q.node.rotation[q.axis] = q.rest[q.axis] + q.amount * (q.still ? (still && p ? this.ready : p ? 0 : 0.6) : this.ready * (0.8 + 0.2 * Math.sin(this.t * 3)));
+      else if (q.type === 'plate') { const lost = Math.max(0, Math.min(1, hurt * (n + 0.2) - q.index)); q.node.rotation.set(q.rest.x + lost * 0.5, q.rest.y + lost * 0.18, q.rest.z + lost * 0.35 * (q.index % 2 ? 1 : -1)); q.node.position.set(q.base.x, q.base.y - lost * 0.3, q.base.z - lost * 0.12); q.node.visible = lost < 0.98; }
+      else if (q.type === 'engine') { const a = 0.004 + (1 - w.engine) * 0.012 + Math.abs(v) * 0.0008; q.node.position.y = q.base.y + (w.engine > 0.02 ? Math.sin(this.t * 60) * a : -0.05); q.node.rotation.z = (1 - w.engine) * 0.08; }
     }
-    for (const [slot, i] of this.items) if (!seen.has(slot)) { this.scene.remove(i.group); this.items.delete(slot); }
-    const lit = [...this.items.values()].filter(i => i.gen.hp > 0).slice(0, 5); this.lights.forEach((l, n) => { const i = lit[n]; if (!i) { l.intensity = 0; return; } l.position.set(i.gen.x, 1.5, i.gen.z + 0.9); l.color.copy(i.u.uC.value); l.intensity = 16 * (0.3 + i.u.uL.value) * (1 + 0.08 * Math.sin(t * 9 + n)); });
+    // Moteur et alimentation abîmés : fumée noire à gauche, étincelles à droite.
+    if (this.fx && dt && (this.puff -= dt) < 0) { this.puff = 0.12; const at = (a, b, c) => this.root.localToWorld((this.v2 ??= new T.Vector3()).set(a, b, c)); if (w.engine < 0.7) { const q = at(-1, 1.2, 0.6); this.fx.smoke(q.x, q.y, q.z, 0.5 * (1 - w.engine), 0.45, 0.05, 1); } if (w.power < 0.7 && Math.random() > w.power) { const q = at(1, 1.2, 0.6); this.fx.sparks(q.x, q.y, q.z, 3, 2.4, null, [0.8, 1.7, 3]); } if (w.armor < 0.35 && Math.random() < 0.3) { const q = at((Math.random() - 0.5) * 2, 0.9, -0.8); this.fx.sparks(q.x, q.y, q.z, 2, 2); } if (this.wagonId === 'T007' && Math.abs(v) > 0.5) { const q = at(-Math.sign(v) * 1.1, 0.35, (Math.random() < 0.5 ? -1 : 1) * 0.72); this.fx.fire(q.x, q.y, q.z, 0.55, 1); } if (this.wagonId === 'T009') { const q = at((Math.random() - 0.5) * 4, 0.2, -1 - Math.random() * 2); this.fx.mist?.(q.x, q.y, q.z, [0.45, 0.62, 0.72], 0.16, 1); } }
   }
+  dispose() { for (const g of this.guns) g.dispose(); this.secondaries([]); this.wagonPaint.dispose(); this.root.removeFromParent(); }
 }
+export function disposeMachines() { disposePlans(); disposePlatforms(); disposeMaterials(); }

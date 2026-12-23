@@ -172,6 +172,9 @@ export function drape({ w = 1, h = 1, nx = 26, ny = 26, at, pin = () => null, so
   for (let s = 0; s < steps; s++) {
     for (let k = 0; k < n; k++) { if (held[k]) continue; for (let c = 0; c < 3; c++) { const i = k * 3 + c, v = (P[i] - O[i]) * 0.975; O[i] = P[i]; P[i] += v + ((c === 1 ? -gravity : 0) + wind[c] * (0.7 + 0.6 * R())) * dt * dt; } }
     for (let q = 0; q < stiff; q++) for (let k = 0; k < A.length; k++) { const i = A[k], j = B[k], x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, e = (d - LL[k]) / d, a = e * KA[k], b = e * KB[k]; P[i] += x * a; P[i + 1] += y * a; P[i + 2] += z * a; P[j] -= x * b; P[j + 1] -= y * b; P[j + 2] -= z * b; }
+    for (const o of solids) if (o.box) for (let k = 0; k < A.length; k++) { // le milieu des fils aussi reste dehors : une arête de caisse ne perce plus la toile
+      if (links[k][3] < 1) continue; const i = A[k], j = B[k], [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m - Math.abs((P[i + a] + P[j + a]) / 2 - c[a])); if (e[0] <= 0 || e[1] <= 0 || e[2] <= 0) continue; const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2, v = ((P[i + a] + P[j + a]) / 2 > c[a] ? 1 : -1) * e[a]; if (KA[k]) P[i + a] += v; if (KB[k]) P[j + a] += v;
+    }
     for (let k = 0; k < n; k++) {
       if (held[k]) continue; const i = k * 3; let hit = 0;
       for (const o of solids) {

@@ -75,7 +75,7 @@ export const MATTERS = {
   snow: { tex: 'snow', color: 0xdfe6ee, rough: 0.72, tint: [0xb8c8dc, 0.4], tone: 0.1, macro: 0.08, sss: 0.45, lobe: 0x86b4ff, relief: 0.4, cover: 0.3 },
   ice: { tex: 'ice', color: 0x7ba3b6, rough: 0.16, tint: [0x3f6c84, 0.6], tone: 0.5, macro: 0.2, coat: 0.9, coatRough: 0.06, sss: 0.5, lobe: 0x5ab8ff, grime: 0.1, relief: 1, mask: { color: 0xd6e6ee, metal: 0, rough: 0.5, bias: -0.1 } },
   rock: { tex: 'rock', color: 0x6b665f, rough: 0.9, tint: [0x4c4640, 0.5], tone: 0.7, macro: 0.35, grime: 0.6, relief: 0.8, edge: { color: 0x958f86, metal: 0, rough: 0.95, amount: 0.7 }, mask: { color: 0x3f4a2c, metal: 0, rough: 0.95, bias: -0.18 } },
-  paper: { ...OBJ, tex: 'paper', color: 0xb9ae94, rough: 0.92, tint: [0x94825f, 0.5], tone: 0.4, macro: 0.2, sss: 0.3, lobe: 0xffd090, grime: 0.4, edge: { color: 0xd8ceb4, metal: 0, rough: 0.95, amount: 0.6 } }
+  paper: { ...OBJ, tex: 'paper', size: 0.5, amp: 0.0004, color: 0xb9ae94, rough: 0.92, tint: [0x94825f, 0.35], tone: 0.18, macro: 0.2, sss: 0.3, lobe: 0xffd090, grime: 0.4, edge: { color: 0xd8ceb4, metal: 0, rough: 0.95, amount: 0.6 } }
 };
 export const MATTER_NAMES = Object.keys(MATTERS);
 
@@ -86,7 +86,7 @@ function pack(d) {
     new T.Vector4(layerOf(d.tex), 1 / (d.size ?? p.size), d.amp ?? p.amp, p.g), new T.Vector4(free, d.uv ? 1 : 0, AXIS[d.flow] ?? -1, d.tone ?? 0.4),
     v4(d.color, d.rough ?? 0.7), v4(d.tint?.[0] ?? d.color, d.tint?.[1] ?? 0), v4(k.color ?? d.color, k.metal ?? d.metal ?? 0), v4(e.color ?? d.color, e.metal ?? d.metal ?? 0), v4(d.drips?.[0] ?? 0x3a2a20, d.macro ?? 0.2),
     new T.Vector4(d.metal ?? 0, k.rough ?? d.rough ?? 0.7, e.rough ?? d.rough ?? 0.7, e.amount ?? 0), new T.Vector4(d.grime ?? 0.4, d.drips?.[1] ?? 0, d.blood?.[0] ?? 0, d.blood?.[1] ?? 0.5),
-    new T.Vector4(d.mask ? (k.bias || 1e-3) : -9, 0, d.roughVary ?? 0.4, d.relief ?? 0), new T.Vector4(d.sss ?? 0, d.hair ?? 0, d.sheen ?? 0, d.coat ?? 0), v4(d.lobe ?? 0xffffff, d.coatRough ?? 0.15)
+    new T.Vector4(d.mask ? k.bias ?? 0 : -9, 0, d.roughVary ?? 0.4, d.relief ?? 0), new T.Vector4(d.sss ?? 0, d.hair ?? 0, d.sheen ?? 0, d.coat ?? 0), v4(d.lobe ?? 0xffffff, d.coatRough ?? 0.15)
   ];
 }
 const merge = (a, b = {}) => ({ ...a, ...b, mask: b.mask === null ? undefined : a.mask || b.mask ? { ...a.mask, ...b.mask } : undefined, edge: b.edge === null ? undefined : a.edge || b.edge ? { ...a.edge, ...b.edge } : undefined });

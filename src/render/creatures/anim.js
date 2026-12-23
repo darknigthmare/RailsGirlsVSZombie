@@ -74,17 +74,19 @@ export function human(e, dt, t) {
   if (st === 'blink') { const n = floor(t * 7 + sd), r = i => (sin(n * 12.9 + i * 78.2) * 43758.5) % 1; armA[0] = -1.2 - r(1); armB[0] = -1.2 - r(2); armA[2] = r(3) * 0.8; nz = r(4); ny = r(5); sx = 0.3 + r(6) * 0.3; lx = r(7) * 0.6; rx = r(8) * 0.6; }
   if (st === 'swim') { hx = 0.9; sx = 0.1; armA[0] = -2.4 - s * 0.6; armB[0] = -2.4 + s * 0.6; lx = s * 0.4; rx = -s * 0.4; nx = -0.9; ly = rest.y * 0.8; }
   if (live === 'crawl') { const a = moving ? s : sin(t * 2 + sd) * 0.3; ly = 0.21 + (f.attack ? 0.06 : 0); hx = 1.3; hy = a * 0.12; hz = 0; sx = -0.05; cx = -0.28; sy = a * 0.2; nx = -0.9 + sin(t * 2.3 + sd) * 0.1; nz *= 0.6; armA[0] = -2.35 - a * 0.65; armB[0] = -2.35 + a * 0.65; armA[2] = -0.35; armB[2] = 0.35; foreA = -0.5 + a * 0.5; foreB = -0.5 - a * 0.5; hand = -0.7; lx = 0.1; rx = 0.16 + a * 0.12; lk = 0.05; rk = 0.1; jaw = 0.35; if (f.attack || sig) { armA[0] = -2.9 - max(0, sin(t * 7 + sd)) * 0.5; armB[0] = -2.5 - max(0, sin(t * 7 + sd + 2)) * 0.9; } }
-  if (st === 'sleep' || st === 'rise') {
-    const d = st === 'sleep' ? 1 : 1 - ease(f.lie > 0 ? (f.t ?? 0) / ((f.t ?? 0) + f.lie) : (f.t ?? 0) / (f.act?.seconds ?? 1.1)), L = (a, v) => a + (v - a) * d; ly = L(ly, 0.13); hx = L(hx, -1.52 + (d < 1 ? (1 - d) * 0.5 : 0)); sx = L(sx, d < 1 ? 0.5 * d : 0.02); cx = L(cx, 0); nx = L(nx, 0.1); ny = L(ny, 0.5); nz = L(nz, 0.2); lx = L(lx, 0.05); rx = L(rx, d < 1 ? -0.9 * d * 1.2 : -0.12); rk = L(rk, d < 1 ? 1.3 : 0.2); lk = L(lk, 0.05); armA[0] = L(armA[0], 0.1); armB[0] = L(armB[0], -0.1); armA[2] = L(armA[2], -0.55); armB[2] = L(armB[2], 0.35); foreA = L(foreA, -0.3); foreB = L(foreB, -0.2); jaw = L(jaw, 0.25);
+  let lain = 0; if (st === 'sleep' || st === 'rise') {
+    const d = st === 'sleep' ? 1 : 1 - ease(f.lie > 0 ? (f.t ?? 0) / ((f.t ?? 0) + f.lie) : (f.t ?? 0) / (f.act?.seconds ?? 1.1)); lain = d; const L = (a, v) => a + (v - a) * d; ly = L(ly, 0.13); hx = L(hx, -1.52 + (d < 1 ? (1 - d) * 0.5 : 0)); sx = L(sx, d < 1 ? 0.5 * d : 0.02); cx = L(cx, 0); nx = L(nx, 0.1); ny = L(ny, 0.5); nz = L(nz, 0.2); lx = L(lx, 0.05); rx = L(rx, d < 1 ? -0.9 * d * 1.2 : -0.12); rk = L(rk, d < 1 ? 1.3 : 0.2); lk = L(lk, 0.05); armA[0] = L(armA[0], 0.1); armB[0] = L(armB[0], -0.1); armA[2] = L(armA[2], -0.55); armB[2] = L(armB[2], 0.35); foreA = L(foreA, -0.3); foreB = L(foreB, -0.2); jaw = L(jaw, 0.25);
     // Le détail qui trahit le Sleeper : une main qui remue.
     hand = L(hand, sin(t * 11 + sd) * max(0, sin(t * 1.3 + sd)) * 0.55); if (st === 'sleep') e.flare = max(0.05, sin(t * 1.3 + sd) * 0.35);
   }
   if (g.backward && (f.backward ?? true)) { nx = -0.05; ny = sin(t * 1.1 + sd) * 0.9; }
   if (st === 'still' || (f.stun > 0 && !f.boss)) { ny += sin(t * 60) * 0.012; }
+  // Couché, les jambes suivent le bassin au lieu de rester à la verticale.
+  const hang = st === 'sleep' ? 0 : st === 'rise' ? 0.55 * (1 - lain) : 0.55; if (st === 'sleep') { armA[0] = 0.16; armB[0] = 0.2; foreA = foreB = -0.06; }
   // --- Application, avec fondu court à chaque changement d'état ------------------------------------
   b.hips.position.set(rest.x + hz * -0.25, ly, rest.z); R('hips', hx, hy, hz + hz2); R('spine', sx, sy, 0); R('chest', cx, sy * 0.8, cz); R('head', nx - hx * 0.35, ny, nz); R('jaw', jaw);
   R('armL', ...armA); R('armR', ...armB); R('foreL', foreA, 0, g.shield ? -0.7 : 0); R('foreR', foreB); R('handL', hand, 0, 0); R('handR', g.armR && g.armR !== 'hold' ? 0.15 : hand, 0, 0);
-  R('legL', lx - hx * 0.55, 0, -spread); R('legR', rx - hx * 0.55, 0, spread); R('shinL', lk, 0, spread * 0.6); R('shinR', rk, 0, -spread * 0.6);
+  R('legL', lx - hx * hang, 0, -spread); R('legR', rx - hx * hang, 0, spread); R('shinL', lk, 0, spread * 0.6); R('shinR', rk, 0, -spread * 0.6);
   // Têtes jumelles et bras greffés : chacun vit sa vie.
   if (b.headL && b.headR) { const q = f.attack ? 0.5 : 0.22; R('headL', nx - hx * 0.35 + sin(t * 2.3 + sd) * q * 0.6, 0.25 + sin(t * 1.1) * q, -0.12 + sin(t * 1.7) * 0.12); R('headR', nx - hx * 0.35 + sin(t * 2.9 + 2) * q * 0.6, -0.25 + sin(t * 1.4 + 1) * q, 0.12 + sin(t * 1.3 + 2) * 0.12); R('jawL', jaw + 0.15 * sin(t * 5)); R('jawR', jaw + 0.15 * sin(t * 4.1 + 1)); }
   if (b.lowL) { const a = t * (f.attack ? 6.3 : 1.6) + sd + 1.2, q = f.attack ? 0.75 : 0.15, up = sig ? -0.9 * k : 0; R('lowL', armA[0] * 0.5 - 0.25 + sin(a) * q + up, 0, -0.15 - (sig ? 0.45 * k : 0)); R('lowR', armB[0] * 0.5 - 0.25 + sin(a + 2.1) * q + up, 0, 0.15 + (sig ? 0.45 * k : 0)); R('underL', -0.75 - sin(a + 1) * q * 0.7); R('underR', -0.75 - sin(a + 3) * q * 0.7); }

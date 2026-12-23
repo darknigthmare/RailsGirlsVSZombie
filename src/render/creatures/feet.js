@@ -1,10 +1,10 @@
 // Appuis au sol : chaque pied porteur reste planté là où il s'est posé, aucun ne s'enfonce ni ne flotte. Cinématique inverse à deux os, appliquée après la pose.
 import * as T from 'three';
 const V = () => new T.Vector3(), H = V(), K = V(), A = V(), G = V(), N = V(), ax = V(), bend = V(), u = V(), w = V(), qh = new T.Quaternion(), ql = new T.Quaternion(), qs = new T.Quaternion(), d1 = new T.Quaternion(), d2 = new T.Quaternion(), inv = new T.Quaternion();
-const PAIR = [['L', 0], ['R', 1]], FOUR = [['FL', 0], ['FR', 1], ['BL', 2], ['BR', 3]], ON = { walk: 1, windup: 1, charge: 1, gallop: 1, stuck: 1, brace: 1, sway: 1, bind: 1, drink: 1, eat: 1, gape: 1, bite: 1, still: 1, spin: 1, husk: 1, fallen: 0 };
+const PAIR = [['L', 0], ['R', 1]], FOUR = [['FL', 0], ['FR', 1], ['BL', 2], ['BR', 3]], ON = { walk: 1, windup: 1, charge: 1, gallop: 1, stuck: 1, brace: 1, sway: 1, bind: 1, drink: 1, eat: 1, gape: 1, bite: 1, still: 1, spin: 1, husk: 1, fallen: 0, rise: 1 };
 
 export function plant(e, dt) {
-  const f = e.foe, b = e.b, four = !!b.legFL, set = four ? FOUR : PAIR; if (!four && !(b.legL && b.shinL && b.footL)) return; const on = ON[f.state ?? 'walk'] && !f.crawl && e.S.gait.always !== 'crawl' && !(f.y > 0.05) && !(f.y < -0.05), lock = e.feet ??= set.map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0 }));
+  const f = e.foe, b = e.b, four = !!b.legFL, set = four ? FOUR : PAIR; if (!four && !(b.legL && b.shinL && b.footL)) return; const on = ON[f.state ?? 'walk'] && !f.crawl && e.S.gait.always !== 'crawl' && !(f.y > 0.05) && !(f.y < -0.05) && b.hips.position.y > 0.45, lock = e.feet ??= set.map(() => ({ on: false, x: 0, z: 0, ox: 0, oz: 0 }));
   if (!on || dt <= 0) { for (const l of lock) { l.on = false; l.ox = l.oz = 0; } return; }
   const hips = b.hips, J = e.s.J, scale = e.holder.scale.x || 1, c = Math.cos(e.holder.rotation.y), s = Math.sin(e.holder.rotation.y), fast = four && e.speed > (e.S.gait.trot ?? 1.6), limb = [];
   // 1. Où sont les pieds dans la pose ? Les pattes avant suivent le poitrail, les autres le bassin.
