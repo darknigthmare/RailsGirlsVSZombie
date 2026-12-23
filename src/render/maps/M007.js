@@ -42,7 +42,7 @@ export default class LastTrain extends Place {
         shadow: 24, frontFrom: [0, 1], floor: [0.06, 0.08, 0.12], shelter: [],
       look: { shadow: [0.94, 1.0, 1.1], light: [1.05, 1.0, 0.94], sat: 1.12, exposure: 1.15 }
     };
-    this.view = { shop: { pos: [5.4, 3.4, 5.2], look: [-1.6, 1.8, -20] } }; this.open = { light: 1.15, fill: 0.55, ambient: 0.85, env: 1, fog: 0.7 };
+    this.view = { shop: { pos: [5.4, 3.4, 5.2], look: [-1.6, 1.8, -20] } }; this.open = { light: 1.15, fill: 0.55, ambient: 0.85, env: 1, fog: 0.4 };
     const M = this.M = stock({
       plate: 0x5b6468, green: ['plate', 0x3d4d46], silver: ['plate', 0x8a9297], steel: true, dark: true, rust: true, rubber: true, wood: 0x3a2c22, planks: 0x5a412d, hazard: true,
         grate: true, cloth: 0x5e5a45, coat: ['cloth', 0x743b2e], red: ['paint', 0x8c2018], yellow: ['paint', 0xb0790f],
