@@ -225,12 +225,22 @@ V: Je sais. Je suis juste en face.
 > compter | Un. | Vous avez dit « un ». Jillian a dit « deux ».
 - … Deux.
 * Le silence, après, est immense. Elle a l'air de quelqu'un au bord d'un plongeoir.
+> non~ | Je vous vois. Comme une amie. Je ne veux pas vous mentir là-dessus. | Vous avez dit non à Jillian sans mentir. Elle a noté que c'était rare, et elle n'a pas disparu.
+- … Bien.
+* Elle regarde la porte. Une seconde. Vous regardez ailleurs, pour lui laisser le choix. Quand vous relevez les yeux, elle est toujours assise.
+- J'aurais pu partir. Vous avez remarqué que je ne l'ai pas fait.
+V: J'ai remarqué.
+- On m'a dit beaucoup de choses fausses, avec beaucoup de douceur. Vous venez de faire l'inverse. Je préfère.
+V: Mardi, les fléchettes ?
+- Mardi. Je ne vous laisserai pas gagner. Cela, au moins, ne change pas.
+* Elle pousse le chocolat noir au milieu de la table. Exactement au milieu.
 =
 - Je peux encore disparaître. Je veux que vous le sachiez. C'est une chose que je sais faire. Mes conditions tiennent en une phrase : je vous préviendrai avant.
 V: Et la mienne : je laisserai la porte ouverte.
 - C'est votre point faible.
 V: C'est ma condition.
-* Elle contourne la table. Elle vous embrasse, une fois, s'écarte, vous regarde. Et là, très bas, elle dit le chiffre qu'elle ne dit jamais. « Trois. »
+[adulte] * Elle contourne la table. Elle vous embrasse, une fois, s'écarte, vous regarde. Et là, très bas, elle dit le chiffre qu'elle ne dit jamais. « Trois. »
+[sobre] * Elle contourne la table. Elle prend votre main, une fois, la lâche, vous regarde, la reprend. Et là, très bas, elle dit le chiffre qu'elle ne dit jamais. « Trois. »
 
 # EVT060 Q05
 * Echo a tenu parole. Le dossier complet de W. est sur la table. Quatre cents pages. Le vrai nom est à la première.
@@ -271,7 +281,8 @@ V: La porte est ouverte.
 - Quel nom voulez-vous dire, ce soir ?
 V: Jillian.
 - Encore.
-* Vous le redites. Elle éteint le phare. Vous n'êtes plus que deux dans le noir, et elle a cessé de compter.
+[adulte] * Vous le redites. Elle éteint le phare. Vous n'êtes plus que deux dans le noir, et elle a cessé de compter.
+[sobre] * Vous le redites. Vous restez face à face, sur les deux chaises, jusqu'à ce que le phare ait fait mille tours. Elle vous raccompagne sans faire un bruit, et frappe contre sa propre porte, de l'intérieur, pour dire bonne nuit.
 `,
   talks: `
 Vous avez changé de chemin pour venir. | Oui, exprès. => Pas mal. La prochaine fois, changez aussi de chaussures. | Vous me suivez ? => Non. Je vous croise avec méthode.

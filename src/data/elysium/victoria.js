@@ -222,13 +222,22 @@ V: Alors sans notes.
 * Vos doigts frôlent sa tempe. Elle ferme les yeux, une seconde de plus qu'il ne faut pour une mèche.
 > conclusion | J'aimerais entendre la conclusion. | Vous avez demandé la conclusion de sa déclaration à Victoria. Elle tenait en trois mots.
 - La conclusion… est que je vous aime. Les trois parties menaient toutes là. C'était très bien construit.
+> non~ | Je vous réponds en face : pas de cette façon-là. Et je ne vous quitte pas. | Vous avez dit non à Victoria, en face. Elle a rangé la mèche elle-même et a maintenu le thé du jeudi.
+- Je vous remercie. C'est clair, c'est poli, et c'est exactement ce que j'aurais exigé d'un officier.
+* Elle remet la mèche en place toute seule. Il lui faut deux essais.
+V: Vous regrettez de l'avoir dit ?
+- Non. J'ai commis une faute tactique les yeux ouverts, et je constate que je suis encore debout. C'est très instructif. On devrait l'enseigner.
+V: Le thé de jeudi tient toujours ?
+- Le thé de jeudi est une institution. Il ne dépend pas de mes sentiments. Il dépend de la bouilloire.
+- Asseyez-vous. Je vais vous lire la première partie. Elle parle de vos défauts. Elle est excellente, et il serait dommage de la perdre.
 =
 V: Et c'est réciproque.
 - Ah. Très bien. Je n'avais pas prévu la suite du plan.
 - Mes conditions : vous ne m'obéirez jamais. Et si un jour je deviens dure, vous me le direz en face, et vous resterez pour voir l'effet.
 V: Accepté. Les miennes : tu me tutoies.
 - N'exigez pas tout le même soir.
-* Elle vous embrasse avec une rigueur admirable, puis sans aucune rigueur. « Tu vois, dit-elle au bout d'un moment. J'y arrive. »
+[adulte] * Elle vous embrasse avec une rigueur admirable, puis sans aucune rigueur. « Tu vois, dit-elle au bout d'un moment. J'y arrive. »
+[sobre] * Elle vous offre son bras avec une rigueur admirable, puis elle s'y appuie sans aucune rigueur. « Tu vois, dit-elle au bout de trois allées. J'y arrive. »
 
 # EVT040 Q05
 * Le conseil veut un commandement unique avant l'opération Omega. Marcus a posé sa casquette de chef de gare sur la table et désigné Victoria du menton.
@@ -265,8 +274,10 @@ V: Tu viens de me dire « tu ».
 * Chez elle, le lustre s'allume du premier coup. Elle retire ses gants, un doigt après l'autre, et les pose de travers sur la table. Exprès.
 - Il y a deux tasses. Elles sont dépareillées. J'ai enfin compris que ça faisait une paire.
 V: Et le protocole ?
-- Page quarante : « La suite n'est pas communiquée. »
-* Elle ferme la porte elle-même, sans claquer. C'est, de toute sa carrière, le seul ordre qu'elle n'ait pas eu besoin de donner.
+[adulte] - Page quarante : « La suite n'est pas communiquée. »
+[adulte] * Elle ferme la porte elle-même, sans claquer. C'est, de toute sa carrière, le seul ordre qu'elle n'ait pas eu besoin de donner.
+[sobre] - Page quarante : « Les invités restent jusqu'à la fin du disque. » J'ai choisi un disque long.
+[sobre] * À minuit, elle vous raccompagne jusqu'à la porte et la laisse entrouverte. C'est, de toute sa carrière, la seule porte qu'elle n'ait pas contrôlée deux fois.
 `,
   talks: `
 Quelqu'un a mis ses bottes sur la table tactique. J'ai une empreinte. | C'est Bianca. => Je le sais. Je veux qu'elle l'avoue avant dix-huit heures. | Donne-moi l'empreinte. => Pointure trente-neuf, talon usé à gauche. Je connais mes officiers.

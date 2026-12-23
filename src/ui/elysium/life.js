@@ -2,7 +2,7 @@
 import { bible } from '../../sim/core.js';
 import { away } from '../../meta/campaign.js';
 import { missionForEvent } from '../../meta/missions.js';
-import { CAST, NAMES, EVENTS, DUOS, RESIDENTS, ROOMS, giftById, room, walk } from '../../data/elysium/index.js';
+import { CAST, NAMES, DUOS, EPILOGUES, sceneOf, RESIDENTS, ROOMS, giftById, room, walk } from '../../data/elysium/index.js';
 import { L } from '../text.js';
 
 export const HOURS = ['18 h', '20 h', '22 h', 'La nuit'], GAIN = { talk: 2, activity: 4, gift: 5, small: 2, hurt: -6 };
@@ -40,32 +40,41 @@ export const crowd = p => { const c = p.data.campaign.civilians; return 40 + Mat
 
 // --- Événements ---------------------------------------------------------------------------------------------
 const cast = {};
-const needs = id => cast[id] ??= [...new Set([...JSON.stringify(EVENTS[id].steps).matchAll(/"who":"([^"]+)"/g)].map(m => m[1]).filter(n => CAST[n] && n !== EVENTS[id].hero))];
-export const eventIndex = id => (Number(id.slice(3)) - 1) % 10;
+const needs = id => cast[id] ??= [...new Set([...JSON.stringify(sceneOf(id).steps).matchAll(/"who":"([^"]+)"/g)].map(m => m[1]).filter(n => CAST[n] && n !== sceneOf(id).hero))];
+export const eventIndex = id => (id[1] === 'P' ? 10 : (Number(id.slice(3)) - 1) % 10);
+const nth = (hero, i) => CAST[hero].events[i].id, LATER = 2;
+// Un refus pendant le neuvième moment garde le souvenir. Si le joueur change d'avis, la scène se rejoue, sans gain ni perte.
+const refused = (p, id) => { const m = p.data.heroes[sceneOf(id).hero].events[id]; return !!m && !!option(sceneOf(id).steps, m.choice, ROUTES[m.route] ?? 'ami')?.stop; };
 // État : vu, ouvert, palier (affinité), route (choix de relation à faire), attend (une autre pilote), avant (le neuvième d'abord).
-export function eventState(p, id) {
-  const e = EVENTS[id], h = p.data.heroes[e.hero], i = eventIndex(id); if (h.events[id]) return { state: 'vu', memory: memoryText(p, id) };
+export function eventState(p, id, adult) {
+  const e = sceneOf(id), h = p.data.heroes[e.hero], i = eventIndex(id); const again = !!h.events[id] && h.route === 'romance' && refused(p, id); if (h.events[id] && !again) return { state: 'vu', memory: memoryText(p, id, adult) };
   if (!h.unlocked) return { state: 'palier', text: L`Recruter ${e.hero}` };
-  if (p.affinityLevel(e.hero) < STEP[i]) return { state: 'palier', text: L`Palier A${STEP[i]}, ${bible.affinity[STEP[i]].points} points` };
+  if (p.affinityLevel(e.hero) < (STEP[i] ?? 5)) return { state: 'palier', text: L`Palier A${STEP[i] ?? 5}, ${bible.affinity[STEP[i] ?? 5].points} points` };
   if (i >= 8 && !h.route) return { state: 'route', text: 'Choisir d’abord : amitié ou romance' };
-  if (i === 9 && !h.events[EVENTS[`EVT${String(Number(id.slice(3)) - 1).padStart(3, '0')}`].id]) return { state: 'avant', text: 'Après l’événement précédent' };
+  const last = i > 8 ? h.events[nth(e.hero, i - 1)] : null; if (i > 8 && (!last || (h.route === 'romance' && refused(p, nth(e.hero, i - 1))))) return { state: 'avant', text: 'Après l’événement précédent' };
+  if (i === 10 && p.data.evening.count < (last.at ?? 0) + LATER) return { state: 'avant', text: 'Dans quelques soirs' };
   const miss = needs(id).filter(n => !p.data.heroes[n]?.unlocked || gone(p) === n); if (miss.length) return { state: 'attend', text: L`Attend l’arrivée de ${miss.reduce((a, b) => L`${a} et ${b}`)}` };
   return { state: 'ouvert', text: 'Prêt' };
 }
-export const eventsOf = (p, name) => CAST[name].events.map(e => ({ ...e, ...eventState(p, e.id), mission: missionForEvent(e.id) }));
+export const eventsOf = (p, name, adult) => CAST[name].events.map(e => ({ ...e, ...eventState(p, e.id, adult), mission: missionForEvent(e.id) }));
+export const epilogueOf = (p, name, adult) => { const e = EPILOGUES['EPI' + String(NAMES.indexOf(name) + 1).padStart(2, '0')]; return { ...e, ...eventState(p, e.id, adult), mission: null }; };
 export const nextEvent = (p, name) => eventsOf(p, name).find(e => e.state === 'ouvert') ?? null;
-export const memories = (p, name) => Object.fromEntries(Object.entries(p.data.heroes[name].events).map(([id, m]) => [Number(id.slice(3)), m?.choice]));
+// Prochain moment à vivre, la suite comprise.
+export const nextMoment = (p, name) => { const e = nextEvent(p, name); if (e) return e; const s = epilogueOf(p, name); return s.state === 'ouvert' ? s : null; };
+export const memories = (p, name) => Object.fromEntries(Object.entries(p.data.heroes[name].events).filter(([id]) => id.startsWith('EVT')).map(([id, m]) => [Number(id.slice(3)), m?.choice]));
 function option(steps, key, route) { for (const s of steps) { if (s.route && s.route !== route) continue; const o = s.options?.find(x => x.key === key) ?? (s.steps && option(s.steps, key, route)); if (o) return o; } return null; }
-export function memoryText(p, id) { const m = p.data.heroes[EVENTS[id].hero].events[id]; return m ? option(EVENTS[id].steps, m.choice, ROUTES[m.route] ?? 'ami')?.memory ?? '' : ''; }
+// Un choix réservé au contenu adulte laisse, option coupée, le souvenir de sa version sobre.
+const sober = (steps, o) => { for (const s of steps) { if (s.options?.includes(o)) return s.options.find(x => x.adult === false) ?? o; const r = s.steps && sober(s.steps, o); if (r) return r; } return null; };
+export function memoryText(p, id, adult) { const m = p.data.heroes[sceneOf(id).hero].events[id]; if (!m) return ''; const o = option(sceneOf(id).steps, m.choice, ROUTES[m.route] ?? 'ami'); return (o?.adult && adult === false ? sober(sceneOf(id).steps, o) : o)?.memory ?? ''; }
 // Fin d'un événement : souvenir gardé, un moment dépensé, affinité. Un choix blessant, annoncé comme tel, en retire.
 export function finishEvent(p, id, choice) {
-  const e = EVENTS[id], h = p.data.heroes[e.hero]; if (eventState(p, id).state !== 'ouvert' || !p.spendMoment()) return null;
+  const e = sceneOf(id), h = p.data.heroes[e.hero]; if (eventState(p, id).state !== 'ouvert' || !p.spendMoment()) return null;
   const route = h.route ?? null, o = option(e.steps, choice, ROUTES[route] ?? 'ami'); if (!o) { p.data.evening.moments++; return null; }
-  h.events[id] = { choice, route, at: p.data.evening.count }; const gain = o.hurt ? GAIN.hurt : GAIN.activity, level = p.affinityLevel(e.hero); p.addAffinity(e.hero, gain); p.collect(); p.save();
-  return { gain, memory: o.memory, level: p.affinityLevel(e.hero), up: p.affinityLevel(e.hero) > level };
+  const again = !!h.events[id]; h.events[id] = { choice, route, at: p.data.evening.count }; if (o.stop) h.route = 'amitié'; const gain = again ? 0 : o.hurt ? GAIN.hurt : GAIN.activity, level = p.affinityLevel(e.hero); p.addAffinity(e.hero, gain); p.collect(); p.save();
+  return { gain, memory: o.memory, refused: !!o.stop, level: p.affinityLevel(e.hero), up: p.affinityLevel(e.hero) > level };
 }
 // Relire un souvenir ne coûte rien et ne change rien.
-export function replay(p, id) { const e = EVENTS[id], m = p.data.heroes[e.hero].events[id]; return m ? walk(e, { route: ROUTES[m.route] ?? 'ami', memories: memories(p, e.hero), pick: s => Math.max(0, s.options.findIndex(o => o.key === m.choice)) }) : []; }
+export function replay(p, id, adult) { const e = sceneOf(id), m = p.data.heroes[e.hero].events[id]; return m ? walk(e, { route: ROUTES[m.route] ?? 'ami', memories: memories(p, e.hero), adult, pick: s => { const i = s.options.findIndex(o => o.key === m.choice); return i >= 0 ? i : Math.max(0, s.options.findIndex(o => o.adult === false)); } }) : []; }
 
 // --- Relation ---------------------------------------------------------------------------------------------------
 export const canChoose = (p, name) => p.affinityLevel(name) >= 4;

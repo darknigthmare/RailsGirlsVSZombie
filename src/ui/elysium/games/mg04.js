@@ -13,7 +13,7 @@ const JOB = [
   [2, 'Carte postale', 'LH'], [2, 'Le visiteur', 'IT'], [2, 'Entre les feuilles', 'GSE'], [2, 'Main verte', 'TGH'], [2, 'Goûter', 'DLH'], [3, 'Plongeon', 'IC'], [3, 'Reflet', 'LTH'], [3, 'Lanternes', 'OGS'], [3, 'Équipe', 'DCH'], [3, 'Grand bain', 'ELH'],
   [4, 'Bouquet final', 'IDL'], [4, 'Enseigne', 'OTH'], [4, 'Ville éteinte', 'LSE'], [4, 'Vertige', 'CLH'], [4, 'Confidence', 'DG'], [5, 'Étincelles', 'IOT'], [5, 'Mains noires', 'GCS'], [5, 'Atelier en ordre', 'HLT'], [5, 'Relève', 'DEH'], [5, 'Couverture du mois', 'TGOH']
 ];
-export const variants = JOB.map(([s, name, r]) => ({ name, text: `${SETS[s].name} : ${[...r].map(k => see(RULE[k])).join(', ')}.`; } }));
+export const variants = JOB.map(([s, name, r]) => ({ name, get text() { return L`${SETS[s].name} : ${[...r].map(k => see(RULE[k])).join(', ')}.`; } }));
 export const rules = 'Déplacez le cadre, zoomez avec E et A ou la molette, redressez avec Q et W, et déclenchez avec Entrée. Chaque critère rempli vaut des points ; la meilleure photo compte.';
 export const pads = [['zoomin', '+'], ['zoomout', '−'], ['tiltl', '↺'], ['tiltr', '↻'], ['ok', 'Photo']];
 export const extraKeys = { KeyE: 'zoomin', KeyA: 'zoomout', KeyQ: 'tiltl', KeyW: 'tiltr' };

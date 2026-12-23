@@ -247,6 +247,7 @@ EVT198 robe|A neon ribbon|It glowed on her wrist at the gala. It glows less. It 
 EVT198 photo|A blurred photo|She's the only one in focus. She prefers the others.
 EVT199 main|A warm pebble|It cools down. You have to hold it.
 EVT199 attendre|An hourglass on its side|It isn't counting anything. It's very beautiful.
+EVT199 non|A blue glass|One more colour. It wasn't on any chart.
 EVT200 nom|A door plate|“Aurora. Knock, or don't.”
 EVT200 page|An empty frame|For what comes next. She doesn't know yet, and she sleeps well.
 `;

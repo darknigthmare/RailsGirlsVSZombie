@@ -225,13 +225,22 @@ V: Cap confirmé, Bianca. Je t'aime. Maintiens.
 V: Négatif.
 - Moi non plus. Alors on fait quoi ?
 V: On se rencontre.
+> non~ | Négatif, Bianca. Mais je garde ton aile, toujours. | Vous avez répondu « négatif » à Bianca. Elle a remis les gaz proprement, sans rien accrocher.
+- Reçu. Négatif. … Je remets les gaz. C'est prévu. C'est exactement pour ça qu'on garde du carburant.
+V: Tu te poses quand même ?
+- Laisse-moi faire un tour. … Voilà. Un petit. Ça secoue un peu, mais les ailes tiennent.
+* Le ciel du dôme est toujours ouvert. Cette fois, elle le regarde, longtemps, et elle ne cherche pas la sortie.
+V: Position ?
+- Trois heures. À côté de toi. Je ne change pas de formation parce que j'ai pris un trou d'air.
+- Et merci de ne pas avoir laissé la fréquence muette. J'ai connu ça. C'est pire que « négatif ». C'est mille fois pire.
 =
 - Consignes de sécurité. On vérifie avant. Toujours. On demande : « Freins ? » et l'autre répond, honnêtement. Et on a le droit de remettre les gaz. À n'importe quel moment. Même à un mètre du sol.
 V: Freins ?
 - Aucun. Pardon. Si. Un petit. J'ai peur.
 V: Moi aussi.
 - Alors on descend doucement.
-* Elle pose son front contre le vôtre. Elle descend, doucement, et c'est l'atterrissage le plus lent de sa carrière. Elle vous embrasse, et les roues touchent, et rien ne casse. Le ciel reste ouvert jusqu'au matin. Aucun de vous ne le voit fermer.
+[adulte] * Elle pose son front contre le vôtre. Elle descend, doucement, et c'est l'atterrissage le plus lent de sa carrière. Elle vous embrasse, et les roues touchent, et rien ne casse. Le ciel reste ouvert jusqu'au matin. Aucun de vous ne le voit fermer.
+[sobre] * Elle pose son front contre le vôtre. Elle descend, doucement, et c'est l'atterrissage le plus lent de sa carrière. Les roues touchent, et rien ne casse. Le ciel reste ouvert jusqu'au matin. Vous le regardez fermer, main dans la main.
 
 # EVT170 Q01
 * Sept personnes en ligne sur le quai, plus ou moins au garde-à-vous : Filou, Luna, deux mécaniciens, une ancienne hôtesse, un garçon de vingt ans qui a peur du vide, et Victoria. Devant elles, trois drones géants et un planeur en toile.
@@ -272,7 +281,8 @@ V: Je suis la tour.
 V: Reçu, Bianca. La maison te voit.
 * Plus tard, dans la cabine, le lit est déplié. La page deux est accrochée à l'endroit. Sur la tablette, il y a une tasse, un livre, et une brosse à dents, sortie du sac pour de bon.
 - Mesdames et messieurs, nous sommes arrivés à destination. Il est… on s'en fiche. Le personnel de bord vous remercie de votre patience.
-* Elle éteint les consignes lumineuses, l'une après l'autre. L'hélice du plafond ralentit, ralentit, et s'arrête. Dans le registre, la case « départ » est vide.
+[adulte] * Elle éteint les consignes lumineuses, l'une après l'autre. L'hélice du plafond ralentit, ralentit, et s'arrête. Dans le registre, la case « départ » est vide.
+[sobre] * Elle éteint les consignes lumineuses, l'une après l'autre. L'hélice du plafond ralentit, ralentit, et s'arrête. Sur le palier, elle vous fait un salut réglementaire, puis elle revient en courant, pieds nus, vous en faire un vrai. Dans le registre, la case « départ » est vide.
 `,
   talks: `
 Tour de contrôle à Régul : tu as de la confiture sur le col. | Où ? => Trois heures. Un peu plus bas. Impact confirmé. | C'est une décoration. => Reçu. Vol de tartine, avec bravoure.

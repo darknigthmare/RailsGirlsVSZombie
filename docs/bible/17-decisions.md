@@ -57,6 +57,9 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D61 | Réputation de départ des factions | Attitudes sans valeur | Alliée 20, Neutre 0, Rivale −30, Hostile −60 | Donne un point de départ aux seuils de réputation | À confirmer |
 | D62 | Tenue *Warden Black* | Récompense de l'Executioner, absente du registre des 300 tenues | La tenue C233 Black Ops en tient lieu, avec la livrée LIV11 du même nom | Évite une 301e tenue hors registre | À confirmer |
 | D63 | Volumes de touche et postures | Volumes décrits debout | Tête, torse et membres suivent la posture de l'infecté : accroupi, couché, en charge, cabré. Debout en marche, rien ne change | On touche ce qu'on voit | À confirmer |
+| D70 | Dire non pendant une romance | Prévu page 11, sans scène écrite | Le neuvième moment de chaque romance propose un refus joué, à sa voix. Il rapporte autant que les autres réponses, passe la relation en amitié, et le moment se rejoue sans gain ni perte si le joueur change d'avis | Dire non sans rien perdre doit être une vraie réponse, pas une absence de réponse | À confirmer |
+| D71 | Fin des romances et contenu adulte (suite de D65) | Une seule fin pour tous | Deux fins par scène : contenu adulte coupé, la scène s'arrête à la complicité ; actif, elle va jusqu'au baiser et à la porte qui se ferme. Mêmes gains, aucun souvenir perdu en passant de l'une à l'autre | Une option de confort ne doit ni punir ni récompenser | À confirmer |
+| D72 | « La suite » | Dix moments par héroïne | Un onzième moment par héroïne, deux soirs après le dixième, en version amitié et en version romance. Il cite les choix déjà faits. Les 200 événements de la bible ne changent pas | Un arc a besoin d'un lendemain ; il donne au palier A5 plus qu'une seule scène | À confirmer |
 
 ## Ce que cette édition a inventé
 
