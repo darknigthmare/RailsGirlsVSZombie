@@ -6,6 +6,7 @@ import { W, H, blank } from './kit.js';
 import { L, num } from '../../text.js';
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', Enter: 'ok', NumpadEnter: 'ok', ShiftLeft: 'alt', ShiftRight: 'alt' }, LANES = { 4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], 6: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'] };
 const BUZZ = { dart: [35, 0.4], ball: [35, 0.4], claw: [70, 0.5], camera: [40, 0.3], coin: [25, 0.25], no: [90, 0.7], win: [160, 0.7], crowd: [120, 0.5], superReady: [90, 0.5], reload: [30, 0.3] };
+const EDGE = 96;
 const wait = ms => new Promise(r => setTimeout(r, ms)), coarse = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches;
 // Ce que fait chaque bouton, selon ce que la personne tient en main : clavier, manette ou écran. Les noms viennent des touches à l'écran du jeu.
 const NAMED = { key: { ok: 'Espace', alt: 'Maj', reload: 'R', zoomin: 'E', zoomout: 'A', tiltl: 'Q', tiltr: 'W', up: '↑', down: '↓', left: '←', right: '→' }, pad: { ok: 'A', alt: 'X', reload: 'Y', zoomin: 'RT', zoomout: 'LT', tiltl: 'LB', tiltr: 'RB', up: 'RT', down: 'LT', left: '←', right: '→' } }, ARROW = /^[◀▶▲▼]$/;
@@ -18,9 +19,9 @@ export function controls(mod, device, level = 1) {
 export class Shell {
   constructor(hub, id, mod, { variant = 0, level = 1, partner = null } = {}) {
     Object.assign(this, { hub, id, mod, variant, level, partner }); this.device = hub.device ?? (coarse() ? 'touch' : 'key'); this.who = partner ?? life.recruited(hub.p)[0] ?? 'Ashley'; this.keys = { ...KEYS, ...(mod.extraKeys ?? {}) }; if (mod.lanesFor) LANES[mod.lanesFor(level)].forEach((k, i) => { this.keys[k] = 'l' + i; });
-    this.canvas = el('canvas', { 'aria-label': `${bible.minigames[id].name}, ${mod.variants[variant].name}` }); this.g = this.canvas.getContext('2d'); this.cover = el('div.gcover', { hidden: true }); this.pads = el('div.gpad', { hidden: !coarse() && !['MG04', 'MG12'].includes(id) }, (mod.pads ?? []).map(([k, name]) => this.padKey(k, name)));
-    this.root = el('div.egame', {}, this.canvas, this.pads, el('div.gbar', {}, mod.mic && navigator.mediaDevices?.getUserMedia ? this.micro = button('Micro', () => this.listen(), { cls: 'slim', icon: 'talk' }) : null, button('Pause', () => this.pause(), { cls: 'slim', icon: 'pause' }), button('Quitter', () => this.stop(), { cls: 'slim', icon: 'x' })), this.cover);
-    this.owner = { key: k => this.key(k) }; hub.layer(this.root, this.owner); this.pointers = new Map(); this.bind(); this.resize(); this.begin();
+    this.canvas = el('canvas', { 'aria-label': `${bible.minigames[id].name}, ${mod.variants[variant].name}` }); this.g = this.canvas.getContext('2d'); this.cover = el('div.gcover', { hidden: true }); this.pads = el('div.gpad', { hidden: !coarse() && !['MG04', 'MG12'].includes(id) }, [true, false].map(way => el('div', {}, (mod.pads ?? []).filter(([, n]) => (n.length === 1) === way).map(([k, name]) => this.padKey(k, name)))));
+    this.root = el('div.egame', {}, this.canvas, this.pads, el('div.gbar', {}, mod.mic && navigator.mediaDevices?.getUserMedia ? this.micro = button('Micro', () => this.listen(), { cls: 'slim', icon: 'talk', aria: 'Micro' }) : null, button('Pause', () => this.pause(), { cls: 'slim', icon: 'pause', aria: 'Pause' }), button('Quitter', () => this.stop(), { cls: 'slim', icon: 'x', aria: 'Quitter' })), this.cover);
+    this.owner = { key: k => this.key(k) }; hub.toasts.replaceChildren(); hub.layer(this.root, this.owner); this.pointers = new Map(); this.bind(); this.resize(); this.begin();
   }
   padKey(k, name) { const b = button(name, () => {}, { aria: name }); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture?.(e.pointerId); this.down(k); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => this.up(k)); return b; }
   bind() {
@@ -44,7 +45,7 @@ export class Shell {
   async begin() {
     const M = this.mod; this.input = blank(); this.over = false; this.running = false; this.loading = true; this.play = new M.Play({ level: this.level, variant: this.variant, seed: 1 + Math.floor(Math.random() * 1e6), who: this.who }); this.paint(); const run = this.run = Symbol('partie'), r = this.hub.app.sound?.rhythm, song = M.music?.(this.variant, this.level); this.tuned = false;
     if (song && r) { this.show(el('p', {}, 'Les musiciens s’accordent…')); try { this.tuned = !!(await Promise.race([r.play(song.rhythm, 2.6), wait(12000)])) || r.playing(); } catch { this.tuned = false; } if (this.run !== run || this.gone) return; if (!this.tuned) r.stop(); }
-    if (!this.tuned && !(await this.count(run))) return; this.loading = false; this.show(null); this.running = true; this.canvas.focus?.();
+    const own = !this.tuned && !this.hub.instant && this.play.count > 0; if (own) this.play.count = 0; if (!this.tuned && !(await this.count(run))) return; if (own) this.hub.play('whistle'); this.loading = false; this.show(null); this.running = true; this.canvas.focus?.();
   }
   // Trois temps avant de jouer, avec les commandes sous les yeux. En musique, l'intro du morceau en tient lieu.
   async count(run) {
@@ -70,7 +71,8 @@ export class Shell {
       let left = Math.min(0.1, dt); while (left > 1e-5 && !p.done) { const q = Math.min(1 / 60, left); left -= q; p.tick(q, i); i.press.clear(); i.free.clear(); i.moved = false; i.drag = null; i.wheel = 0; } for (const n of p.sounds.splice(0)) { this.hub.play(n); if (BUZZ[n]) this.buzz(...BUZZ[n]); } if (p.done) { this.hush(); setTimeout(() => this.result(), 900); } } else if (p.done) for (const f of p.fx) f.t = Math.min(1.1, f.t + dt); this.paint();
   }
   paint() { const g = this.g, k = this.canvas.width / W; g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; this.play.draw(g); this.play.effects(g); }
-  resize() { const w = innerWidth, h = innerHeight, s = Math.min(w / W, h / H), r = Math.min(globalThis.devicePixelRatio || 1, this.hub.app.quality ? 2 : 1.25), cw = Math.round(W * s), ch = Math.round(H * s), key = `${w} ${h} ${r}`; if (key === this.size) return; this.size = key; Object.assign(this.canvas.style, { width: cw + 'px', height: ch + 'px' }); this.canvas.width = Math.round(cw * r); this.canvas.height = Math.round(ch * r); if (this.play) this.paint(); }
+  // À l'écran large, les touches prennent les deux marges, sous les pouces, et l'image se serre un peu : rien du jeu n'est couvert.
+  resize() { const w = innerWidth, h = innerHeight, side = !this.pads.hidden && this.pads.querySelector('button') && w > h * 1.4, s = Math.min((w - (side ? 2 * EDGE : 0)) / W, h / H), r = Math.min(globalThis.devicePixelRatio || 1, this.hub.app.quality ? 2 : 1.25), cw = Math.round(W * s), ch = Math.round(H * s), key = `${w} ${h} ${r} ${!!side}`; if (key === this.size) return; this.size = key; this.root.classList.toggle('sides', !!side); Object.assign(this.canvas.style, { width: cw + 'px', height: ch + 'px' }); this.canvas.width = Math.round(cw * r); this.canvas.height = Math.round(ch * r); if (this.play) this.paint(); }
   result() {
     if (this.gone || this.over) return; this.over = true; this.running = false; const { hub, play: p, id, variant, level, partner } = this, r = hub.p.minigame(id, { score: p.score, won: p.won, level }), gain = partner && !this.shared ? life.activity(hub.p, partner) : null; this.shared = true; life.keepScore(hub.p, id, variant, level, p); const news = p.prizes?.() ?? [], box = life.book(hub.p).claw, fresh = news.filter(n => !box.includes(n)); box.push(...new Set(fresh)); hub.p.save(); hub.refresh();
     const coins = Object.entries(r.resources).filter(([, v]) => v).map(([k, v]) => `${v} ${bible.resources[k].name}`).join(', '), next = this.mod.variants[variant + 1];

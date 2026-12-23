@@ -5,7 +5,7 @@ import { Lens } from './lens.js';
 import { G } from '../../render/env.js';
 import { Pilot } from '../../render/pilot.js';
 import { ROOMS, CAST } from '../../data/elysium/index.js';
-import { PLAN, FLOORS, METRO, WIDTH, SHAFT, H, D, roomAt } from './plans.js';
+import { PLAN, FLOORS, METRO, BOTTOM, WIDTH, SHAFT, H, D, roomAt } from './plans.js';
 import { lightSet, SHARED } from './matter.js';
 import { makeSky, makeRock, makeFrames } from './outside.js';
 import { Foundry } from './foundry.js';
@@ -26,7 +26,9 @@ export class Depot {
     this.saved = ['uWet', 'uFog', 'uRain'].filter(k => G[k]).map(k => [G[k], G[k].value]); this.tints = ['uFogTint', 'uFogSun', 'uSunDir'].filter(k => G[k]?.value.clone).map(k => [G[k], G[k].value.clone()]);
     G.uWet.value = 0; if (G.uRain) G.uRain.value = 0; G.uFog.value = 0.0004; G.uFogTint.value.set(0.06, 0.04, 0.05); G.uFogSun?.value.set(0, 0, 0);
     this.lens = new Lens(app.renderer, s, this.camera, q);
-    this.sky = makeSky(); this.rock = makeRock(); this.frames = makeFrames(); s.add(this.sky.mesh, this.rock.mesh, this.frames.mesh); this.sky.set(0, 1);
+    this.sky = makeSky(); this.rock = makeRock(); this.frames = makeFrames(); // Fond sombre du bâtiment : une salle encore en préparation reste une pièce éteinte, pas un trou sur le ciel.
+    // Sous terre il déborde largement, caché par la roche, pour fermer aussi le tunnel sur les écrans très larges.
+    const slab = (w, y0, y1) => [-w / 2, y0, 0, w / 2, y0, 0, w / 2, y1, 0, -w / 2, y0, 0, w / 2, y1, 0, -w / 2, y1, 0], hole = new T.BufferGeometry(); hole.setAttribute('position', new T.Float32BufferAttribute([...slab(WIDTH + 1.6, -0.5, H - 0.2), ...slab(260, BOTTOM + 0.2, -0.5)], 3)); const dark = new T.Mesh(hole, new T.MeshBasicMaterial({ color: 0x08070b })); dark.position.z = -D / 2 - 0.35; this.hull = { mesh: dark, dispose() { dark.removeFromParent(); dark.geometry.dispose(); dark.material.dispose(); } }; s.add(this.sky.mesh, this.rock.mesh, this.frames.mesh, dark); this.sky.set(0, 1);
     this.key = new T.SpotLight(0xffffff, 0, 12, 0.6, 0.7, 1.4); this.back = new T.SpotLight(0xffffff, 0, 12, 0.8, 0.8, 1.4); this.fill = new T.HemisphereLight(0xffffff, 0x554444, 0); s.add(this.key, this.key.target, this.back, this.back.target, this.fill);
     this.rooms = {}; for (const d of ROOMS) this.rooms[d.id] = new Volume(s, PLAN[d.id], d.hue);
     this.extras = []; this.actors = new Map(); this.faces = new Map(); this.waiting = []; this.live = []; this.guests = { heroes: [], people: [], crowd: 0 }; this.cam = { x: 0, y: -15, h: 46, z: 0 }; this.aim = { ...this.cam }; this.drift = { x: 0, y: 0 }; this.hover = null; this.slot = 0; this.tick = 0;
@@ -35,7 +37,7 @@ export class Depot {
   extra(id, x, y, w = 12) { const v = new Volume(this.scene, { x, y, w }); this.extras.push(v); this.foundry.ask({ key: 'x:' + id, kind: 'extra', id }).then(d => { if (!this.gone) v.fill(d); }); return v; }
   outside() {
     const sx = -WIDTH / 2 + SHAFT / 2; this.extra('roof', 0, H + 0.02, 46); for (let i = 0; i < 8; i++) this.extra('shaft', sx, H - 4.3 * (i + 1), SHAFT);
-    this.cabin = this.extra('cabin', sx, 0, 1.7); this.lift = { y: 0, to: 0, wait: 2 }; for (let i = 0; i < 8; i++) this.extra('metro', -42 + i * 12, METRO); this.train = [0, 1, 2, 3].map(() => this.extra('train', FAR, METRO)); this.trainX = -90;
+    this.cabin = this.extra('cabin', sx, 0, 1.7); this.lift = { y: 0, to: 0, wait: 2 }; for (let i = 0; i < 12; i++) this.extra('metro', -66 + i * 12, METRO); this.train = [0, 1, 2, 3].map(() => this.extra('train', FAR, METRO)); this.trainX = -90;
   }
 
   // Applique l'état de la partie : salles ouvertes, gens présents, heure.
@@ -78,7 +80,9 @@ export class Depot {
   view(x, y, h, snap) { this.aim = { x, y, h, z: 0 }; if (snap) this.cam = { ...this.aim }; }
   overview(snap) { this.view(0, -15.4, this.full, snap); }
   // side : part de l'écran prise par un panneau, à droite.
-  room(id, side = 0) { const p = PLAN[id], a = this.camera.aspect, h = Math.max(4.9, (p.w + 0.6) / (a * (1 - side))); this.view(p.x + h * a * side / 2, p.y + 1.72, h); }
+  room(id, side = 0) { const p = PLAN[id], a = this.camera.aspect, h = Math.max(4.9, (p.w + 0.6) / (a * (1 - side))); this.view(p.x + h * a * side / 2, p.y + 1.72, h); this.above(h); }
+  // Écran étroit : le panneau tient le bas, la pièce se cadre au-dessus.
+  above(h) { if (innerWidth <= 760) this.aim.y -= h * 0.3; }
   pan(dx, dy) { const k = this.cam.h / innerHeight; this.aim.x = clamp(this.aim.x - dx * k, -24, 24); this.aim.y = clamp(this.aim.y + dy * k, -35, 5); }
   zoom(f, px = innerWidth / 2, py = innerHeight / 2) { const h = clamp(this.aim.h * f, 4.6, this.full), p = this.at(px, py), k = 1 - h / this.aim.h; this.aim.x += (p.x - this.aim.x) * k; this.aim.y += (p.y - this.aim.y) * k; this.aim.h = h; if (h > this.full * 0.97) this.overview(); }
   // Point du plan de coupe sous un pixel.
@@ -105,7 +109,7 @@ export class Depot {
     const d = await this.foundry.ask({ key: `${kind}:${id}:${key}`, kind, id, data, seed: 5, now: true }); if (this.gone || this.away?.v !== v) return false; v.fill(d);
     this.view(FAR, 1.72, kind === 'flat' ? Math.max(4.5, 8.4 / this.camera.aspect) : 4.9, true); return true;
   }
-  show(on) { for (const v of [...Object.values(this.rooms), ...this.extras]) v.group.visible = on; for (const o of [this.sky, this.rock, this.frames]) o.mesh.visible = on; for (const a of this.actors.values()) a.fig.mesh.visible = on && !!a.spot; if (this.lights) this.lights.visible = on; }
+  show(on) { for (const v of [...Object.values(this.rooms), ...this.extras]) v.group.visible = on; for (const o of [this.sky, this.rock, this.frames, this.hull]) o.mesh.visible = on; for (const a of this.actors.values()) a.fig.mesh.visible = on && !!a.spot; if (this.lights) this.lights.visible = on; }
   leave(keep) { if (!this.away) return; this.unstage(); for (const f of this.away.guests ?? []) f.dispose(); this.away.v.dispose(); this.away = null; if (!keep) { this.show(true); this.seat(true); } }
   guest(name, i = 0) { const v = this.away?.v; if (!v?.ready) return; const s = v.spots.filter(q => q.pose === 'stand'), spot = (s.length ? s : v.spots)[i]; if (!spot) return; const f = new Figure(name, this.lookFor(name), v.lights); f.place(ORIGIN(v), spot, v.lights); v.group.parent.add(f.mesh); (this.away.guests ??= []).push(f); }
 
@@ -119,7 +123,7 @@ export class Depot {
       const off = i - (n - 1) / 2, spot = { x: free + off * gap, y: 0, z: 1.75 - (n > 2 && !off ? 0.35 : 0), ry: n > 1 ? -Math.sign(off) * 0.42 : 0.12, pose: 'stand' }, one = { name, spot, pilot: this.real(name) };
       if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry + Math.PI; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
     });
-    const px = v.plan.x + free, h = n > 2 ? 2.1 : n > 1 ? 1.8 : 1.5, top = Math.max(...cast.map(c => this.lookFor(c).height ?? 1.7)); this.aim = { x: px, y: v.plan.y + top - h * 0.36, h, z: 1.75 }; this.cam = { ...this.aim, h: h * 1.35, y: this.aim.y + 0.1 };
+    const px = v.plan.x + free, h = Math.max(n > 2 ? 2.1 : n > 1 ? 1.8 : 1.5, (n > 2 ? 1.9 : n > 1 ? 1.55 : 0.8) / this.camera.aspect), top = Math.max(...cast.map(c => this.lookFor(c).height ?? 1.7)); this.aim = { x: px, y: v.plan.y + top - h * 0.36, h, z: 1.75 }; this.cam = { ...this.aim, h: h * 1.35, y: this.aim.y + 0.1 };
     const tint = new T.Color(...(v.lamps[0]?.color ?? [1, 0.9, 0.8])).lerp(new T.Color(1, 0.93, 0.88), 0.55); this.key.color.copy(tint); this.fill.color.copy(tint); this.back.color.set(CAST[cast[0]]?.home.accent ?? '#ffb0d0').lerp(new T.Color(1, 0.8, 0.9), 0.3);
     this.key.position.set(px - 1.5, v.plan.y + 2.9, 4.6); this.key.target.position.set(px, v.plan.y + 1.2, 1.7); this.back.position.set(px + 1.6, v.plan.y + 2.6, -0.6); this.back.target.position.set(px, v.plan.y + 1.35, 1.7); this.key.intensity = 11; this.back.intensity = 13; this.fill.intensity = 0.42;
   }
@@ -173,6 +177,6 @@ export class Depot {
   }
   dispose() {
     this.gone = true; this.festival(null); for (const f of this.away?.guests ?? []) f.dispose(); this.unstage(); this.away?.v.dispose(); this.foundry.dispose(); for (const v of [...Object.values(this.rooms), ...this.extras]) v.dispose(); for (const n of [...this.actors.keys()]) this.drop(n); clearFigures();
-    for (const o of [this.sky, this.rock, this.frames]) o.dispose(); this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
+    for (const o of [this.sky, this.rock, this.frames, this.hull]) o.dispose(); this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
   }
 }
