@@ -16,6 +16,7 @@ import { HERO, DUO, ray, scene } from '../render/fx/heroes.js';
 import { SUPER } from '../render/fx/supers.js';
 import { propMatter } from '../render/fx/impacts.js';
 import { propKind } from '../render/fx/props.js';
+import { GRAND, footing } from './grand.js';
 
 baseElements(Object.fromEntries(Object.entries({ ...TABLE, ...SECRETS }).map(([id, w]) => [id, w.element ?? null])));
 const rnd = a => (Math.random() - 0.5) * 2 * a, dim = (c, k = 0.5) => c.map(v => v * k), FLAT = { x: 0, y: 0, z: -1 };
@@ -159,12 +160,12 @@ const CARTE = {
 const PARTIE = {
   day(a, e) { a.setSky(e.day, e.weather); a.fx.map = a.mapId ?? a.fx.map; a.ui.say('Jour ' + e.day, HINT[e.day] ?? '', 3); }, shop(a) { a.later = { t: 1.7, run: () => { a.setMode('shop'); a.ui.shop(); } }; }, card(a) { }, buy(a) { }, sell(a) { }, fusion(a) { play(a, 'signature'); }, victory(a) { save(a); const p = a.game.pilot; for (let i = 0; i < 3; i++) a.fx.after(i * 0.4, () => a.fx.explosion(p.x + rnd(6), 7 + rnd(1), p.z - 9, 1, { r: 4, kind: 'confetti' })); a.later = { t: 3.4, run: () => { a.setMode('end'); a.ui.result(); } }; }, defeat(a) { save(a); a.later = { t: 1.8, run: () => { a.setMode('end'); a.ui.result(); } }; }
 };
-export const EVENTS = { ...TIR, ...INFECTES, ...BOSS, ...RESEAU, ...PILOTE, ...CARTE, ...PARTIE, judgment: PILOTE.super };
+export const EVENTS = { ...TIR, ...INFECTES, ...BOSS, ...RESEAU, ...PILOTE, ...CARTE, ...PARTIE, ...GRAND, judgment: PILOTE.super };
 export const KNOWN = new Set([...Object.keys(EVENTS), ...Object.keys(QUICK)]);
 // Contexte d'une super-arme pour ses recettes.
 export function superScene(a, dt = 0) { const g = a.game, u = g.super ?? {}, s = scene(a, dt); return Object.assign(s, { app: a, u, b: g.beam ?? s.aim, k: u.k ?? 1, t: u.t ?? a.time }); }
 function quick(a, e) { const [snd, look, c, size = 1, bump, text] = QUICK[e.type], p = where(a, e); LOOK[look](a.fx, p, c ?? PALE, size); play(a, snd === 'foe' ? foeSound(e.foe, 'act') : snd === 'boss:open' ? foeSound(boss(a).id ? boss(a) : e.foe, 'open') : snd, p); if (bump) a.bump(bump); if (text) a.ui.say(typeof text === 'function' ? text(e) : text, '', 1.6); }
 const say = (app, line) => { if (line?.text) app.ui.subtitle?.({ who: line.name ?? '', text: line.text, seconds: line.seconds }); };
-export function consume(app) {
+export function consume(app) { footing(app);
   app.eventCount = {}; for (const e of app.game.drain()) { say(app, app.sound.event?.(e)); if (app.world?.event) { app.world.gore = app.options?.gore !== 0; app.world.event(e, app.game); } const run = EVENTS[e.type] ?? (QUICK[e.type] ? quick : null); if (!run) continue; try { run(app, e); } catch (error) { if (!(app.broken ??= new Set()).has(e.type)) { app.broken.add(e.type); console.error(`effet « ${e.type} »`, error); } } }
 }

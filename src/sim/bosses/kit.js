@@ -13,12 +13,13 @@ function railPoint(t, u) {
   // Au-delà des bouts, la voie se prolonge tout droit. La droite de la plateforme est (cos yaw, -sin yaw).
   return { x: p.x + Math.cos(yaw) * more, z: (p.z ?? 0) - Math.sin(yaw) * more, yaw };
 }
-export function world(s, u, d = 0) { const p = railPoint(s.map.tracks[0], u); return { x: p.x - Math.sin(p.yaw) * d, z: p.z - Math.cos(p.yaw) * d }; }
+// Grand Siège : d se compte depuis le pied du mur, et rien ne va plus près.
+export function world(s, u, d = 0) { if (s.grand) d += s.map.foot; const p = railPoint(s.map.tracks[0], u); return { x: p.x - Math.sin(p.yaw) * d, z: p.z - Math.cos(p.yaw) * d }; }
 export function local(s, x, z) {
   const t = s.map.tracks[0]; if (!samples.has(t)) samples.set(t, Array.from({ length: 97 }, (_, i) => { const u = t.min + (t.max - t.min) * i / 96; return [u, railPoint(t, u)]; }));
   const far = q => (q.x - x) ** 2 + (q.z - z) ** 2; let [u] = samples.get(t).reduce((a, o) => (far(o[1]) < far(a[1]) ? o : a)), step = (t.max - t.min) / 96;
   for (let i = 0; i < 14; i++, step /= 2) for (const k of [-step, step]) if (far(railPoint(t, u + k)) < far(railPoint(t, u))) u += k;
-  const p = railPoint(t, u), dx = x - p.x, dz = z - p.z; return { u: u + (t.loop ? 0 : dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)), d: -dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) };
+  const p = railPoint(t, u), dx = x - p.x, dz = z - p.z; return { u: u + (t.loop ? 0 : dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)), d: -dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) - (s.grand ? s.map.foot : 0) };
 }
 export const pilotU = s => (s.pilot.track ? local(s, s.pilot.x, s.pilot.z).u : s.pilot.u);
 // Partie jouable de la voie : 14 m de part et d'autre au plus. Sur une boucle ou une très longue voie, elle suit la pilote.
@@ -47,7 +48,7 @@ export const turn = (b, a, dt, k = 5) => { b.heading += angle(a - b.heading) * M
 export const face = (s, b, dt, k = 4) => turn(b, Math.atan2(s.pilot.x - b.x, s.pilot.z - b.z), dt, k);
 // Avance vers un point du monde en suivant la voie ; renvoie true à l'arrivée (near = distance suffisante).
 export function go(s, b, goal, speed, dt, near = 0.05) {
-  const t = s.map.tracks[0], a = local(s, b.x, b.z), g = local(s, goal.x, goal.z), du = gap(t, g.u, a.u), dd = g.d - a.d, l = Math.hypot(du, dd), move = speed * pace(b) * dt;
+  const t = s.map.tracks[0], a = local(s, b.x, b.z), g = local(s, goal.x, goal.z); if (s.grand && b.boss) g.d = Math.max(g.d, b.r * 0.4); const du = gap(t, g.u, a.u), dd = g.d - a.d, l = Math.hypot(du, dd), move = speed * pace(b) * dt;
   if (l <= near) return true; const k = Math.min(1, move / l), n = world(s, a.u + du * k, a.d + dd * k), dx = n.x - b.x, dz = n.z - b.z; if (b.run) turn(b, Math.atan2(dx, dz), dt, 8);
   b.x = n.x; b.z = n.z; return l - move <= near;
 }

@@ -73,4 +73,4 @@ Le Collectif n'a pas de visage, alors il emprunte ceux qu'il connaît. En phase 
 
 Premier boss à 11 800 PV, puis +700 à chaque suivant : une arme de départ bien jouée doit pouvoir finir la série de cinq. Portée des armes courtes pendant l'assaut : D69. Patient Zero soigné deux fois par un tir trop pressé affiche un conseil : attendre qu'il se découvre.
 
-Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première rencontre finie face à un boss, perdue ou gagnée (D80). Une boutique tous les trois boss. Records locaux par difficulté, temps et générateurs sauvés.
+Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première rencontre finie face à un boss, perdue ou gagnée (D81). Une boutique tous les trois boss. Records locaux par difficulté, temps et générateurs sauvés.

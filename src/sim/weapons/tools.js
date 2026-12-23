@@ -49,6 +49,7 @@ export function blast(s, { x, y = 0.5, z, r, damage, element = null, source = 'm
     const l = Math.hypot(f.x - x, f.z - z), power = 1 - falloff * Math.min(1, Math.max(0, l - f.r) / reach), d = norm({ x: f.x - x, y: 0.3, z: f.z - z }); foes.push(f);
     s.damage(f, 'torso', power, middle(f), d, 12, { damage, source, element, area: true, weapon }); if (knock) s.push(f, d.x * knock * power * 0.5, d.z * knock * power * 0.5);
   }
+  if (damage > 0) s.grand?.burst(x, z, reach, damage, falloff, source);
   for (const p of [...s.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) s.hitProp(p, damage);
   return { foes, kills: foes.filter(f => f.hp <= 0) };
 }
@@ -81,7 +82,8 @@ export function chain(s, from, first, { jumps = 1, range = 6, damage, power = 1,
 // --- Visée -------------------------------------------------------------------------------------
 export const along = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
 export function aimPoint(s, { o, d }, far = 60) {
-  const h = s.trace(o, d); if (h && h.t <= 90) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe };
+  if (s.grand) far = 260;
+  const h = s.trace(o, d); if (h && h.t <= (s.grand ? 260 : 90)) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe };
   const t = d.y < -1e-3 ? Math.min(far, (0.05 - o.y) / d.y) : far; return along(o, d, t);
 }
 export const muzzle = (s, shot) => shot?.from ?? { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.62, z: s.pilot.z - 0.1 };
