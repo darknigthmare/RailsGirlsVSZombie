@@ -1,5 +1,6 @@
 // Atelier de développement, absent de la version construite : montre quelques modèles sans charger tout le jeu.
 // studio.html?kind=foe&ids=Z001,Z021&t=1.2 | kind=pilot&ids=Ashley:C001,Raven:C101 | kind=weapon&ids=W001 | kind=gen&ids=GEN01,GEN09 | kind=map&ids=M001&weather=MET04 (voir mapshot.js)
+import { gi } from '../render/gi/index.js';
 import * as T from 'three';
 import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
@@ -7,10 +8,11 @@ import { Post } from '../render/post.js';
 import { Fx } from '../render/fx.js';
 import { SHAPES } from '../sim/shapes.js';
 
-const q = new URLSearchParams(location.search), kind = q.get('kind') ?? 'foe', ids = (q.get('ids') ?? 'Z001').split(','), time = Number(q.get('t') ?? 1), Q = Number(q.get('q') ?? 0), day = Number(q.get('day') ?? 2);
+const q = new URLSearchParams(location.search), kind = q.get('kind') ?? 'foe', ids = (q.get('ids') ?? 'Z001').split(','), time = Number(q.get('t') ?? 1), level = Number(q.get('q') ?? 0), Q = Math.min(2, level), day = Number(q.get('day') ?? 2);
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 async function main() {
   if (kind === 'sky') return (await import('./skylab.js')).default(q);
+  if (kind === 'light') return (await import('./lightbox.js')).default(q);
   if (kind === 'map') return (await import('./mapshot.js')).default(q);
   const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.1, 500), sky = new Sky(renderer, 0), s = skyFor(day); sky.set(s); sky.uniforms.uCover.value = 0.5; sky.uniforms.uDense.value = 1; scene.add(sky.dome); sky.render(true); scene.environment = sky.environment(); scene.environmentIntensity = 1.3;
@@ -27,8 +29,8 @@ async function main() {
   else if (kind === 'gen') { floor(); const { Generators } = await import('../render/machines.js'), g = new Generators(scene, fx), gens = ids.map((id, i) => ({ id, slot: i, x: (i - (n - 1) / 2) * 2.4, z: 0, hp: num('hp', 100), max: 100, off: 0 })); width = n * 2.4; high = 2.6; tick = (dt, t) => g.update(gens, dt, t, true); }
   else { const { createMap } = await import('../render/maps/index.js'), { MAPS } = await import('../sim/maps/index.js'), map = await createMap(ids[0], { scene, renderer, quality: Q }), game = { map: MAPS[ids[0]], mapId: ids[0], props: [], foes: [], gens: [], time: 0, phase: 'combat', pilot: { x: 0, y: 0, z: 0, yaw: 0 }, dayTime: num('daytime', 5) }; reflect = c => map.reflect(c, []); tick = (dt, t) => map.update(t, false, dt, game); const p = MAPS[ids[0]].tracks[num('track', 0)].at(num('u', 0)), h = new T.Group(); h.position.set(p.x, p.y, p.z); h.rotation.y = p.yaw; scene.add(h); h.updateMatrixWorld(true); camera.fov = 55; camera.updateProjectionMatrix(); camera.position.copy(h.localToWorld(new T.Vector3(num('cx', 0.66), num('cy', 2.7), num('cz', 3.55)))); camera.lookAt(h.localToWorld(new T.Vector3(num('lx', 0.4), num('ly', 1.5), num('lz', -14)))); }
   if (kind !== 'map') { const half = Math.tan(camera.fov * Math.PI / 360), d = num('dist', Math.max(high / 2 / half * 1.15, width / 2 / half / camera.aspect * 1.05)); camera.position.set(num('cx', 0), num('cy', high * 0.55), d); camera.lookAt(0, num('ly', high * 0.48), 0); }
-  const post = new Post(renderer, scene, camera, 0), dt = 1 / 30; for (let t = 0; t < time; t += dt) { G.uTime.value = t; tick(dt, t); fx.update(dt, t, 0); }
+  const post = new Post(renderer, scene, camera, level), dt = 1 / 30; for (let t = 0; t < time; t += dt) { G.uTime.value = t; tick(dt, t); fx.update(dt, t, 0); }
   // Deux images : la première compile, la seconde sert à la capture.
-  for (let i = 0; i < 2; i++) { reflect?.(camera); post.render(dt, time, G.uSunDir.value, kind === 'map' ? 0.4 : 0); } window.info = [renderer.info.render.calls, renderer.info.render.triangles]; window.done = true;
+  for (let i = 0; i < num('frames', level ? 12 : 2); i++) { gi.update({ renderer, scene, camera, sky, sun, fx }, dt); reflect?.(camera); post.render(dt, time, G.uSunDir.value, kind === 'map' ? 0.4 : 0); } window.info = [renderer.info.render.calls, renderer.info.render.triangles]; window.done = true;
 }
 main().catch(e => { console.error(e.stack ?? String(e)); window.done = true; });

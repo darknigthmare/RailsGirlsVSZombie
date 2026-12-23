@@ -1,3 +1,4 @@
+import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { G } from './render/env.js';
@@ -28,7 +29,7 @@ class App {
   constructor() { this.options = options; this.heroes = HEROES; this.profile = Profile.load(); this.sound = new Sound(); this.ui = new UI(this); this.game = null; this.keys = new Set(); this.pointer = { x: innerWidth / 2, y: innerHeight * 0.45 }; this.firing = false; this.paused = false; this.time = 0; this.acc = 0; this.shake = 0; this.flash = 0; this.white = 0; this.hurt = 0; this.stop = 0; this.hole = 0; this.pressed = {}; this.view = { pos: new T.Vector3(), look: new T.Vector3() }; this.bolt = 6; }
 
   async init() {
-    const q = this.quality = query.has('q') ? Number(query.get('q')) : options.quality === 'auto' ? (touch ? 0 : 1) : options.quality;
+    const level = this.level = query.has('q') ? Number(query.get('q')) : options.quality === 'auto' ? (touch ? 0 : 1) : options.quality, q = this.quality = Math.min(2, level); // Cinéma ne change que la chaîne d'image et la lumière
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
     this.ratio = Number(query.get('ratio')) || Math.min(devicePixelRatio, [1, 1.25, 1.75][q]); renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
@@ -41,7 +42,7 @@ class App {
     await progress(48, 'Le réseau se met sous tension…'); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.turret.weapon(options.weapon); this.gens = new Generators(scene, this.fx);
     await progress(60, 'La pilote enfile sa tenue…'); this.pilot = new Pilot(this.carrier); this.pilot.dress(options.hero, options.outfit);
     await progress(74, 'La horde approche…'); this.horde = new Horde(scene, this.fx, q); this.horde.warmup();
-    this.post = new Post(renderer, scene, this.camera, q); for (const k of ['motion', 'gore', 'calm', 'clear', 'master', 'music', 'sfx']) this.option(k, options[k], true);
+    this.post = new Post(renderer, scene, this.camera, level, options.graphics); for (const k of ['motion', 'gore', 'calm', 'clear', 'master', 'music', 'sfx']) this.option(k, options[k], true);
     this.setSky(1, 'MET03', true); this.game = this.newGame(); this.bind(); 
     await this.stream.prepare(this.game, null, (k, text) => progress(80 + 20 * k, text ?? 'Dernières vérifications…'));
     this.home(); const l = document.querySelector('#load'); l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => l.remove(), 900); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
@@ -110,7 +111,7 @@ class App {
     this.key.intensity += ((this.title ? 7 : 0) - this.key.intensity) * Math.min(1, dt * 6); if (this.title) { r.position.set(1.15, 0, 1.95); r.rotation.y = Math.PI - 0.28; } else { r.position.set(Math.sin(ry) * 0.86, 0.725, -0.1 + Math.cos(ry) * 0.86); r.rotation.y = ry; }
     this.gens.update(g.gens, step, t, g.phase !== 'boss'); this.horde.update(step, t); fx.update(step, t, this.air.storm + (this.air.rain > 0.9 ? 0.4 : 0)); this.world.update(t, options.calm, step, g); updateCamera(this, dt, step);
     const gr = this.post.grade.uniforms; this.hurt *= Math.exp(-step * 2.4); this.white *= Math.exp(-step * 2.2); gr.uHurt.value = Math.max(this.hurt, this.mode === 'fight' && p.hp < p.max * 0.35 ? 0.35 + 0.1 * Math.sin(t * 5) : 0); gr.uWhite.value = this.white; gr.uHeat.value = this.mode === 'fight' ? Math.max(0, g.gun.heat / 100 - 0.45) * options.motion : 0;
-    this.stream.before(step); this.sky.render(); if (this.stream.mirror()) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, t, G.uSunDir.value, this.rays); this.stream.after(dt);
+    this.stream.before(step); this.sky.render(); gi.update(this, dt); if (this.stream.mirror()) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, t, G.uSunDir.value, this.rays); this.stream.after(dt);
     if (this.mode === 'fight') this.ui.frame(g); const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 || g.combo >= 25 ? 3 : near > 5 || g.combo >= 10 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g });
   }
 }
