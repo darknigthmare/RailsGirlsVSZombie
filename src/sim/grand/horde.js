@@ -1,0 +1,35 @@
+// La marée d'un jour : tout le monde est là dès l'aube, au loin, et chacun a son heure de départ. Tirages sur s.hordeRandom seulement.
+import { SHAPES } from '../shapes.js';
+import { INFECTED, install } from '../infected.js';
+import { ROSTERS } from '../director.js';
+import { data } from '../core.js';
+import { ABSENT, TUNING } from './rules.js';
+
+const elite = id => INFECTED[id].tags.includes('Élites');
+export const pool = (s, day = s.day) => { const all = ROSTERS[s.map.id].filter(z => !ABSENT.has(z.id)), list = all.filter(z => z.fromDay <= day); return list.length ? list : [all[0]]; };
+const draw = (random, list) => { let roll = random() * list.reduce((n, z) => n + z.weight, 0); return list.find(z => (roll -= z.weight) < 0) ?? list[0]; };
+
+// → [{ id, at (arrivée devant le mur), lane (emplacement visé), x, z, wave }], le même format que le directeur commun.
+export function tide(s) {
+  install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, i = Math.min(day, rules.days.length) - 1, length = rules.days[i], threat = rules.threat[Math.min(i, rules.threat.length - 1)];
+  const total = Math.floor(TUNING.bodies(threat) * rules.density * rules.crisis), list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
+  const waves = Math.min(7, 2 + Math.ceil(day * 0.5)), out = []; let elites = day < 7 ? 0 : day < 9 ? 1 : 2, last = -1;
+  for (let w = 0; w < waves; w++) {
+    // Une vague vise un bastion à la fois ; les suivantes changent de bastion. La troisième moitié du jour pousse le plus fort.
+    const share = data.rhythm.budget, phase = (w + 0.5) / waves, k = phase < 0.2 ? share[0] * 1.6 : phase < 0.5 ? share[1] * 1.2 : phase < 0.85 ? share[2] * 1.15 : share[3] * 1.2; let budget = total * k, special = budget * (heavy.length ? 1 - TUNING.mass.share : 0);
+    const alive = s.map.slots.map((_, n) => n).filter(n => s.gens.some(g => g.slot === n && g.hp > 0)), others = alive.filter(n => n !== last), lane = (others.length ? others : alive.length ? alive : [0])[Math.floor(random() * Math.max(1, (others.length || alive.length)))] ?? 0; last = lane;
+    const start = 1.5 + (length - 22) * w / waves, span = Math.max(8, (length - 22) / waves * 0.95), roads = s.map.grand.roads, road = roads[Math.floor(random() * roads.length)]; budget -= special;
+    const put = (id, more) => { const at = start + Math.pow(random(), 0.8) * span; out.push({ id, at, wave: w, lane: random() < 0.8 ? lane : alive[Math.floor(random() * alive.length)] ?? lane, x: road + (random() - 0.5) * 34, z: 0, deep: random(), ...more }); };
+    for (let n = 0; special > 2 && n < 40; n++) { const fit = heavy.filter(z => z.cost <= special * 1.4 && (!elite(z.id) || elites > 0)); if (!fit.length) break; const z = draw(random, fit); if (elite(z.id)) elites--; special -= z.cost; put(z.id); }
+    budget += Math.max(0, special); while (budget >= 1) { const z = draw(random, mass.filter(o => o.cost <= budget)); if (!z) break; budget -= z.cost; put(z.id); }
+  }
+  // Place au loin : ceux qui partent les premiers sont devant.
+  out.sort((a, b) => a.at - b.at); const M = s.map, near = M.foot + TUNING.line, deep = M.grand.depth - near;
+  out.forEach((e, n) => { const k = n / Math.max(1, out.length - 1); e.z = -(near + 14 + (deep - 16) * Math.min(1, k * 0.85 + e.deep * 0.15)); e.x = Math.max(-M.grand.width, Math.min(M.grand.width, e.x * (1 - 0.15 * k))); delete e.deep; });
+  return out;
+}
+// Corps simplifié : assez de champs pour être visé, touché et compté.
+export function body(s, e) {
+  const d = INFECTED[e.id], q = SHAPES[e.id], light = d.cost <= TUNING.mass.cost, hp = Math.round(d.hp * (light ? TUNING.mass.hp : TUNING.heavy.hp));
+  return { uid: s.nextId++, id: e.id, name: d.name, far: true, tags: d.tags, marks: {}, cost: d.cost, hp, max: hp, h: q.h, r: q.r, head: q.head, x: e.x, y: 0, z: e.z, x0: e.x, z0: e.z, at: e.at, lane: e.lane, wave: e.wave, heading: 0, seed: s.hordeRandom(), speed: 0, stun: 0, slow: 0, slowBy: 0, still: !!e.still };
+}

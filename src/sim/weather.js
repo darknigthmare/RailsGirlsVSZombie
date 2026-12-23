@@ -54,7 +54,7 @@ export function rollWeather(s, day) {
 export const visibility = s => Math.min(s.rules.sight ?? CLEAR, s.sight ?? CLEAR, s.rules.weather || ['EVH01', 'EVH05'].includes(s.dayEvent) ? SIGHT[s.weather] ?? CLEAR : CLEAR);
 // Une cible est visible si elle est proche, éclairée (lampe, fusée, générateur allumé) ou si ses yeux luisent.
 export function seen(s, f) {
-  const far = visibility(s), p = s.pilot, d = Math.hypot(f.x - p.x, f.z - p.z); if (d <= far || f.boss && !f.hidden || s.eyes) return true;
+  const far = visibility(s) * (s.grand ? 2.6 : 1), p = s.pilot, d = Math.hypot(f.x - p.x, f.z - p.z); if (d <= far || f.boss && !f.hidden || s.eyes) return true;
   if (s.lamp && lit(s.lamp, f)) return true;
   return (s.lights ?? []).some(l => Math.hypot(l.x - f.x, l.z - f.z) <= l.r) || s.gens.some(g => g.hp > 0 && !g.off && Math.hypot(g.x - f.x, g.z - f.z) <= 4);
 }

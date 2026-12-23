@@ -1,0 +1,28 @@
+// Réglages communs du Grand Siège. Tous « à confirmer » (D80). Le Classic Siege de référence n'en lit aucun.
+export const TUNING = {
+  modes: ['MODE001'],
+  sight: 260, // portée utile des tirs, en mètres
+  live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
+  line: 44, // la foule devient réelle à cette distance du pied du mur
+  sea: [150, 380], // taille de la foule, premier et dernier jour
+  march: 5.6, rush: 1.9, stride: 1.1, // vitesse de la foule lointaine, puis élan ajouté en plaine aux petits et aux gros (m/s)
+  days: d => Math.round(d + 16), credits: 2,
+  bodies: threat => 48 + threat * 1.9, // budget du jour avant densité et crise
+  mass: { cost: 2, share: 0.74, hp: 0.33, dps: 1 }, heavy: { hp: 0.75 },
+  pile: { need: H => Math.round(8 + H * 0.45), rise: 2.6 },
+  ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
+  gate: { from: 2, hp: 900, step: 90, share: 0.16, delay: 4, warn: 0.4 },
+  spit: 40
+};
+// Nage, dort ou guette sur place : ces espèces n'ont pas de sens en plaine sous un mur.
+export const ABSENT = new Set(['Z010', 'Z030', 'Z039', 'Z055', 'Z061', 'Z064', 'Z069']);
+// Une arme vue d'en haut : même dégâts, portée et vitesse à l'échelle du terrain.
+export function tune(w) {
+  const o = { ...w, reach: TUNING.sight, far: 200, life: Math.max(8, w.life ?? 4) };
+  if (w.range) o.range = w.range * 2.3; if (w.radius) o.radius = w.radius * 1.35; if (w.speed) o.speed = w.speed * 2; if (w.falloff) o.falloff = [w.falloff[0] * 3, w.falloff[1] * 3, w.falloff[2]]; if (w.pierce !== undefined || w.kind === 'bullet') o.pierce = (w.pierce ?? 0) + 1;
+  return o;
+}
+export const EFFECT = { id: 'grand', stats: {
+  railSpeed: 0.55, energy: -0.6, duoGain: -0.6,
+  foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
+} };
