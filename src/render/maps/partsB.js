@@ -37,14 +37,11 @@ const PLANKS = `float pu=abs(vWN.x)>.6?vW.z:vW.x;vec2 kq=vec2(pu/.24,vW.y*.35);f
 
 // Pied des murs : la crasse et l'ombre remontent sur un bon mètre, de façon irrégulière. Sans effet en étage ni sous le niveau zéro.
 const FOOT = `float fo=smoothstep(1.25,.0,vW.y+(n3(vW*vec3(1.7,.9,1.7))-.5)*.7)*step(-.25,vW.y)*step(abs(normalize(vWN).y),.7);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.47,.44),fo);`;
-// Même ombre côté sol : carte vue de dessus, calculée une fois à partir de tout ce qui est bâti près du sol.
-const MAP = 128, CELLS = 384, SHADE = /* glsl */`{vec2 fu=vW.xz/${MAP}.+.5;float ft=texture2D(tFeet,fu).r;float fe=ft*(.75+.5*n2(vW.xz*3.1));diffuseColor.rgb*=1.-.62*fe;
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.93,.78),fe*.6);gDetail+=(n2(vW.xz*11.)-.5)*.35*smoothstep(.15,.6,ft);}`;
 const SWAY = 'vec4 gp=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\ngp=instanceMatrix*gp;\n#endif\nfloat gh=max(position.y,0.),' +
   'gk=sin(uTime*1.7+gp.x*.35+gp.z*.27)*.6+sin(uTime*3.9+gp.x*1.3-gp.z)*.25+uWind.z*.8;transformed.xz+=uWind.xy*gk*gh*gh*';
 // Végétation : toute la carte plie sous le même vent, du bas vers le haut.
 export function windy(m, k = 0.02) {
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey;
+  const old = m.onBeforeCompile, key = m._giKey ?? m.customProgramCacheKey; // _giKey : clé d'origine quand la lumière globale (gi/inject.js) enveloppe la matière
   m.onBeforeCompile = c => {
     old.call(m, c); c.uniforms.uWind = G.uWind; c.uniforms.uTime = G.uTime;
     const time = /uniform float uTime/.test(c.vertexShader) ? '' : 'uniform float uTime;', wind = /uniform vec3 uWind/.test(c.vertexShader) ? '' : 'uniform vec3 uWind;';
@@ -90,41 +87,20 @@ export class Place {
   // Un ensemble posé à la racine est découpé en zones (streaming) ; ses pièces lumineuses sont signalées à la lumière globale.
   build(k, parent = this.root, opts) {
     this.luminous(k, parent); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
-    this.footprint(k); const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c);
+    const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c);
       const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
     for (const [name, kit] of zones) { if (!this.chunks.has(name)) { const g = new T.Group(); g.name = `${this.id} ${name}`; g.userData.chunk = true; this.chunks.set(name, this.add(g));
       } kit.build(this.chunks.get(name), opts); }
   }
-  // Sol de la carte : la surface propre à la carte, puis l'ombre au pied de ce qui est bâti.
-  floor(surface, opts, { head = '', uniforms = {}, metal = '', emissive = '' } = {}) {
-    this.feet = new Float32Array(CELLS * CELLS); this.footTex = new T.DataTexture(new Uint8Array(CELLS * CELLS), CELLS, CELLS, T.RedFormat);
-      this.footTex.magFilter = this.footTex.minFilter = T.LinearFilter; this.trash.push(this.footTex);
-    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}${SHADE}`, key: this.id, ...opts }),
+  // Sol de la carte. L'ombre au pied de ce qui est bâti vient de ground.contact(), relevée à la première image ; dirt : force du bas-côté terreux.
+  floor(surface, { dirt = 0.8, ...opts }, { head = '', uniforms = {}, metal = '', emissive = '' } = {}) {
+    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}`, key: this.id, ...opts }),
       m = g.mesh.material, old = m.onBeforeCompile;
     m.onBeforeCompile = c => {
-      Object.assign(c.uniforms, uniforms, { tFeet: { value: this.footTex } }); old.call(m, c);
-      c.fragmentShader = c.fragmentShader.replace('float gDetail,', `uniform sampler2D tFeet;${head}float gDetail,`).replace('#include <emissivemap_fragment>',
+      Object.assign(c.uniforms, uniforms); old.call(m, c);
+      c.fragmentShader = c.fragmentShader.replace('float gDetail,', `${head}float gDetail,`).replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n${emissive}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${metal}`);
-    }; return g;
-  }
-  // Relève les arêtes basses des pièces : seules comptent celles qui touchent le sol et montent au-dessus du genou.
-  footprint(k, dx = 0, dz = 0) {
-    if (!this.feet) return; const F = this.feet, S = CELLS / MAP; this.footDirty = true;
-    for (const [m, list] of k.sets) { if (m.isMeshBasicMaterial || m.transparent) continue; for (const g of list) {
-      g.computeBoundingBox(); const b = g.boundingBox; if (b.min.y > 0.3 || b.max.y < 0.32 || b.max.x - b.min.x > 100) continue; const p = g.attributes.position.array, n = p.length;
-      for (let i = 0; i < n; i += 9) for (let j = 0; j < 3; j++) { const a = i + j * 3, c = i + (j + 1) % 3 * 3; if (p[a + 1] > 0.6 || p[c + 1] > 0.6) continue;
-        const x0 = p[a] + dx, z0 = p[a + 2] + dz, ex = p[c] + dx - x0, ez = p[c + 2] + dz - z0, steps = Math.min(400, Math.ceil(Math.hypot(ex, ez) * S) + 1); for (let q = 0; q <= steps; q++) {
-        const u = Math.floor((x0 + ex * q / steps) * S + CELLS / 2), v = Math.floor((z0 + ez * q / steps) * S + CELLS / 2); if (u >= 0 && v >= 0 && u < CELLS && v < CELLS) F[v * CELLS + u] = 1;
-        } }
-    } }
-  }
-  // Deux flous superposés : un trait serré au contact, une ombre large autour.
-  bakeFeet() {
-    this.footDirty = false; const N = CELLS, blur = (src, r) => { let a = src; for (const step of [1, N]) { const out = new Float32Array(N * N); for (let l = 0; l < N; l++) {
-      const at = step === 1 ? l * N : l; let sum = 0; for (let i = -r; i < N; i++) { if (i + r < N) sum += a[at + (i + r) * step]; if (i - r - 1 >= 0) sum -= a[at + (i - r - 1) * step];
-      if (i >= 0) out[at + i * step] = sum / (2 * r + 1); } } a = out; } return a; };
-    const near = blur(this.feet, 1), wide = blur(blur(this.feet, 3), 3), d = this.footTex.image.data; for (let i = 0; i < d.length;
-      i++) d[i] = Math.min(255, (near[i] * 0.75 + Math.min(1, wide[i] * 3.2) * 0.62) * 255); this.footTex.needsUpdate = true;
+    }; this.dirt = dirt; return g;
   }
   // Zone d'une pièce, d'après son centre. Une carte circulaire la redéfinit par secteurs.
   zone(c) { return c.z < -58 || Math.abs(c.x) > 46 ? 'horizon' : c.z < -33 ? 'fond' : c.x < -15 ? 'ouest' : c.x > 15 ? 'est' : c.z > -5 ? 'voie' : 'champ'; }
@@ -137,7 +113,7 @@ export class Place {
       const top = Math.max(m.color.r, m.color.g, m.color.b, 1e-3), hue = m.color.clone().multiplyScalar(1 / top); for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c);
       g.boundingBox.getSize(e); const area = (e.x * e.y + e.y * e.z + e.x * e.z) / 1.5, key = [m.uuid, Math.round(c.x / 2.5), Math.round(c.y / 2.5), Math.round(c.z / 2.5)].join();
       const o = cells.get(key) ?? { hue, power: 0, n: 0, at: new T.Vector3() }; o.power += top * (0.4 + area * 2.2); o.n++; o.at.add(c); cells.set(key, o); } }
-    for (const o of cells.values()) { const p = Math.min(120, o.power * 1.6); o.at.multiplyScalar(1 / o.n);
+    for (const o of cells.values()) { const p = Math.min(60, o.power * 0.6); o.at.multiplyScalar(1 / o.n);
       this.lume(o.hue, p, Math.min(20, 2.5 + Math.sqrt(p) * 1.5), o.at.x, o.at.y, o.at.z, parent); }
   }
   point(color, intensity, range, x, y, z, parent = this.root) { const l = new T.PointLight(color, intensity, range, 1.7); l.position.set(x, y, z); l.base = intensity; parent.add(l); return l; }
@@ -170,7 +146,7 @@ export class Place {
     m.envMapIntensity = this.envPower; this.lit.push(m); } }); }
   ambient(k) { for (const m of this.lit ?? []) m.envMapIntensity = this.envPower * k; }
   update(t, calm, dt = 1 / 60, game = null) {
-    if (this.footDirty) this.bakeFeet(); this.time = t; const day = game?.day ?? 1; for (const s of this.stages) { const want = day >= s.fall ? 1 : day >= s.crack ? 0.18 : 0;
+    if (this.dirt !== undefined) { this.ground.contact(100, 0, -14, this.dirt); this.dirt = undefined; } this.time = t; const day = game?.day ?? 1; for (const s of this.stages) { const want = day >= s.fall ? 1 : day >= s.crack ? 0.18 : 0;
       if (s.k === null) s.k = want; if (s.k !== want || !s.done) { s.k = Math.abs(want - s.k) < 0.002 ? want : DAMP(s.k, want, Math.min(1, dt * 1.6)); s.done = s.k === want;
       s.run(s.node, s.k); } }
     for (const f of this.ticks) f(t, calm, Math.min(dt, 0.1), game, game?.site);

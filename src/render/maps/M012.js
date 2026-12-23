@@ -44,7 +44,7 @@ export default class Lazarus extends Place {
     this.beat = { value: 0 }; this.root_ = { value: 0 }; this.lampColor = lamp.color.clone();
 
     // --- Sol ciré et voies encastrées ------------------------------------------------------------
-    this.floor(SURFACE, { size: 140, polish: 0.85, roughness: 0.4, puddles: 0.3 }, { head: 'uniform float uRoot;float gRoot=0.;', uniforms: {
+    this.floor(SURFACE, { dirt: 0.15, size: 140, polish: 0.85, roughness: 0.4, puddles: 0.3 }, { head: 'uniform float uRoot;float gRoot=0.;', uniforms: {
       uRoot: this.root_ }, emissive: 'totalEmissiveRadiance+=gRoot*vec3(1.5,.22,3.);' });
     this.rails(k, M, { sleeper: 0.8 });
 
@@ -53,8 +53,8 @@ export default class Lazarus extends Place {
     this.build(k); this.build(s); this.doors(M); this.shutters(M);
 
     // --- Lumières ----------------------------------------------------------------------------------
-    this.white = [[-9, -9], [9, -9], [0, -16]].map(([x, z]) => this.point(0xdcebff, 150, 26, x, 8.6, z)); this.glowing = this.point(0x8a2cff, 1500, 46, 0, 8.5, -37);
-      this.under = this.point(0xa64bff, 380, 24, 0, 2.4, -28); this.red = this.point(0xff2416, 0, 34, 0, 7.5, -5);
+    this.white = [[-9, -9], [9, -9], [0, -16]].map(([x, z]) => this.point(0xdcebff, 70, 26, x, 8.6, z)); this.glowing = this.point(0x8a2cff, 850, 46, 0, 8.5, -37);
+      this.under = this.point(0xa64bff, 190, 24, 0, 2.4, -28); this.red = this.point(0xff2416, 0, 34, 0, 7.5, -5);
     this.add(motes({ count: q ? 260 : 120, at: [0, 4, -14], box: [38, 8, 30], size: 0.03, color: [0.9, 0.92, 1], power: 0.5, vel: [0.04, -0.03, 0.05], twinkle: 0.4 }));
     this.add(motes({ count: q ? 160 : 80, at: [0, 5, -34], box: [34, 10, 18], size: 0.06, color: [0.65, 0.25, 1], power: 2, vel: [0, 0.22, 0.06], sway: 0.7, twinkle: 0.7 }));
     const cones = DOORS.map(d => ({ from: [d.x * 0.7, 5.4, WALL - 7], to: [d.x * 1.06, 0.1, WALL + 11], r0: 1.4, r: 3.6, color: 0x9a45ff, power: 2 }));
