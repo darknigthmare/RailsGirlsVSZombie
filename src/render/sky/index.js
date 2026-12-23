@@ -96,7 +96,7 @@ export class Sky {
   }
   setGraphics(g) { const l = clamp((g?.clouds ?? this.level) | 0, 0, 3); if (l === this.level) return; this.level = l; this.clouds.set(l); this.pano.value = this.clouds.pano.texture; this.near.value = this.pano.value; this.fresh = false; this.clouds.panorama(true); }
   // Éclairage d'environnement en une fois : chargement, changement de carte, image fixe.
-  environment() { const next = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 100, { size: 128 }); this.envs.forEach(e => e.dispose()); this.envs = [next, null]; this.stage = 0; this.env = next; return next.texture; }
+  environment() { const next = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 100, { size: 128 }); this.envs.forEach(e => e?.dispose()); this.envs = [next, null]; this.stage = 0; this.env = next; return next.texture; }
   // Le même, une petite étape par image : six faces, puis un flou par niveau. La nouvelle lumière ne remplace l'ancienne qu'une fois terminée. Renvoie la texture quand elle est prête.
   breathe() {
     const p = this.pmrem, r = this.renderer; if (!this.env) return this.environment(); if (!p._sceneToCubeUV || !p._blur) { if (this.stage++ < 90) return null; return this.environment(); }
