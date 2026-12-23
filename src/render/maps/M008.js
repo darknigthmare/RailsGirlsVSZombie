@@ -25,9 +25,9 @@ export default class Underground extends Place {
     this.sky = {
       hours: [[1, { sun: [0.1, 0.55, -1], sunColor: [0.5, 0.75, 1.15], zenith: [0.012, 0.017, 0.026], horizon: [0.05, 0.075, 0.11], night: 0.7 }]], indoor: true, room: {
         up: [0.016, 0.019, 0.026], side: [0.022, 0.026, 0.036], close: 1 },
-      light: 0.12, fill: 0.09, fillColor: [0.6, 0.75, 1], ambient: 0.3, env: 0.5, fog: 0.45, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
+      light: 0.12, fill: 0.09, fillColor: [0.6, 0.75, 1], ambient: 0.22, env: 0.35, fog: 0.3, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
         rays: 0.2, dust: 0.1, floor: [0.02, 0.018, 0.016],
-      look: { shadow: [0.92, 1.0, 1.1], light: [1.05, 1.0, 0.95], sat: 1.12, exposure: 1.3 }
+      look: { shadow: [0.92, 1.0, 1.1], light: [1.05, 1.0, 0.95], sat: 1.12, exposure: 1.05 }
     };
     this.view = { shop: { pos: [4.6, 2.9, 5.2], look: [-3, 2.2, -14] } };
     const M = this.M = stock({
@@ -48,9 +48,9 @@ export default class Underground extends Place {
       depth: '(fbm2(p*.23+3.)-.40)*.7-.25*smoothstep(16.5,14.2,p.x)', share: this.ground, soft: true, flow: [0, 0.03] }); pond.u.uFoam.value = 0.05; this.drip = 0;
 
     // --- Lumières : jour froid de l'escalier, rame échouée, frontale, fusées. -------------------------------
-    this.exit = this.point(0x8fc4ff, 480, 44, 0, 9.5, -44); this.wreckLight = this.point(0xffb066, 95, 20, -15.6, 2.4, -20);
-      this.clockLight = this.point(0xffd9a0, 80, 22, 0, 8, -32.4); this.signal = this.point(0xff2010, 0, 22, 0, 2.4, 0);
-    const lamp = this.lamp = new T.SpotLight(0xeaf3ff, 900, 46, 0.5, 0.55, 1.5); lamp.target.position.set(0, 1, -20); this.root.add(lamp, lamp.target); this.lampDir = new T.Vector3();
+    this.exit = this.point(0x8fc4ff, 170, 44, 0, 9.5, -44); this.wreckLight = this.point(0xffb066, 55, 20, -15.6, 2.4, -20);
+      this.clockLight = this.point(0xffd9a0, 36, 22, 0, 8, -32.4); this.signal = this.point(0xff2010, 0, 22, 0, 2.4, 0);
+    const lamp = this.lamp = new T.SpotLight(0xeaf3ff, 300, 46, 0.5, 0.55, 1.5); lamp.target.position.set(0, 1, -20); this.root.add(lamp, lamp.target); this.lampDir = new T.Vector3();
     this.torch = [0, 1, 2].map(() => this.point(0xff3a1c, 0, FLARE.r * 2.6, 0, 5, -18)); this.torchHalo = this.add(halos(this.torch.map(() => ({
       x: 0, y: -50, z: 0, size: 2.6, color: 0xff5a30, power: 0 })))); this.torchCore = this.torch.map(() => {
       const m = this.mesh(new T.SphereGeometry(0.09, 10, 8), glow(0xffc0a0, 9), 0, -50, 0); m.userData.light = { color: new T.Color(0xff3a1c), power: 0, radius: FLARE.r }; return m; });

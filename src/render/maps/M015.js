@@ -37,7 +37,7 @@ export default class ForgottenVillage extends Place {
     this.sky = {
       hours: [[1, { sun: [-0.22, 0.36, -1], sunColor: [0.85, 1.0, 1.25], zenith: [0.02, 0.035, 0.06], horizon: [0.12, 0.155, 0.20], night: 0.8 }], [10, {
         sun: [0.2, 0.14, -1], sunColor: [2.1, 1.25, 0.75], zenith: [0.06, 0.09, 0.14], horizon: [0.42, 0.32, 0.28], night: 0.15 }]],
-      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 0.55, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
+      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 0.4, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
         stars: 0.8, wind: 0.6, rays: 0.6, shadow: 24, floor: [0.03, 0.025, 0.018],
       look: { shadow: [0.94, 1.0, 1.08], light: [1.07, 1.0, 0.92], sat: 1.12, exposure: 1.25 }
     };
@@ -176,8 +176,8 @@ export default class ForgottenVillage extends Place {
       if (i % 6 === 0) spots.push({ x: o.position.x, y: o.position.y, z: o.position.z, size: 1.9, color: 0xff9a40, power: 1.1 });
       bar(s, M.dark, [o.position.x, o.position.y + 0.3, o.position.z], [p.x, p.y, p.z], 0.012, 3); } B.frustumCulled = false; this.add(B); this.add(halos(spots));
     for (let i = 0; i < 60; i++) { const p = tips[(i * 5) % tips.length]; s.box([M.red, M.paper, M.ochre][i % 3], 0.12, 1.1 + R(), 0.01, p.x + (R() - 0.5) * 2, Math.max(3,
-      p.y - 1.6 - R() * 2), p.z + 1 + (R() - 0.5) * 2, 0, R() * 3, 0, 0); } const core = this.point(0xffa040, 900, 46, x, 8.6, z + 7); core.userData.light = {
-      color: new T.Color(0xffa040), power: 900, radius: 46 }; this.heart = core;
+      p.y - 1.6 - R() * 2), p.z + 1 + (R() - 0.5) * 2, 0, R() * 3, 0, 0); } const core = this.point(0xffa040, 520, 46, x, 8.6, z + 7); core.userData.light = {
+      color: new T.Color(0xffa040), power: 520, radius: 46 }; this.heart = core;
     // Portique de pierre et de bois à l'entrée du parvis, escalier bas.
     for (const e of [-1, 1]) { k.rod(M.timber, 0.42, 8, e * 6, 4, -44.5, 0, 0, e * 0.03, 0.34, 14); k.rod(M.stone, 0.7, 0.9, e * 6, 0.45, -44.5, 0, 0, 0, 0.56, 12);
       } k.box(M.timber, 15.6, 0.55, 0.7, 0, 8, -44.5, 0, 0, 0, 0.09); k.box(M.roof, 16.6, 0.24, 1.3, 0, 8.45, -44.5, 0, 0, 0, 0.07);
