@@ -4,7 +4,7 @@ import { bible, heroByName } from '../sim/core.js';
 import { LEVELS, OPEN_LEVELS } from './settings.js';
 
 const pick = name => P[name];
-export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')), expressions = () => list(pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
+export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')), expressions = () => list(pick('MIMICS') ?? pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
 // Accepte un tableau ou un dictionnaire, et rend toujours [{ id, name, ... }].
 export const list = v => (!v ? [] : Array.isArray(v) ? v.map((o, i) => (typeof o === 'string' ? { id: o, name: o } : { id: o.id ?? String(i), ...o, name: o.name ?? o.id ?? String(i) })) : Object.entries(v).map(([id, o]) => ({ id, ...(typeof o === 'object' ? o : {}), name: o?.name ?? id })));
 export const standard = hero => { const name = heroByName(hero)?.outfits[0]; return Object.values(bible.costumes).find(c => c.name === name)?.id ?? 'C001'; };
