@@ -12,3 +12,5 @@ export const folds = (bone, a, b, radius, height, count = 6, dir, more) => { con
 export const grain = (bone, a, b, radius, height, freq = 40, more) => ({ bone, a, b, ra: radius, rb: radius, rough: height, freq, ...more });
 export const paintOn = (bone, color, a, b, ra, rb = ra, more) => ({ bone, color, a, b, ra, rb, paint: true, ...more });
 export const both = f => [-1, 1].flatMap(s => f(s, s < 0 ? 'L' : 'R'));
+// Muscle : ventre renflé entre deux tendons fins. belly : place du ventre (0 à 1) ; r : rayon au ventre ; tendon : rayon aux attaches.
+export const muscle = (bone, color, a, b, r, { belly = 0.45, tendon = r * 0.35, k = r * 0.7, ...more } = {}) => { const m = a.map((v, i) => v + (b[i] - v) * belly); return [cap(bone, color, a, m, tendon, r, k, more), cap(bone, color, m, b, r, tendon, k, more)]; };

@@ -46,7 +46,7 @@ void stamps(vec3 w,vec3 wn,inout vec3 col,inout float rough,inout float metal,in
     vec4 A=texelFetch(tDec,ivec2(0,id),0),B=texelFetch(tDec,ivec2(1,id),0),C=texelFetch(tDec,ivec2(2,id),0);vec3 d=w-A.xyz;vec2 u=vec2(dot(d,B.xyz),dot(d,C.xyz));if(abs(u.x)>1.||abs(u.y)>1.)continue;
     vec3 n=normalize(cross(B.xyz,C.xyz));if(abs(dot(d,n))>A.w||dot(wn,n)<.3)continue;
     vec4 D=texelFetch(tDec,ivec2(3,id),0),E=texelFetch(tDec,ivec2(4,id),0);vec2 ux=vec2(dot(dx,B.xyz),dot(dx,C.xyz))*.5,uy=vec2(dot(dy,B.xyz),dot(dy,C.xyz))*.5;vec4 s=textureGrad(tMark,vec3(u*.5+.5,D.x),ux,uy);float a=s.x*D.y;int mode=int(D.w+.5);
-    if(mode==2){a*=uGore;float dry=smoothstep(12.,80.,uTime-E.w);col=mix(col,mix(E.rgb*(.55+.9*s.z),E.rgb*vec3(.34,.5,.6),dry),a);rough=mix(rough,mix(.12,.62,dry),a);metal*=1.-a;}
+    if(mode==2){a*=uGore;float dry=smoothstep(12.,80.,uTime-E.w);col=mix(col,mix(E.rgb*(.55+.9*s.z),E.rgb*vec3(.34,.5,.6),dry),a);rough=mix(rough,mix(.24,.66,dry),a);metal*=1.-a;}
     else if(mode==1){col=mix(col,mix(vec3(.46,.43,.36)*(.55+.7*s.z),E.rgb*(.5+.7*s.z),s.w),a);rough=mix(rough,.82,a);metal*=1.-a;}
     else if(mode==3){col=mix(col,mix(col*(.35+1.1*s.z),vec3(.56,.55,.53),s.w),a);rough=mix(rough,mix(rough,.34,s.w),a);metal=mix(metal,max(metal,s.w),a);}
     else{col=mix(col,E.rgb*(.2+1.6*s.z),a);rough=mix(rough,D.z,a);metal*=1.-a;}
@@ -78,7 +78,7 @@ export const COLOR = /* glsl */`
   float k=smoothstep(.42,.58,t.m+m2.x+gEdge*step(.0001,abs(m2.x)));base=mix(base,c2.rgb*(.7+.6*t.t),k);gMetal=mix(gMetal,c2.a,k);gRough=mix(gRough,m0.y+(t.r-.5)*.3,k);
   float ed=gEdge*(1.-k*step(.0001,abs(m2.x)));base=mix(base,c3.rgb*(.75+.5*t.t),ed);gMetal=mix(gMetal,c3.a,ed);gRough=mix(gRough,m0.z,ed);
   // Crasse dans les creux, puis coulures sous le métal nu.
-  float gr=m1.x*smoothstep(.18,.85,cav+(mac.y-.45)*.7);base=mix(base,base*vec3(.3,.25,.2)+vec3(.012,.009,.006),gr);gRough=mix(gRough,.86,gr*.8);gMetal*=1.-gr*.7;
+  float gr=m1.x*smoothstep(.18,.85,cav+(mac.y-.45)*.7);base=mix(base,base*vec3(.4,.35,.29)+vec3(.012,.01,.007),gr);gRough=mix(gRough,.86,gr*.8);gMetal*=1.-gr*.7;
   float dr=m1.y*smoothstep(.35,.85,mac.z*(1.25-up)+k*.2)*(1.-up*.75);base=mix(base,c4.rgb*(.6+.8*mac.x),dr);gRough=mix(gRough,.88,dr);gMetal*=1.-dr;
   // Sang : épais et brillant quand il est frais, brun et mat quand il a séché. Suit le réglage de gore.
   if(m1.z*uGore>.004){float bl=smoothstep(.74-.55*m1.z,.82-.52*m1.z,mac.x*.72+t.h*.16+vWear.y*.3)*uGore;vec3 bc=mix(vec3(.17,.004,.003),vec3(.052,.012,.007),m1.w)*(.6+.7*mac.y);base=mix(base,bc,bl*.96);gRough=mix(gRough,mix(.13,.66,m1.w),bl);gMetal*=1.-bl;gD*=1.-.6*bl*(1.-m1.w);}
@@ -120,7 +120,7 @@ export const AFTER = /* glsl */`
 export const JOINT_PARS = 'attribute vec3 aWear;\n#ifdef USE_SKINNING\nattribute vec3 aJoint;\n#endif\n';
 export const JOINT_FIX = /* glsl */`
 #ifdef USE_SKINNING
-  if(aWear.z>0.){vec4 j=bindMatrix*vec4(aJoint,1.);vec3 r0=skinVertex.xyz-j.xyz;vec4 J=boneMatX*j*skinWeight.x+boneMatY*j*skinWeight.y+boneMatZ*j*skinWeight.z+boneMatW*j*skinWeight.w;vec3 r=skinned.xyz-J.xyz;float a=length(r0),b=length(r);r*=mix(1.,clamp(a/max(b,1e-4),1.,1.6),aWear.z);transformed=(bindMatrixInverse*vec4(J.xyz+r,1.)).xyz;}
+  if(aWear.z>0.){vec4 j=bindMatrix*vec4(aJoint,1.);vec3 r0=skinVertex.xyz-j.xyz;vec4 J=boneMatX*j*skinWeight.x+boneMatY*j*skinWeight.y+boneMatZ*j*skinWeight.z+boneMatW*j*skinWeight.w;vec3 r=skinned.xyz-J.xyz;float a=length(r0),b=length(r);r*=mix(1.,clamp(a/max(b,1e-4),1.,1.6),aWear.z*.8);transformed=(bindMatrixInverse*vec4(J.xyz+r,1.)).xyz;}
 #endif`;
 // Pour une matière écrite ailleurs (style anime, contour…) : à appeler dans son onBeforeCompile. Les géométries sans articulation ne changent pas.
 export function keepVolume(shader) { shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${JOINT_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${JOINT_FIX}`); return shader; }
