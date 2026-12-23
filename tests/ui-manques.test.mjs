@@ -14,6 +14,8 @@ import { ENGLISH, GRAVE, grave } from '../src/ui/faces.js';
 import { studioName } from '../src/ui/text/en/studio.js';
 import { Hud } from '../src/ui/hud.js';
 import { LESSONS } from '../src/ui/tutorial.js';
+import { ARMORS } from '../src/sim/armors.js';
+import { english, setLang } from '../src/ui/text.js';
 import { defaults, restore } from '../src/ui/settings.js';
 
 test('Chaque carte a son illustration, et aucune paire de symboles ne sert deux fois', () => {
@@ -36,6 +38,10 @@ test('Le comparateur s’ouvre au niveau 8, avec toutes les lignes d’effet', (
   const ui = g => ({ app: { game: g, options: defaults() }, stack: [1] }), low = evening(1), high = evening(8);
   assert.doesNotMatch(shop.view(ui(low), {}).raw, /data-act="versus"/); assert.match(shop.view(ui(high), {}).raw, /data-act="versus"/);
   const text = shop.view(ui(high), { versus: true }).raw; for (const o of high.stalls) assert.ok(text.includes(`data-arg="${o.id}"`), o.name); assert.match(text, /<table class="compare versus">/);
+});
+
+test('En anglais, une protection à l’étal ne laisse passer aucun mot français', async () => {
+  await english(); setLang('en'); try { const g = evening(8); let o; for (let i = 0; i < 80 && !(o = g.stalls.find(s => ARMORS[s.item])); i++) { g.credits = 9999; g.reroll(); } assert.ok(o, 'aucune protection tirée'); const text = shop.stall(g, o).raw; assert.match(text, /Resistance|resistance/); assert.doesNotMatch(text, /résistance|mobilité|tenue|énergie/); } finally { setLang('fr'); }
 });
 
 test('Vos cartes : rangs, fusions entamées et équipement de la partie', () => {

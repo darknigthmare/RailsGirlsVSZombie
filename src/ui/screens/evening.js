@@ -78,6 +78,9 @@ function plan(g, p) {
 }
 // Infection Outbreak : le plan des quartiers, avec le nombre et la hauteur de l'infection, pas seulement une couleur.
 const outbreak = ({ outbreak: o }) => h`<h2>${t('outbreak.title')}</h2><p class="note">${t('outbreak.x')}</p><div class="cells" style="grid-template-columns:repeat(${o.size},1fr)">${o.cells.map((c, i) => (i === o.core ? h`<span class="core">${t('outbreak.core')}</span>` : h`<button data-act="cell" data-arg="${i}" aria-pressed="${String(i === o.target)}" aria-label="${t('outbreak.cell', { i: i + 1, n: c.level })}" ${c.level > 0 ? '' : raw('disabled')}><i style="height:${c.level / 3 * 100}%"></i><b>${c.level || ''}</b></button>`))}</div>`;
+// Une protection s'écrit avec les textes de l'interface, pour suivre la langue choisie ; les autres offres gardent leur aperçu.
+const guard = a => (a ? `${a.name}: ${t('armor.x', { r: num(a.resist * 100), m: `${a.mobility > 0 ? '+' : ''}${num(a.mobility * 100)}`, e: a.energy })}` : '');
+const seen = (g, o) => { const a = ARMORS[o.item]; return lang() !== 'en' || !a ? o.preview?.(g) ?? o : { text: `${a.text}. ${t('armor.hidden')}`, before: guard(ARMORS[g.armor]) || '–', after: guard(a), lines: [] }; };
 export const shop = {
   id: 'shop', title: 'shop.title', cls: 'veil shop',
   view(ui, p) {
@@ -104,7 +107,7 @@ export const shop = {
   },
   // Comparateur, ouvert au niveau 8 de la boutique : toutes les offres du soir sur les mêmes lignes.
   versus(g) {
-    const list = g.stalls.filter(o => !o.sold); return h`<table class="compare versus"><thead><tr><th>${t('versus.offer')}</th><th>${t('versus.price')}</th><th>${t('versus.change')}</th><th>${t('versus.left')}</th><th></th></tr></thead><tbody>${list.map(o => { const q = o.preview?.(g) ?? o, ok = g.credits >= o.price && o.useful?.(g) !== false; return h`<tr class="r-${rarity(o)}"><th scope="row"><b>${o.name}</b><small>${tr('stall.' + o.kind) ?? o.kind}, ${t('rar.' + rarity(o)).toLowerCase()}</small></th><td><span class="cr">${num(o.price)}</span></td><td>${q.lines?.length ? h`<ul class="plain">${q.lines.map(l => h`<li>${l.label} <s>${l.before}</s> <b class="${l.better ? 'ok' : ''}">${l.after}</b></li>`)}</ul>` : q.after}</td><td>${g.credits >= o.price ? num(g.credits - o.price) : '–'}</td><td>${button('stall', t('buy'), { arg: o.id, cls: ok ? 'go small' : 'ghost small', off: !ok })}</td></tr>`; })}</tbody></table>`;
+    const list = g.stalls.filter(o => !o.sold); return h`<table class="compare versus"><thead><tr><th>${t('versus.offer')}</th><th>${t('versus.price')}</th><th>${t('versus.change')}</th><th>${t('versus.left')}</th><th></th></tr></thead><tbody>${list.map(o => { const q = seen(g, o), ok = g.credits >= o.price && o.useful?.(g) !== false; return h`<tr class="r-${rarity(o)}"><th scope="row"><b>${o.name}</b><small>${tr('stall.' + o.kind) ?? o.kind}, ${t('rar.' + rarity(o)).toLowerCase()}</small></th><td><span class="cr">${num(o.price)}</span></td><td>${q.lines?.length ? h`<ul class="plain">${q.lines.map(l => h`<li>${l.label} <s>${l.before}</s> <b class="${l.better ? 'ok' : ''}">${l.after}</b></li>`)}</ul>` : q.after}</td><td>${g.credits >= o.price ? num(g.credits - o.price) : '–'}</td><td>${button('stall', t('buy'), { arg: o.id, cls: ok ? 'go small' : 'ghost small', off: !ok })}</td></tr>`; })}</tbody></table>`;
   },
   // L'armure se répare en une fois, au prix plein : le bouton est grisé si elle est intacte ou si les crédits manquent.
   armor(g) {
@@ -112,7 +115,7 @@ export const shop = {
     return button('armor', cost ? h`${t('shop.armor', { n: hp })} <span class="cr">${num(cost)}</span>` : t('shop.armor.ok'), { cls: cost && cost <= g.credits ? 'go small' : 'ghost', off: !cost || cost > g.credits, title: ARMORS[g.armor]?.name });
   },
   stall(g, o) {
-    const p = o.preview?.(g) ?? o, ok = !o.sold && g.credits >= o.price && o.useful?.(g) !== false; return h`<article class="stall r-${rarity(o)} ${o.sold ? 'sold' : ''}"><small>${tr('stall.' + o.kind) ?? Shop.KINDS?.[o.kind] ?? o.kind}, ${t('rar.' + rarity(o)).toLowerCase()}</small><b>${o.name}</b><p>${o.text}</p>${!o.sold && lines({ ...p, lines: Shop.shopLevel(g) >= 8 ? p.lines : p.lines?.slice(0, 3) })}
+    const p = seen(g, o), ok = !o.sold && g.credits >= o.price && o.useful?.(g) !== false; return h`<article class="stall r-${rarity(o)} ${o.sold ? 'sold' : ''}"><small>${tr('stall.' + o.kind) ?? Shop.KINDS?.[o.kind] ?? o.kind}, ${t('rar.' + rarity(o)).toLowerCase()}</small><b>${o.name}</b><p>${p.text ?? o.text}</p>${!o.sold && lines({ ...p, lines: Shop.shopLevel(g) >= 8 ? p.lines : p.lines?.slice(0, 3) })}
       <div class="row">${button('stall', o.sold ? t('shop.sold') : o.useful?.(g) === false ? t('shop.useless') : h`${t('buy')} <span class="cr">${num(o.price)}</span>`, { arg: o.id, cls: ok ? 'go small' : 'ghost small', off: !ok })}${g.lockStall && !o.sold && h`<button class="ghost small" data-act="lock" data-arg="${o.id}" aria-pressed="${String(!!o.locked)}">${icon('lock')} ${t(o.locked ? 'shop.locked' : 'shop.lock')}</button>`}</div></article>`;
   },
   genCard(g, o) {
@@ -126,7 +129,7 @@ export const shop = {
     const n = document.querySelector('#s-fc'), g = ui.app.game; if (!n) return; const [k, id] = (v ?? (p.id && p.at != null ? 'gen:' + p.id : '')).split(':'); let extra = 0; if (k === 'gen') extra = GENERATORS[id].charge * (1 + g.sum('charge', { gen: { id } })); else if (k === 'slot' && p.id) extra = GENERATORS[p.id].charge * (1 + g.sum('charge', { gen: { id: p.id } })); else if (v === 'up:production') { const o = g.gens.find(q => q.uid === p.gen); if (o) extra = GENERATORS[o.id].charge * 0.1; }
     n.textContent = forecast(g, extra); n.classList.toggle('try', extra > 0); const w = document.querySelector('.forecast .want'); if (w) w.style.width = Math.min(100, g.forecast(extra) / g.rules.chargeTarget * 100) + '%';
   },
-  drawn(ui, p) { if (p.id && p.at != null) this.hover(ui, 'gen:' + p.id, p); },
+  drawn(ui, p, menu) { if (!p.id || p.at == null) return; this.hover(ui, 'gen:' + p.id, p); if (p.shown !== p.at) { p.shown = p.at; menu.querySelector('.site')?.scrollIntoView?.({ block: 'nearest' }); } },
   key(ui, e, p) { if (e.key.toLowerCase() !== 'r' || !p.id || p.at == null) return false; shop.on.turn(ui, null, null, p); return true; },
   on: {
     pick(ui, id, el, p) { p.id = p.id === id ? null : id; p.gen = null; p.at = null; p.turn = 0; ui.draw(); if (p.id) ui.menu.querySelector('.slot.free')?.focus({ preventScroll: true }); },
