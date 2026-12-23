@@ -852,7 +852,7 @@ V: Tu m'attendais au plancher ?
 * Elle monte le caisson, tout doucement. On n'entend presque rien. Mais le sol se met à vibrer, bas, lent, comme un gros chat. Elle vous attire au milieu de la piste par les deux revers.
 ? « Danse avec moi. J'danse comme un frigo. J'te préviens. »
 > danser | Je danse comme le frigo d'à côté. | Vous avez dansé avec Roxanne à midi, sur une musique que personne d'autre n'entendait. Deux frigos. En ré.
-- J'le savais. J'l'ai SU au premier rendez-vous. Celle-là, elle danse comme un meuble, j'me suis dit : c'est toi, ça, Roxanne.
+- J'le savais. J'l'ai SU au premier rendez-vous. Quelqu'un qui danse comme un meuble, j'me suis dit : c'est pour toi, ça, Roxanne.
 V: On va marcher sur nos pieds.
 - J'ai des coquées. Vas-y.
 > paume | Poser votre main dans son dos. Taper le tempo. | Vous avez donné le tempo à Roxanne, du bout des doigts, entre les omoplates. Elle a dit que c'était la meilleure ligne de basse de sa vie.

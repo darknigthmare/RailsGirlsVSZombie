@@ -5,8 +5,10 @@ import { CAST, EPILOGUES, DUOS } from '../../../data/elysium/index.js';
 import Ashley from '../../../data/elysium/en/ashley.js'; import Raven from '../../../data/elysium/en/raven.js'; import Akira from '../../../data/elysium/en/akira.js'; import Victoria from '../../../data/elysium/en/victoria.js';
 import Elena from '../../../data/elysium/en/elena.js'; import Jillian from '../../../data/elysium/en/jillian.js'; import Nyx from '../../../data/elysium/en/nyx.js'; import Morgan from '../../../data/elysium/en/morgan.js';
 import Rebecca from '../../../data/elysium/en/rebecca.js'; import Sasha from '../../../data/elysium/en/sasha.js'; import Luna from '../../../data/elysium/en/luna.js'; import Scarlet from '../../../data/elysium/en/scarlet.js';
+import Mei from '../../../data/elysium/en/mei.js'; import Freya from '../../../data/elysium/en/freya.js'; import Carmen from '../../../data/elysium/en/carmen.js'; import Iris from '../../../data/elysium/en/iris.js';
+import Bianca from '../../../data/elysium/en/bianca.js'; import Yuki from '../../../data/elysium/en/yuki.js'; import Roxanne from '../../../data/elysium/en/roxanne.js'; import Aurora from '../../../data/elysium/en/aurora.js';
 
-export const SPOKEN = { Ashley, Raven, Akira, Victoria, Elena, Jillian, Nyx, Morgan, Rebecca, Sasha, Luna, Scarlet }, DUO_TEXT = null;
+export const SPOKEN = { Ashley, Raven, Akira, Victoria, Elena, Jillian, Nyx, Morgan, Rebecca, Sasha, Luna, Scarlet, Mei, Freya, Carmen, Iris, Bianca, Yuki, Roxanne, Aurora }, DUO_TEXT = null;
 function pair(put, id, fr, en, path) {
   fr.forEach((s, i) => {
     const t = en?.[i], at = `${path}${i}`; if (s.text !== undefined) put('scènes', id, at, s, 'text', t?.text);
