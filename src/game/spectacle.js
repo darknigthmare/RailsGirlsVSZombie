@@ -68,11 +68,11 @@ function infected(app, g, fx, step) {
 }
 // Bouclier posé sur un générateur et fils du réseau pendant une panne.
 function network(app, g, fx, step) { for (const o of g.gens ?? []) { if (o.hp <= 0) continue; if (o.guard > 0) fx.volumes.keep('q' + (o.uid ?? o.slot), { type: 'shell', kind: 'guard', x: o.x, y: (o.y ?? 0) + 0.9, z: o.z, r: 1.55, a: Math.min(0.8, o.guard) }); } }
-// Bouclier de la plateforme : bleu, il pâlit à mesure qu'il s'use. Garde tenue : une coque ambrée, plus serrée, qui respire tant que la touche reste enfoncée.
+// Bouclier de la plateforme : bleu, bas et presque transparent pour ne rien cacher du rail, il pâlit à mesure qu'il s'use. Garde tenue : une coque ambrée, plus serrée, qui respire tant que la touche reste enfoncée.
 function shields(g, fx, step, p, y) {
-  if (p.shield > 0) { const k = Math.min(1, p.shield / Math.max(1, p.shieldFull ?? p.shield)); fx.volumes.keep('bouclier', { type: 'shell', kind: 'shield', x: p.x, y, z: p.z, r: 2.1, a: 0.16 + 0.24 * k }); if (k < 0.5 && often(step, 3)) fx.sparks(p.x + rnd(1.3), y + rnd(0.8), p.z - 1.2, 2, 2, null, [0.5, 1.5, 2.6]); }
+  if (p.shield > 0) { const k = Math.min(1, p.shield / Math.max(1, p.shieldFull ?? p.shield)); fx.volumes.keep('bouclier', { type: 'shell', kind: 'shield', x: p.x, y: y - 0.75, z: p.z, r: 1.7, a: 0.03 + 0.07 * k }); if (k < 0.5 && often(step, 3)) fx.sparks(p.x + rnd(1.3), y + rnd(0.8), p.z - 1.2, 2, 2, null, [0.5, 1.5, 2.6]); }
   else if (g.shield > 0) fx.volumes.keep('garde', { type: 'shell', kind: 'guard', x: p.x, y, z: p.z, r: 2.1, a: 0.35 });
-  if (g.guarding) fx.volumes.keep('tenue', { type: 'shell', kind: 'guard', x: p.x, y: y - 0.1, z: p.z, r: 1.75, a: 0.42 });
+  if (g.guarding) fx.volumes.keep('tenue', { type: 'shell', kind: 'guard', x: p.x, y: y - 0.6, z: p.z, r: 1.5, a: 0.12 });
 }
 function pilot(app, g, fx, step) {
   if (app.mode !== 'fight') return; const p = g.pilot, h = g.hull, y = (p.y ?? 0) + 1.3; if (g.gun?.halo > 0 || g.gun?.halo === true) fx.volumes.keep('halo', { kind: 'spiral', x: p.x, y: p.y ?? 0, z: p.z, r: 1.9, h: 2.4, color: elementOf(g.base?.element).color.map(v => v * 0.4), a: 0.5 }); shields(g, fx, step, p, y);
