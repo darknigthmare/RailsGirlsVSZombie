@@ -1,4 +1,5 @@
 // Sewer Nightmare (M009) : grand collecteur voûté, bassin qui monte et descend, ventilateur géant à contre-jour, vannes rouges.
+import { touch } from './touches.js';
 import { Decor, G, T, GLSL, pbr, glow, Kit, hex, neon } from './partsC.js';
 import { Water } from '../water.js';
 import { MAPS } from '../../sim/maps/index.js';
@@ -91,7 +92,7 @@ export default class SewerNightmare extends Decor {
     const sign = neon('COLLECTEUR 9', 0x9affae, 5.2, 0.9, { power: 1.6 }); sign.position.set(0, 7.35, END + 1.75); this.root.add(sign);
     // Usure : gravats, puis brèche et trombe.
     this.stage(0.3, 9, g => { for (let i = 0; i < 26; i++) g.box(M.brick, this.rnd(0.3, 0.9), this.rnd(0.2, 0.5), this.rnd(0.3, 0.7), this.rnd(-11, -7), 0.2, this.rnd(-26, -22), R(), R() * 3, R()); }); this.stage(0.62, 9, g => { for (let i = 0; i < 34; i++) g.box(M.blocks, this.rnd(0.4, 1.5), this.rnd(0.3, 0.8), this.rnd(0.4, 1.2), this.rnd(9, 16), this.rnd(0.1, 1.6), this.rnd(-24, -17), R(), R() * 3, R()); for (let i = 0; i < 9; i++) g.tube(M.rust, [[14 + R(), 9.5, -20 + R() * 3], [13 + R(), 8.2, -20 + R() * 3], [12.4 + R() * 1.5, 7.2, -20 + R() * 3]], 0.03, 8); });
-    this.bake(); this.flock({ count: 22, center: [0, 10.6, -24], radius: 9, size: 0.26, speed: 0.9, flap: 16, height: 3 });
+    touch('M009', this, small); this.bake(); this.flock({ count: 22, center: [0, 10.6, -24], radius: 9, size: 0.26, speed: 0.9, flap: 16, height: 3 });
     this.fog = this.mist([[-13.7, 0.3, -18, 6, 2.4, 0xb9ffcb, 0.34], [13.7, 0.3, -24, 6, 2.4, 0xb9ffcb, 0.34], [0, 0.6, -36, 26, 3.4, 0xb9ffcb, 0.4], [0, 1.4, END + 1.8, 12, 5, 0xc9ffd6, 0.5], [0, 0.2, -5.6, 22, 1.2, 0xb9ffcb, 0.2]]);
     let spout = 0; this.tick((t, dt, game) => {
       const site = game?.site; this.level = site ? site.level : LOW; water.level += (this.level - water.level) * Math.min(1, dt * 6); const up = Math.max(0, (water.level - LOW) / (HIGH - LOW)); water.u.uFlow.value.set(0, site?.wave > 0 ? -3.4 : 0.75 + up * 0.5); water.swell = 1 + up * 0.8 + (site?.wave ?? 0) * 2.4; water.u.uCaus.value = 0.3 + 0.3 * up;

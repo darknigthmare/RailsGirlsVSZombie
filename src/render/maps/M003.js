@@ -1,5 +1,6 @@
 // Dead Mall : rotonde de centre commercial. Le rail tourne autour d'un kiosque central, au sol et sur son toit. Repère : la couronne de néons rose et or au-dessus du kiosque.
 // Zones : kiosque et rails, anneau des escaliers, boutiques nord, est, sud et ouest, mezzanine, verrière.
+import { touch } from './touches.js';
 import * as T from 'three';
 import { glow, pbr } from '../env.js';
 import { Decor, crowd, placed } from './base.js';
@@ -103,7 +104,7 @@ export default class extends Decor {
     // --- Usure ------------------------------------------------------------------------------------
     for (const [q, n] of [[worn, 60], [ruin, 190]]) for (let i = 0; i < n; i++) { const a = R() * 360, r = R() < 0.6 ? 21.5 + R() * 8 : 11.5 + R() * 9, [x, , z] = spot(a, r), g = new T.DodecahedronGeometry(0.1 + R() * 0.3, 0), m = R() < 0.7 ? plaster : stone, o = [R() * 6, R() * 6]; if (MAPS.M003.slots.every(p => Math.hypot(p.x - x, p.z - z) > 1.5)) q.add(g, m, x, 0.08, z, ...o, 0, 1, 0.7); }
     for (const [q, list] of [[worn, [64, 216]], [ruin, [64, 128, 216, 296, 344]]]) for (const a of list) { const [x, , z] = spot(a, 22); q.box(stone, 5, 0.4, 2.8, x, 2, z, 0.95, face(a), 0.12); for (let i = 0; i < 26; i++) { const b = R() * TAU, r = Math.sqrt(R()) * 2; q.add(new T.DodecahedronGeometry(0.16 + R() * 0.36, 0), R() < 0.6 ? plaster : stone, x + Math.cos(b) * r, 0.1 + (2 - r) * 0.4 * R(), z + Math.sin(b) * r, R() * 6, R() * 6, 0, 1, 0.7); } for (let i = 0; i < 4; i++) q.tube(M.rust, [[x + (i - 1.5) * 0.5, 3.2, z], [x + (i - 1.5) * 0.6, 3.8, z + 0.3], [x + (i - 1.5) * 0.55, 4, z + 0.7]], 0.018, 6); }
-    this.crown = this.point(0xff5fa6, 90, 30, 0, 12.4, 0); this.warm = this.point(0xffb56a, 26, 18, 0, 3.4, 0); this.ring = [0, 120, 240].map(a => this.point(a === 120 ? 0x7fb6ff : 0xffa36a, 60, 18, ...spot(a + 20, 25.5, 3), a ? 1 : 0)); this.finish();
+    this.crown = this.point(0xff5fa6, 90, 30, 0, 12.4, 0); this.warm = this.point(0xffb56a, 26, 18, 0, 3.4, 0); this.ring = [0, 120, 240].map(a => this.point(a === 120 ? 0x7fb6ff : 0xffa36a, 60, 18, ...spot(a + 20, 25.5, 3), a ? 1 : 0)); touch('M003', this, k); this.finish();
   }
   // Enseignes des boutiques : une seule planche de texte pour toutes, donc un seul appel de dessin.
   shopSign(text, color, x, y, z, ry) { (this.shopList ??= []).push({ text, color, x, y, z, ry }); }
