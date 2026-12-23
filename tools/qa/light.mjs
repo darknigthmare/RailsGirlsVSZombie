@@ -1,21 +1,29 @@
-// Comparaisons de lumière. Usage : node tools/qa/light.mjs <dossier> [scènes] [largeur]   scènes : nuit,jour,pluie,... séparées par des virgules, ou une requête complète « nom=kind=map&... ».
-// Chaque scène est rendue par l'atelier avec plusieurs images de suite, pour que les accumulations temporelles se posent.
+// Comparaisons de lumière sur une carte. Usage : node tools/qa/light.mjs <dossier> [scènes] [largeur] [requête commune]
+//   scènes : noms de SCENES séparés par des virgules, ou « nom:requête ». Le niveau et les éléments éteints imposent une page neuve ; le reste se rejoue dans la même page.
+//   exemple : node tools/qa/light.mjs /tmp/lumiere nuit,noir 960
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+import { resolve } from 'node:path';
 import { slot } from './studio.mjs';
-const require = createRequire(import.meta.url), { chromium } = require('playwright'), [out = 'lumiere', only, width = '960'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const M = 'kind=map&ids=M001&t=0.4&frames=24';
+const require = createRequire(import.meta.url), { chromium } = require('playwright'), [out = 'lumiere', only, width = '960', more = ''] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const N = 'day=6&weather=MET03', dark = `state=${encodeURIComponent('{"dark":1}')}`, OFF = 'off=gi,ssgi,ssr,contact,volumes,reflections';
 export const SCENES = {
-  crepuscule: `${M}&day=1&weather=MET01&q=2`, nuit: `${M}&day=6&weather=MET03&q=2`, pluie: `${M}&day=6&weather=MET04&q=2`, brouillard: `${M}&day=5&weather=MET06&q=2`, aube: `${M}&day=10&weather=MET01&q=2`,
-  sans: `${M}&day=6&weather=MET03&q=2&off=gi,ssgi,ssr,contact,volumes`, noir: `${M}&day=6&weather=MET03&q=2&dark=1`, basse: `${M}&day=6&weather=MET03&q=0`, moyenne: `${M}&day=6&weather=MET03&q=1`, cinema: `${M}&day=6&weather=MET03&q=3`, titre: `${M}&day=1&weather=MET01&q=2&mode=title`
+  jour: ['q=2', 'day=1&weather=MET01'], nuit: ['q=2', N], pluie: ['q=2', 'day=6&weather=MET04'], brouillard: ['q=2', 'day=5&weather=MET06'], aube: ['q=2', 'day=10&weather=MET01'], titre: ['q=2', 'day=1&weather=MET01&mode=title'], eteint: ['q=2', `${N}&${dark}`],
+  sans: [`q=2&${OFF}`, N], basse: ['q=0', `${N}&frames=2`], moyenne: ['q=1', N], cinema: ['q=3', N], jourbasse: ['q=0', 'day=1&weather=MET01&frames=2']
 };
-const list = (only ? only.split(/,(?=\w+(?:=kind|,|$))/) : Object.keys(SCENES)).map(s => (s.includes('=') ? [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)] : [s, SCENES[s]]));
-await slot(); const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
+const list = (only ? only.split(',') : Object.keys(SCENES)).map(s => { const i = s.indexOf(':'); if (i < 0) return [s, ...SCENES[s]]; const [name, query] = [s.slice(0, i), s.slice(i + 1)], head = query.split('&').filter(k => /^(q|off|ids)=/.test(k)).join('&') || 'q=2'; return [name, head, query]; });
+const groups = new Map(); for (const [name, head, query] of list) groups.set(head, [...(groups.get(head) ?? []), [name, query]]);
+const start = Date.now(); await slot(); console.log('place obtenue après', Date.now() - start, 'ms'); const server = await createServer({ cacheDir: `${resolve(out)}/.vite`, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
-for (const [name, query] of list) {
-  const page = await browser.newPage({ viewport: { width: Number(width), height: Math.round(width * 0.5625) } }), errors = [], t = Date.now(); page.on('pageerror', e => errors.push(String(e.stack ?? e))); page.on('console', m => { if (m.type() === 'error' || /THREE|shader|GL_/i.test(m.text()) && !/parallel_shader|ReadPixels/.test(m.text())) errors.push(m.text().slice(0, 2600)); });
-  await page.goto(`${server.resolvedUrls.local[0]}studio.html?${query}`); await page.waitForFunction(() => window.done, null, { timeout: 280000 }).catch(e => errors.push(String(e))); await page.screenshot({ path: `${out}/${name}.png`, timeout: 90000 }).catch(e => errors.push(String(e)));
-  console.log(name, Date.now() - t, 'ms', (await page.evaluate(() => window.info).catch(() => null))?.join(' · '), errors.length ? '\n' + [...new Set(errors)].slice(0, 3).join('\n---\n') : 'aucune erreur'); bad += errors.length; await page.close();
+for (const [head, scenes] of groups) {
+  const page = await browser.newPage({ viewport: { width: Number(width), height: Math.round(width * 0.5625) } }), errors = []; page.on('pageerror', e => errors.push(String(e.stack ?? e))); page.setDefaultTimeout(560000);
+  page.on('console', m => { const s = m.text(); if (m.type() === 'error' || (/THREE|shader|GL_|WebGL/i.test(s) && !/parallel_shader|ReadPixels/.test(s))) { errors.push(s.slice(0, 2600)); if (process.env.LIVE && errors.indexOf(errors.at(-1)) === errors.length - 1) console.log('!', s.slice(0, 2600)); } });
+  let t = Date.now(); await page.goto(`${server.resolvedUrls.local[0]}studio.html?kind=map&ids=M001&hold=1&${head}&${more}`); await page.waitForFunction(() => window.done).catch(e => errors.push(String(e))); console.log(head, 'chargé en', Date.now() - t, 'ms'); t = Date.now();
+  for (const [name, query] of scenes) {
+    const info = await page.evaluate(async q => { const i = await window.pose(q); return [i, window.png, window.app.post.passes]; }, `t=0.4&frames=16&${query}&${more}`).catch(e => { errors.push(String(e)); return null; });
+    if (info?.[1]) writeFileSync(`${out}/${name}.jpg`, Buffer.from(info[1].split(',')[1], 'base64')); console.log(name, Date.now() - t, 'ms', info?.[0]?.join(' · '), `· passes d'image ${info?.[2]}`, errors.length ? '\n' + [...new Set(errors)].slice(0, 3).join('\n---\n') : '· aucune erreur'); bad += errors.length; errors.length = 0; t = Date.now();
+  }
+  await page.close();
 }
 await browser.close(); await server.close(); process.exit(bad ? 1 : 0);

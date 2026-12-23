@@ -99,7 +99,7 @@ function patchLights(f) {
 }
 
 export function patch(s, material) {
-  if (material.userData.giOff || material.isRawShaderMaterial || material.isMeshDepthMaterial || material.isMeshDistanceMaterial) return;
+  if (material.userData.giOff || material.isRawShaderMaterial || PMREM.test(material.name) || material.isMeshDepthMaterial || material.isMeshDistanceMaterial) return;
   const v = material.isShaderMaterial ? null : patchVertex(s.vertexShader), clear = material.transparent === true, own = !v;
   let f = s.fragmentShader; const defs = `#define GI_MRT ${state.mrt ? 1 : 0}\n#define GI_PCF ${state.pcf}\n#define GI_BLOCK ${state.block}\n`;
   if (!MAIN.test(f)) return;
@@ -120,12 +120,14 @@ export function patch(s, material) {
 }
 
 // --- Accroches, posées une seule fois ------------------------------------------------------------------------------------------------------------------
+// deep : une retouche peut en appeler une autre (matière dérivée) ; seule la plus extérieure ajoute la lumière.
+let deep = 0; const PMREM = /^(SphericalGaussianBlur|PMREM|CubemapToCubeUV|EquirectangularToCubeUV)/;
 const NONE = new T.Layers(); NONE.set(31);
 function install() {
   const M = T.Material.prototype, baseKey = M.customProgramCacheKey;
   if (Object.getOwnPropertyDescriptor(M, 'onBeforeCompile')?.get) return;
   Object.defineProperty(M, 'onBeforeCompile', { configurable: true, get() { return this._giHook ??= hook(this, null); }, set(fn) { this._giHook = hook(this, fn?.giOf ?? fn); } });
-  function hook(m, fn) { const h = (s, r) => { fn?.call(m, s, r); patch(s, m); }; h.giOf = fn; h.toString = () => String(fn ?? ''); return h; }
+  function hook(m, fn) { const h = (s, r) => { deep++; try { fn?.call(m, s, r); } finally { deep--; } if (!deep) patch(s, m); }; h.giOf = fn; h.toString = () => String(fn ?? ''); return h; }
   Object.defineProperty(M, 'customProgramCacheKey', { configurable: true, get() { return () => `${this._giKey ? this._giKey() : baseKey.call(this)}|gi${state.version}${this.transparent ? 't' : ''}${this.userData.giOff ? 'x' : ''}`; }, set(fn) { this._giKey = fn; } });
   // Les lampes ponctuelles sortent des calques visibles : three.js ne les compte plus, la grille les prend.
   for (const L of [T.PointLight, T.SpotLight]) Object.defineProperty(L.prototype, 'layers', { configurable: true, get() { return NONE; }, set() { state.lamps.add(new WeakRef(this)); } });

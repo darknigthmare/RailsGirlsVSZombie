@@ -10,9 +10,9 @@ export class Reflection {
   measure(voxels) { if (!voxels) return; const p = this.at, far = (dx, dz) => { for (let t = 1; t < 34; t += 0.5) if (voxels.at(p.x + dx * t, p.y + 1.5, p.z + dz * t) < voxels.size * 0.5) return t; return 60; }, x = (far(1, 0) + far(-1, 0)) / 2, z = (far(0, 1) + far(0, -1)) / 2; this.box.set(Math.max(4, x), Math.max(0.5, p.y - this.base), Math.max(4, z), 40); }
   // skip : objets à ne pas photographier (pilote, effets, horde).
   shoot(scene, i) {
-    const r = this.renderer, cams = this.eye.children, auto = r.shadowMap.autoUpdate, old = r.getRenderTarget(), face = r.getActiveCubeFace(), hid = this.skip.filter(o => o?.visible); for (const o of hid) o.visible = false;
+    const r = this.renderer, cams = this.eye.children, auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate, old = r.getRenderTarget(), face = r.getActiveCubeFace(), hid = this.skip.filter(o => o?.visible); for (const o of hid) o.visible = false;
     if (this.eye.coordinateSystem !== r.coordinateSystem) { this.eye.coordinateSystem = r.coordinateSystem; this.eye.updateCoordinateSystem(); this.eye.updateMatrixWorld(true); }
-    r.shadowMap.autoUpdate = false; this.cube.texture.generateMipmaps = i === 5; r.setRenderTarget(this.cube, i); r.clear(); r.render(scene, cams[i]); r.setRenderTarget(old, face); r.shadowMap.autoUpdate = auto; for (const o of hid) o.visible = true;
+    r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; this.cube.texture.generateMipmaps = i === 5; r.setRenderTarget(this.cube, i); r.clear(); r.render(scene, cams[i]); r.setRenderTarget(old, face); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; for (const o of hid) o.visible = true;
   }
   finish(scene) { const next = this.pmrem.fromCubemap(this.cube.texture); this.env?.dispose(); this.env = next; this.mine = scene.environment = next.texture; this.age = 0; U.uGiEnvPos.value.set(this.at.x, this.at.y, this.at.z, 1); U.uGiEnvBox.value.copy(this.box); }
   // Une face par image. Relancée si le ciel change, si la plateforme avance, ou toutes les quelques secondes (un néon s'éteint, un générateur meurt).
