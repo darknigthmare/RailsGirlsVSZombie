@@ -88,6 +88,7 @@ input[type=color] { width: 3.4rem; height: 2.3rem; padding: 2px; background: var
 .line.tight [aria-current=true] { background: var(--plum); }
 
 /* --- Ressources, jauges --- */
+.rank span small { display: block; }
 .purse { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; align-items: center; } .res, .price { display: inline-flex; gap: .35rem; align-items: center; font-variant-numeric: tabular-nums; } .price { gap: .7rem; } .purse .ico { color: var(--rose); } .purse.wrap { margin-bottom: .7rem; } .purse.wrap > span { display: grid; }
 .cr { display: inline-flex; align-items: center; gap: .35rem; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--amber); white-space: nowrap; } .cr::before { content: ""; width: .7em; height: .7em; border: .18em solid; transform: rotate(45deg) scale(.8); } .head .cr { font-size: 1.5rem; }
 .meter { display: block; height: 8px; background: color-mix(in srgb, var(--deep) 80%, transparent); min-width: 4rem; flex: 1; } .meter i { display: block; height: 100%; background: var(--mint); } .meter.rose i { background: var(--rose); } .meter.blood i, .meter.crit i, .meter.dead i { background: var(--red); } .meter.hurt i { background: var(--amber); }

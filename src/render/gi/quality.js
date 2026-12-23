@@ -13,14 +13,17 @@ export const LEVELS = [
 // options.graphics : chaque clé absente suit le niveau ; false éteint l'élément ; un nombre règle la force (grain, vignette, sharpen, bloomPower) ou l'échelle (scale).
 export const DEFAULTS = { gi: true, ssgi: true, ssr: true, contact: true, volumes: true, shadows: true, localShadows: true, taa: true, motionBlur: true, dof: true, bloom: true, rays: true, exposure: true, reflections: true, grain: 1, vignette: 1, sharpen: 1, bloomPower: 1 };
 
-export function resolve(level, graphics = {}) {
-  const l = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, level | 0))], g = { ...DEFAULTS, ...graphics }, num = v => (v === true ? 1 : v === false ? 0 : Math.max(0, Math.min(2, Number(v) || 0)));
-  const probes = g.gi && l.probes ? l.probes : null, taa = g.taa && l.taa, scale = taa ? Math.max(0.6, Math.min(1, Number(graphics.scale) || l.scale)) : 1;
+// Les réglages du menu sont des paliers de 0 à 3 (0 éteint l'élément, sauf les ombres qui restent simples) : chacun prend la ligne de son palier, quel que soit le niveau global.
+export function resolve(level, graphics) {
+  const at = v => LEVELS[Math.max(0, Math.min(LEVELS.length - 1, v | 0))], menu = !!graphics && 'tier' in graphics, l = at(level), n = LEVELS.indexOf(l), num = v => (v === true ? 1 : v === false ? 0 : Math.max(0, Math.min(2, Number(v) || 0)));
+  const tier = k => (menu ? graphics[k] ?? n : n), g = menu ? { ...DEFAULTS, gi: tier('gi') > 0, ssgi: tier('gi') > 0, reflections: tier('reflections') > 0, ssr: tier('reflections') > 1, volumes: tier('volumes') > 0, localShadows: tier('shadows') > 0, contact: tier('shadows') > 0, taa: graphics.aa === undefined || graphics.aa === 'taa' } : { ...DEFAULTS, ...graphics };
+  // Sans tampons (Basse), rien de ce qui se calcule à l'écran n'est possible : ces éléments restent éteints même si leur palier est haut. Sondes, ombres et reflets de rue, eux, le suivent.
+  const mrt = !l.msaa, light = at(tier('gi')), shade = at(tier('shadows')), shine = at(tier('reflections')), fog = at(tier('volumes')), probes = g.gi && light.probes ? light.probes : null, taa = !!g.taa && l.taa, scale = taa ? Math.max(0.6, Math.min(1, Number(!menu && graphics?.scale) || l.scale)) : 1;
   return {
-    ...l, level: LEVELS.indexOf(l), mrt: !l.msaa, taa, scale, probes, rays: probes ? l.rays : 0, slices: probes ? Math.min(l.slices, l.probes[2]) : 0, voxel: probes ? l.voxel : 0,
-    cascades: g.shadows ? l.cascades : 0, locals: g.shadows && g.localShadows ? l.locals : 0, ssgi: g.ssgi ? l.ssgi : null, ssr: g.ssr ? l.ssr : 0, contact: g.contact && g.shadows ? l.contact : 0,
-    volume: g.volumes ? l.volume : null, godrays: g.rays ? l.godrays : 0, bloom: g.bloom ? l.bloom : 0, motionBlur: g.motionBlur ? l.motionBlur : 0, exposure: g.exposure && l.exposure, env: g.reflections ? l.env : 0,
-    dof: !!g.dof, grain: num(g.grain), vignette: num(g.vignette), sharpen: num(g.sharpen), bloomPower: num(g.bloomPower)
+    ...l, level: n, mrt, taa, scale, edge: !taa && graphics?.aa !== 'off', probes, rays: probes ? light.rays : 0, slices: probes ? light.slices : 0, voxel: probes ? light.voxel : 0,
+    cascades: g.shadows ? shade.cascades : 0, map: shade.map, pcf: shade.pcf, block: shade.block, locals: g.shadows && g.localShadows ? shade.locals : 0, contact: mrt && g.contact && g.shadows ? shade.contact : 0,
+    ssgi: mrt && g.ssgi ? light.ssgi : null, ssr: mrt && g.ssr ? shine.ssr : 0, env: g.reflections ? shine.env : 0, volume: mrt && g.volumes ? fog.volume : null, march: fog.march,
+    godrays: g.rays && (!menu || tier('volumes') > 0 || !n) ? l.godrays : 0, bloom: g.bloom ? l.bloom : 0, motionBlur: g.motionBlur ? l.motionBlur : 0, exposure: g.exposure && l.exposure, dof: !!g.dof, grain: num(g.grain), vignette: num(g.vignette), sharpen: num(g.sharpen), bloomPower: num(g.bloomPower)
   };
 }
 
