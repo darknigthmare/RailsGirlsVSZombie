@@ -1,9 +1,9 @@
-// Capture chaque écran. Usage : node tools/qa/screens.mjs <dossier> [écrans séparés par des virgules] [1280x720,1920x1080,844x390] [paramètres d'adresse]
+// Capture chaque écran. Usage : node tools/qa/screens.mjs <dossier> [écrans séparés par des virgules] [1280x720,1920x1080,844x390] [paramètres d'adresse] [réglages, ex. {"lang":"en","text":200}]
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 import { slot } from './studio.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'shots', only = '', sizes = '1280x720', extra = ''] = process.argv.slice(2);
+const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'shots', only = '', sizes = '1280x720', extra = '', prefs = ''] = process.argv.slice(2);
 // Chaque étape prépare l'état voulu puis ouvre l'écran. rich : un profil avancé, pour voir les écrans pleins.
 const go = (id, p = {}) => `a.ui.go('menu',{},{reset:true});a.ui.go('${id}',${JSON.stringify(p)})`;
 const start = `await a.start({map:'M001',seed:7,...(location.search.includes('full')?{full:true}:{})})`, fight = `${start};a.next();for(let i=0;i<60*22;i++){a.game.step(1/60,{fire:i%90<40,move:0,aim:{o:{x:0,y:3,z:8},d:{x:Math.sin(i/70)*.3,y:-.08,z:-1}}});a.consume()}a.pointer.x=innerWidth*.55;a.pointer.y=innerHeight*.45;a.ui.cross(a.pointer.x,a.pointer.y);for(let i=0;i<4;i++)a.advance(1/60)`;
@@ -12,7 +12,8 @@ const evening = `${start};a.next();const g=a.game;for(let i=0;i<60*30;i++)g.step
 const STEPS = {
   first: "a.ui.go('first',{},{reset:true})", title: 'a.ui.title()', menu: "a.ui.go('menu',{},{reset:true})", save: go('save'), 'options-content': go('options', { tab: 'content' }), 'options-view': go('options', { tab: 'view' }), 'options-controls': go('options', { tab: 'controls' }), 'options-image': go('options', { tab: 'image' }),
   campaign: go('campaign'), briefing: go('briefing', { chapter: 1 }), modes: go('modes', { id: 'MODE005' }), 'loadout-hero': go('loadout', { config: { mode: 'MODE001', map: 'M001' } }), 'loadout-weapon': go('loadout', { tab: 'weapon', config: { mode: 'MODE001' } }), 'loadout-secondaries': go('loadout', { tab: 'secondaries', config: { mode: 'MODE001' } }), 'loadout-crisis': go('loadout', { tab: 'crisis', config: {} }),
-  garage: go('garage'), 'garage-paint': go('garage', { tab: 'paint', id: { paint: 'P050' } }), market: go('market'), wardrobe: go('wardrobe'), 'wardrobe-colors': go('wardrobe', { tab: 'colors' }), photo: go('photo'), 'photo-light': go('photo', { tab: 'light' }), 'photo-group': go('photo', { set: 'garden' }) + ";a.ui.now.on.add(a.ui,null,null,a.ui.p);a.ui.now.on.add(a.ui,null,null,a.ui.p)",
+  'loadout-twin': "a.profile.data.platforms=[...new Set([...a.profile.data.platforms,'T005'])];a.profile.data.weapons.W001.level=6;a.choose('weapon','W013');a.choose('platform','T005');a.choose('secondWeapon','W001');" + go('loadout', { tab: 'platform', config: { mode: 'MODE001' } }),
+  garage: go('garage'), 'garage-bas': go('garage') + ";document.querySelector('.right .panel').scrollTop=9999", 'garage-paint': go('garage', { tab: 'paint', id: { paint: 'P050' } }), market: go('market'), wardrobe: go('wardrobe'), 'wardrobe-colors': go('wardrobe', { tab: 'colors' }), photo: go('photo'), 'photo-light': go('photo', { tab: 'light' }), 'photo-group': go('photo', { set: 'garden' }) + ";a.ui.now.on.add(a.ui,null,null,a.ui.p);a.ui.now.on.add(a.ui,null,null,a.ui.p)",
   codex: go('codex', { id: { infected: 'Z021' } }), 'codex-factions': go('codex', { tab: 'factions' }), 'codex-archives': go('codex', { tab: 'archives', id: { archives: 'ARC001' } }), records: go('records'), 'records-trophies': go('records', { tab: 'trophies' }), dialogue: "a.ui.go('menu',{},{reset:true});a.ui.go('dialogue',{lines:[{who:'Ashley',text:'Je suis un peu vexée pour toi. Tu as vu ? Il est passé à trois mètres de moi.'},{who:'Elena',text:'Oui.'}]})",
   shop0: `${start}`, fight, pause: `${fight};a.pause(true)`, report: `${evening};a.setMode('shop');a.ui.shop()`, card: `${evening};a.setMode('shop');a.ui.go('card',{},{reset:true})`, shop: `${evening};g.takeCard(g.offers[0]?.id);g.gens[0].hp*=.5;g.gens[1].hp*=.15;a.setMode('shop');a.ui.go('shop',{},{reset:true})`, won: end(true), lost: end(false)
 };
@@ -22,6 +23,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 for (const size of sizes.split(',')) {
   const [width, height] = size.split('x').map(Number), touch = height < 500, page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), errors = []; page.setDefaultTimeout(600000);
   page.on('pageerror', e => errors.push(e.stack?.slice(0, 500) ?? String(e))); page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /streaming|horde|décor|mise en route/.test(m.text()))) errors.push(m.text().slice(0, 700)); });
+  if (prefs) await page.addInitScript(v => localStorage.setItem('dead-siege-options', v), JSON.stringify({ seen: true, ...JSON.parse(prefs) }));
   await page.goto(`${url}?manual&q=0&ratio=${width > 1500 ? 0.45 : 0.6}&${extra}`); await page.waitForFunction(() => { if (window.siege?.failed) throw new Error('échec'); return window.siege?.mode === 'title'; }, null, { timeout: 1500000 }).catch(async e => { console.log('chargement arrêté :', await page.evaluate(() => document.querySelector('#load')?.innerText).catch(String), errors.slice(0, 4).join('\n---\n')); await page.screenshot({ path: `${out}/echec.png` }).catch(() => {}); process.exit(1); }); await page.evaluate(RICH);
   for (const id of list) {
     if (!STEPS[id]) { console.log('écran inconnu', id); continue; } const t = Date.now(); errors.length = 0;

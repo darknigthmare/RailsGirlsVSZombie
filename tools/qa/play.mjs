@@ -15,7 +15,7 @@ const focus = () => state(() => document.activeElement?.dataset?.act ?? ''), ope
 if (mode === 'memoire') await page.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.stringify({ hero: 'Raven', gore: 0, level: 'Glamour', motion: 0, seen: true, text: 150, theme: 'gothic', lang: 'en' })));
 await open(); await until(() => window.siege?.failed || window.siege?.mode === 'title' && window.siege.ui.now); assert.ok(!(await state(() => window.siege.failed)), 'le jeu ne démarre pas'); step('chargé');
 if (mode === 'memoire') {
-  assert.deepEqual(await state(() => { const a = window.siege; return [a.options.hero, a.horde.gore, a.fx.gore, a.pilot.motion, document.documentElement.dataset.theme, document.documentElement.lang]; }), ['Raven', false, false, 0, 'gothic', 'en']);
+  assert.deepEqual(await state(() => { const a = window.siege; return [a.options.hero, !!a.horde.gore, !!a.fx.gore, a.pilot.motion, document.documentElement.dataset.theme, document.documentElement.lang]; }), ['Raven', false, false, 0, 'gothic', 'en']);
 } else if (mode === 'equipement') {
   // Aurora et la signature copiée au clavier, l'armure réparée à la manette (manette simulée, lue par le jeu comme une vraie).
   await page.setViewportSize({ width: 1280, height: 720 }); const pad = i => state(`new Promise(d => { window.pad.buttons[${i}] = { pressed: true, value: 1 }; const n = window.siege.controls.padWas; const w = setInterval(() => { if (window.siege.controls.padWas.has('Pad${i}')) { clearInterval(w); window.pad.buttons[${i}] = { pressed: false, value: 0 }; const v = setInterval(() => { if (!window.siege.controls.padWas.has('Pad${i}')) { clearInterval(v); d(); } }, 30); } }, 30); })`);
