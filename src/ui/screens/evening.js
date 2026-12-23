@@ -1,4 +1,5 @@
 // Le soir d'un siège : bilan, carte gratuite, boutique sur le plan de la carte, puis résultat final.
+import { ARMORS, armorRepairCost } from '../../sim/armors.js';
 import { h, raw, button, meter, download } from '../dom.js';
 import { t, tr, num } from '../text.js';
 import { icon } from '../icons.js';
@@ -68,12 +69,17 @@ export const shop = {
     return h`<header class="head">${first ? h`<h1>${t('shop.first')}</h1>` : steps('shop', g)}<div class="grow"></div><span class="purse"><span class="cr" id="s-cr">${num(g.credits)}</span></span></header>
       ${c.charge && h`<div class="forecast">${chargeBar(g)}<p id="s-fc" role="status">${forecast(g)}</p></div>`}
       <div class="stage3"><section class="ground"><h2>${t('shop.network')}</h2>${plan(g, p)}
-        <div class="row">${g.rules.repair ? button('repair', cost ? h`${t(cost > g.credits ? 'shop.repair.part' : 'shop.repair')} <span class="cr">${num(Math.min(cost, g.credits))}</span>` : t('shop.repaired'), { cls: cost ? 'go small' : 'ghost', off: !cost || !g.credits }) : h`<p class="note">${t('shop.norepair')}</p>`}</div>
+        <div class="row">${g.rules.repair ? button('repair', cost ? h`${t(cost > g.credits ? 'shop.repair.part' : 'shop.repair')} <span class="cr">${num(Math.min(cost, g.credits))}</span>` : t('shop.repaired'), { cls: cost ? 'go small' : 'ghost', off: !cost || !g.credits }) : h`<p class="note">${t('shop.norepair')}</p>`}${g.rules.repair && this.armor(g)}</div>
         ${gen ? this.genCard(g, gen) : g.rules.build ? h`<h3>${t('shop.build')}</h3><p class="note">${p.id ? t('shop.place', { name: GENERATORS[p.id].name }) : t('shop.pick')}</p><div class="builds">${builds.map(x => h`<button class="item" data-act="pick" data-arg="${x.id}" data-hover="${'gen:' + x.id}" aria-pressed="${String(p.id === x.id)}" ${g.credits < g.genPrice(x.id) || !g.freeSlots().length ? raw('disabled') : ''}><span><b>${x.name}</b><small>${t('gen.x', { hp: x.hp, c: comma(x.charge) })}${x.text && x.text !== 'Aucun' ? `. ${x.text}` : ''}</small></span><span class="cr">${num(g.genPrice(x.id))}</span></button>`)}</div>` : h`<p class="note">${t('shop.nobuild')}</p>`}</section>
       <section class="trade">${g.outbreak && outbreak(g)}<h2>${t('shop.modules')}</h2><div class="mods">${['power', 'cooling'].map(k => { const v = g.modulePrice(k), n = g.modules[k], b = data.modules[k].bonus; return h`<button class="item" data-act="module" data-arg="${k}" ${v === null || g.credits < v ? raw('disabled') : ''}><span><b>${t('module.' + k)}</b><small>${v === null ? t('module.max') : `${t('module.now', { a: Math.round(n * b * 100), b: Math.round((n + 1) * b * 100) })}${k === 'power' ? walker(g) : ''}`}</small><span class="pips">${Array.from({ length: data.modules[k].max }, (_, i) => h`<i class="${i < n ? 'had' : i === n ? 'new' : ''}"></i>`)}</span></span>${v !== null && h`<span class="cr">${num(v)}</span>`}</button>`; })}</div>
         ${!first && h`<div class="split"><h2>${t('shop.stalls')}</h2>${button('reroll', h`${t('reroll')} <span class="cr">${g.rerollPrice}</span>`, { cls: 'ghost small', off: g.credits < g.rerollPrice || !g.stalls.length || Shop.canReroll?.(g) === false })}</div>${g.stalls.length ? h`<div class="stalls">${g.stalls.map(o => this.stall(g, o))}</div>` : h`<p class="note">${t('shop.empty')}</p>`}`}
         ${g.bench?.length > 0 && h`<p class="note">${t('shop.bench')}</p>`}</section></div>
       <footer class="launch"><p class="tomorrow">${this.tomorrow(g, first)}</p>${!first && g.canLaunch && button('judge', t('shop.judge', { name: SUPERS[g.superweapon]?.name ?? 'Judgment' }), { cls: 'go big' })}${!last && button('next', t(first ? 'shop.start' : 'shop.next', { n: first ? 1 : g.day + 1 }), { cls: g.canLaunch && !first ? 'ghost' : 'go big', focus: true })}</footer>`;
+  },
+  // L'armure se répare en une fois, au prix plein : le bouton est grisé si elle est intacte ou si les crédits manquent.
+  armor(g) {
+    if (!g.armor) return ''; const cost = armorRepairCost(g), hp = Math.floor(g.armorHp ?? 100);
+    return button('armor', cost ? h`${t('shop.armor', { n: hp })} <span class="cr">${num(cost)}</span>` : t('shop.armor.ok'), { cls: cost && cost <= g.credits ? 'go small' : 'ghost', off: !cost || cost > g.credits, title: ARMORS[g.armor]?.name });
   },
   stall(g, o) {
     const p = o.preview?.(g) ?? o, ok = !o.sold && g.credits >= o.price && o.useful?.(g) !== false; return h`<article class="stall r-${rarity(o)} ${o.sold ? 'sold' : ''}"><small>${tr('stall.' + o.kind) ?? Shop.KINDS?.[o.kind] ?? o.kind}, ${t('rar.' + rarity(o)).toLowerCase()}</small><b>${o.name}</b><p>${o.text}</p>${!o.sold && lines({ ...p, lines: p.lines?.slice(0, 3) })}
@@ -93,6 +99,7 @@ export const shop = {
   on: {
     pick(ui, id, el, p) { p.id = p.id === id ? null : id; p.gen = null; ui.draw(); if (p.id) ui.menu.querySelector('.slot.free')?.focus({ preventScroll: true }); },
     slot(ui, i, el, p) { if (!p.id) { ui.toast(t('shop.pick')); return; } if (ui.app.act('build', p.id, Number(i))) { ui.app.sound.play('build'); ui.toast(t('shop.built', { name: GENERATORS[p.id].name }), 'good'); } else ui.toast(t('shop.refused'), 'bad'); if (ui.app.game.credits < ui.app.game.genPrice(p.id)) p.id = null; done(ui); },
+    armor(ui) { if (ui.app.act('repairArmor')) ui.app.sound.play('repair'); done(ui); },
     gen(ui, uid, el, p) { p.gen = p.gen === Number(uid) ? null : Number(uid); p.id = null; ui.draw(); }, repair(ui) { if (ui.app.act('repair')) { ui.app.sound.play('repair'); ui.app.options.learned.repair = 1; } done(ui); },
     cell(ui, i) { ui.app.act('chooseCell', Number(i)); done(ui); }, module(ui, k) { if (ui.app.act('buyModule', k)) ui.app.sound.play('build'); done(ui); }, stall(ui, id) { if (ui.app.act('buyStall', id)) ui.app.sound.play('build'); done(ui); }, lock(ui, id) { if (!ui.app.act('lockStall', id)) ui.toast(t('shop.nolock'), 'bad'); ui.draw(); }, reroll(ui) { if (ui.app.act('reroll')) ui.app.sound.play('card'); done(ui); },
     upgrade(ui, b, el, p) { if (ui.app.act('upgradeGen', ui.app.game.gens.find(o => o.uid === p.gen), b)) ui.app.sound.play('build'); done(ui); }, async sell(ui, a, el, p) { const o = ui.app.game.gens.find(q => q.uid === p.gen); if (!await ui.ask({ title: t('shop.sell'), text: t('shop.sell.x', { name: o.name }), yes: t('shop.sell') })) return; ui.app.act('sellGen', o); p.gen = null; done(ui); },
