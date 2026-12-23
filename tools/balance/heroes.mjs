@@ -45,7 +45,7 @@ const file = process.argv[1], force = process.argv[2] === 'force', args = proces
 if (process.argv[2] === 'part') { process.on('message', m => { process.send(m.force ? strength(m.hero, m.count, m.weapon) : score(m.hero, m.count, m.crisis, m.weapon)); }); }
 else if (file?.endsWith('heroes.mjs')) {
   const jobs = names ? names.split(',') : Object.keys(HEROES), total = jobs.length, done = [];
-  for (let i = 0; i < Math.min(4, total); i++) { const p = fork(file, ['part']), next = () => { const hero = jobs.shift(); if (hero) p.send({ hero, count, crisis, weapon, force }); else p.disconnect(); }; p.on('message', r => { done.push(r); if (done.length === total) (force ? showForce : show)(done); next(); }); next(); }
+  for (let i = 0; i < Math.min(4, total); i++) { const p = fork(file, ['part']), next = () => { const hero = jobs.shift(); if (hero) p.send({ hero, count, crisis, weapon, force }); else p.disconnect(); }; p.on('message', r => { done.push(r); console.error(r.hero, r.force?.toFixed(2) ?? r.wins); if (done.length === total) (force ? showForce : show)(done); next(); }); next(); }
 }
 function showForce(list) {
   const mean = Math.exp(list.reduce((n, r) => n + Math.log(r.force), 0) / list.length); console.log(`Horde battue une fois sur deux, ${weapon}, ${count} parties par héroïne. Moyenne × ${mean.toFixed(2)}.`);
