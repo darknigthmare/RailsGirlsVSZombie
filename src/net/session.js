@@ -14,7 +14,7 @@ import { rulesPrint } from './version.js';
 
 // Le dernier message doit partir avant la fermeture.
 const shut = l => { if (l) { l.onclose = null; setTimeout(() => l.close(), 300); } };
-export const HASH_EVERY = 120, PART = 12000, LOST = 8;
+export const HASH_EVERY = 120, PART = 12000, LOST = 30;
 export const running = g => ['combat', 'boss', 'judgment'].includes(g.phase);
 const unpack = (g, v) => (v?.$gen !== undefined ? g.gens.find(o => o.uid === v.$gen) : v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, hex = (v, n) => typeof v === 'string' && v.length <= n && /^[0-9a-f]+$/.test(v);
 // Messages sûrs : forme exacte de chacun. Tout champ en trop ou hors bornes fait refuser le message.
@@ -29,8 +29,8 @@ const NATIVE = Object.fromEntries(Object.keys(EXACT).map(k => [k, Math[k]]));
 
 export class Session {
   // on : { start(game, session), state(nom, détail), act(seat, nom, args, résultat), day(), end(), say(seat, n), pause(seat), refused(why) }
-  constructor({ host, gear, config = {}, sample = () => ({}), now = () => performance.now(), on = {}, wait = () => new Promise(r => setTimeout(r, 0)) }) {
-    Object.assign(this, { host, seat: host ? 0 : 1, gear: cleanGear(gear), wish: config, sample, now, on, wait, state: 'idle', epoch: 0, game: null, journal: null, lock: null, paused: false, ready: [null, null], acc: 0, stalled: 0, rtt: null, auto: true, bad: 0, resyncs: 0, sums: new Map(), other: new Map(), idle: 0 });
+  constructor({ host, gear, config = {}, sample = () => ({}), now = () => performance.now(), on = {}, lost = LOST, wait = () => new Promise(r => setTimeout(r, 0)) }) {
+    Object.assign(this, { host, seat: host ? 0 : 1, gear: cleanGear(gear), wish: config, sample, now, on, wait, lost, state: 'idle', epoch: 0, game: null, journal: null, lock: null, paused: false, ready: [null, null], acc: 0, stalled: 0, rtt: null, auto: true, bad: 0, resyncs: 0, sums: new Map(), other: new Map(), idle: 0 });
   }
   set(state, detail) { if (this.state === state) return; this.state = state; this.on.state?.(state, detail); }
   attach(link) {
@@ -48,7 +48,7 @@ export class Session {
   tellIn(m) { if (!validTell(m)) return this.reject(); this['in_' + m.t](m); }
   in_hello(m) {
     if (m.rules !== rulesPrint()) { if (this.host) this.tell({ t: 'refuse', why: 'rules' }); return this.refuse('rules'); } if (!this.host) return;
-    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else this.exactFor(m.math); this.sync();
+    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else { this.exactFor(m.math); this.paused = running(this.game); } this.sync();
   }
   exactFor(math) { const need = math !== mathPrint(NATIVE); if (need && !this.exact) { Object.assign(Math, EXACT); this.exact = true; } }
   refuse(why) { this.set('refused', why); this.on.refused?.(why); shut(this.link); this.link = null; this.lock = null; this.native(); } in_refuse(m) { this.refuse(m.why); }
@@ -57,6 +57,9 @@ export class Session {
   in_pong(m) { if (this.pinged?.n !== m.n) return; const v = this.now() - this.pinged.at; this.pinged = null; this.rtt = this.rtt === null ? v : this.rtt * 0.7 + v * 0.3; if (this.auto && this.lock) { const want = Math.ceil(this.rtt / 2 / (STEP * 1000)) + 2; if (want > this.lock.delay || want < this.lock.delay - 1) this.lock.delay = want; } }
   // Reprend une partie déjà commencée (sauvegarde locale), pour inviter quelqu'un dessus.
   take(game, journal) { this.game = game; this.journal = journal; game.viewer = this.seat; this.paused = false; this.ready = [null, null]; this.view = this.host ? game : seatView(game); }
+
+  // Nouvelle partie avec la même équipe, sans refaire les codes.
+  renew(config) { if (!this.host || !this.link) return; const c = cleanConfig(config); this.resyncs = 0; this.take(new Siege(structuredClone(c)), new Journal(c)); this.sync(); }
 
   // --- Synchronisation -------------------------------------------------------------------
   sync() {
@@ -101,6 +104,6 @@ export class Session {
     if (!this.link) return 0; const t = this.now(); if (this.state !== 'idle' && (!this.pinged || t - this.pinged.at > 3000) && t - (this.pingAt ?? -1e9) > 1000) { this.pingAt = t; this.pinged = { n: this.pings = ((this.pings ?? 0) + 1) % 1e9, at: t }; this.tell({ t: 'ping', n: this.pinged.n }); }
     const l = this.lock; if (!l) return 0; let n = 0; this.acc = Math.min(this.acc + dt, 0.25); if (l.buffered > l.delay + 4) this.acc += STEP;
     while (this.acc >= STEP && this.lock === l) { if (!l.step(this.sample)) { this.stalled += dt; this.acc = Math.min(this.acc, STEP); break; } this.acc -= STEP; this.stalled = 0; n++; }
-    if (this.lock === l && ((this.idle += dt) >= 0.03 || n > 1)) { this.idle = 0; this.link?.send(l.packet()); } if (this.stalled > LOST) this.drop(); return n;
+    if (this.lock === l && ((this.idle += dt) >= 0.03 || n > 1)) { this.idle = 0; this.link?.send(l.packet()); } if (this.stalled > this.lost) this.drop(); return n;
   }
 }

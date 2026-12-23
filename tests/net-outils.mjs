@@ -10,7 +10,7 @@ export class Wire {
 }
 // Chaque joueuse est un robot, qui voit la partie par ses propres yeux.
 export function player(host, wire, more = {}) {
-  const log = []; let robot = null; const s = new Session({ host, now: () => wire.time, gear: host ? { hero: 'Ashley', weapon: 'W001' } : { hero: 'Raven', weapon: 'W009' }, wait: () => Promise.resolve(), sample: () => robot?.input() ?? {}, on: { start: v => { robot = new Robot(v); log.push('start'); }, state: (k, d) => log.push(d ? `${k}:${d}` : k), say: (seat, n) => log.push(`say:${seat}:${n}`), act: (seat, name, a, ok) => log.push(`${seat}:${name}:${!!ok}`), day: k => log.push('day:' + k), end: () => log.push('end') }, ...more }); s.log = log; return s;
+  const log = []; let robot = null; const s = new Session({ host, now: () => wire.time, gear: host ? { hero: 'Ashley', weapon: 'W001' } : { hero: 'Raven', weapon: 'W009' }, wait: () => Promise.resolve(), lost: 8, sample: () => robot?.input() ?? {}, on: { start: v => { robot = new Robot(v); log.push('start'); }, state: (k, d) => log.push(d ? `${k}:${d}` : k), say: (seat, n) => log.push(`say:${seat}:${n}`), act: (seat, name, a, ok) => log.push(`${seat}:${name}:${!!ok}`), day: k => log.push('day:' + k), end: () => log.push('end') }, ...more }); s.log = log; return s;
 }
 export const breathe = () => new Promise(r => setImmediate(r));
 // Fait tourner les deux séances. frame(side) : durée d'image en ms, pour deux machines de vitesses différentes.
