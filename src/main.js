@@ -31,7 +31,7 @@ import { setSky, stepAtmosphere } from './game/atmosphere.js';
 import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
-const HUB = import.meta.glob('./ui/elysium/index.js'); // chargé seulement quand on y entre
+const STREAM = import.meta.glob('./render/stream/index.js'), HUB = import.meta.glob('./ui/elysium/index.js'); // chargé seulement quand on y entre
 const query = new URLSearchParams(location.search), STORE = 'dead-siege-options', RUN = 'dead-siege-run', touch = matchMedia('(pointer:coarse)').matches;
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = s => { try { return JSON.parse(s ?? 'null'); } catch { return null; } };
@@ -67,6 +67,8 @@ class App {
     this.fill = new T.DirectionalLight(0x8fa6ff, 0.5); this.fill.position.set(-6, 9, 12); scene.add(this.fill); this.ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55); scene.add(this.ambient);
     this.key = new T.SpotLight(0xffe3d2, 0, 9, 0.5, 0.8, 1.6); this.key.position.set(-1.2, 2.5, 4.6); this.key.target.position.set(1.15, 1.25, 1.95);
     await progress(28, t('load.map')); this.mapId = bible.maps[query.get('map')] ? query.get('map') : 'M001'; this.world = await createMap(this.mapId, { scene, renderer, quality: q });
+    // Le streaming est facultatif : sans lui, warm() prépare les espèces et adapt() règle la finesse.
+    const stream = Object.values(STREAM)[0]; if (stream) try { this.stream = new (await stream()).Stream(this); this.stream.enter(this.world); } catch (e) { console.warn('streaming', e); this.stream = null; }
     await progress(48, t('load.grid')); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.gens = new Generators(scene, this.fx);
     await progress(60, t('load.pilot')); this.pilot = new Pilot(this.carrier); this.dress(); this.horde = new Horde(scene, this.fx, q);
     this.post = new Post(renderer, scene, this.camera, q); this.comfort = new Comfort(this); this.stage = new Stage(this); for (const k of Object.keys(options)) this.option(k, options[k], true);
@@ -112,6 +114,8 @@ class App {
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
   async warm(config, game) {
     const ids = new Set([game.rules.boss]); try { const probe = this.create(config); for (let d = 1; d <= Math.min(12, probe.lastDay); d++) { probe.day = d; for (const w of schedule(probe)) ids.add(w.id); } } catch (e) { console.warn('horde', e); Object.keys(data.infected).forEach(id => ids.add(id)); } this.species = [...ids].filter(Boolean);
+    // Progression réelle, mesurée par le streaming : corps, puis lumière, puis dernières vérifications.
+    if (this.stream?.prepare) { try { await this.stream.prepare(game, this.species, k => progress(60 + 40 * k, t(k < 0.6 ? 'load.horde' : k < 0.9 ? 'load.light' : 'load.last'))); return; } catch (e) { console.warn('streaming', e); } }
     try { this.horde.warmup(game, this.species); } catch (e) { console.warn('horde', e); } const ghosts = []; for (const id of this.species) { try { const e = this.horde.make(id, 0); e.holder.position.set(0, -30, -12); this.scene.add(e.holder); ghosts.push(e); } catch { /* espèce encore sans modèle */ } if (ghosts.length % 4 === 0) await progress(60 + 30 * ghosts.length / this.species.length); }
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {}); for (const e of ghosts) this.horde.release(e);
   }
@@ -140,7 +144,7 @@ class App {
   consume() { for (const e of this.game.events) this.ui.event(e); consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
-  async loadMap(id) { if (id === this.mapId) return; this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.setSky(1, this.game?.weather ?? 'MET03', true); }
+  async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
 
   // --- Commandes ----------------------------------------------------------------------------
@@ -165,7 +169,7 @@ class App {
 
   // --- Boucle ------------------------------------------------------------------------------------
   loop(now) {
-    requestAnimationFrame(n => this.loop(n)); if (now - this.last < 1000 / this.graphics.fps - 3) return; const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; const pad = this.controls.pad(dt, (x, y) => this.ui.cross(x, y)); if (pad.length) this.padMenu(pad); this.advance(dt); this.adapt(dt); this.draw(dt);
+    requestAnimationFrame(n => this.loop(n)); if (now - this.last < 1000 / this.graphics.fps - 3) return; const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.stream?.frameStart?.(); const pad = this.controls.pad(dt, (x, y) => this.ui.cross(x, y)); if (pad.length) this.padMenu(pad); this.advance(dt); this.adapt(dt); this.draw(dt);
   }
   padMenu(list) { if (this.mode === 'fight' && !this.paused) { if (this.controls.hit('pause')) this.pause(true); return; } this.ui.padPress(list); if (this.paused && list.includes('Pad9')) this.pause(false); }
   // Résolution dynamique : la fluidité visée passe avant le nombre de pixels. Un gestionnaire de qualité (stream.adapt) prend le relais s'il existe.
@@ -192,7 +196,7 @@ class App {
     this.key.intensity += ((this.title ? 7 : 0) - this.key.intensity) * Math.min(1, dt * 6); if (this.title) { r.position.set(1.15, 0, 1.95); r.rotation.y = Math.PI - 0.28; } else { r.position.set(Math.sin(ry) * 0.86, 0.725, -0.1 + Math.cos(ry) * 0.86); r.rotation.y = ry; }
     this.gens.update(g.gens, step, time, g.phase !== 'boss'); this.horde.update(step, time); fx.update(step, time, this.air.storm + (this.air.rain > 0.9 ? 0.4 : 0)); this.world.update(time, options.calm, step, g); const shake = this.shake; this.shake *= options.shake / 100; updateCamera(this, dt, step); this.shake = Math.max(0, shake - step * 2.6); this.lens(dt);
     const gr = this.post.grade.uniforms; this.hurt *= Math.exp(-step * 2.4); this.white *= Math.exp(-step * 2.2); gr.uHurt.value = Math.max(this.hurt, this.mode === 'fight' && p.hp < p.max * 0.35 ? 0.35 + 0.1 * Math.sin(time * 5) : 0); gr.uWhite.value = options.calm ? Math.min(0.25, this.white) : this.white; gr.uHeat.value = this.mode === 'fight' && options.blur ? Math.max(0, g.gun.heat / 100 - 0.45) * options.motion : 0; if (!options.blur) gr.uLens.value = 0;
-    this.sky.render(); this.comfort.frame(this); this.world.reflect(this.camera, fx.hidden); this.post.render(dt, time, G.uSunDir.value, this.rays); this.comfort.draw(this); if (this.mode === 'fight') this.ui.frame(g, step); this.hum(g);
+    this.stream?.before?.(step); this.sky.render(); this.comfort.frame(this); if (this.stream?.mirror?.() ?? true) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, time, G.uSunDir.value, this.rays); this.comfort.draw(this); this.stream?.after?.(dt); if (this.mode === 'fight') this.ui.frame(g, step); this.hum(g);
   }
   // Champ de vision choisi, puis zoom 1,4× du tir précis. S'applique après la caméra de jeu pour rester valable quel que soit son point de vue.
   lens(dt) { const c = this.camera, on = this.mode === 'fight'; this.zoom += ((on && this.precise ? 1.4 : 1) - this.zoom) * (options.motion ? Math.min(1, dt * 12) : 1); const base = on ? c.fov + (this.readsFov ? 0 : options.fov - 55) : c.fov, fov = this.zoom > 1.001 ? 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI : base; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } }

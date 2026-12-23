@@ -17,7 +17,7 @@ export const line = (from, to) => `M${STOPS[from].join(' ')}` + STOPS.slice(from
 
 const act = c => c.act.replace(' — ', ' : ');
 // La fiche écrit « MET01, 02, 03 » : on montre les noms.
-const skies = s => s.replace(/(MET)?\b(0\d|10)\b/g, (_, m, n) => (at => at ? (m ? at.name : at.name.toLowerCase()) : n)(bible.weather['MET' + n]));
+const skies = s => s.replace(/(MET)?(?<!\d)(0\d|10)\b/g, (_, m, n) => (at => at ? (m ? at.name : at.name.toLowerCase()) : n)(bible.weather['MET' + n]));
 export const reached = d => Math.max(1, d.campaign.chapter ?? 1);
 const missionsOf = (ui, map) => meta('campaign').missionsOf?.(ui.app.profile, map) ?? [];
 export const campaign = {
