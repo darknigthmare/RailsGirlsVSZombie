@@ -43,8 +43,8 @@ export class Stage {
   crew(n) { while (this.pilots.length < n) { const holder = new T.Group(); this.models.add(holder); this.pilots.push({ holder, pilot: new Pilot(holder) }); } }
   // list : [{ hero, look, pose, expression, x, z, turn, aim }]
   showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.holder.visible = !!w; if (!w) return; e.want = w; wear(e.pilot, w.hero, w.look, this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
-  showTurret({ platform, weapon, evolution, paint, livery, secondaries = [] }) {
-    if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries);
+  showTurret({ platform, weapon, evolution, paint, livery, secondaries = [], support = null }) {
+    if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries); this.machine.support?.(support);
   }
   showGen({ id }) { this.gens ??= new Generators(this.genBox = new T.Group(), this.app.fx); if (!this.genBox.parent) this.scene.add(this.genBox); this.only('gen'); this.genShown = [{ id, uid: 'stage' + id, slot: 0, x: 0, y: 0, z: 0, hp: 100, max: 100, off: 0, rank: 0 }]; }
   showFoe({ id, state = 'walk', mutation = null }) {

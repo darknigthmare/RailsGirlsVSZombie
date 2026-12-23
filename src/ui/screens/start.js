@@ -2,8 +2,8 @@
 import { h, raw, button, choice, download } from '../dom.js';
 import { t, num } from '../text.js';
 import { purse, head } from './common.js';
-import { LEVELS } from '../settings.js';
-import { lookOf, standard } from '../look.js';
+import { lookOf, standard, levelsFor } from '../look.js';
+import { meta } from '../meta.js';
 import { bible } from '../../sim/core.js';
 
 // Logo : lettres de pochoir coupées par un rail. Tracées à la main, donc identiques partout.
@@ -22,13 +22,13 @@ export const first = {
     const o = ui.app.options, set = (k, list) => choice(t('set.' + k), 'set', list.map(v => [k + ':' + v, t(`val.${k}.${v}`), t(`val.${k}.${v}.x`)]), k + ':' + o[k], 'cards4');
     return h`<div class="column"><h1>${t('first.title')}</h1><p class="lead">${t('first.lead')}</p>
       <section><h2>${t('set.lang')}</h2>${choice(t('set.lang'), 'set', [['lang:fr', 'Français'], ['lang:en', 'English']], 'lang:' + o.lang, 'inline')}</section>
-      <section><h2>${t('set.gore')}</h2>${set('gore', [0, 1, 2, 3])}</section><section><h2>${t('set.level')}</h2>${set('level', LEVELS)}</section>
+      <section><h2>${t('set.gore')}</h2>${set('gore', [0, 1, 2, 3])}</section><section><h2>${t('set.level')}</h2>${set('level', levelsFor(o))}</section>
       <section><h2>${t('first.comfort')}</h2><div class="checks"><label><input type="checkbox" data-in="subtitles" ${o.subtitles ? h`checked` : ''}> ${t('set.subtitles')}</label><label><input type="checkbox" data-in="calm" ${o.calm ? h`checked` : ''}> ${t('set.calm')}</label></div><p class="note">${t('first.flash')}</p></section>
       <div class="foot">${button('start', t('first.go'), { cls: 'go', focus: true })}<p class="note">${t('first.later')}</p></div></div>`;
   },
   on: {
     set(ui, arg) { const [k, v] = arg.split(':'); ui.app.option(k, k === 'gore' ? Number(v) : v); if (k === 'level') ui.app.scene3d(first.stage(ui)); ui.draw(); },
-    input(ui, k, v) { ui.app.option(k, v); }, start(ui) { ui.app.options.seen = true; ui.app.save(); ui.title(); }
+    input(ui, k, v) { ui.app.option(k, v); }, start(ui) { ui.app.options.seen = true; ui.app.save(); if (ui.app.options.adultAsked) ui.title(); else ui.go('adult', { from: 'first' }, { reset: true }); }
   },
   back() {}
 };
@@ -38,22 +38,26 @@ export const title = {
   view(ui) {
     const s = ui.app.saved; return h`<div class="front">${logo}<p class="motto">${t('title.motto')}</p>
       <nav class="stack">${s && button('resume', h`${t('resume')} <small>${t('resume.at', { name: s.name, day: s.day })}</small>`, { cls: 'go' })}${button('siege', t('title.play'), { cls: s ? 'ghost' : 'go' })}${button('go', t('menu.title'), { arg: 'menu' })}</nav></div>
-      ${ui.app.profile.notice && h`<p class="notice">${ui.app.profile.notice}</p>`}`;
+      ${!ui.app.options.adultAsked && ui.app.options.heldLevel ? h`<aside class="notice"><p>${t('adult.held')}</p><div class="row">${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}${button('hush', t('adult.keep'), { cls: 'ghost small' })}</div></aside>` : ui.app.profile.notice && h`<p class="notice">${ui.app.profile.notice}</p>`}`;
   },
-  on: { resume: ui => ui.app.resume(), siege: ui => ui.go('loadout', { config: { mode: 'MODE001', map: 'M001' } }) }, back() {}
+  on: { hush(ui) { ui.app.option('adultAsked', true); ui.draw(); }, resume: ui => ui.app.resume(), siege: ui => ui.go('loadout', { config: { mode: 'MODE001', map: 'M001' } }) }, back() {}
 };
 
-const ENTRIES = ['campaign', 'modes', 'elysium', 'garage', 'market', 'wardrobe', 'photo', 'codex', 'records', 'options', 'save'];
+// Ce qu'on veut savoir de la recherche avant d'y descendre : en cours, puis achevé.
+function labs(ui) { const { RESEARCH = [], researchState } = meta('research'); if (!researchState) return t('menu.research.x', { n: 0 }); const all = RESEARCH.map(r => researchState(ui.app.profile, r.id).state), run = all.filter(s => s === 'active').length; return run ? t('menu.research.run', { n: run }) : t('menu.research.x', { n: all.filter(s => s === 'done').length }); }
+
+const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'market', 'wardrobe', 'photo', 'codex', 'records', 'options', 'save'];
 export const menu = {
   id: 'menu', title: 'menu.title', cls: 'clear',
   view(ui, p) {
     const d = ui.app.profile.data, at = p.at ?? 'campaign', chapter = bible.chapters[Math.min(19, (d.campaign.chapter ?? 1) - 1)];
-    const more = { campaign: t('menu.campaign.x', { n: chapter.number, name: chapter.name }), modes: t('menu.modes.x'), elysium: t('menu.elysium.x', { n: d.evening.moments }), garage: t('menu.garage.x', { n: Object.keys(d.weapons).length }), wardrobe: t('menu.wardrobe.x', { n: d.costumes.length }), codex: t('menu.codex.x', { n: Object.keys(d.codex.infected).length }) };
+    const more = { campaign: t('menu.campaign.x', { n: chapter.number, name: chapter.name }), modes: t('menu.modes.x'), elysium: t('menu.elysium.x', { n: d.evening.moments }), research: labs(ui), garage: t('menu.garage.x', { n: Object.keys(d.weapons).length }), wardrobe: t('menu.wardrobe.x', { n: d.costumes.length }), codex: t('menu.codex.x', { n: Object.keys(d.codex.infected).length }) };
     return h`<header class="head">${button('back', t('back'), { cls: 'back' })}<div class="grow"></div>${purse(ui)}</header><nav class="line" aria-label="${t('menu.title')}">
       ${ui.app.saved && button('resume', t('resume'), { cls: 'stop' })}${ENTRIES.map(k => h`<button class="stop" data-act="open" data-arg="${k}" data-hover="${k}" ${k === at ? h`aria-current="true" data-focus` : ''}><b>${t('menu.' + k)}</b><small>${more[k] ?? t(`menu.${k}.x`)}</small></button>`)}</nav>`;
   },
   hover(ui, k, p) { if (!k || k === p.at) return; p.at = k; for (const b of ui.menu.querySelectorAll('.stop')) { if (b.dataset.arg === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); } ui.rail(); },
-  on: { open(ui, k) { if (k === 'elysium') ui.app.elysium(); else ui.go(k); }, resume: ui => ui.app.resume() },
+  // La recherche vit dans Elysium : on y descend et le panneau s'ouvre tout de suite.
+  on: { async open(ui, k) { if (k === 'elysium') ui.app.elysium(); else if (k === 'research') (await ui.app.elysium())?.show?.('research'); else ui.go(k); }, resume: ui => ui.app.resume() },
   back(ui) { ui.title(); }
 };
 

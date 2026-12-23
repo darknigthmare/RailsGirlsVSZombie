@@ -5,8 +5,8 @@ import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy } from './common.js';
 import { bible } from '../../sim/core.js';
 import { meta } from '../meta.js';
-import { LEVELS } from '../settings.js';
-import { costumes, poses, expressions, hairs, list, signatures, lookOf } from '../look.js';
+import { coverTag, covered } from './adult.js';
+import { costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
 import { SETS } from '../sets.js';
 import { FILTERS, filterOf } from '../filters.js';
 import { DEFAULT_LIGHTS, boundView } from '../stage.js';
@@ -60,7 +60,7 @@ export const wardrobe = {
     return h`<div class="filters"><input type="search" data-in="f:q" placeholder="${t('dress.search')}" aria-label="${t('dress.search')}" value="${f.q ?? ''}">${pick('col', t('dress.collection'), Object.values(bible.collections).map(c => c.name), f.col)}
       ${pick('hue', t('dress.hue'), Object.keys(HUES), f.hue, v => t('hue.' + v))}${pick('mat', t('dress.matter'), MATTERS, f.mat, matter)}${meta('catalog').sourcesOf && pick('src', t('dress.source'), SOURCE, f.src, v => t('src.' + v))}
       ${[['own', 'dress.owned'], ['fav', 'dress.fav'], ['sig', 'dress.sig']].map(([k, n]) => h`<label class="chip"><input type="checkbox" data-in="${'f:' + k}" ${f[k] ? raw('checked') : ''}>${t(n)}</label>`)}</div><p class="note" role="status">${t('dress.count', { n: all.length })}</p>
-      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
+      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
       ${!all.length && h`<p>${t('dress.nothing')} ${button('clear', t('dress.clear'), { cls: 'ghost small' })}</p>`}</div>`;
   },
   hair(ui, p) {
@@ -71,14 +71,14 @@ export const wardrobe = {
     const base = costumes()[p.look.costume]?.colors, hex = v => (typeof v === 'number' ? '#' + v.toString(16).padStart(6, '0') : typeof v === 'string' && v[0] === '#' ? v : null), start = i => hex(p.look.colors?.[COLORS[i]] ?? (Array.isArray(base) ? base[i] : base?.[COLORS[i]])) ?? SWATCH[i];
     return h`<div class="picks"><p class="note">${t('dress.colors.x')}</p>${COLORS.map((k, i) => h`<label class="field"><span class="name">${t('color.' + k)}</span><input type="color" data-in="${'c:' + k}" value="${start(i)}"></label>`)}${button('plain', t('dress.colors.reset'))}</div>`;
   },
-  level(ui) { return h`<div class="picks">${choice(t('set.level'), 'level', LEVELS.map(v => [v, t(`val.level.${v}`), t(`val.level.${v}.x`)]), ui.app.options.level, 'rows')}<p class="note">${t('dress.level.x')}</p></div>`; },
+  level(ui) { return h`<div class="picks">${choice(t('set.level'), 'level', levelsFor(ui.app.options).map(v => [v, t(`val.level.${v}`), t(`val.level.${v}.x`)]), ui.app.options.level, 'rows')}<p class="note">${t('dress.level.x')}</p>${!ui.app.options.adult && h`<p class="note">${t('adult.more')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}</div>`; },
   saved(ui, p, w) {
     return h`<div class="picks" data-scroll="saved">${button('keep', t('dress.keep'), { cls: 'go small', off: w.saved.length >= SAVED })}${w.saved.map((s, i) => h`<div class="field"><button class="item" data-act="load" data-arg="${i}"><span><b>${bible.costumes[s.costume]?.name}</b>
       <small>${s.hero}${s.hair ? `, ${bible.hair[s.hair]?.name}` : ''}</small></span></button>${button('drop', t('dress.drop'), { arg: i, cls: 'ghost small' })}</div>`)}${!w.saved.length && h`<p class="note">${t('dress.saved.x')}</p>`}</div>`;
   },
   sheet(ui, p, w) {
     const c = bible.costumes[p.look.costume], own = has(ui, 'costumes', c.id), hair = p.look.hair, hairOk = !hair || has(ui, 'hair', hair), x = traits(c.id), now = lookOf(ui.app, p.hero), key = l => JSON.stringify([l.costume, l.hair, l.colors]), same = key(now) === key(p.look), fav = w.fav.includes(c.id);
-    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}<p class="note">${t('dress.nobonus')}</p>
+    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}<p class="note">${t('dress.nobonus')}</p>
       ${own && hairOk && has(ui, 'heroes', p.hero) ? button('take', t(same ? 'dress.worn' : 'dress.take', { name: p.hero }), { cls: 'go', off: same }) : h`<p class="warn">${t('dress.trying')}</p>`}
       <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}</div>
       ${!own && buyBox(ui, 'costumes', c.id)}${hair && !hairOk && h`<h3>${bible.hair[hair]?.name}</h3>${buyBox(ui, 'hair', hair)}`}`;
@@ -88,11 +88,11 @@ export const wardrobe = {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); }, buy(ui, arg) { buy(ui, arg); }, clear(ui, a, el, p) { p.f = {}; ui.draw(); },
     wear(ui, id, el, p) { p.look = { ...p.look, costume: id, colors: null }; wardrobe.redo(ui, p); }, hair(ui, id, el, p) { p.look = { ...p.look, hair: id || null }; wardrobe.redo(ui, p); }, plain(ui, a, el, p) { p.look = { ...p.look, colors: null }; wardrobe.redo(ui, p); },
     drive(ui, a, el, p) { p.drive = !p.drive; wardrobe.redo(ui, p); }, face(ui, a, el, p) { p.face = !p.face; wardrobe.redo(ui, p); },
-    level(ui, v, el, p) { ui.app.option('level', v); p.look = { ...p.look, level: v }; wardrobe.redo(ui, p); },
+    level(ui, v, el, p) { ui.app.option('level', v); wardrobe.redo(ui, p); },
     random(ui, a, el, p) { const all = filtered(ui, p), mine = all.filter(c => has(ui, 'costumes', c.id)), l = (mine.length > 1 ? mine : all).filter(c => c.id !== p.look.costume); if (l.length) wardrobe.on.wear(ui, l[Math.floor(Math.random() * l.length)].id, el, p); },
     fav(ui, id) { const l = store(ui).fav, i = l.indexOf(id); if (i < 0) l.push(id); else l.splice(i, 1); ui.app.profile.save(); ui.draw(); },
     keep(ui, a, el, p) { const w = store(ui); if (w.saved.length >= SAVED) return; w.saved.push({ hero: p.hero, costume: p.look.costume, hair: p.look.hair, colors: p.look.colors }); ui.app.profile.save(); ui.toast(t('dress.kept'), 'good'); ui.draw(); },
-    load(ui, i, el, p) { const s = store(ui).saved[i]; p.hero = s.hero; p.look = { costume: s.costume, hair: s.hair, colors: s.colors, level: ui.app.options.level }; wardrobe.redo(ui, p); }, drop(ui, i) { store(ui).saved.splice(Number(i), 1); ui.app.profile.save(); ui.draw(); },
+    load(ui, i, el, p) { const s = store(ui).saved[i]; p.hero = s.hero; p.look = { costume: s.costume, hair: s.hair, colors: s.colors, level: levelFor(ui.app.options, s.costume) }; wardrobe.redo(ui, p); }, drop(ui, i) { store(ui).saved.splice(Number(i), 1); ui.app.profile.save(); ui.draw(); },
     take(ui, a, el, p) { Object.assign(ui.app.profile.data.heroes[p.hero], { costume: p.look.costume, hair: p.look.hair, colors: p.look.colors }); ui.app.profile.save(); ui.app.dress(); ui.toast(t('dress.taken', { name: p.hero }), 'good'); ui.draw(); },
     shoot(ui, a, el, p) { ui.go('photo', { hero: p.hero, look: p.look }); },
     input(ui, k, v, el, p) {
@@ -132,7 +132,7 @@ export const photo = {
   group(ui, p) {
     const e = p.list[p.at], mine = Object.values(bible.costumes).filter(c => has(ui, 'costumes', c.id) || c.id === e.look.costume), move = [['x', -1.8, 1.8, 0.02, e.x ?? 0, ' m'], ['z', -1.2, 1.2, 0.02, e.z ?? 0, ' m'], ['turn', -180, 180, 2, Math.round((e.turn ?? 0) * DEG), '°']];
     return h`${this.who(p)}<div class="row">${button('add', t('photo.add'), { cls: 'ghost small', off: p.list.length >= 4 })}${button('remove', t('photo.remove'), { cls: 'ghost small', off: p.list.length < 2 })}</div>
-      <label class="field"><span class="name">${t('load.hero')}</span><select data-in="hero">${heroes(e.hero)}</select></label><label class="field"><span class="name">${t('dress.costume')}</span><select data-in="costume">${mine.map(c => h`<option value="${c.id}" ${c.id === e.look.costume ? raw('selected') : ''}>${c.name}</option>`)}</select></label>
+      <label class="field"><span class="name">${t('load.hero')}</span><select data-in="hero">${heroes(e.hero)}</select></label><label class="field"><span class="name">${t('dress.costume')}</span><select data-in="costume">${mine.map(c => h`<option value="${c.id}" ${c.id === e.look.costume ? raw('selected') : ''}>${c.name}${covered(ui, c.id) ? ` (${t('adult.covered').toLowerCase()})` : ''}</option>`)}</select></label>
       ${move.map(([k, a, b, s, v, u]) => slide('s:' + k, t('photo.' + k), a, b, s, v, u))}`;
   },
   natural: (act, value) => h`<button class="tile" data-act="${act}" data-arg="" aria-pressed="${String(!value)}"><b>${t('photo.natural')}</b></button>`,

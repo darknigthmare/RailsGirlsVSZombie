@@ -7,4 +7,5 @@ import * as evening from './evening.js';
 import * as library from './library.js';
 import * as market from './market.js';
 import * as style from './style.js';
-export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, library, market, style].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));
+import * as adult from './adult.js';
+export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, library, market, style, adult].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));

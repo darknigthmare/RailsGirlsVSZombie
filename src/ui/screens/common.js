@@ -1,6 +1,6 @@
 // Morceaux partagés par les écrans : en-tête, bourse, prix, disponibilité, budget d'énergie.
 import { h, button } from '../dom.js';
-import { t, num } from '../text.js';
+import { t, tr, num } from '../text.js';
 import { icon, RESOURCE_ICON } from '../icons.js';
 import { bible } from '../../sim/core.js';
 import * as Arms from '../../sim/secondaries.js';
@@ -40,4 +40,8 @@ export function energy(c) {
   const r = Arms.energyBudget?.(c); if (r) return { ...r, max: r.total, ok: r.ok ?? r.used <= r.total };
   const max = 100 + (c.platform === 'T006' ? 30 : c.platform === 'T015' ? -15 : 0), used = 40 + 20 * (c.secondaries?.length ?? 0) + (c.platform === 'T018' ? 0 : 5); return { used, max, ok: used <= max };
 }
+// Supports de tourelle (D64) : écrits par les règles. Le nom et l'effet se traduisent ici.
+export const SUPPORTS = Arms.SUPPORTS ?? {};
+export const supportName = id => (SUPPORTS[id] ? tr('support.' + id) ?? SUPPORTS[id].name : t('none.m'));
+export const noSupport = platform => platform === 'T018';
 export const ORDERS = Arms.ORDERS ?? { Focus: 'Ma cible', Guardian: 'Près des générateurs', Crowd: 'Les groupes', Elite: 'Les élites et les boss', Interceptor: 'Projectiles et volants', Manual: 'Suit mon réticule et ma gâchette' };
