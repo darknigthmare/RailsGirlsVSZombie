@@ -63,7 +63,9 @@ export const NO_REWARD = ['MODE008', 'MODE019'];         // Sandbox et Laboratoi
 const RANKS = [[100, 'SSS'], [95, 'SS'], [85, 'S'], [70, 'A'], [55, 'B'], [40, 'C'], [0, 'D']];
 export const rankOf = score => RANKS.find(([v]) => score >= v)[1];
 const heldDays = g => (g.phase === 'victory' || g.boss || ['charge', 'enrage'].includes(g.reason) ? g.day : Math.max(0, g.day - 1));
+// Le mode a déjà noté la partie : le profil garde cette note-là, celle que l'écran de fin affiche. Le calcul qui suit ne sert qu'à une partie sans bilan.
 export function scoreOf(g) {
+  if (typeof g.result?.score === 'number') return g.result.score;
   const won = g.phase === 'victory', network = g.gens.length ? g.gens.reduce((n, o) => n + clamp(o.hp / o.max, 0, 1), 0) / g.gens.length : 0, aim = g.stats.shots ? Math.min(0.8, g.stats.hits / g.stats.shots) / 0.8 : 0;
   const early = won ? Math.min(3, Math.max(0, g.lastDay - g.day)) / 3 : 0, limit = g.rules?.enrage ?? 180, fast = won && g.boss ? clamp((limit - g.bossTime) / (limit - 60), 0, 1) : 0;
   return Math.round(40 * network + 25 * aim + 20 * early + 15 * fast);
@@ -146,7 +148,7 @@ export class Profile {
   }
   // Bilan d'une partie : renvoie { resources, xp, levels, loot, unlocks, records, rank, score, epitaph } et enregistre tout. Un second appel rend le même bilan.
   finish(g) {
-    if (this.settled.has(g)) return this.settled.get(g); const d = this.data, won = g.phase === 'victory', score = scoreOf(g), rank = rankOf(score), mode = g.config.mode;
+    if (this.settled.has(g)) return this.settled.get(g); const d = this.data, won = g.phase === 'victory', score = scoreOf(g), rank = g.result?.rank ?? rankOf(score), mode = g.config.mode;
     const out = { resources: {}, xp: {}, levels: [], loot: [], unlocks: [], records: [], rank, score, epitaph: epitaph(g, rank), won }; this.settled.set(g, out);
     d.packed = []; if (NO_REWARD.includes(mode) || g.config.practice) { this.save(); return out; }
     const fresh = this.newRecords(g, score, rank); out.records = fresh;

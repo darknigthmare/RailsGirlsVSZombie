@@ -123,3 +123,8 @@ test('factions, fournitures, mini-jeux, trophées', () => {
   assert.equal(new Set(TROPHIES.map(t => t.id)).size, TROPHIES.length); for (const t of TROPHIES) assert.equal(typeof t.test(p, undefined), 'boolean', t.id); for (const s of SECRET_WEAPONS) s.test(p, undefined); assert.equal(scoreOf(played({}, rng(2), { win: false })) <= 65, true);
   for (const e of eco.FESTIVALS) { assert.ok(e.collection.length >= 3 && e.mission && e.decor.props.length); for (const id of e.paints) assert.ok(PAINTS.some(x => x.id === id)); let got = 0; while (eco.festivalReward(p, e.id).kind === 'costumes') got++; assert.equal(got, e.collection.length); }
 });
+
+test('une seule note : le record et l’historique gardent celle que l’écran de fin affiche', async () => {
+  const { Siege } = await import('../src/sim/siege.js'), { Profile } = await import('../src/meta/profile.js'); const g = new Siege({ seed: 5, mode: 'MODE005', map: 'M001' }), p = new Profile(); g.startDay(); for (let i = 0; i < 600; i++) g.step(1 / 60, { fire: true, aim: { o: { x: 0, y: 3, z: 8 }, d: { x: 0, y: -0.05, z: -1 } } });
+  g.win(); const out = p.finish(g); assert.equal(typeof g.result.score, 'number'); assert.equal(out.score, g.result.score); assert.equal(out.rank, g.result.rank); assert.equal(p.data.records['MODE005:0']?.value ?? p.data.records[`MODE005:${g.crisis}`].value, g.result.score); assert.equal(p.data.history[0].score, g.result.score);
+});

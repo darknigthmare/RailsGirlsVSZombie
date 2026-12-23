@@ -1,7 +1,7 @@
 // Tenue, coiffure et couleurs d'une pilote : lit le profil et les réglages, puis habille le modèle. Tolère un module de pilotes encore incomplet.
 import * as P from '../render/pilot.js';
 import { bible, heroByName } from '../sim/core.js';
-import { LEVELS } from './settings.js';
+import { LEVELS, OPEN_LEVELS } from './settings.js';
 
 const pick = name => P[name];
 export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')), expressions = () => list(pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
@@ -9,9 +9,20 @@ export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => 
 export const list = v => (!v ? [] : Array.isArray(v) ? v.map((o, i) => (typeof o === 'string' ? { id: o, name: o } : { id: o.id ?? String(i), ...o, name: o.name ?? o.id ?? String(i) })) : Object.entries(v).map(([id, o]) => ({ id, ...(typeof o === 'object' ? o : {}), name: o?.name ?? id })));
 export const standard = hero => { const name = heroByName(hero)?.outfits[0]; return Object.values(bible.costumes).find(c => c.name === name)?.id ?? 'C001'; };
 export const signatures = hero => (heroByName(hero)?.outfits ?? []).map(n => Object.values(bible.costumes).find(c => c.name === n)?.id).filter(Boolean);
-export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}; return { costume: h.costume ?? standard(hero), hair: h.hair ?? null, colors: h.colors ?? null, level: app.options.level }; }
+// Contenu adulte (D65) : ces collections gardent leur version couverte tant que le joueur n'a pas confirmé ses 18 ans.
+export const MATURE = ['Bikini Squad', 'Monokini', 'Glamour Lingerie', 'Bunny Squadron', 'Nightwear'];
+export const mature = id => MATURE.includes(bible.costumes[id]?.collection);
+// Niveaux proposés au joueur, puis niveau réellement affiché pour une tenue. Tout affichage d'une tenue passe par levelFor.
+export const levelsFor = options => (options?.adult === true ? LEVELS : OPEN_LEVELS);
+export function levelFor(options, costumeId) {
+  const level = LEVELS.includes(options?.level) ? options.level : LEVELS[0]; if (options?.adult === true) return level;
+  return mature(costumeId) ? LEVELS[0] : OPEN_LEVELS.includes(level) ? level : OPEN_LEVELS.at(-1);
+}
+export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}, costume = h.costume ?? standard(hero); return { costume, hair: h.hair ?? null, colors: h.colors ?? null, level: levelFor(app.options, costume) }; }
+// Avec les réglages du joueur, le niveau demandé par l'appelant ne compte pas : levelFor tranche toujours.
 export function wear(pilot, hero, look, options) {
+  const level = options ? levelFor(options, look.costume) : look.level;
   if (options) { pilot.motion = options.motion; pilot.physics = [0, 0.5, 1][options.physics] ?? 1; if (typeof pilot.wear === 'function') pilot.wear(options.wear ? undefined : 0); else pilot.wear = options.wear; }
-  if (pick('COSTUMES') || pick('EXPRESSIONS')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level: look.level, colors: look.colors ?? undefined });
-  const known = P.LOOKS?.[hero] ? hero : 'Ashley'; pilot.dress(known, look.level === LEVELS[0] ? 'Tactical' : 'Glamour');
+  if (pick('COSTUMES') || pick('EXPRESSIONS')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level, colors: look.colors ?? undefined });
+  const known = P.LOOKS?.[hero] ? hero : 'Ashley'; pilot.dress(known, level === LEVELS[0] ? 'Tactical' : 'Glamour');
 }

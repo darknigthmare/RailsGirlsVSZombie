@@ -11,6 +11,8 @@ import { wear } from './look.js';
 import { clamp } from './dom.js';
 
 // Butée basse : l'objectif ne descend jamais sous le genou (0,5 m), et il vise toujours au-dessus de la taille.
+// Vue large du décor seul : sans elle, un écran sans personnage garderait l'angle de l'écran précédent.
+export const WIDE = { viewKey: 'decor', view: { yaw: 0.2, pitch: 0.03, dist: 4.4, y: 1.3, x: 0, fov: 40 } };
 export const KNEE = 0.5;
 export function boundView(v, free = false) {
   const o = { ...v, dist: clamp(v.dist, free ? 0.55 : 0.9, 7), fov: clamp(v.fov, 15, 75), y: clamp(v.y, free ? 0.95 : 0.3, 2.4), x: clamp(v.x ?? 0, -2, 2), pitch: clamp(v.pitch, -0.6, 1.2) };
@@ -43,8 +45,8 @@ export class Stage {
   crew(n) { while (this.pilots.length < n) { const holder = new T.Group(); this.models.add(holder); this.pilots.push({ holder, pilot: new Pilot(holder) }); } }
   // list : [{ hero, look, pose, expression, x, z, turn, aim }]
   showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.holder.visible = !!w; if (!w) return; e.want = w; wear(e.pilot, w.hero, w.look, this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
-  showTurret({ platform, weapon, evolution, paint, livery, secondaries = [] }) {
-    if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries);
+  showTurret({ platform, weapon, evolution, paint, livery, secondaries = [], support = null }) {
+    if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries); this.machine.support?.(support);
   }
   showGen({ id }) { this.gens ??= new Generators(this.genBox = new T.Group(), this.app.fx); if (!this.genBox.parent) this.scene.add(this.genBox); this.only('gen'); this.genShown = [{ id, uid: 'stage' + id, slot: 0, x: 0, y: 0, z: 0, hp: 100, max: 100, off: 0, rank: 0 }]; }
   showFoe({ id, state = 'walk', mutation = null }) {
