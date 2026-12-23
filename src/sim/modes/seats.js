@@ -82,7 +82,9 @@ export function seats(s, gear, stepSecondaries) {
   hide('eachSeat', fn => { fn(); s.second.run(fn); });
   // Action de menu faite depuis un siège.
   hide('seatAct', (seat, fn) => { if (seat !== 1) return fn(); const r = s.second.run(fn); s.second.share(); return r; });
-  s.second = new Seat(s, gear); const run = s.second.run.bind(s.second); s.second.run = fn => { if (s.seat !== 1) lead.held = s.pilot; return run(fn); }; s.second.help(); return s.second;
+  // L'ordre des groupes fixe l'ordre des additions : on les ouvre tous d'avance, pour qu'un aperçu de boutique sur un seul écran ne change rien.
+  const open = fx => { for (const n of ['cards', 'tech', 'supply', 'tool', 'timed']) if (!fx.groups.has(n)) fx.set(n, []); }; open(s.fx);
+  s.second = new Seat(s, gear); open(s.second.own.fx); const run = s.second.run.bind(s.second); s.second.run = fn => { if (s.seat !== 1) lead.held = s.pilot; return run(fn); }; s.second.help(); return s.second;
 }
 // La partie telle que la voit la deuxième joueuse : mêmes noms, ses propres valeurs. Lecture pour l'écran ; toute action passe par seatAct.
 export function seatView(s) {
