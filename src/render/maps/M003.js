@@ -2,7 +2,7 @@
 // Zones : kiosque et rails, anneau des escaliers, boutiques nord, est, sud et ouest, mezzanine, verrière.
 import * as T from 'three';
 import { glow, pbr } from '../env.js';
-import { Decor, crowd } from './base.js';
+import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane, shelves } from './skins.js';
 import { MAPS } from '../../sim/maps/index.js';
@@ -92,7 +92,7 @@ export default class extends Decor {
     this.wheels = STAIRS.map(e => { const m = new T.Mesh(new T.PlaneGeometry(1.2, 0.5), glow(0xffb02e, 5)); m.position.set(...spot(e.a, 14.4, 0.06)); m.rotation.set(-Math.PI / 2, 0, face(e.a)); m.visible = false; return this.add(m); });
 
     // --- Mobilier : jardinières, bancs, bornes, chariots, manège de sacs ---------------------------------------
-    for (const [i, a] of [18, 54, 90, 126, 162, 198, 234, 270, 306, 342].entries()) { const [x, , z] = spot(a, 20.6); if (i % 2 === 0) { const p = [neat, worn, ruin].map(() => new Decor3(x, z)); p.forEach((o, j) => o.put([neat, worn, ruin][j], q => planter(q, plaster, j ? dry : leaf, j > 0))); } else k.box(brass, 2.4, 0.08, 0.6, x, 0.5, z, 0, face(a)), k.box(roseM, 2.3, 0.14, 0.56, x, 0.6, z, 0, face(a), 0, 0.05), k.box(M.dark, 2, 0.4, 0.1, x, 0.24, z, 0, face(a)); }
+    for (const [i, a] of [18, 54, 90, 126, 162, 198, 234, 270, 306, 342].entries()) { const [x, , z] = spot(a, 20.6); if (i % 2 === 0) [neat, worn, ruin].forEach((q, j) => planter(placed(q, x, 0, z), plaster, j ? dry : leaf, j > 0)); else k.box(brass, 2.4, 0.08, 0.6, x, 0.5, z, 0, face(a)), k.box(roseM, 2.3, 0.14, 0.56, x, 0.6, z, 0, face(a), 0, 0.05), k.box(M.dark, 2, 0.4, 0.1, x, 0.24, z, 0, face(a)); }
     this.many(q => { for (const [y, r] of [[0.95, 0], [0.45, 0]]) q.box(M.steel, 0.52, 0.03, 0.85, 0, y * 0.6, r); for (const e of [-0.26, 0.26]) for (let i = 0; i < 6; i++) q.rod(M.steel, 0.008, 0.42, e, 0.78, -0.4 + i * 0.16, 0, 0, 0, 0.008, 4); for (const z of [-0.42, 0.42]) q.box(M.steel, 0.54, 0.42, 0.015, 0, 0.78, z); q.box(roseM, 0.56, 0.05, 0.05, 0, 1.02, 0.52); for (const x of [-0.22, 0.22]) for (const z of [-0.34, 0.34]) q.rod(M.rubber, 0.06, 0.04, x, 0.06, z, 0, 0, Math.PI / 2, 0.06, 8); }, Array.from({ length: 11 }, (_, i) => [...spot(i * 33 + 8, 18 + (i % 3) * 1.7), R() * 6, 1, 0, i % 4 === 0 ? 1.5 : 0]).map(p => (p[6] ? [p[0], 0.3, ...p.slice(2)] : p)));
     this.many(q => { q.box(M.dark, 0.9, 2.3, 0.3, 0, 1.15, 0, 0, 0, 0, 0.05); q.box(this.gold2 ??= glow(0xffa3c8, 1.1), 0.76, 1.7, 0.02, 0, 1.3, 0.16, 0, 0, 0, 0); }, [27, 99, 171, 243, 315].map(a => [...spot(a, 18.4), face(a) + 0.3])); const bag = [M.red, M.blue, roseM, M.cream]; for (let i = 0; i < 70; i++) { const [x, , z] = spot(R() * 360, 12.5 + R() * 17); k.box(bag[i % 4], 0.3, 0.36, 0.14, x, i % 3 ? 0.08 : 0.18, z, i % 3 ? 1.5 : 0.1, R() * 6, 0, 0); }
     this.many(q => q.add(new T.PlaneGeometry(0.24, 0.32), M.lampOff, 0, 0, 0, -Math.PI / 2), Array.from({ length: 160 }, () => [...spot(R() * 360, 10.5 + R() * 20, 0.015 + R() * 0.01), R() * 6, 0.6 + R()]), { cast: false });
@@ -124,5 +124,3 @@ export default class extends Decor {
     this.wheels.forEach((m, i) => { const on = d.stairs?.[i] > 0; m.visible = on; if (on) { const k = 14.2 + ((t * 3) % 1.6); m.position.set(...spot(STAIRS[i].a, k, 0.06)); } });
   }
 }
-// Petit adaptateur : dessine une pièce centrée, posée ailleurs, dans un Kit déjà commencé.
-class Decor3 { constructor(x, z) { this.x = x; this.z = z; } put(kit, fill) { const { x, z } = this, k = Object.create(kit); k.add = (g, m, px = 0, py = 0, pz = 0, ...r) => { kit.add(g, m, px + x, py, pz + z, ...r); return k; }; fill(k); } }
