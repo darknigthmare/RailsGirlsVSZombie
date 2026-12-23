@@ -20,3 +20,6 @@ test('un tir vers la tête en posture touche la tête, avec le tir réel du mote
   }
 });
 test('debout en marche, les gabarits de référence ne bougent pas', () => { for (const id of ids) if (!SHAPES[id].parts) { const f = foe(id), [a] = headSpheres(f); assert.deepEqual([a.y, a.z, a.r], [f.h - f.head, 0.08, f.head * 1.25], id); } });
+test('Z029 : sous terre et pendant qu’il en sort, la tête dessinée reste dans sa sphère', () => {
+  for (const c of [{ label: 'sillon' }, ...[0.2, 0.5, 1].map(part => ({ label: `sortie ${part}`, kind: 'erupt', part }))]) { const g = gaps('Z029', { state: 'burrow', y: -1.2, ...c }); assert.ok(g.max < 0.75, `${c.label} : ${g.max.toFixed(2)}`); }
+});

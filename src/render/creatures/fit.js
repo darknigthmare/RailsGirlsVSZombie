@@ -2,7 +2,7 @@
 // On règle une fois par modèle le redressement du dos, l'avancée du bassin, la flexion et une légère mise à l'échelle, sur un cycle de marche complet.
 import * as T from 'three';
 import { SHAPES } from '../../sim/shapes.js';
-const HUMAN = { human: 1, heavy: 1, mimic: 1 }, UP = { walk: 1, windup: 1, bind: 1, drink: 1, sway: 1, charge: 0.6, stuck: 0.5, gape: 1, bite: 1, gallop: 0.5, still: 1, spin: 1, burrow: 0.65, disguise: 0 };
+const HUMAN = { human: 1, heavy: 1, mimic: 1 }, UP = { walk: 1, windup: 1, bind: 1, drink: 1, sway: 1, charge: 0.6, stuck: 0.5, gape: 1, bite: 1, gallop: 0.5, still: 1, spin: 1, disguise: 0 };
 const LIMIT = { a: [-0.6, 0.3], z: [-0.16, 0.26], q: [0, 0.5], k: [0.96, 1.15] }, GAIN = { a: 0.02, z: 0.02, q: 0.05, k: 0.01 };
 
 // Centre géométrique de chaque tête, dans le repère de son os : milieu du crâne sans tenir compte des cheveux, cornes ou casques qui dépassent.
@@ -21,7 +21,7 @@ export function correct(e, f, w = 1) {
   r('spine', f.a * 0.5); r('chest', f.a * 0.5); r('head', -f.a * 0.55); for (const n of ['armL', 'armR', 'lowL', 'lowR']) r(n, -f.a * (e.S.gait[n] === 'hold' ? 1.15 : 0.6)); b.hips.position.z += f.z * w; b.hips.position.y += f.q * 0.34 * w; r('hips', -f.q * 0.35); for (const s of 'LR') { r('leg' + s, f.q * 1.04); r('shin' + s, -f.q * 1.5); }
 }
 export function fitPose(e) {
-  const all = e.s.fit; if (!all) return; const f = e.foe, crawl = f.crawl || e.S.gait.always === 'crawl'; correct(e, crawl ? all.crawl : all.up, crawl ? (f.state === 'sleep' ? 0 : 1) : UP[f.state ?? 'walk'] ?? 0);
+  const all = e.s.fit; if (!all) return; const f = e.foe, crawl = f.crawl || e.S.gait.always === 'crawl'; correct(e, crawl ? all.crawl : all.up, crawl ? (f.state === 'sleep' ? 0 : 1) : f.state === 'burrow' ? (f.act ? 0.65 : 1) : UP[f.state ?? 'walk'] ?? 0);
 }
 // Marcheur à reculons : debout seulement ; à terre ou accroché, il fait face comme les autres.
 export const turned = e => !!e.S.gait.backward && e.foe.backward !== false && !e.foe.crawl && !/^(sleep|rise|cling)$/.test(e.foe.state);
