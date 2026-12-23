@@ -1,44 +1,46 @@
 // Les pilotes : corps, visage, coiffure et tenue construits en code.
 // dress(héroïne, costume, { hair, level, colors }) ; expression(nom | null) ; pose(nom | null) ; look(point | null) ; talk(secondes) ; wear(0..4) ; victory() ; defeat() ; update(dt, t, {...}) ; dispose().
+// change(…) : comme dress, mais coud dans un Worker sans figer l'image et rend une promesse ; prepare(héroïne, costume, { hair, level }) coud d'avance ; ready(…) dit si c'est prêt.
 import * as T from 'three';
-import { bible } from '../sim/core.js';
 import { G } from './env.js';
-import { morph } from './pilots/body.js';
-import { headGeometry } from './pilots/head.js';
-import { HEROES, MORPHS, EXPRESSIONS, MANNERS } from './pilots/heroes.js';
+import { fitOf, outfit as sewOutfit, hair as sewHair, head as sewHead } from './pilots/bench.js';
+import { pool } from './workers/pool.js';
+import { HEROES, EXPRESSIONS, MANNERS } from './pilots/heroes.js';
 import { Rig, Strands, quat } from './pilots/rig.js';
 import { clothMaterial, clothLine, faceMaterial, hairMaterial, plainLine } from './pilots/shader.js';
-import { HAIR, buildHair } from './pilots/hair.js';
+import { HAIR } from './pilots/hair.js';
 import { POSES } from './pilots/poses.js';
 import { arch } from './pilots/pieces.js';
-import { COSTUMES, OUTFITS, LEVELS, tailorFor, palette, resolve } from './pilots/outfit.js';
+import { COSTUMES, OUTFITS, LEVELS, palette, resolve } from './pilots/outfit.js';
 import { buildProp, stool } from './pilots/props.js';
 
 export { COSTUMES, OUTFITS, LEVELS, HAIR, EXPRESSIONS, POSES, HEROES as LOOKS };
-const HEIGHT = Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, h.height])), linear = h => new T.Color(h), vec = (...a) => new T.Vector4(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
+const vec = (...a) => new T.Vector4(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
 const BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
-
-// Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
-const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: m.arms * 0.92, shoulders: m.shoulders * 0.965, legs: m.legs * 1.025 });
-
-const figure = h => { const m = slim(MORPHS[h.morph]); for (const [k, x] of Object.entries(h.fig ?? {})) m[k] = (m[k] ?? 1) * x; return m; };
 
 // Réserve bornée de géométries partagées : on garde les dernières, on libère celles que personne ne porte.
 class Store {
   constructor(max) { this.max = max; this.map = new Map(); }
   take(key, make) { let e = this.map.get(key); if (e) this.map.delete(key); else e = { value: make(), users: 0 }; this.map.set(key, e); e.users++; this.trim(); return e.value; }
+  // Range une pièce préparée d'avance, sans porteur.
+  keep(key, make) { if (!this.map.has(key)) { this.map.set(key, { value: make(), users: 0 }); this.trim(); } }
   drop(key) { const e = this.map.get(key); if (e) { e.users--; this.trim(); } }
   trim() { if (this.map.size <= this.max) return; for (const [k, e] of this.map) { if (e.users > 0) continue; (e.value.geo ?? e.value).dispose(); this.map.delete(k); if (this.map.size <= this.max) return; } }
 }
 const outfits = new Store(8), hairs = new Store(10), heads = new Store(20), props = new Store(6);
 export const cacheSize = () => outfits.map.size + hairs.map.size + heads.map.size + props.map.size;
 
-const headOf = hero => { const h = headGeometry(HEROES[hero].f), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(h.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(h.nor, 3)); g.setAttribute('aRef', new T.BufferAttribute(h.ref, 4)); g.setIndex(new T.BufferAttribute(h.idx, 1)); return g; };
-function hairOf(id, hat) {
-  const H = buildHair(id, { hat }), geo = new T.BufferGeometry(); for (const [n, k, w] of [['position', 'pos', 3], ['normal', 'nor', 3], ['aTan', 'tan', 3], ['aHair', 'hair', 4], ['aTone', 'tone', 4]]) geo.setAttribute(n, new T.BufferAttribute(H[k], w)); geo.setIndex(H.idx);
-  // Bas de la frange : place l'ombre portée sur le front.
-  const low = new Array(9).fill(9), p = H.pos; for (let i = 0; i < p.length; i += 3) if (p[i + 2] > 0.07 && Math.abs(p[i]) < 0.045 && p[i + 1] > 1.565) { const b = Math.floor((p[i] + 0.045) / 0.01001); if (p[i + 1] < low[b]) low[b] = p[i + 1]; }
-  const seen = low.filter(y => y < 9), line = seen.length > 4 ? seen.reduce((a, b) => a + b, 0) / seen.length - 0.004 : 1.72; return { geo, chains: H.chains, holo: H.holo, energy: H.energy, line };
+const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for (const [n, a] of Object.entries(attributes)) g.setAttribute(n, new T.BufferAttribute(a.array, a.size)); g.setIndex(new T.BufferAttribute(index, 1)); return g; }, put = r => ({ ...r, geo: toGeo(r.geo) });
+const keysOf = (hero, costume, { hair, level } = {}) => { if (!HEROES[hero]) hero = 'Ashley'; const w = resolve(hero, costume, level), cut = HAIR[hair] ? hair : HEROES[hero].cut; return { hero, id: w.id, level: w.level, cut, outfit: `${hero}|${w.id}|${w.level}` }; };
+
+// Préparation en tâche de fond : coud dans un Worker ce qui manque, puis le range. ready() dit si dress() sera immédiat.
+const going = new Map();
+export function ready(hero, costume, o) { const k = keysOf(hero, costume, o), e = outfits.map.get(k.outfit); return !!e && hairs.map.has(`${k.cut}|${e.value.hat ?? ''}`) && heads.map.has(k.hero); }
+export function prepare(hero, costume, o = {}, rank = 1) {
+  if (ready(hero, costume, o)) return Promise.resolve(true); const k = keysOf(hero, costume, o), id = `${k.outfit}|${k.cut}`; let p = going.get(id); if (p) return p;
+  const e = outfits.map.get(k.outfit), need = { outfit: !e, hair: !e || !hairs.map.has(`${k.cut}|${e.value.hat ?? ''}`), head: !heads.map.has(k.hero) };
+  p = pool.run('pilot', { hero: k.hero, id: k.id, level: k.level, cut: k.cut, need, hat: e?.value.hat }, { rank }).then(r => { const hat = r.outfit ? r.outfit.hat : e.value.hat; if (r.head) heads.keep(k.hero, () => put(r.head)); if (r.hair) hairs.keep(`${k.cut}|${hat ?? ''}`, () => put(r.hair)); if (r.outfit) outfits.keep(k.outfit, () => put(r.outfit)); return true; }, () => false).finally(() => going.delete(id));
+  going.set(id, p); return p;
 }
 const pack = x => [x.o[0], x.s, x.a, x.p, x.o[1], x.s, x.a, x.p, ...x.g, x.r, x.l, ...x.b, ...x.b, ...x.m, ...x.x];
 
@@ -54,9 +56,9 @@ export class Pilot {
   }
 
   dress(hero, costume, { hair, level, colors } = {}) {
-    if (!HEROES[hero]) hero = 'Ashley'; const h = HEROES[hero], want = resolve(hero, costume, level), fresh = hero !== this.hero; this.hero = hero; this.costume = want.id; this.level = want.level; this.options = { hair, colors };
-    const cut = HAIR[hair] ? hair : h.cut, fit = fresh ? this.fit = morph({ ...figure(h), height: HEIGHT[hero] ?? 170 }) : this.fit, old = { ...this.keys };
-    const kO = `${hero}|${want.id}|${want.level}`, out = outfits.take(kO, () => { const t = tailorFor(want.id, want.level, hero); return { geo: t.build(fit), heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt }; }), kH = `${cut}|${out.hat ?? ''}`, H = hairs.take(kH, () => hairOf(cut, out.hat)), headGeo = heads.take(hero, () => headOf(hero));
+    const want = keysOf(hero, costume, { hair, level }), h = HEROES[hero = want.hero], fresh = hero !== this.hero, cut = want.cut; this.hero = hero; this.costume = want.id; this.level = want.level; this.options = { hair, colors }; this.wish = null;
+    const fit = fresh ? this.fit = fitOf(hero) : this.fit, old = { ...this.keys }, kO = want.outfit;
+    const out = outfits.take(kO, () => put(sewOutfit(want))), kH = `${cut}|${out.hat ?? ''}`, H = hairs.take(kH, () => put(sewHair({ cut, hat: out.hat }))), headGeo = heads.take(hero, () => put(sewHead({ hero }))).geo;
     this.skirt = out.skirt; this.keys = { outfit: kO, hair: kH, head: hero };
     if (fresh) {
       this.clearBody(); const rig = this.rig = new Rig(fit); this.skeleton = new T.Skeleton(rig.list, rig.list.map(b => new T.Matrix4().makeTranslation(-rig.rest[b.name].x, -rig.rest[b.name].y, -rig.rest[b.name].z)));
@@ -69,6 +71,10 @@ export class Pilot {
     this.paint(h, palette(want.id, hero, colors), H);
     const J = fit.joints.footL, f = arch(out.heel.h), a = J[1] * Math.cos(f) + (0.085 * fit.S - J[2]) * Math.sin(f) + out.heel.th; this.heel = { lift: Math.max(0, a - J[1]), ankle: Math.max(a, J[1]), pitch: f / D }; this.shown = null; if (fresh) { this.was = null; this.snap = true; } return this;
   }
+  // Changement sans à-coup : l'image reste fluide, l'ancienne tenue tient jusqu'à ce que la nouvelle soit cousue. Le dernier appel gagne. Rend une promesse.
+  async change(hero, costume, o = {}) {
+    if (!this.rig || ready(hero, costume, o)) return this.dress(hero, costume, o); const wish = this.wish = {}; await prepare(hero, costume, o, 0); if (this.wish !== wish || this.gone) return this; this.dress(hero, costume, o); return this.asked === 'Victoire' ? this.pose('Victoire') : this;
+  }
   paint(h, col, H) {
     const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx + 1.6, e.cy - 1, e.tilt, e.w * 1.28); E[1].set(e.up * 1.36, e.lo * 1.3, e.pk, e.lash * 1.15); E[2].set(e.rx * 1.38, e.ry * 1.36, 0.6, h.mouth[1] * 1.15); E[3].set(34.5, 19.5, h.brow[0] + e.up * 0.34 + 1.6, h.brow[1]);
     const F = h.f, X = h.t ?? {}; f.uTrait.value[0].set(X.fold ?? 2.6, X.hood ?? 0, X.low ?? 0, X.age ?? 0); f.uTrait.value[1].set(30.5 + (F.noseY ?? 0) * 1000 + (F.tipUp ?? 0) * 2, F.noseW ?? 1, X.bridge ?? 0.5, F.tipUp ?? 0); f.uTrait.value[2].set(1.9 + (F.mouthY ?? 0) * 1000, X.bow ?? 0.6, X.corner ?? 0, X.lower ?? 1); f.uTrait.value[3].set(X.arch ?? 0, X.tail ?? 0, X.fill ?? 0.7, F.hollow ?? 0);
@@ -78,7 +84,7 @@ export class Pilot {
 
   // Mimiques. null rend la main au comportement naturel.
   expression(name) { this.wanted = EXPRESSIONS[name] ? name : null; return this; }
-  pose(name) { if (name === 'Victoire') name = MANNERS[this.hero]?.[0]; this.posed = POSES[name] ? name : null; return this; }
+  pose(name) { this.asked = name; if (name === 'Victoire') name = MANNERS[this.hero]?.[0]; this.posed = POSES[name] ? name : null; return this; }
   victory() { this.pose('Victoire'); return this.expression(MANNERS[this.hero]?.[1]); }
   // Défaite : version couverte de la tenue, posture fermée, aucun mouvement appuyé.
   defeat() { if (this.level) this.dress(this.hero, this.costume, { ...this.options, level: 0 }); return this.pose('Défaite').expression('Épuisement'); }
@@ -105,6 +111,8 @@ export class Pilot {
       const c = Math.cos(aimY), s = Math.sin(aimY), shake = this.kick * Math.sin(t * 61) * 0.004 * m, y = 0.895 - 0.19 * c - 0.5 * s + shake, z = 0.86 + 0.19 * s - 0.5 * c - this.kick * 0.012, l = this.lean / D, w = this.fit.S; const hand = o => ({ ...o, world: null, at: [0.215 / w, y / w, z / w] });
       rig.aim({ ...pose, at: [-this.lean * 0.3, -0.05 - this.kick * 0.015], hips: [12, 0, -l * 0.7], spine: [9 - aimY * 9, 0, l * 0.4], chest: [6 + this.kick * 2, 0, l * 0.3], head: [-20 + aimY * 24, 0, l * 0.5], R: hand(pose.R), L: hand(pose.L) }, this.heel); if (this.shown !== name) { this.prop(null, 0); this.shown = name; }
     } else if (this.shown !== name) { this.shown = name; rig.aim({ ...pose, R: this.around(pose.R), L: this.around(pose.L) }, this.heel); this.prop(pose.prop ?? null, pose.sit > 0.4 ? pose.sit * this.fit.S - 0.095 : 0); }
+    // Au combat, la version couverte de la défaite se coud d'avance : aucun arrêt d'image ce jour-là.
+    if (name === 'Tourelle' && this.level && !pool.dead && this.spare !== this.keys.outfit) { this.spare = this.keys.outfit; prepare(this.hero, this.costume, { ...this.options, level: 0 }, 2); }
     rig.step(this.snap ? 1 : 1 - Math.exp(-d * (name === 'Tourelle' ? 22 : 8)));
     // Vie : souffle, léger balancement, tête qui suit la cible.
     const calm = name === 'Tourelle' ? 0.5 : 1, br = Math.sin(tt * 1.75) * calm * (still ? 1.7 : 1); b.chest.quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), -br * 0.011)); b.clavL.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), br * 0.012)); b.clavR.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), -br * 0.012)); b.spine.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), Math.sin(tt * 0.53) * 0.008 * calm));
@@ -134,6 +142,6 @@ export class Pilot {
   }
 
   clearBody() { if (!this.rig) return; this.prop(null, 0); this.model.clear(); this.skeleton.dispose(); this.propName = null; }
-  dispose() { this.clearBody(); if (this.keys.outfit) { outfits.drop(this.keys.outfit); hairs.drop(this.keys.hair); heads.drop(this.keys.head); this.keys = {}; } for (const m of Object.values(this.mat)) m.dispose(); this.root.removeFromParent(); this.rig = null; }
+  dispose() { this.gone = true; this.clearBody(); if (this.keys.outfit) { outfits.drop(this.keys.outfit); hairs.drop(this.keys.hair); heads.drop(this.keys.head); this.keys = {}; } for (const m of Object.values(this.mat)) m.dispose(); this.root.removeFromParent(); this.rig = null; }
 }
 export { quat };
