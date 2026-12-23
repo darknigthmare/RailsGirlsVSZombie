@@ -4,6 +4,8 @@ import { ring, link, say, dropProp } from './common.js';
 export const FLOOR2 = 4.6, EDGE = 23, R0 = 9, R1 = 6;
 const at = (deg, r, y) => { const a = deg * Math.PI / 180; return { x: Math.sin(a) * r, z: -Math.cos(a) * r, ...(y === undefined ? {} : { y }) }; };
 export const GALLERIES = [0, 72, 144, 216, 288], LUSTRES = [0, 120, 240].map(a => ({ a, ...at(a, 20.5, 6.4) })), STAIRS = [36, 180, 324].map(a => ({ a, ...at(a, 21) }));
+// Colonnes de part et d'autre des escaliers et entre les galeries.
+export const COLUMNS = [22, 50, 108, 166, 194, 252, 310, 338];
 const PANELS = STAIRS.map(e => at(e.a + 9, 19.5, 1.1));
 // Escaliers mécaniques : lancés à l'envers, ils renvoient tout ce qui passe à leur pied.
 function reverse(s, i) {
@@ -15,7 +17,7 @@ export default {
   tracks: [ring(R0), ring(R1, -Math.PI, Math.PI, { y: FLOOR2 })],
   links: [-135, -45, 45, 135].flatMap(d => { const a = d * Math.PI / 180; return link(0, a * R0, 1, a * R1); }),
   slots: [...[0, 60, 120, 180, 240, 300].map(a => at(a, 15.5)), ...[30, 150, 270].map(a => at(a, 16.5))],
-  bounds: { x: 32, near: 32, far: -32 }, obstacles: [...[36, 108, 180, 252, 324].map(a => ({ ...at(a, EDGE), r: 0.7 }))],
+  bounds: { x: 32, near: 32, far: -32 }, obstacles: COLUMNS.map(a => ({ ...at(a, EDGE), r: 0.7 })),
   // La menace fait le tour du kiosque : un secteur, puis deux, puis tous. À partir du jour 3, une part saute de l'étage.
   mouth(random, day) {
     const open = day < 3 ? [0] : day < 5 ? [0, 1, 4] : [0, 1, 2, 3, 4], a = GALLERIES[open[Math.floor(random() * open.length)]], up = day >= 3 && random() < 0.2 + day * 0.03;
