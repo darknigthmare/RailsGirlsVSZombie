@@ -108,7 +108,7 @@ export class Depot {
     if (where) for (const a of this.actors.values()) if (cast.includes(a.name) || (a.room === where && a.spot && Math.abs(a.spot.x - free) < 1.6 && a.spot.z > 0.2)) a.fig.mesh.visible = false;
     cast.forEach((name, i) => {
       const off = i - (n - 1) / 2, spot = { x: free + off * gap, y: 0, z: 1.75 - (n > 2 && !off ? 0.35 : 0), ry: n > 1 ? -Math.sign(off) * 0.42 : 0.12, pose: 'stand' }, one = { name, spot, pilot: this.real(name) };
-      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
+      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry + Math.PI; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
     });
     const px = v.plan.x + free, h = n > 2 ? 2.1 : n > 1 ? 1.8 : 1.5, top = Math.max(...cast.map(c => this.lookFor(c).height ?? 1.7)); this.aim = { x: px, y: v.plan.y + top - h * 0.36, h, z: 1.75 }; this.cam = { ...this.aim, h: h * 1.35, y: this.aim.y + 0.1 };
     const tint = new T.Color(...(v.lamps[0]?.color ?? [1, 0.9, 0.8])).lerp(new T.Color(1, 0.93, 0.88), 0.55); this.key.color.copy(tint); this.fill.color.copy(tint); this.back.color.set(CAST[cast[0]]?.home.accent ?? '#ffb0d0').lerp(new T.Color(1, 0.8, 0.9), 0.3);
