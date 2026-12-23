@@ -68,7 +68,7 @@ test('étagère : bornée, compte ses utilisateurs, libère', () => {
 test('occlusion : prudente derrière un mur', () => {
   const o = new Occlusion(), c = new T.PerspectiveCamera(55, 16 / 9, 0.1, 200); c.position.set(0, 2, 10); c.lookAt(0, 2, 0); c.updateMatrixWorld(); o.set([{ matrix: new T.Matrix4().makeTranslation(0, 5, 0), size: [12, 10, 1] }]); o.draw(c);
   assert.ok(o.hides(0, 2, -20, 1)); assert.ok(!o.hides(0, 2, 4, 1), 'devant'); assert.ok(!o.hides(30, 2, -20, 1), 'à côté'); assert.ok(!o.hides(12.5, 2, -10, 1.5), 'au bord'); assert.ok(!o.hides(0, 2, 0, 1), 'dedans');
-  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1);
+  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1); const twin = new T.Group(); twin.add(k.build().clone()); twin.updateMatrixWorld(true); assert.doesNotThrow(() => o.set(occludersOf(twin)), 'décor cloné'); assert.equal(o.boxes.length, 1);
 });
 test('qualité : la définition d’abord, puis les systèmes, jamais en boucle', () => {
   const run = (s, m, sec, o) => { const out = []; for (let i = 0; i < sec * 60; i++) { const r = decide(s, m, 1 / 60, o); if (r) out.push(r); } return out; };
