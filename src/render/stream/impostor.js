@@ -13,7 +13,7 @@ const CARD = `attribute vec4 aPos,aTile;attribute vec2 aLook;uniform vec2 uTile;
 const AIR = ['uFog', 'uSnow', 'uAsh', 'uSand', 'uCloud', 'uBank'], DITHER = 'fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))';
 export class Impostors {
   // rows : espèces gardées en même temps ; tile : pixels d'une vignette. Une espèce occupe seize vignettes de large et deux de haut.
-  constructor(renderer, scene, { tile = 80, rows = 14, max = 400 } = {}) {
+  constructor(renderer, scene, { tile = 80, rows = 14, max = 640 } = {}) {
     Object.assign(this, { renderer, tile, max }); const w = tile * YAWS * 2, h = tile * 2 * rows; this.slots = new Map(); this.free = Array.from({ length: rows }, (_, i) => i); this.tick = 0;
     this.color = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType }); this.relief = new T.WebGLRenderTarget(w, h); for (const t of [this.color, this.relief]) { t.scissorTest = true; t.texture.name = 'imposteurs'; }
     // Studio : lumière neutre de tous côtés, un peu plus forte d'en haut.

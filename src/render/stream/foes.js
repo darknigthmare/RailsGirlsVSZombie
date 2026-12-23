@@ -7,6 +7,7 @@ import { Impostors } from './impostor.js';
 import { until } from './schedule.js';
 import { forging } from './foundry.js';
 import { REFLET } from './layers.js';
+import { pictured, walkOf } from '../maps/grand/crowd.js';
 
 const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // pixels de haut sous lesquels un imposteur suffit, par niveau de foule
 // Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
@@ -52,7 +53,12 @@ export class Foes {
         const at = cm => Math.max(n, pickLevel(L.errors, 100 * scale / cm, 0, 1)), a = at(1), b = at(4); if (b > n) casters.push({ m, now: m.geometry, near: a ? L.list[a - 1] : s.base, far: L.list[b - 1] }); } }
       if (seen && !covered) S[s.level ? 'simple' : 'full']++;
     };
-    for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); Object.assign(stats, S);
+    for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); this.crowd(imp); imp?.end(); Object.assign(stats, S);
+  }
+  // Foule lointaine du Grand Siège (sim/grand) : mêmes images que les vrais corps. L'espèce sans photo reste dessinée par le décor.
+  crowd(imp) {
+    const { app } = this.stream, far = app.game?.grand?.crowd; pictured.clear(); if (!imp || !far?.length) return; const t = app.time ?? 0;
+    for (const f of far) { const slot = imp.get(`${f.id}.${f.uid % 4}`) ?? imp.get(f.id + '.0') ?? imp.get(f.id); if (!slot) continue; pictured.add(f.id); imp.put(slot, f.x, f.y, f.z, f.h / (slot.half * 2 / 1.08), f.heading || 0, walkOf(f, t)); }
   }
   // Corps bâti sur mesure (boss, cent mille triangles et plus) : niveau simplifié seulement si l'écart tient sous un demi-point d'image ; son ombre se contente d'un maillage plus simple encore.
   lighten(e, casters, pixels) {

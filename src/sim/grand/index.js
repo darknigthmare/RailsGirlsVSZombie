@@ -9,13 +9,13 @@ import { EFFECT, TUNING as T, tune } from './rules.js';
 import { body, tide } from './horde.js';
 
 export { SHEETS, grandMap, tune, T as TUNING };
-export const wantsGrand = c => c?.scale === 'grand' && T.modes.includes(c.mode) && !c.chapter && !c.mission && !!SHEETS[c.map];
+export { wantsGrand } from './rules.js';
 const AIR = new Set(['fly', 'dive', 'leap']), light = f => f.cost <= T.mass.cost;
 const special = id => INFECTED[id].cost >= 4;
 
 export class Grand {
   constructor(s) {
-    this.s = s; this.map = s.map; this.sheet = s.map.grand; this.crowd = []; this.inside = []; this.ladders = []; this.falling = []; this.next = null; this.wave = -1;
+    this.s = s; this.map = s.map; this.sheet = s.map.grand; this.crowd = []; this.inside = []; this.ladders = []; this.falling = []; this.fallen = { mark: 0, list: [] }; this.wave = -1;
     this.piles = s.map.slots.map((o, slot) => ({ slot, x: o.x, level: 0, bodies: [], need: T.pile.need(s.map.H), told: false })); this.gate = { x: this.sheet.gate, hp: T.gate.hp, max: T.gate.hp, open: false, shown: false };
     const r = s.rules; r.days = r.days.map(T.days); r.creditsPerThreat = T.credits; s.fx.set('grand', [EFFECT]);
   }
@@ -24,7 +24,7 @@ export class Grand {
 
   // --- Le jour ---------------------------------------------------------------------
   start() {
-    const s = this.s, day = s.day; this.clear(); this.crowd = s.queue.map(e => body(s, e)); this.total = this.crowd.length; s.queue = []; this.wave = -1;
+    const s = this.s, day = s.day; this.clear(); this.fallen = { mark: this.fallen.mark + 1, list: [] }; this.crowd = s.queue.map(e => body(s, e)); this.total = this.crowd.length; s.queue = []; this.wave = -1;
     const g = this.gate; g.shown = day >= T.gate.from; g.max = T.gate.hp + T.gate.step * day; g.hp = g.open ? g.max / 2 : g.max; g.open = false; g.half = false;
     if (day === T.gate.from) this.say('La porte', 'Au pied du mur : tenez-la, ou ils prendront l’escalier.', this.gateAt());
     this.plan = day < T.ladder.from ? [] : Array.from({ length: Math.min(4, 1 + Math.floor((day - T.ladder.from) / 2)) }, (_, i, a = 0) => s.left * (0.25 + 0.55 * (i + s.hordeRandom() * 0.7) / Math.min(4, 1 + Math.floor((day - T.ladder.from) / 2))));
@@ -58,7 +58,7 @@ export class Grand {
   }
   hurt(f, value, { zone = 'torso', p = { x: f.x, y: 1, z: f.z }, d = { x: 0, y: 0, z: -1 }, source = 'effect' } = {}) {
     if (f.hp <= 0) return 0; const s = this.s; f.hp -= value; s.stats.damage += Math.min(value, f.max); if (zone === 'head') s.stats.heads++; if (source !== 'tick') s.emit('hit', { foe: f, zone, p, d, value, source }); if (f.hp > 0) return value;
-    this.crowd = this.crowd.filter(o => o !== f); s.stats.kills++; s.stats.killsBy[f.id] = (s.stats.killsBy[f.id] ?? 0) + 1; s.dayKills = (s.dayKills ?? 0) + 1; s.combo++; s.stats.bestCombo = Math.max(s.stats.bestCombo, s.combo); s.streak++; s.comboTime = 2.5 + s.sum('comboTime');
+    const q = this.fallen; q.list[q.mark % 220] = { x: f.x, z: f.z, a: f.seed * 6.28, k: f.h / 1.8 }; q.mark++; this.crowd = this.crowd.filter(o => o !== f); s.stats.kills++; s.stats.killsBy[f.id] = (s.stats.killsBy[f.id] ?? 0) + 1; s.dayKills = (s.dayKills ?? 0) + 1; s.combo++; s.stats.bestCombo = Math.max(s.stats.bestCombo, s.combo); s.streak++; s.comboTime = 2.5 + s.sum('comboTime');
     const c = { foe: f, zone, p, d, source, far: true }; s.energy = Math.min(100, s.energy + f.cost * 1.1 * Math.max(0, 1 + s.sum('energy', c))); s.duo = Math.min(100, s.duo + f.cost * 0.4 * Math.max(0, 1 + s.sum('duoGain')));
     s.emit('farDeath', { foe: f, zone, p, dir: d, credits: s.phase === 'combat' ? s.earn(f.cost * s.rules.creditsPerThreat, c) : 0 }); return value;
   }
