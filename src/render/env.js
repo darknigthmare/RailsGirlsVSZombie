@@ -152,7 +152,7 @@ export function lightCone(color, length = 7, radius = 3, { top = 0.2, power = 1,
     vertexShader: 'varying vec3 vP,vN2,vV,vWp;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vV=-m.xyz;vN2=normalMatrix*normal;vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*m;}',
     fragmentShader: `varying vec3 vP,vN2,vV,vWp;uniform vec3 uC;uniform float uTime,uLen,uOn,uRain,uSnowFall,uSandFall;${NOISE}${FOG}
       void main(){float f=pow(abs(dot(normalize(vN2),normalize(vV))),2.2),h=clamp(1.+vP.y/uLen,0.,1.);
-      float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+n2(vec2(dot(vWp.xz,vec2(9.,7.)),vWp.y*.8+uTime*17.)))+uSnowFall*.1+uSandFall*.12;
+      float sx=dot(vWp.xz,vec2(9.,7.));float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+mix(.5,n2(vec2(sx,vWp.y*.8+uTime*17.)),smoothstep(.9,.25,fwidth(sx))))+uSnowFall*.1+uSandFall*.12;
       gl_FragColor=vec4(uC*uOn*f*h*h*(.045+min(uFog,.07)*2.2+fall)*dust*smoothstep(0.,2.5,length(vV)),1.);}`
   });
   const mesh = new T.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.on = m.uniforms.uOn; return mesh;

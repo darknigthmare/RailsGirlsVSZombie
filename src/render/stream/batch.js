@@ -97,5 +97,6 @@ export class Scenery {
   toggle(l, on) { l.on = on; for (let i = l.a; i < l.z; i++) l.b.parts[i].off = !on; }
   release(l) { l.free = true; l.m.layers.mask = l.mask; this.toggle(l, false); }
   each(f) { for (const b of this.batches) for (const p of b.parts) f(p, b); }
-  dispose() { this.gone = true; for (const b of this.batches) { b.removeFromParent(); b.dispose(); } this.batches = []; this.links = []; this.ready = null; }
+  // Les originaux reprennent la main : quitter le streaming en cours de partie ne vide pas la rue.
+  dispose() { this.gone = true; for (const l of this.links) l.m.layers.mask = l.mask; for (const b of this.batches) { b.removeFromParent(); b.dispose(); } this.batches = []; this.links = []; this.ready = null; }
 }

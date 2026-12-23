@@ -59,3 +59,8 @@ test('greffe : une matière éclairée reçoit les lampes, une matière dérivé
 test('squelette : la texture d’os garde la pose précédente', () => {
   const b = new T.Bone(), s = new T.Skeleton([b]); s.computeBoneTexture(); const half = s.boneMatrices.length / 2; b.position.x = 1; b.updateMatrixWorld(true); state.frame = 10; s.update(); state.frame = 11; b.position.x = 3; b.updateMatrixWorld(true); s.update(); assert.equal(s.boneMatrices[12], 3); assert.equal(s.boneMatrices[half + 12], 1); s.update(); assert.equal(s.boneMatrices[half + 12], 1, 'deux mises à jour dans la même image ne perdent pas la pose');
 });
+test('menu : un palier par système, et la définition adaptative part du niveau', () => {
+  const g = { tier: 2, gi: 2, reflections: 2, shadows: 2, volumes: 2, aa: 'taa' }, base = resolve(2, g); assert.deepEqual(base, { ...resolve(2), edge: false }); const low = resolve(2, { ...g, gi: 1, reflections: 1, shadows: 0, volumes: 0, aa: 'fxaa' });
+  assert.deepEqual(low.probes, LEVELS[1].probes); assert.deepEqual(low.ssgi, LEVELS[1].ssgi); assert.equal(low.ssr, 0); assert.equal(low.env, 1); assert.equal(low.cascades, 1); assert.equal(low.locals, 0); assert.equal(low.volume, null); assert.equal(low.taa, false); assert.equal(low.edge, true); assert.equal(resolve(2, { ...g, aa: 'off' }).edge, false);
+  const tiny = resolve(0, { tier: 0, gi: 0, reflections: 0, shadows: 0, volumes: 0, aa: 'fxaa', scale: 67 }); assert.equal(tiny.mrt, false); assert.equal(tiny.probes, null); assert.equal(tiny.volume, null); assert.equal(tiny.scale, 1); const mixed = resolve(0, { tier: 0, gi: 2, reflections: 3, shadows: 2, volumes: 3, aa: 'taa' }); assert.ok(mixed.probes); assert.equal(mixed.ssgi, null); assert.equal(mixed.ssr, 0); assert.equal(mixed.volume, null);
+});
