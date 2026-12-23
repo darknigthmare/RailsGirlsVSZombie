@@ -42,6 +42,8 @@ import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf } fr
 import { measure } from './geometry.js';
 import { percentile } from './limits.js';
 import { screenSize } from './lod.js';
+import { FLYING } from '../fx/shots.js';
+import { shell } from '../fx/shells.js';
 
 export { ChunkStream, linePlan, gridPlan, ringPlan, ringOf, evictable } from './chunks.js';
 export { shelf, shelves, Shelf, Scope } from './cache.js';
@@ -61,7 +63,8 @@ export function* buildKit(kit, group = new T.Group(), opts) { const all = kit.se
 const STORE = 'dead-siege-machine', frustum = new T.Frustum(), clip = new T.Matrix4(), size = new T.Vector2(), P = new T.Vector3();
 export class Stream {
   constructor(app) {
-    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.heroine = new Heroine(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext()); ChunkStream.upload = g => this.uploader.add(g);
+    // La chaîne d'image impose ce filtre d'ombre à son premier rendu : le choisir dès maintenant évite de compiler deux fois toutes les matières.
+    this.app = app; const { renderer } = app; renderer.shadowMap.type = T.PCFShadowMap; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.heroine = new Heroine(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext()); ChunkStream.upload = g => this.uploader.add(g);
     this.history = []; this.quality = start(app.tier ?? app.quality ?? 1); this.base = null; this.pending = true; this.compiled = 0; this.programs = 0; this.last = null; this.panel = null; this.lodOn = true; this.tick = 0; this.missing = 0; renderer.info.autoReset = false; this.view = { height: 720, occlusion: this.occlusion, frustum };
     this.key = e => { if (e.code === 'F8') { e.preventDefault(); this.togglePanel(); } }; globalThis.addEventListener?.('keydown', this.key);
   }
@@ -80,7 +83,7 @@ export class Stream {
   // Relit la composition de la scène : pièces nouvelles à réunir, objets à classer entre image, reflet et sonde. Rare : le décor bouge plus souvent qu'il ne change.
   arrange() {
     const { app } = this, { scene } = app; if (!this.gear && app.carrier) this.gear = new Rigs(scene, app.camera, () => [app.carrier, ...[...(app.gens?.items.values() ?? [])].map(i => i.group)]); this.gear?.scan(); if (this.scenery?.state === 'prêt') this.props?.scan();
-    const skip = new Set([app.pilot?.root, this.gear?.group, this.props?.group]); for (const l of [app.horde?.live?.values() ?? [], app.horde?.corpses ?? []]) for (const e of l) if (e.mesh?.isSkinnedMesh && !e.own?.make) skip.add(e.mesh); sort(scene, { skip, world: [this.world?.root ?? this.world?.group, app.sky?.dome] });
+    const whole = new Set(), skip = new Set([app.pilot?.root, this.gear?.group, this.props?.group]); for (const l of [app.horde?.live?.values() ?? [], app.horde?.corpses ?? []]) for (const e of l) if (e.mesh?.isSkinnedMesh && !e.own?.make) skip.add(e.mesh); else whole.add(e.holder); sort(scene, { skip, whole, world: [this.world?.root ?? this.world?.group, app.sky?.dome] });
   }
   updateLate() { this.pending = true; }
   // À appeler avant world.dispose().
@@ -94,8 +97,11 @@ export class Stream {
     // Un exemplaire de chaque : le jeu les garde en réserve, prêts à servir.
     const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
     const extra = ghosts.map(e => e.holder), fades = [], keys = new Set(); for (const e of ghosts) if (e.mesh?.isSkinnedMesh && !e.own?.make && !Array.isArray(e.mesh.material) && !keys.has(e.mesh.material.customProgramCacheKey())) { keys.add(e.mesh.material.customProgramCacheKey()); const m = new T.SkinnedMesh(e.mesh.geometry, fadeOf(e.mesh.material)); m.skeleton = e.mesh.skeleton; m.bindMatrix = e.mesh.bindMatrix; fades.push(m); }
+    // Tout ce qu'un premier combat fera surgir : générateurs du jour avec leur barre, projectiles, coques d'énergie, doublures de la foule, et chaque peau d'infecté sur un morceau détaché, sans squelette.
+    app.gens?.update(game.gens, 0, app.time ?? 0, true); if (this.imposters && !this.foes.impostors) this.foes.setImpostors(renderer, scene, Math.min(3, this.quality.tier)); this.arrange();
+    const first = this.surprises(ghosts); extra.push(...first);
     try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
-    for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
+    for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); for (const o of first) o.traverse(q => { if (q.userData.brief) q.geometry.dispose(); }); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
     // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.
     if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); const stop = performance.now() + 5000; while (on && performance.now() < stop) { this.work.run(24); await until0(); } }
@@ -104,6 +110,10 @@ export class Stream {
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
   sample(id, v, had) { if (v && id[0] === 'B') return null; try { const e = this.app.horde.make(id, v); if (v && (e.own?.make || had.some(q => q.key === e.key))) { this.app.horde.release(e); return null; } return e; } catch { return null; } }
+  surprises(ghosts) {
+    const out = [], keys = new Set(), brief = o => { o.traverse(q => { if (q.isMesh) q.userData.brief = true; }); out.push(o); }; for (const f of Object.values(FLYING)) { try { brief(f.make()); } catch (e) { console.warn('projectile', e); } } brief(new T.Mesh(new T.SphereGeometry(1, 8, 6), shell('shield')));
+    for (const e of ghosts) for (const m of [e.mesh?.material].flat()) if (m && !keys.has(m.customProgramCacheKey())) { keys.add(m.customProgramCacheKey()); const o = new T.Mesh(e.mesh.geometry, m); o.castShadow = o.receiveShadow = true; out.push(o); } return out;
+  }
   // Effets cachés jusqu'à leur premier usage : tirs, impacts, onde de choc, rayon.
   effects() { const out = []; for (const o of this.app.scene.children) if (!o.visible && o !== this.world?.root) out.push(o); return out; }
   photos(ids) { const { app, foes } = this, out = []; if (!this.imposters) return out; if (!foes.impostors) foes.setImpostors(app.renderer, app.scene, Math.min(3, this.quality.tier)); for (const id of ids) for (let v = 0; v < 4; v++) { try { const known = app.horde.pool[Object.keys(app.horde.pool).find(k => k.startsWith(id) && k.replace(id, '').replace('.', '') === String(v))]; if (!known) break; const p = foes.photograph(id, v); if (p) out.push(p); } catch (e) { console.warn('imposteur', id, e); break; } } return out; }
@@ -119,7 +129,7 @@ export class Stream {
   before(dt) {
     const { app, view } = this, { camera, renderer } = app; this.tick++; renderer.info.reset(); renderer.getDrawingBufferSize(size); view.height = size.y; camera.updateMatrixWorld(); clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(clip); this.occlusion.draw(camera);
     if (this.pending) this.push(); if (app.horde) { this.foes.plug(app.horde); this.foes.update(camera, dt, view); } const o = this.occlusion; if (this.scenery) { this.scenery.sync(); for (const b of this.scenery.batches) b.height = size.y; this.scenery.each(p => { p.hidden = o.on && !p.off && p.r < 14 && o.hides(p.x, p.y, p.z, p.r); }); }
-    LENS.tick = this.tick; if (this.tick % 24 === 1) this.arrange(); this.gear?.sync(); this.props?.sync(); this.heroine.update(app.pilot, camera, size.y); const sh = app.sun?.shadow; if (sh && 'onTile' in sh === false) sh.onTile = (i, sun) => this.foes.tile(i, sun); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
+    LENS.tick = this.tick; if (this.tick % 24 === 1) this.arrange(); this.gear?.sync(); this.props?.sync(); this.heroine.limit = this.quality.tier > 1 ? 0.3 : 0.45; this.heroine.update(app.pilot, camera, size.y); const sh = app.sun?.shadow; if (sh && 'onTile' in sh === false) sh.onTile = (i, sun) => this.foes.tile(i, sun); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
     this.missing = ChunkStream.missing; this.gpu.begin();
   }
   after(dt = 1 / 60) {

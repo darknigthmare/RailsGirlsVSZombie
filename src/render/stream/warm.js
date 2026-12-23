@@ -18,6 +18,7 @@ export function prime(renderer, scene, camera, extra = [], draw = null) {
   const old = renderer.getRenderTarget(), tiny = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType }), back = [], show = o => { if (!o.visible) { back.push(() => { o.visible = false; }); o.visible = true; } if (o.frustumCulled) { back.push(() => { o.frustumCulled = true; }); o.frustumCulled = false; } };
   // Seulement les objets passagers (effets, réserves) : montrer aussi les états cachés du décor coûterait cher pour rien.
   for (const e of extra) { if (!e.parent) { scene.add(e); back.push(() => e.removeFromParent()); } for (let o = e; o && o !== scene; o = o.parent) show(o); e.traverse(show); }
+  renderer.shadowMap.needsUpdate = true; // les variantes d'ombre aussi
   try { renderer.setRenderTarget(tiny); if (draw) draw(tiny); else renderer.render(scene, camera); } finally { renderer.setRenderTarget(old); for (const f of back.reverse()) f(); tiny.dispose(); }
 }
 
