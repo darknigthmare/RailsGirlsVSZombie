@@ -1,11 +1,12 @@
 // Contenu des planches de mattershot.js. Chaque vue remplit la scène et place la caméra.
 import * as T from 'three';
 import * as M from '../render/matter/index.js';
+import { pbr } from '../render/env.js';
+import { Kit } from '../render/kit.js';
 
 const add = (s, g, m, x = 0, y = 0, z = 0, ry = 0, rx = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0, 'YXZ'); o.castShadow = o.receiveShadow = true; s.scene.add(o); return o; };
 const look = (s, d, y, ly = y) => { const a = s.num('yaw', 0), r = s.num('dist', d); s.camera.position.set(Math.sin(a) * r + s.num('cx', 0), s.num('cy', y), Math.cos(a) * r); s.camera.lookAt(s.num('cx', 0), s.num('ly', ly), 0); s.camera.updateMatrixWorld(); };
 const floor = (s, m = M.matter('asphalt')) => { const o = add(s, new T.PlaneGeometry(40, 40), m, 0, 0, 0, 0, -Math.PI / 2); o.castShadow = false; return o; };
-const label = () => {};
 
 const VIEWS = {
   bake(s) { for (const n of s.names ?? Object.keys(M.PATTERNS)) M.layerOf(n); },
@@ -16,6 +17,66 @@ const VIEWS = {
   },
   wall(s) {
     const list = s.names ?? ['brick', 'concrete', 'tile', 'wood'], w = 8 / list.length; list.forEach((n, i) => { const m = M.matter(n, { space: 'world' }), x = (i + 0.5) * w - 4; add(s, new T.PlaneGeometry(w, 3.4), m, x, 1.7, -1.4); add(s, new T.PlaneGeometry(w, 5), m, x, 0, 1.1, 0, -Math.PI / 2); add(s, M.bevelBox(w * 0.4, 0.5, 0.5, 0.03), m, x, 0.25, 0.2, 0.5); }); look(s, 5.6, 1.6, 0.9);
-  }
+  },
+  tools(s) {
+    floor(s, M.matter('concrete')); const P = M.matter('painted'), S = M.matter('steel'), D = M.matter('gunmetal'), R = M.matter('rubber'), B = M.matter('brass'); const pa = M.panel(1.5, 1, { nx: 3, ny: 2 });
+    add(s, pa, P, -2.3, 0.62, 0); s.scene.add(M.scatter(M.fastener('hex', 0.013), S, pa.userData.bolts.map(([x, y, z]) => ({ p: [x - 2.3, y + 0.62, z], spin: x * 9 })))); add(s, M.weld([[-0.74, 0, 0], [-0.2, 0.01, 0], [0.74, 0, 0]], 0.009), D, -2.3, 0.11, 0.012);
+    add(s, M.rivets(M.along([[-0.7, 0, 0], [0.7, 0, 0]], 0.09), 0.011), S, -2.3, 1.09, 0.012); add(s, M.grille(0.8, 0.8, { step: 0.07 }), S, -0.95, 0.55, 0); add(s, M.grille(0.55, 0.8, { louver: true, step: 0.08 }), P, -0.15, 0.55, 0);
+    add(s, M.lathe([[0, 0], [0.2, 0], [0.2, 0.05], [0.14, 0.08], [0.14, 0.4], [0.18, 0.44], [0.18, 0.5], [0.09, 0.55], [0.09, 0.62], [0, 0.62]], { seg: 40, bevel: 0.008 }), B, 0.5, 0, 0.1); add(s, M.pipe(0.12, 0.015, 0.7, { seg: 36 }), S, 0.95, 0.35, 0);
+    add(s, M.sweep([[-0.07, -0.07], [0.07, -0.07], [0.07, -0.055], [0.008, -0.055], [0.008, 0.055], [0.07, 0.055], [0.07, 0.07], [-0.07, 0.07], [-0.07, 0.055], [-0.008, 0.055], [-0.008, -0.055], [-0.07, -0.055]], [[0, 0, 0], [0, 0.9, 0]], { seg: 1, bevel: 0.004 }), M.matter('rust'), 1.4, 0, 0.05, 0.5);
+    for (let i = 0; i < 4; i++) add(s, M.cable([-3, 1.55 + i * 0.05, -0.3 + i * 0.06], [1.6, 1.4 + i * 0.07, -0.3], { slack: 0.03 + i * 0.02, r: 0.014 }), R); for (const [i, k] of ['hex', 'rivet', 'screw', 'cross'].entries()) add(s, M.fastener(k, 0.09), i % 2 ? S : D, 1.75 + (i % 2) * 0.26, 0.35 + Math.floor(i / 2) * 0.28, 0.1, 0.4);
+    add(s, M.bentSheet(0.8, 1, { seed: 4 }), M.matter('painted', { side: T.DoubleSide }), 2.55, 0.62, 0, -0.3); look(s, 5.2, 1.0, 0.66);
+  },
+  cast(s) {
+    floor(s, M.matter('concrete')); const P = M.matter('painted'), D = M.matter('gunmetal'), S = M.matter('steel'), sec = (z, w, h, square, more) => ({ z, w, h, square, ...more });
+    add(s, M.hull([sec(-0.6, 0.1, 0.1, 2), sec(-0.42, 0.13, 0.13, 2.2), sec(-0.38, 0.17, 0.15, 5, { hard: true }), sec(0.05, 0.19, 0.18, 7), sec(0.4, 0.17, 0.15, 6, { hard: true }), sec(0.6, 0.12, 0.1, 3)]), P, -1.7, 0.75, 0, 0.9); [2, 3, 4.5, 8].forEach((q, i) => add(s, M.hull([sec(-0.12, 0.13, 0.13, q), sec(0.12, 0.13, 0.13, q)]), S, -0.75 + i * 0.32, 0.2, 0.2, 0.35));
+    add(s, M.hull([sec(-0.35, 0.02, 0.03, 2, { y: 0.02 }), sec(-0.2, 0.09, 0.07, 2.6), sec(0.1, 0.15, 0.11, 3.4), sec(0.3, 0.14, 0.12, 4, { hard: true }), sec(0.36, 0.1, 0.09, 2.6)], { seg: 40 }), M.matter('brass'), -0.1, 0.85, 0, 1.1); add(s, M.blade([[-0.45, -0.02], [-0.2, -0.025], [-0.2, -0.05], [0.25, -0.07], [0.5, 0.05], [0.1, 0.035], [-0.2, 0.03], [-0.45, 0.02]], { thick: 0.012, grind: 0.03, dull: i => i < 2 || i > 5 }), S, 1.35, 0.95, 0, 0.25); add(s, M.blade(Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 6.283, r = i % 2 ? 0.28 : 0.23; return [Math.cos(a) * r, Math.sin(a) * r]; }), { thick: 0.01, grind: 0.02 }), D, 1.35, 0.42, 0, -0.3); look(s, 4.4, 1.1, 0.58);
+  },
+  nature(s) {
+    floor(s, M.matter('asphalt')); add(s, new T.PlaneGeometry(9, 3), M.matter('brick'), 0, 1.5, -1); const t = s.num('n', 1); add(s, M.verge([[4.5, 0, -1], [-4.5, 0, -1]], { width: 0.9, side: -1 }), M.matter('soil', { fade: true })); const W = (r, d) => -1 + 0.08 + Math.pow(r(), 1.6) * d;
+    s.scene.add(M.sow(M.tuft(), M.foliage(0x5c7034), 240 * t, (i, r) => [(r() - 0.5) * 8, 0, W(r, 0.8)]), M.sow(M.fern(), M.foliage(0x47622c), 14, (i, r) => [(r() - 0.5) * 8, 0, W(r, 0.4)]), M.sow(M.bush(), M.foliage(0x40562a, { sway: 0.5 }), 3, (i, r) => [-2.6 + i * 2.7 + r() * 0.4, 0, -0.75], { cast: true }), M.sow(M.ivy(), M.foliage(0x3c5a2c, { sway: 0.4 }), 3, i => [-3.2 + i * 2.9, 0, -0.99, 0, 1.1]), M.sow(M.litter(), M.foliage(0x8a5a2a, { sway: 0, dry: 0.8 }), 14, (i, r) => [(r() - 0.5) * 8, 0, -0.6 + r() * 2]), M.sow(M.boulder(), M.matter('rock'), 16, (i, r) => [(r() - 0.5) * 7, 0.03, -0.7 + r() * 1.4, r() * 6, 0.2 + r() * r() * 0.8], { cast: true })); look(s, 4.6, 1.15, 0.7);
+  },
+  ruins(s) {
+    floor(s); const G = M.brokenGlass(1.3, 1.5, { hit: [0.1, 0.2], seed: 3 }), W = M.matter('glass'), S = M.matter('gunmetal'); add(s, G.standing, W, -2, 0.85, 0); add(s, G.fallen, W, -2, 0.8, 0.02); for (const x of [-0.68, 0.68]) add(s, M.bevelBox(0.06, 1.62, 0.08, 0.006), S, -2 + x, 0.83, 0); for (const y of [0.06, 1.64]) add(s, M.bevelBox(1.42, 0.06, 0.08, 0.006), S, -2, y, 0);
+    const C = M.brokenConcrete(1.1, 1.1, 0.35, { bite: ['+y', '+x'], seed: 5 }), m = M.matter('concrete'); add(s, C.concrete, m, -0.35, 0.55, 0, 0.25); add(s, C.rebar, M.matter('rust', { size: 0.12 }), -0.35, 0.55, 0, 0.25);
+    const box = [[0, 0.4, 0], [0.35, 0.4, 0.3]]; add(s, M.bevelBox(0.7, 0.8, 0.6, 0.02), M.matter('wood'), 1.15, 0.4, 0); add(s, M.drape({ w: 1.5, h: 1.4, nx: 36, ny: 34, at: (u, v) => [(u - 0.5) * 1.5, 0.95, (v - 0.5) * 1.4], solids: [{ box }], floor: 0 }), M.matter('canvas'), 1.15, 0, 0);
+    add(s, M.drape({ w: 0.9, h: 1.3, nx: 26, ny: 34, at: (u, v) => [(u - 0.5) * 0.7, 1.7 - v * 1.3, Math.sin(u * 19) * 0.03], pin: (u, v) => (v === 0 && Math.round(u * 26) % 5 < 2 ? [(u - 0.5) * 0.72, 1.7 - Math.abs(Math.sin(u * 15.7)) * 0.02, 0] : null), wind: [0, 0, 1.2] }), M.matter('velvet', { color: 0x5a1626 }), 2.45, 0, 0); look(s, 5.4, 1.15, 0.72);
+  },
+  marks(s) {
+    const w = M.matter('plaster'), m = M.matter('painted', { space: 'world' }); add(s, new T.PlaneGeometry(4, 3), w, -2, 1.5, -0.6); add(s, new T.PlaneGeometry(4, 3), m, 2, 1.5, -0.6); floor(s, M.matter('concrete')); const z = { x: 0, y: 0, z: 1 }, y = { x: 0, y: 1, z: 0 }, at = (x, y, z = -0.6) => ({ x, y, z });
+    for (let i = 0; i < 9; i++) M.stamp('bullet', at(-3.4 + i * 0.16 + Math.sin(i * 7) * 0.09, 1.6 + Math.sin(i * 5) * 0.3), z, {}); M.stamp('crack', at(-2.7, 1.1), z, { size: 0.6 }); M.stamp('scorch', at(-0.7, 1.0), z, { size: 0.7 }); M.stamp('splat', at(-1.6, 1.4), z, { size: 0.4 }); M.stamp('drip', at(-1.6, 0.95), z, { size: 0.3, tall: 1.3 }); M.stamp('poster', at(-0.6, 1.95), z, { size: 0.3, tall: 1.4 }); M.stamp('poster', at(-3.2, 0.7), z, { size: 0.26, tall: 1.4, color: 0x1f4a66 });
+    for (let i = 0; i < 8; i++) M.stamp('dent', at(0.6 + i * 0.2, 1.5 + Math.sin(i * 4) * 0.35), z, {}); M.stamp('splat', at(3, 1.4), z, { size: 0.45 }); M.stamp('splat', at(0.4, 0, 0.8), y, { size: 0.6 }); for (let i = 0; i < 7; i++) M.stamp('foot', at(-2.4 + i * 0.42, 0, 0.9 + (i % 2) * 0.2), y, { dir: { x: 1, y: 0, z: 0 } }); M.stamp('tyre', at(2.4, 0, 0.8), y, { size: 0.35, tall: 3, dir: { x: 1, y: 0, z: 0.1 } }); look(s, 6.2, 1.6, 1.0);
+  },
+  // Avant : le modèle du jeu tel qu'il est. Après : un buste monté avec ces outils.
+  async foe(s) {
+    floor(s, M.matter('asphalt')); const { Horde } = await import('../render/infected.js'), { SHAPES } = await import('../sim/shapes.js'), { Fx } = await import('../render/fx.js'), h = new Horde(s.scene, new Fx(s.scene, 0), 0); h.spawn({ ...SHAPES.Z001, uid: 1, id: 'Z001', x: -0.5, y: 0, z: 0, hp: 1, max: 1, side: 1, seed: 0.2, heading: 0, state: 'walk', t: 0.8, slow: 0, spit: 0, stun: 0, marks: {}, tags: [], age: 0 }); h.update(0.03, 0.1);
+    const t = performance.now(), g = bust(s.num('cell', 0.0065)); s.bench.buste = performance.now() - t; s.bench.trisBuste = g.index.count / 3; add(s, g, M.blend(['infectedSkin', 'cotton', 'flesh', 'tooth'], { each: [{ color: 0xffffff, tint: [0xb08a9a, 0.6] }, { color: 0xffffff, blood: [0.55, 0.35] }, { color: 0xb03a30 }] }), 0.35, 0, 0, s.num('turn', -0.25)); for (const x of [-1, 1]) add(s, new T.SphereGeometry(0.0128, 32, 20), M.eye({ radius: 0.0128, sick: 0.85, iris: 0x9a8a50, white: 0xc8bca0 }), 0.35, 0, 0, s.num('turn', -0.25)).translateX(x * 0.0315).translateY(1.6535).translateZ(0.073); look(s, 1.75, 1.56, 1.5);
+  },
+  // La même machine, matières d'avant (pbr simple, boîtes arrondies) et d'aujourd'hui.
+  machine(s) {
+    floor(s, M.matter('concrete')); const old = pbr({ color: 0x59604e, roughness: 0.5, metalness: 0.55 }, { space: 'object', scale: 3.2, bump: 0.005, grime: 0.55, micro: false, wear: 0 }), os = pbr({ color: 0x7c8087, roughness: 0.32, metalness: 0.95 }, { space: 'object', scale: 3.2, bump: 0.005, grime: 0.55, micro: false, wear: 0 }), a = M.matter('painted'), b = M.matter('steel'), c = M.matter('gunmetal');
+    const q = M.bakery.quality; M.bakery.quality = 0; engine(s, old, os, os, false, -1.05); M.bakery.quality = q; const t = performance.now(); engine(s, a, b, c, true, 1.05); s.bench.machine = performance.now() - t; look(s, 4.4, 1.35, 0.62);
+  },
+  joints(s) {
+    floor(s, M.matter('concrete')); [false, true].forEach((keep, i) => { const { names, J } = arm(), parts = [M.cap('haut', 0xffffff, [0, 1.5, 0], [0, 1, 0], 0.13, 0.1), M.cap('bas', 0xffffff, [0, 1, 0], [0, 0.5, 0], 0.1, 0.075)], g = M.sculpt(parts, keep ? J : names, { cell: 0.02 }), m = new T.SkinnedMesh(g, M.matter('skin')), R = M.rig(J); m.castShadow = true; m.add(R.list[0]); m.bind(new T.Skeleton(R.list)); m.frustumCulled = false; m.position.set(i ? 0.7 : -0.7, 0, 0); s.scene.add(m); R.bones.bas.rotation.x = -s.num('bend', 2); m.rotation.y = 1.2; }); look(s, 3.6, 1.2, 1.05);
+  },
+  lods(s) { floor(s, M.matter('concrete')); const list = M.sculptLods(bustParts(), ['tete'], { cell: 0.008, noise: { amp: 0.0012, freq: 60 } }), m = M.blend(['infectedSkin', 'cotton', 'flesh', 'tooth'], { each: [{ color: 0xffffff }, { color: 0xffffff }] }); s.bench.niveaux = list.map(g => g.index.count / 3).reduce((a, b) => a * 1e5 + Math.round(b), 0); list.forEach((g, i) => add(s, g, m, (i - 1) * 0.62, 0, 0)); look(s, 2.1, 1.55, 1.48); }
 };
+const arm = () => ({ names: ['haut', 'bas'], J: { haut: [null, 0, 1.5, 0], bas: ['haut', 0, 1, 0] } });
+function engine(s, A, B, C, fine, x) {
+  const k = new Kit(), g = new T.Group(); k.box(A, 1.1, 0.55, 0.7, 0, 0.55, 0, 0, 0, 0, 0.03); k.box(C, 1.2, 0.09, 0.8, 0, 0.22, 0, 0, 0, 0, 0.02); for (const x of [-0.5, 0.5]) for (const z of [-0.3, 0.3]) k.rod(C, 0.05, 0.18, x, 0.09, z); k.rod(B, 0.16, 0.5, -0.2, 0.99, 0, 0, 0, Math.PI / 2, 0.16, 24); k.rod(C, 0.19, 0.06, 0.05, 0.99, 0, 0, 0, Math.PI / 2, 0.19, 24); k.box(A, 0.34, 0.26, 0.5, 0.34, 0.95, 0); k.rod(B, 0.045, 0.6, 0.42, 1.3, -0.12); for (let i = 0; i < 6; i++) k.box(C, 0.02, 0.34, 0.03, -0.35 + i * 0.08, 0.55, 0.36);
+  if (fine) { k.add(M.weld([[-0.55, 0, 0], [0.55, 0, 0]], 0.008), B, 0, 0.275, 0.352); k.add(M.bolts(M.along([[-0.48, 0, 0], [0.48, 0, 0]], 0.16), 0.013), B, 0, 0.76, 0.352); k.add(M.panel(0.42, 0.36, { nx: 1, ny: 2, thick: 0.016 }), A, 0.32, 0.55, 0.358); k.add(M.cable([-0.45, 1.05, 0.12], [0.3, 0.9, 0.27], { slack: 0.2, r: 0.014 }), C); k.add(M.cable([-0.45, 0.95, 0.14], [0.48, 0.5, 0.37], { slack: 0.12, r: 0.011 }), C); k.add(M.lathe([[0.062, -0.03], [0.062, 0.03]], { seg: 20 }), C, 0.42, 1.12, -0.12); } k.build(g, { ao: fine ? 0.2 : 0 }); g.position.x = x; g.rotation.y = s.num('turn', -0.45); s.scene.add(g);
+}
+function bustParts() {
+  const b = 'tete', S = 0xa9ab90, F = 0x7a2c26, R = 0x6f6a5a, { cap, ball, dig, crease, bulge, folds, paintOn } = M, p = []; const both = f => { f(-1); f(1); };
+  p.push(ball(b, S, [0, 1.69, -0.012], 0.088), ball(b, S, [0, 1.655, 0.022], 0.074), cap(b, S, [0, 1.6, 0.035], [0, 1.575, 0.06], 0.05, 0.032, 0.05), cap(b, S, [0, 1.6, -0.02], [0, 1.44, -0.035], 0.052, 0.062, 0.05), cap(b, S, [0, 1.665, 0.088], [0, 1.628, 0.112], 0.01, 0.0145, 0.018), cap(b, S, [-0.036, 1.681, 0.083], [0.036, 1.681, 0.083], 0.011, 0.011, 0.028));
+  both(x => p.push(cap(b, S, [x * 0.06, 1.638, 0.04], [x * 0.04, 1.62, 0.076], 0.016, 0.012, 0.03), ball(b, S, [x * 0.0105, 1.6265, 0.106], 0.0085, 0.008), cap(b, S, [x * 0.05, 1.625, 0.0], [x * 0.036, 1.585, 0.055], 0.021, 0.02, 0.05), cap(b, S, [x * 0.088, 1.665, -0.012], [x * 0.094, 1.635, -0.006], 0.014, 0.009, 0.01, { box: undefined }), dig(b, [x * 0.0315, 1.6535, 0.092], [x * 0.0315, 1.6535, 0.078], 0.0165, 0.017, 0.016, 0x4a2c30), cap(b, 0x8a7078, [x * 0.0195, 1.664, 0.081], [x * 0.045, 1.6625, 0.075], 0.0042, 0.0042, 0.006), cap(b, 0x8a6068, [x * 0.0195, 1.6455, 0.081], [x * 0.044, 1.6435, 0.0755], 0.0042, 0.0042, 0.007),
+    crease(b, [x * 0.02, 1.632, 0.1], [x * 0.038, 1.59, 0.082], 0.007, 0.0035), crease(b, [x * 0.022, 1.638, 0.092], [x * 0.05, 1.632, 0.07], 0.006, 0.0025), cap(b, S, [x * 0.05, 1.575, -0.01], [x * 0.012, 1.46, 0.02], 0.011, 0.012, 0.022), bulge(b, [x * 0.07, 1.7, 0.03], [x * 0.045, 1.735, 0.05], 0.003, 0.0022), cap(b, R, [x * 0.05, 1.44, -0.03], [x * 0.19, 1.375, -0.03], 0.075, 0.085, 0.07, { kind: 1 }), cap(b, R, [x * 0.2, 1.375, -0.03], [x * 0.235, 1.16, -0.01], 0.078, 0.062, 0.03, { kind: 1 })));
+  p.push(cap(b, 0x7a4a48, [-0.021, 1.594, 0.096], [0.021, 1.594, 0.096], 0.0068, 0.0068, 0.007), cap(b, 0x7a4a48, [-0.019, 1.571, 0.093], [0.019, 1.571, 0.093], 0.0075, 0.0075, 0.008), dig(b, [-0.02, 1.583, 0.112], [0.02, 1.583, 0.112], 0.0098, 0.0098, 0.006, 0x240b0c), dig(b, [0.028, 1.592, 0.088], [0.05, 1.606, 0.062], 0.0125, 0.01, 0.008, F, { kind: 2 }));
+  for (let i = 0; i < 9; i++) { const a = (i - 3.2) * 0.2; p.push(cap(b, 0xffffff, [Math.sin(a) * 0.044, 1.5915, 0.052 + Math.cos(a) * 0.043], [Math.sin(a) * 0.0435, 1.5835 - (i % 3) * 0.0012, 0.052 + Math.cos(a) * 0.0425], 0.0036, 0.0027, 0.0012, { kind: 3, fine: true })); if (i !== 2) p.push(cap(b, 0xf0e8d0, [Math.sin(a) * 0.041, 1.5725, 0.052 + Math.cos(a) * 0.04], [Math.sin(a) * 0.041, 1.5795, 0.052 + Math.cos(a) * 0.04], 0.0034, 0.0026, 0.0012, { kind: 3, fine: true })); }
+  for (let i = 0; i < 4; i++) p.push(crease(b, [-0.04, 1.712 + i * 0.0105, 0.075 - i * 0.004], [0.04, 1.7125 + i * 0.0105, 0.075 - i * 0.004], 0.0042, 0.0022));
+  p.push(cap(b, R, [0, 1.37, -0.02], [0, 1.1, -0.01], 0.15, 0.135, 0.06, { kind: 1 }), cap(b, R, [-0.055, 1.455, 0.012], [0.055, 1.455, 0.012], 0.024, 0.024, 0.03, { kind: 1 }), dig(b, [0, 1.45, 0.075], [0, 1.42, 0.12], 0.03, 0.02, 0.012, 0x4a4a40), folds(b, [-0.12, 1.4, 0.03], [0.12, 1.15, 0.05], 0.2, 0.0065, 7, [0.5, 0.9, 0.1]), folds(b, [-0.2, 1.38, 0], [-0.235, 1.16, 0], 0.09, 0.008, 6), folds(b, [0.2, 1.38, 0], [0.235, 1.16, 0], 0.09, 0.008, 6),
+    dig(b, [0.085, 1.33, 0.14], [0.05, 1.27, 0.15], 0.034, 0.026, 0.01, F, { kind: 2 }), paintOn(b, 0x7a3a36, [0.03, 1.6, 0.085], [0.06, 1.6, 0.05], 0.02), M.grain(b, [0.085, 1.33, 0.12], [0.05, 1.27, 0.13], 0.045, 0.004, 90)); return p;
+}
+const bust = cell => M.sculpt(bustParts(), ['tete'], { cell, noise: { amp: 0.0011, freq: 70, oct: 2 }, curve: 0.012 });
 export async function mattersDemo(s) { const f = VIEWS[s.view] ?? VIEWS.balls; await f(s); }

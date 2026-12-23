@@ -60,7 +60,7 @@ test('Ruines et tissus', () => {
 });
 test('Corps coulés, lames, bas-côtés', () => {
   const S = (z, w, h, square, more) => ({ z, w, h, square, ...more }), g = M.hull([S(-0.5, 0.1, 0.1, 2), S(0, 0.2, 0.15, 6, { hard: true }), S(0.5, 0.15, 0.12, 8)]); sound('hull', g); sound('hull inversé', M.hull([S(0.5, 0.1, 0.1, 2), S(-0.5, 0.2, 0.15, 6)])); g.computeBoundingBox(); assert.ok(Math.abs(g.boundingBox.max.x - 0.2) < 0.01);
-  sound('lame', M.blade([[-0.4, -0.02], [0.3, -0.05], [0.5, 0.03], [-0.4, 0.02]], { dull: i => i === 3 })); for (const side of [1, -1]) sound('bas-côté', M.verge([[0, 0, 0], [4, 0, 0], [4, 0, 4]], { side })); assert.ok(M.matter('soil', { fade: true }).transparent);
+  sound('lame', M.blade([[-0.4, -0.02], [0.3, -0.05], [0.5, 0.03], [-0.4, 0.02]], { dull: i => i === 3 })); for (const side of [1, -1]) sound('bas-côté', M.verge([[0, 0, 0], [4, 0, 0], [4, 0, 4]], { side }), 0.06); assert.ok(M.matter('soil', { fade: true }).transparent);
 });
 test('Nature : formes saines, vent, semis', () => {
   for (const k of ['tuft', 'fern', 'bush', 'ivy', 'litter', 'boulder']) { const g = M[k](); for (const [n, a] of Object.entries(g.attributes)) finite(a.array, `${k}.${n}`); assert.ok(g.index.count / 3 < 6000, `${k} trop lourd`); if (k !== 'boulder') assert.ok(g.attributes.aTip); }

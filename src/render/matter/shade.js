@@ -78,7 +78,7 @@ export const COLOR = /* glsl */`
   float k=smoothstep(.42,.58,t.m+m2.x+gEdge*step(.0001,abs(m2.x)));base=mix(base,c2.rgb*(.7+.6*t.t),k);gMetal=mix(gMetal,c2.a,k);gRough=mix(gRough,m0.y+(t.r-.5)*.3,k);
   float ed=gEdge*(1.-k*step(.0001,abs(m2.x)));base=mix(base,c3.rgb*(.75+.5*t.t),ed);gMetal=mix(gMetal,c3.a,ed);gRough=mix(gRough,m0.z,ed);
   // Crasse dans les creux, puis coulures sous le métal nu.
-  float gr=m1.x*smoothstep(.18,.85,cav+(mac.y-.45)*.7);base=mix(base,base*vec3(.3,.25,.2)+vec3(.012,.009,.006),gr);gRough=mix(gRough,.86,gr*.8);gMetal*=1.-gr*.7;
+  float gr=m1.x*smoothstep(.18,.85,cav+(mac.y-.45)*.7);base=mix(base,base*vec3(.4,.35,.29)+vec3(.012,.01,.007),gr);gRough=mix(gRough,.86,gr*.8);gMetal*=1.-gr*.7;
   float dr=m1.y*smoothstep(.35,.85,mac.z*(1.25-up)+k*.2)*(1.-up*.75);base=mix(base,c4.rgb*(.6+.8*mac.x),dr);gRough=mix(gRough,.88,dr);gMetal*=1.-dr;
   // Sang : épais et brillant quand il est frais, brun et mat quand il a séché. Suit le réglage de gore.
   if(m1.z*uGore>.004){float bl=smoothstep(.74-.55*m1.z,.82-.52*m1.z,mac.x*.72+t.h*.16+vWear.y*.3)*uGore;vec3 bc=mix(vec3(.17,.004,.003),vec3(.052,.012,.007),m1.w)*(.6+.7*mac.y);base=mix(base,bc,bl*.96);gRough=mix(gRough,mix(.13,.66,m1.w),bl);gMetal*=1.-bl;gD*=1.-.6*bl*(1.-m1.w);}
