@@ -42,8 +42,8 @@ const pack = x => [x.o[0], x.s, x.a, x.p, x.o[1], x.s, x.a, x.p, ...x.g, x.r, x.
 
 export class Pilot {
   constructor(scene) {
-    this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.level = 2; this.worn = null; this.damage = 0;
-    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, glow: { value: 1 }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
+    this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.size = new T.Vector2(); this.level = 2; this.worn = null; this.damage = 0;
+    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
     this.col = Array.from({ length: 12 }, () => new T.Color());
     const c = () => ({ value: new T.Color() }), v = () => ({ value: vec() }); this.face = { uE: { value: Array.from({ length: 7 }, () => vec()) }, uEye: { value: Array.from({ length: 4 }, () => vec()) }, uIris: c(), uIris2: c(), uLash: c(), uBrow: c(), uLip: c(), uShade: c(), uMake: v(), uSkin: c(), uTint: c(), uBang: v(), uMark: v() }; this.uh = { uHair: c(), uHair2: c(), uHair3: c(), uScalp: c(), uHairK: v() };
     this.mat = { cloth: clothMaterial(this.col, this.st), line: clothLine(this.col, this.st), face: faceMaterial(this.face, this.st), faceLine: plainLine(this.face, this.st), hair: hairMaterial(this.uh, this.st), hairLine: plainLine(this.uh, this.st, true) };
@@ -58,7 +58,7 @@ export class Pilot {
     this.keys = { outfit: kO, hair: kH, head: hero };
     if (fresh) {
       this.clearBody(); const rig = this.rig = new Rig(fit); this.skeleton = new T.Skeleton(rig.list, rig.list.map(b => new T.Matrix4().makeTranslation(-rig.rest[b.name].x, -rig.rest[b.name].y, -rig.rest[b.name].z)));
-      const skin = (geo, m, shadow) => { const o = new T.SkinnedMesh(geo, m); o.bind(this.skeleton, new T.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; this.model.add(o); return o; }; this.body = skin(out.geo, this.mat.cloth, true); this.outline = skin(out.geo, this.mat.line, false); this.model.add(rig.root); this.skin = skin;
+      const skin = (geo, m, shadow) => { const o = new T.SkinnedMesh(geo, m); o.bind(this.skeleton, new T.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; this.model.add(o); return o; }; this.body = skin(out.geo, this.mat.cloth, true); this.outline = skin(out.geo, this.mat.line, false); this.outline.onBeforeRender = (r, s, c) => { const t = r.getRenderTarget(), h = t ? t.height : r.getDrawingBufferSize(this.size).y; this.st.px.value = 2 / (c.projectionMatrix.elements[5] * Math.max(200, h)); }; this.model.add(rig.root); this.skin = skin;
       this.head = new T.Group(); this.head.scale.setScalar(fit.head); this.head.position.set(0, -1.478 * fit.head, 0.004 * fit.head); rig.b.head.add(this.head); const add = (geo, m, shadow) => { const o = new T.Mesh(geo, m); o.castShadow = shadow; o.frustumCulled = false; this.head.add(o); return o; };
       this.mHead = add(headGeo, this.mat.face, true); this.mHeadLine = add(headGeo, this.mat.faceLine, false); this.mHair = add(H.geo, this.mat.hair, true); this.mHairLine = add(H.geo, this.mat.hairLine, false); this.shown = null;
     } else { this.body.geometry = this.outline.geometry = out.geo; this.mHair.geometry = this.mHairLine.geometry = H.geo; }

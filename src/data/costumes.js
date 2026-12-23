@@ -3,7 +3,7 @@
 // Une pièce : nom, emplacement de couleur (P S B M F E, k gris nuit, n noir, w blanc, g verre), matière, motif, options, réglages clé=valeur.
 // Deux emplacements : étoffe puis bordure. « @123 » limite une pièce à certains niveaux (0 Tactical, 1 Glamour, 2 Ecchi, 3 Ecchi accentué). « !mot » : option qui porte aussi un nom de matière ou de motif.
 export const RECIPES = `
-C001|d9689c 6d7050 8a3b5c c9ced8 f3e6da ff9ac4|top w coton court neck=rond + veste P S coton blouson courte zip poches + pantalon S cargo rentre + genouilleres M + bottes n cuir rangers y=0.3 + gants S mitaines + brassard P S etoile + ceinture S poches
+C001|b86484 5d6148 7a3a54 c9ced8 f3e6da ff9ac4|top w coton court neck=rond + veste P S coton blouson courte zip poches + pantalon S cargo rentre + genouilleres M + bottes n cuir rangers y=0.3 + gants S mitaines + brassard P S etoile + ceinture S poches
 C002|24262d 4a4e58 7a1f33 8b909c b4b8c2 ff3a4a|top n tactique neck=montant sans + manteau P B cuir haut ceinture len=0.72 + plastron S metal arete low=1.18 + pantalon n slim rentre + bottes n cuir boucles n=4 y=0.44 h=0.045 + gantelets S metal + gants n cuir + holster n
 C003|1d2a52 f2efe6 d9b04a d9b04a 8c1f2e ffd27a|chemise w fermee + cravate B + veste P M croisee revers epaulettes basques + jupe P M crayon fendue len=0.42 + bas k + bottes n vinyle y=0.42 h=0.06 + casquette P n officier + medailles n=3 + gants w coton
 C004|3f5f8c e07a2a 2a2c33 b98a3e f0dcc0 ffb04a|top S coton court neck=large + combi P S denim ample ouvert m=0.12 @01 + pantalon P denim cargo cs=S @23 + bretelles P boucles w=0.012 off=0.011 @23 + ceinture n outils + bottes S cuir lacets y=0.2 + gants S cuir manchette + foulard S triangle + bandeau S noue
