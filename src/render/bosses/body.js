@@ -119,8 +119,8 @@ export class Body {
   }
   put(geo, bone, paint, matrix) { this.pieces.push({ geo, bone, paint, m: matrix.clone() }); return this; }
   // Point de la peau atteint depuis l'intérieur du corps, dans la direction d (repère du modèle).
-  skin(from, d) {
-    const S = this.s, l = Math.hypot(...d), L = this.layers.flatMap(q => q.parts).filter(q => String(q.bone)[0] !== '@' && !q.cut); let t = 3 * S; const at = q => from.map((c, i) => c * S + d[i] / l * q);
+  skin(from, d, far = 3) { // far : distance de départ ; courte, elle évite d'accrocher un membre voisin
+    const S = this.s, l = Math.hypot(...d), L = this.layers.flatMap(q => q.parts).filter(q => String(q.bone)[0] !== '@' && !q.cut); let t = far * S; const at = q => from.map((c, i) => c * S + d[i] / l * q);
     for (let i = 0; i < 90 && t > 0; i++) { const e = field(L, ...at(t)); if (e < 0.002 * S) break; t -= Math.max(0.003 * S, e * 0.8); } return at(t).map(c => c / S);
   }
   chainWeight(chain, x, y, z, v, si, sw) {

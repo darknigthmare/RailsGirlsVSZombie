@@ -67,6 +67,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D71 | Fin des romances et contenu adulte (suite de D65) | Une seule fin pour tous | Deux fins par scène : contenu adulte coupé, la scène s'arrête à la complicité ; actif, elle va jusqu'au baiser et à la porte qui se ferme. Mêmes gains, aucun souvenir perdu en passant de l'une à l'autre | Une option de confort ne doit ni punir ni récompenser | À confirmer |
 | D72 | « La suite » | Dix moments par héroïne | Un onzième moment par héroïne, deux soirs après le dixième, en version amitié et en version romance. Il cite les choix déjà faits. Les 200 événements de la bible ne changent pas | Un arc a besoin d'un lendemain ; il donne au palier A5 plus qu'une seule scène | À confirmer |
 | D75 | Silhouettes des pilotes | Huit gabarits partagés | Chaque héroïne garde son gabarit MOR et reçoit ses propres écarts de carrure, taille, hanches et membres, plus une attente et une victoire à elle | Trois héroïnes d'un même gabarit se confondaient de loin ; toujours adultes, sans effet en jeu | À confirmer |
+| D76 | Gore à 0 | Le réglage coupe le sang, sans dire ce que deviennent les corps déjà ouverts | À 0, infectés et boss prennent un « corps propre » : pas de plaie, de côte à nu ni de viscère, chair rouge ternie, braises rouges passées à l'ambre. Mêmes os, mêmes volumes de touche, même score ; changement possible en pleine partie | Un réglage à 0 doit vraiment tout enlever | À confirmer |
 
 ## Ce que cette édition a inventé
 
