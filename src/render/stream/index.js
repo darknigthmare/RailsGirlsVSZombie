@@ -100,7 +100,7 @@ export class Stream {
     // Tout ce qu'un premier combat fera surgir : générateurs du jour avec leur barre, projectiles, coques d'énergie, doublures de la foule, et chaque peau d'infecté sur un morceau détaché, sans squelette.
     app.gens?.update(game.gens, 0, app.time ?? 0, true); if (this.imposters && !this.foes.impostors) this.foes.setImpostors(renderer, scene, Math.min(3, this.quality.tier)); this.arrange();
     const first = this.surprises(ghosts); extra.push(...first);
-    try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
+    try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); app.sun?.shadow?.kept?.fill(null); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
     for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); for (const o of first) o.traverse(q => { if (q.userData.brief) q.geometry.dispose(); }); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
     // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.

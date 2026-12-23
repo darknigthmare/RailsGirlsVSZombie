@@ -16,6 +16,7 @@ import { Rigs, keyOf } from '../src/render/stream/rigs.js';
 import { LENS, OMBRE, REFLET, due, reflects, sort, unsort } from '../src/render/stream/layers.js';
 import { dueTiles } from '../src/render/lights/shadows.js';
 import { judge, percentile } from '../src/render/stream/limits.js';
+import { Foes } from '../src/render/stream/foes.js';
 import { Pool } from '../src/render/workers/pool.js';
 import { Kit } from '../src/render/kit.js';
 
@@ -106,6 +107,7 @@ test('équipages : un appel par matière, un seul pour l’ombre, places et âge
   scene.add(root); scene.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(60, 1, 0.1, 200); cam.position.set(4, 0, 30); cam.updateMatrixWorld(); assert.notEqual(keyOf(l[0]), keyOf(l[2])); assert.equal(keyOf(glow[0]), keyOf(glow[1]), 'les lueurs se réunissent malgré leur couleur');
   const r = new Rigs(scene, cam, () => [root]); assert.equal(r.scan(), true); assert.equal(r.scan(), false, 'rien de neuf : rien à refaire'); const shade = r.lots.filter(x => x.shade); assert.equal(r.lots.length - shade.length, 3); assert.equal(shade.length, 1); assert.equal(shade[0].parts.length, 4); assert.equal(shade[0].layers.mask, 1 << OMBRE); assert.equal(l[0].layers.mask, 0); assert.equal(l[0].castShadow, false); assert.equal(alone.layers.mask, 1);
   const lot = r.lots[0]; lot.select(cam, 720, 1, true); assert.equal(lot._multiDrawCount, 2); assert.equal(lot._multiDrawCounts[0], 36); l[0].position.x = 5; r.sync(); const at = r.parts[0].id * 32; assert.equal(r.data[at + 12], 5); assert.equal(r.data[at + 28], 0, 'place de l’image d’avant'); r.sync(); assert.equal(r.data[at + 28], 5); l[1].visible = false; r.sync(); lot.select(cam, 720, 1, true); assert.equal(lot._multiDrawCounts[1], 0); assert.equal(r.scan(), false, 'cacher une pièce ne reconstruit rien'); assert.equal(r.tint[4 * 2 * r.parts.find(p => p.o === glow[1]).id + 1], 1);
+  const more = box(b, 12); scene.updateMatrixWorld(true); assert.equal(r.scan(), true); const lot2 = r.lots.find(x => x.base === b); lot2.select(cam, 720, 1, true); assert.deepEqual([...lot2._multiDrawCounts], [36, 36, 36], 'une pièce immobile reste dessinée après une reconstruction'); root.remove(more); r.scan();
   l[2].material = a; r.sync(); assert.equal(r.lots.filter(x => !x.shade).length, 2, 'matière changée : la composition est refaite'); r.dispose(); assert.equal(l[0].layers.mask, 1); assert.equal(l[0].castShadow, true); assert.ok(!scene.children.includes(r.group));
 });
 test('reflets : calque à part, petits objets laissés de côté, une image sur deux', () => {
@@ -115,6 +117,11 @@ test('reflets : calque à part, petits objets laissés de côté, une image sur 
 test('ombres : cadence des tuiles', () => {
   const n = (c, s, frames = 48) => { let k = 0; for (let f = 0; f < frames; f++) k += dueTiles(c, s, f).length; return k / frames; }; for (let f = 0; f < 8; f++) assert.ok(dueTiles(4, 0, f).includes(0) && dueTiles(4, 0, f).length <= 2, 'la première à chaque image, une autre au plus'); assert.ok(n(3, 1) < 2.2); assert.deepEqual(dueTiles(3, 1, 5, [true, true, true, true]), [0, 1, 2, 3]); assert.deepEqual(dueTiles(0, 1, 7), [0], 'scène à part : toujours à jour');
   const seen = new Set(); for (let f = 0; f < 4; f++) for (const i of dueTiles(4, 3, f)) seen.add(i); assert.equal(seen.size, 7, 'tout est refait en quatre images');
+});
+test('boss sur mesure : entier de près, allégé au loin, ombre simplifiée, maillage rendu au départ', async () => {
+  const g = new T.SphereGeometry(2, 160, 80), m = new T.Mesh(g, new T.MeshStandardMaterial()), holder = new T.Group(), e = { mesh: m, holder }, foes = Object.create(Foes.prototype), L = levelsOf(g); m.castShadow = true; holder.add(m); await L.ready; assert.equal(L.state, 'prêt');
+  let c = []; foes.lighten(e, c, 1e6); assert.equal(m.geometry, g, 'de près : entier'); assert.equal(c.length, 1); assert.ok(L.list.includes(c[0].far)); foes.casters = c; foes.tile(1, true); assert.equal(m.geometry, c[0].far); foes.tile(-1, false); assert.equal(m.geometry, g);
+  foes.lighten(e, c = [], 5); assert.ok(L.list.slice(0, 2).includes(m.geometry), 'au loin : allégé'); foes.reset(e); assert.equal(m.geometry, g); assert.equal(e.heavy, null);
 });
 test('tâches : repli sur le fil principal, seuils du rapport', async () => {
   const g = new T.SphereGeometry(1, 20, 12), r = await pool.run('cut', { ...data(g), cell: 5 }); assert.ok(r.parts.length > 0 && pool.local > 0); await assert.rejects(pool.run('inconnue', {}));
