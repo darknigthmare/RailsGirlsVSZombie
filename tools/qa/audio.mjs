@@ -1,21 +1,22 @@
-// Banc d'essai du son dans Chromium. Usage : node tools/qa/audio.mjs [dossier de sortie]
+// Banc d'essai du son dans Chromium. Usage : node tools/qa/audio.mjs [dossier de sortie] [mix|combat] (les deux sans second argument)
 // 1. mixe hors ligne armes, signaux et pistes à travers le vrai moteur et mesure la sortie ; 2. joue 60 s de combat en temps réel et compte les nœuds vivants. Personne n'écoute : ce sont des mesures.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { slot } from './studio.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2] ?? 'captures/audio'; mkdirSync(out, { recursive: true });
+const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2] ?? 'captures/audio', part = process.argv[3]; mkdirSync(out, { recursive: true });
 await slot(); const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen(); const base = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), page = await browser.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), page = await browser.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); else if (/^mesuré/.test(m.text())) process.stderr.write(m.text() + '\n'); });
 await page.route('**/banc-audio', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Banc audio</title>' })); await page.goto(base + 'banc-audio');
 
+if (part !== 'combat') {
 const report = await page.evaluate(async () => {
   const [{ Sound }, { bible }, { TRACKS }, { loops }, { measure, closest }] = await Promise.all(['/src/audio/audio.js', '/src/sim/core.js', '/src/audio/tracks.js', '/src/audio/weapons.js', '/tools/qa/measure.mjs'].map(u => import(/* @vite-ignore */ u))), rows = [];
   // Rend « seconds » secondes du moteur complet ; act(sound, t) est appelé tous les 50 ms.
   async function mix(key, seconds, act, volume = {}) {
     const c = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100), s = new Sound(); Object.assign(s.volume, { music: 0, ambience: 0 }, volume); s.start({ context: c, worker: false, quality: 1 }); s.bank.queue = []; for (let t = 0, i = 0; t < seconds - 0.05; t += 0.05, i++) c.suspend(t).then(() => { act(s, i); c.resume(); });
-    const b = await c.startRendering(), m = measure([b.getChannelData(0), b.getChannelData(1)], 44100, 12); rows.push({ key, ...m, print: undefined, total: undefined }); s.bank.dispose(); return { key, m };
+    const b = await c.startRendering(), m = measure([b.getChannelData(0), b.getChannelData(1)], 44100, 12); console.log('mesuré ' + key); rows.push({ key, ...m, print: undefined, total: undefined }); s.bank.dispose(); return { key, m };
   }
   const groups = {}, put = (g, r) => (groups[g] ??= []).push(r);
   for (const id of Object.keys(bible.weapons)) put('armes', await mix(id, 1.6, (s, i) => { if (i === 1 || (loops(id) && i < 14)) s.shot(id, 0, 0); }));
@@ -29,6 +30,8 @@ const report = await page.evaluate(async () => {
 const span = l => `${Math.min(...l).toFixed(3)} à ${Math.max(...l).toFixed(3)}`; const kinds = { armes: r => /^W/.test(r.key), signaux: r => /^Z/.test(r.key), boss: r => /^B0/.test(r.key), pistes: r => /^[MENR]\d|^B[01]\d$/.test(r.key) && r.seconds > 8, mêlée: r => r.key === 'mêlée' };
 for (const [name, is] of Object.entries(kinds)) { const l = report.rows.filter(is); console.log(`${name} (${l.length}) : crête ${span(l.map(r => r.peak))}, niveau ${span(l.map(r => r.rms))}, durée ${span(l.map(r => r.seconds))} s, centre ${span(l.map(r => r.centre))} Hz, saturés ${l.filter(r => r.clip > 0).length}, invalides ${l.filter(r => r.bad).length}, muets ${l.filter(r => r.peak < 0.01).length}`); if (report.near[name]) console.log('   plus proches : ' + report.near[name].map(([d, a, b]) => `${a}~${b} ${d.toFixed(1)} dB`).join(', ')); }
 writeFileSync(`${out}/mesures.json`, JSON.stringify(report, null, 1));
+}
+if (part !== 'mix') {
 
 // Combat de 60 s en temps réel, avec le worker : les poignées audio du navigateur ne doivent pas s'accumuler.
 const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable'); const handlers = async () => { await cdp.send('HeapProfiler.collectGarbage'); return Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(m => /AudioHandlers|JSHeapUsedSize/.test(m.name)).map(m => [m.name, m.value])); };
@@ -37,7 +40,8 @@ await page.evaluate(async () => {
   const game = { phase: 'combat', day: 5, weapon: 'W009', weather: 'MET05', combo: 40, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: [0, 1, 2, 3].map(k => ({ id: 'GEN0' + (k + 1), slot: k, hp: 100, max: 100, x: k * 4 - 6, z: -8 })), foes: ids.slice(0, 30).map((id, k) => ({ id, hp: 50, x: k - 15, z: -8 - k })) }, weapons = ['W009', 'W001', 'W041', 'W029', 'W049'];
   s.loopTimer = setInterval(() => { const t = performance.now(); game.weapon = weapons[Math.floor(i / 150) % 5]; if (i % 3 === 0) s.shot(game.weapon, 1, i % 100); if (i % 6 === 0) s.play('flesh', 2); if (i % 15 === 0) s.play('death', -3); if (i % 31 === 0) s.play(`foe:${ids[i % 30]}:signal`, 5); if (i % 47 === 0) s.play('explosion', 0); i++; s.update({ foes: 30, level: 3, rain: 1, wind: 0.6, mode: 'fight', map: 'M001', game }); const d = performance.now() - t; s.cost += d; s.frames++; if (d > s.slow) s.slow = d; if (d > 8) s.late = (s.late ?? 0) + 1; }, 20);
 });
-const series = []; for (let t = 0; t <= 60; t += 10) { series.push({ t, ...(await handlers()), ...(await page.evaluate(() => { const { voices, peak, started, dropped, stolen, bytes, music } = window.sound.stats(); return { voices, peak, started, dropped, stolen, mo: Math.round(bytes / 1e6), music }; })) }); if (t < 60) await page.waitForTimeout(10000); }
+const series = []; for (let t = 0; t <= 60; t += 10) { series.push({ t, ...(await handlers()), ...(await page.evaluate(() => { const { voices, peak, started, dropped, stolen, spared, bytes, music } = window.sound.stats(); return { voices, peak, started, dropped, stolen, spared, mo: Math.round(bytes / 1e6), music }; })) }); if (t < 60) await page.waitForTimeout(10000); }
 for (const r of series) console.log(JSON.stringify(r)); console.log('image audio :', JSON.stringify(await page.evaluate(() => { const s = window.sound; clearInterval(s.loopTimer); return { moyenne: +(s.cost / s.frames).toFixed(2), pire: +s.slow.toFixed(1), plusDe8ms: s.late ?? 0, images: s.frames, cuisson: +s.stats().slowest.toFixed(1) }; })));
-await page.waitForTimeout(6000); console.log('repos', JSON.stringify(await handlers()), await page.evaluate(() => window.sound.voices)); await page.evaluate(() => window.sound.dispose()); await page.waitForTimeout(1500); console.log('après dispose', JSON.stringify(await handlers()));
+await page.waitForTimeout(6000); console.log('repos', JSON.stringify(await handlers()), await page.evaluate(() => window.sound.voices)); await page.evaluate(() => { window.sound.dispose(); window.sound = null; }); await page.waitForTimeout(1500); console.log('après dispose', JSON.stringify(await handlers()));
+}
 console.log(errors.length ? 'ERREURS\n' + [...new Set(errors)].slice(0, 5).join('\n') : 'aucune erreur'); await browser.close(); await server.close(); process.exit(errors.length ? 1 : 0);

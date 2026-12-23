@@ -11,8 +11,8 @@ export class Player {
   constructor(mixer, bank) { this.m = mixer; this.bank = bank; this.c = mixer.c; this.deck = null; this.old = []; this.want = null; this.pressure = 1; this.held = 1; this.quiet = 0; this.ending = false; }
   // Prépare un morceau : ses prises passent dans la file de cuisson.
   load(id, first = false) { const tr = TRACKS[id]; if (!tr) return []; const keys = tr.keys ??= keysOf(tr, PHRASE, { ending: true }); for (const k of first ? [...keys].reverse() : keys) if (!this.bank.has(k)) this.bank.want(k, { first }); return keys; }
-  ready(id, all) { const keys = this.load(id, all), missing = keys.filter(k => !this.bank.has(k)).length; return all ? !missing : missing <= keys.length * 0.35; }
-  set(id) { id = id && trackFor(id); if (id === this.want) return; this.want = id; if (id) this.load(id); }
+  ready(id, all) { const keys = this.load(id), missing = keys.filter(k => !this.bank.has(k)).length; return all ? !missing : missing <= keys.length * 0.35; }
+  set(id) { id = id && trackFor(id); if (id === this.want) return; this.want = id; if (id) this.load(id, true); }
   open(id, at, form = null) {
     const c = this.c, out = c.createGain(), pump = c.createGain(), layers = MIX.map((v, i) => { const g = c.createGain(); g.gain.value = 0; g.connect(i === 1 || i === 3 ? pump : out); return g; }); pump.connect(out); out.connect(this.m.bus.music);
     return this.deck = { tr: TRACKS[id], out, pump, layers, bar: 0, at, start: at, queue: [], form, on: MIX.map(() => -1) };

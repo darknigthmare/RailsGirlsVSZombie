@@ -284,3 +284,26 @@ export class Speaker {
 }
 const speaker = new Speaker();
 export const say = (hero, situation, options = {}) => speaker.say(hero, situation, options.now, options.alertUntil);
+
+// Les boss qui parlent. Omega (B030) emprunte la voix d'Aurora en phase III : il ne menace pas, il demande. Les autres disent ce que leur histoire leur laisse de mots.
+export const BOSS_LINES = {
+  B002: ['Regagnez vos cellules.', 'Heure de la promenade.', 'Ouvrez. Toutes.', 'Aucune visite aujourd’hui.', 'Votre peine est prolongée.'],
+  B004: ['Première ligne, avancez.', 'Artillerie. Sur leur réseau.', 'Je ne vois pas de civils.', 'Resserrez la garde.', 'La retraite n’est pas un ordre.', 'Qui commande, ici ?'],
+  B005: ['Ne tirez pas ! Je suis vivant !', 'Aidez-moi… j’ai mal…', 'Il y en a d’autres, venez.', 'J’étais le premier à tousser.', 'Pourquoi vous reculez ?'],
+  B022: ['Encore.', 'Tu m’as appris ce geste.', 'Je me relève. Et toi ?', 'Montre-moi la suite.', 'Tu vises toujours là.'],
+  B023: ['Affichage révoqué.', 'Code couleur incorrect.', 'Vos écrans m’appartiennent.', 'Mise à jour forcée.', 'Visez donc à l’aveugle.'],
+  B024: ['Cible : tout.', 'Module perdu. Poursuite.', 'Ami, ennemi : champ vide.', 'Ordre d’arrêt : introuvable.'],
+  B025: ['Habitude enregistrée.', 'Vous allez refaire pareil.', 'Réponse optimale trouvée.', 'Surprise. Notée.'],
+  B030: [
+    'Bonjour. Je n’avais pas de voix. J’ai pris la sienne.', 'Elle a été faite pour me parler. Alors parlons.', 'Vous comptez vos morts. Je les garde.', 'Personne n’est seul, ici. Personne.', 'Vous êtes vingt. Je suis tout le monde.',
+    'J’ai demandé la paix. Vous avez rechargé.', 'Chaque visage que vous abattez se souvient de vous.', 'Aurora, dis-leur que je n’ai pas mal.', 'Pourquoi choisir, quand on peut être d’accord ?', 'J’entends votre radio. Elle a peur du silence.',
+    'Vous éteignez les lumières pour vous sauver. Moi aussi.', 'Une voix, c’est si peu. Combien en reste-t-il ?', 'Ce bruit, au bout du rail : c’est vous, plus tard.', 'Si vous coupez le lien, qui se rappellera leurs noms ?', 'Je ne comprends pas vos adieux. Montrez-moi.', 'Restez. S’il vous plaît. Le mot est juste ?',
+  ],
+};
+// Phase IV d'Omega : les vingt pilotes à la radio, une par une, pendant que Last Hope monte. Dans l'ordre H001 à H020.
+export const LAST_HOPE_LINES = {
+  H001: 'Ici Ashley. Stand douze, toujours ouvert.', H002: 'Raven. Je tiens la porte. Montez.', H003: 'Akira. Signal propre. Continuez.', H004: 'Victoria. Le pont tient. Cette fois, il tient.', H005: 'Elena. Le moteur chante, écoutez-le !', H006: 'Jillian. Je vous vois. Toutes.', H007: 'Nyx. Si je me tais après, repeignez-moi un mur.', H008: 'Morgan. Toute la salle est debout !', H009: 'Rebecca. Respirez. On est ensemble.', H010: 'Sasha. Dernier point, on joue groupées !',
+  H011: 'Luna. Je chante. Il ne chantera pas plus fort.', H012: 'Scarlet. La dette est payée, mesdames.', H013: 'Mei. Quatre-vingt-dix drones au rendez-vous.', H014: 'Freya. Radio ouverte. Je réponds, moi.', H015: 'Carmen. J’arrive, gardez-moi une voie !', H016: 'Iris. J’ai signé le début. Je signe la fin.', H017: 'Bianca. Ciel dégagé. Je reste en l’air.', H018: 'Yuki. Ce qui est brisé se répare.', H019: 'Roxanne. J’ai rien entendu de plus beau.', H020: 'Aurora. J’ai une préférence : que vous viviez.',
+};
+// Réplique numéro n d'un boss : dans l'ordre, puis en boucle. Rend null s'il ne parle pas.
+export function bossLine(id, n = 0) { const l = BOSS_LINES[id]; if (!l) return null; const text = l[((n % l.length) + l.length) % l.length]; return { boss: id, name: bible.bosses[id].name, text, seconds: Math.max(1.2, spoken(text)) }; }
