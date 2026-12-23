@@ -46,8 +46,8 @@ const cone = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[
 function torso(x, y, z) {
   const cz = TORSO(y, 3), dz = z - cz; let d = oval(x, dz, TORSO(y, 0), dz > 0 ? TORSO(y, 1) : TORSO(y, 2));
   if (y < 0.86) d = Math.max(d, (0.806 - y) * 0.9);
-  if (y > 1.1 && y < 1.37 && z > -0.02) { // poitrine : base large, pente douce au-dessus, pli net dessous
-    d = smin(d, ball(x - 0.064, y - 1.296, z - 0.026, 0.058, 0.064, 0.042), 0.05); d = smin(d, ball((x - 0.067) - (y - 1.236) * 0.05, y - 1.236, z - 0.0600, 0.0600, 0.0610, 0.0555), 0.028);
+  if (y > 1.1 && y < 1.41 && z > -0.02) { const up = 0.06 * smooth(1.325, 1.405, y); // le haut de la poitrine se fond dans la clavicule, sans marche // poitrine : base large, pente douce au-dessus, pli net dessous
+    d = smin(d, ball(x - 0.064, y - 1.296, z - 0.026, 0.058, 0.064, 0.042) + up, 0.05); d = smin(d, ball((x - 0.067) - (y - 1.236) * 0.05, y - 1.236, z - 0.0600, 0.0600, 0.0610, 0.0555) + up, 0.028);
   }
   if (y < 1.02 && z < 0.03) d = smin(d, ball(x - 0.07, y - 0.876, z + 0.052, 0.074, 0.084, 0.07), 0.035);
   if (y > 1.3) {
