@@ -92,6 +92,9 @@ function patchVertex(v) {
       #else
       if(dot(giRow0.xyz,giRow0.xyz)>1e-9)q=vec4(dot(giRow0,g),dot(giRow1,g),dot(giRow2,g),1.);
       #endif
+      #if defined( RIG ) && defined( USE_BATCHING )
+      q=modelMatrix*getBatchingMatrix(getIndirectIndex(gl_DrawID)+1.)*vec4(transformed,1.); // équipages : la place d'avant suit celle d'aujourd'hui
+      #endif
     #endif
     vGiP=uGiPrev*q;}`);
 }
