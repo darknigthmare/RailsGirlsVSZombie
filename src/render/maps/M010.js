@@ -1,7 +1,7 @@
 // Inferno Refinery (M010) : raffinerie en feu, torchère géante derrière la horde, tours de distillation, racks de tuyaux, passerelle haute.
 import { Ground } from '../ground.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
-import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock } from './partsB.js';
+import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable, hose } from './partsB.js';
 
 // Dalles de béton huileuses, joints, marquages, caniveaux ; le sol se calcine et rougeoie sous chaque incendie.
 const SURFACE = /* glsl */`
@@ -29,10 +29,10 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     this.floorFires(); this.rails(k, M, { sleeper: 0.7 });
     const deckY = 5.05, z0 = 3.4; k.box(M.grate, 21.4, 0.05, 3, 0, deckY, z0, 0, 0, 0, 0); for (const z of [z0 - 1.5, z0 + 1.5]) k.box(M.yellow, 21.6, 0.28, 0.14, 0, deckY - 0.1, z);
     for (let x = -10.5; x <= 10.6; x += 1.75) k.box(M.dark, 0.1, 0.18, 3, x, deckY - 0.13, z0, 0, 0, 0, 0);
-    for (const x of [-10.4, -4.6, 4.6, 10.4]) { k.box(M.rust, 0.34, 5, 0.34, x, 2.5, z0 + 1.5); k.box(M.concrete, 0.8, 0.4, 0.8, x, 0.2, z0 + 1.5); bar(k, M.rust, [x, 3.4, z0 + 1.5], [x, 4.9, z0], 0.07); }
+    for (const x of [-10.4, -4.6, 4.6, 10.4]) { k.box(M.rust, 0.34, 5.2, 0.34, x, 2.6, z0 + 5.4); k.box(M.concrete, 0.8, 0.4, 0.8, x, 0.2, z0 + 5.4); k.box(M.rust, 0.26, 0.34, 7, x, deckY - 0.34, z0 + 2); bar(k, M.rust, [x, 3.2, z0 + 5.4], [x, 4.7, z0 + 3], 0.07); }
     railing(s, M.yellow, [[-10.7, deckY, z0 + 1.5], [10.7, deckY, z0 + 1.5]]); railing(s, M.yellow, [[-10.7, deckY, z0 - 1.5], [-9.4, deckY, z0 - 1.5]]); railing(s, M.yellow, [[9.4, deckY, z0 - 1.5], [10.7, deckY, z0 - 1.5]]);
     // Deux monte-charges relient la voie basse à la passerelle.
-    for (const x of [-8, 8]) { for (const e of [-1.25, 1.25]) { k.box(M.rust, 0.16, 6.6, 0.16, x + e, 3.3, 1.75); s.box(M.hazard, 0.2, 0.9, 0.2, x + e, 0.5, 1.75); } k.box(M.dark, 2.7, 0.22, 0.24, x, 6.6, 1.75); s.rod(M.steel, 0.2, 0.3, x, 6.42, 1.75, 0, 0, Math.PI / 2); s.box(alarm, 0.14, 0.14, 0.1, x + 1.25, 6.85, 1.75); }
+    for (const x of [-8, 8]) { for (const e of [-1.25, 1.25]) { bar(s, M.steel, [x + e, 5, 5], [x + e, 0.1, 5], 0.02, 5); s.box(M.hazard, 0.3, 0.12, 0.3, x + e, 0.08, 5); } k.box(M.dark, 2.7, 0.22, 0.24, x, 4.75, 5); s.box(alarm, 0.14, 0.14, 0.1, x + 1.25, 5.35, 4.95); }
     // Plate-forme de la branche droite.
     k.box(M.concrete, 5.6, 0.12, 17, 18.3, 0.03, -7.6, 0, -0.29, 0); for (const [x, z] of [[21, -2.5], [22.3, -7], [23.8, -11.5]]) barrier(k, M.concrete, x, z, 1.28);
 
@@ -81,8 +81,8 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const x = e * (9 + i * 3); bar(s, M.steel, [x, 0, -44], [x, 3.2, -44], 0.05, 5); if (i < 5) for (const y of [0.5, 1.7, 3.1]) bar(s, M.steel, [x, y, -44], [x + e * 3, y, -44], 0.02, 4); }
     const board = this.add(sign(7.4, 1.7, (x, w, h) => { x.fillStyle = '#8d1f0f'; x.fillRect(0, 0, w, h); x.fillStyle = '#0d0a09'; x.fillRect(8, 8, w - 16, h - 16); text(x, w, h, 'INFERNO · AETERNUM', { color: '#ff9a3d', y: 0.36, tall: 0.42 }); text(x, w, h, 'UNITÉ 07 — GAZ SOUS PRESSION', { color: '#ffcc66', y: 0.76, tall: 0.24, font: '700 60px Arial' }); }, { power: 1.5 })); board.position.set(0, 7.9, -33.4);
     this.stage(board, { crack: 5, fall: 9, run: (n, v) => { n.rotation.z = -v * 0.9; n.position.y = 7.9 - v * 2.4; } });
-    for (const [x, z] of [[-14.6, -4], [14.6, -13.5], [-14.6, -27], [18.8, -31]]) { k.rod(M.dark, 0.1, 6.6, x, 3.3, z, 0, 0, 0, 0.07, 8); s.box(M.dark, 1.2, 0.2, 0.5, x - Math.sign(x) * 0.5, 6.6, z); s.box(lamp, 1, 0.05, 0.36, x - Math.sign(x) * 0.5, 6.49, z); }
-    this.build(k); this.build(s);
+    for (const [x, z] of [[-14.6, -4], [24.4, -15.5], [-14.6, -27], [18.8, -31]]) { k.rod(M.dark, 0.1, 6.6, x, 3.3, z, 0, 0, 0, 0.07, 8); s.box(M.dark, 1.2, 0.2, 0.5, x - Math.sign(x) * 0.5, 6.6, z); s.box(lamp, 1, 0.05, 0.36, x - Math.sign(x) * 0.5, 6.49, z); }
+    this.stories(k, s, M, alarm, R); this.build(k); this.build(s);
     this.scatter(rock(0.17, 3), M.concrete, 500, (o, r) => { const e = r() < 0.5 ? -1 : 1; o.position.set(r() < 0.5 ? e * (10 + r() * 6) : (r() - 0.5) * 30, 0.02, -2.4 - r() * 46); const v = 0.2 + Math.pow(r(), 5) * 2.4; o.scale.set(v * (0.6 + r()), v * 0.7, v); o.rotation.set(r() * 6, r() * 6, r() * 6); });
     this.scatter(new T.BoxGeometry(0.5, 0.02, 0.32), M.rust, 160, (o, r) => { o.position.set((r() - 0.5) * 30, 0.03, -2.4 - r() * 42); o.rotation.set((r() - 0.5) * 0.4, r() * 6, (r() - 0.5) * 0.4); o.scale.set(0.5 + r() * 1.6, 1, 0.5 + r() * 1.4); });
 
@@ -108,6 +108,20 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       });
       this.carpet.forEach(([f, d], i) => { const r = this.fires[f].z, k = Math.max(0, Math.min(1, (r - d) * 0.8 + 0.25)); if (k !== this.carpet[i][2]) { this.carpet[i][2] = k; this.burn.set(i, r > 0.1 ? k : 0); } });
     });
+  }
+  // La nuit des pompiers : une lance encore branchée, une remorque ouverte, des bottes, un pique-nique d'équipe interrompu.
+  stories(k, s, M, alarm, R) {
+    k.rod(M.red, 0.2, 0.9, -13.6, 0.45, -8.2, 0, 0, 0, 0.17, 14); k.add(new T.SphereGeometry(0.19, 14, 8), M.red, -13.6, 0.95, -8.2); for (const e of [-1, 1]) k.rod(M.steel, 0.08, 0.2, -13.6 + e * 0.22, 0.6, -8.2, 0, 0, Math.PI / 2);
+    hose(s, M.cloth, [-13.3, -8.2], [-7, -17.2], 0.06, R, 1.5); hose(s, M.red, [-13.4, -8.4], [-4.6, -12.4], 0.055, R, 1.3); k.rod(M.steel, 0.05, 0.6, -4.4, 0.08, -12.4, 0, 0.5, Math.PI / 2, 0.03); hose(s, M.rubber, [11.4, -6.6], [15.4, -13], 0.05, R); hose(s, M.yellow, [4, -30], [9.6, -17], 0.045, R, 1.8);
+    // Remorque de secours, échelle posée, casques et bottes.
+    k.box(M.red, 3.4, 1.3, 1.7, -12.2, 1.1, -23.6, 0, 0.5, 0, 0.08); k.box(M.steel, 3.5, 0.08, 1.8, -12.2, 1.8, -23.6, 0, 0.5, 0); for (const e of [-1, 1]) { k.add(new T.TorusGeometry(0.3, 0.13, 8, 18), M.rubber, -12.2 + e * 0.9 * Math.sin(0.5), 0.42, -23.6 + e * 0.9 * Math.cos(0.5), 0, 0.5, 0); k.rod(M.steel, 0.2, 0.12, -12.2 + e * 0.9 * Math.sin(0.5), 0.42, -23.6 + e * 0.9 * Math.cos(0.5), Math.PI / 2, 0, -0.5); } for (let i = 0; i < 5; i++) k.box(i % 2 ? M.yellow : M.dark, 0.5, 0.9, 0.03, -13.2 + i * 0.52, 1.1, -22.15 - i * 0.29, 0, 0.5, 0); s.box(alarm, 0.5, 0.16, 0.16, -12.2, 1.95, -23.6, 0, 0.5, 0, 0);
+    for (const e of [-0.22, 0.22]) bar(s, M.steel, [-15 + e, 0.05, -13], [-15.6 + e, 5, -16.4], 0.03); for (let i = 1; i < 14; i++) { const t = i / 14; bar(s, M.steel, [-15.22 - 0.6 * t, 0.05 + 4.95 * t, -13 - 3.4 * t], [-14.78 - 0.6 * t, 0.05 + 4.95 * t, -13 - 3.4 * t], 0.016, 5); }
+    for (const [x, z] of [[-11.2, -9.4], [-6.3, -16.4], [10.7, -10.8]]) { s.add(new T.SphereGeometry(0.19, 12, 7, 0, 6.3, 0, 1.6), M.yellow, x, 0.02, z, 0, R() * 6, 0.15); s.rod(M.yellow, 0.25, 0.02, x, 0.03, z, 0, 0, 0.15); for (const e of [0.35, 0.55]) { s.rod(M.rubber, 0.08, 0.34, x + e, 0.19, z + 0.2); s.box(M.rubber, 0.13, 0.1, 0.28, x + e, 0.06, z + 0.28); } }
+    k.box(M.wood, 1.8, 0.07, 0.8, 16.3, 0.74, -10.9, 0, 0.3, 0); for (const e of [-0.7, 0.7]) k.box(M.wood, 0.08, 0.72, 0.7, 16.3 + e, 0.36, -10.9 - e * 0.3, 0, 0.3, 0); for (const e of [-0.62, 0.62]) k.box(M.wood, 1.8, 0.06, 0.26, 16.3 + e * 0.3, 0.44, -10.9 + e, 0, 0.3, 0); for (let i = 0; i < 5; i++) s.rod(i % 2 ? M.red : M.steel, 0.04, 0.13, 15.7 + i * 0.28, 0.84, -10.8 + (i % 2) * 0.24 - i * 0.08);
+    // Câbles entre les racks, signalétique, chaînes.
+    for (const [y, z, sag] of [[8.6, -12, 1.4], [9.4, -22, 2], [8.2, -29, 1.2], [9, -40, 1.6]]) cable(s, M.rubber, [-17, y, z], [24.4, y - 0.6, z - 2], sag, 0.04, 40); for (let i = 0; i < 6; i++) cable(s, M.rubber, [-16.6, 7.6, 6 - i * 6], [-16.6, 7.6, -i * 6], 0.7, 0.03);
+    const plates = [[-16.4, 3.4, -10, 1.571, 'ZONE 07-B', 'ÉTINCELLES INTERDITES', '#ffcc66'], [-19.9, 5.4, -6, 1.571, 'FOUR 3', 'NE PLUS JAMAIS OUVRIR', '#ff9a3d'], [6.4, 3.2, -28.6, 0, 'ÉVACUÉ 04:12', 'NEUF SORTIS SUR ONZE', '#f2ece0'], [24.2, 3.6, -20, -1.571, 'RASSEMBLEMENT', 'ATTENDRE LÉO ICI', '#9dffcf'], [-6.9, 3.1, -22.8, 0, 'BENZÈNE', 'VIDE ? NON.', '#ffcc66']];
+    for (const [x, y, z, ry, big, small, c] of plates) { const o = this.add(sign(2.3, 0.95, (g, w, h) => { g.fillStyle = '#15100d'; g.fillRect(0, 0, w, h); g.strokeStyle = c; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); text(g, w, h, big, { color: c, y: 0.38, tall: 0.4 }); text(g, w, h, small, { color: c, y: 0.74, tall: 0.2, font: '700 60px Arial' }); }, { power: 0.7, size: 384, light: c })); o.position.set(x, y, z); o.rotation.y = ry; }
   }
   // Le sol lit la position et le rayon des trois incendies.
   floorFires() {

@@ -1,8 +1,9 @@
 // Reactor Meltdown (M011) : hall circulaire éventré, piscine Tcherenkov sous les passerelles, pont polaire, tours de refroidissement.
 import { Ground } from '../ground.js';
+import { Water } from '../water.js';
 import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
-import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock } from './partsB.js';
+import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock, cable, hose, bundle, suitcase } from './partsB.js';
 
 const RAD = Math.PI / 180, WALLR = 44;
 // Tôles en couronne, marquages, caillebotis des passerelles ; le vide de la piscine est découpé.
@@ -19,31 +20,34 @@ const SURFACE = /* glsl */`
   gBlue=0.;if(inPool>.5){vec2 g=vW.xz*7.;vec2 gf=abs(fract(g)-.5);float w=fwidth(g.x)+fwidth(g.y);float hole=step(max(gf.x,gf.y),.34);if(hole>.5&&w<.9)discard;float edge=smoothstep(2.1,2.5,ks);diffuseColor.rgb=mix(vec3(.10,.11,.12)*(.6+.6*grain),vec3(.55,.34,.04),step(2.2,ks)*step(.5,fract(r0*1.4)));gBlue=.42*smoothstep(.5,1.2,w)*(1.-edge);ballast=1.;gMetal=.8;}
   if(abs(r0-7.)<1.5){ballast=1.;diffuseColor.rgb*=.5+.3*step(.5,fract(an*40.));}`;
 
-const WATER = /* glsl */`varying vec3 w;uniform float uTime,uHeat,uRods;${NOISE}${FOG}
-  float cell(vec2 p,out float id){vec2 c=floor(p/1.35),f=abs(fract(p/1.35)-.5);id=h21(c);float b=smoothstep(.40,.35,max(f.x,f.y));vec2 s=abs(fract(p/1.35*6.)-.5);return b*(.45+.55*smoothstep(.42,.2,length(s)));}
-  void main(){vec3 v=normalize(w-cameraPosition);vec2 q=w.xz;float tt=uTime*(.6+uHeat*1.6);
-    vec2 g=vec2(n2(q*.8+vec2(tt*.5,0.))-n2(q*.8+vec2(.35,tt*.5)),n2(q*.8+vec2(7.,tt*.45))-n2(q*.8+vec2(7.,.35-tt*.4)))+.45*vec2(n2(q*2.7-tt*.9)-n2(q*2.7+vec2(.2,-tt)),n2(q*2.7+vec2(3.,tt))-n2(q*2.7+vec2(3.2,tt*.8)));
-    vec3 n=normalize(vec3(g.x*(.35+uHeat*.5),1.,g.y*(.35+uHeat*.5)));vec3 d=refract(v,n,.75);float t=5.6/max(-d.y,.12);vec2 h=q+d.xz*t;
-    float id,c=cell(h,id);float on=step(.18,id);float beat=.75+.25*sin(uTime*(1.4+uHeat*5.)+id*6.);float power=(.55+uHeat*1.5)*(1.-uRods*.72);
-    vec3 col=vec3(.004,.02,.05);float fall=exp(-t*.075);col+=c*on*beat*power*vec3(.25,1.75,4.6)*fall*2.1;
-    // Lueur en volume autour des assemblages : bleu franc, jamais violet.
-    float near=0.;for(int i=1;i<4;i++){vec2 m=q+d.xz*t*float(i)/4.;near+=n2(m*.45+uTime*.12)*.4+.35;}col+=near/3.*power*vec3(.015,.42,1.15)*(1.-exp(-t*.16));
-    float ca=pow(1.-abs(n2(q*1.4+g*3.+tt*.4)-.5)*2.,7.);col+=ca*power*vec3(.08,.65,1.1)*.55;
-    float fr=.02+.98*pow(1.-max(dot(-v,n),0.),5.);col=mix(col,uFogTint*1.3+vec3(.02,.05,.08),fr*.7);
-    vec3 r=reflect(v,n);col+=pow(max(r.y,0.),60.)*vec3(.7,.9,1.)*.4;gl_FragColor=vec4(airFog(col,w,cameraPosition),1.);}`;
+// Ajouts au rendu commun de l'eau : assemblages de combustible et lueur en volume, vus par réfraction.
+const RODS = /* glsl */`uniform float uHeat,uRods;
+  vec3 cherenkov(vec3 v,vec3 n,vec3 w){vec3 d=refract(-v,normalize(mix(vec3(0.,1.,0.),n,.6)),.752);float t=5.2/max(-d.y,.14);vec2 h=w.xz+d.xz*t;vec2 c=floor(h/1.35),e=abs(fract(h/1.35)-.5),s=abs(fract(h/1.35*6.)-.5);float id=h21(c),b=smoothstep(.41,.35,max(e.x,e.y))*(.4+.6*smoothstep(.42,.18,length(s)))*step(.16,id);
+    float beat=.8+.2*sin(uTime*(1.4+uHeat*5.)+id*6.),power=(.85+uHeat*1.1)*(1.-uRods*.72);vec3 col=b*beat*power*vec3(.12,1.7,4.8)*exp(-t*.07)*2.;float m=0.;for(int i=1;i<4;i++)m+=.3+.5*n2((w.xz+d.xz*t*float(i)*.25)*.5+uTime*.12);return col+m*.33*power*vec3(.006,.36,1.05)*(1.-exp(-t*.16));}`;
 
 export default class Reactor extends Place {
+  zone(c) { const r = Math.hypot(c.x, c.z); return r < 17 ? 'coeur' : (r > 60 ? 'tour ' : 'secteur ') + Math.round(Math.atan2(c.x, -c.z) / (Math.PI / 3) + 6) % 6; }
+  // Baie éventrée : montants, traverses et quelques vitres encore en place.
+  windows(k, M, p, ry, w, low, R) {
+    const c = Math.cos(ry), d = Math.sin(ry), h = 16 - low;
+    for (const e of [-2, -0.7, 0.6, 1.9]) k.box(M.rust, 0.12, h, 0.16, p.x + c * e, low + h / 2, p.z - d * e, 0, ry, 0, 0);
+    for (const y of [0.33, 0.7]) k.box(M.rust, w, 0.12, 0.16, p.x, low + h * y, p.z, 0, ry, 0, 0);
+    for (let j = 0; j < 12; j++) if (R() < 0.62) { const e = -2.6 + (j % 4) * 1.3; k.box(M.glass, 1.2, h * 0.31, 0.04, p.x + c * e, low + h * [0.17, 0.51, 0.85][j / 4 | 0], p.z - d * e, 0, ry, 0, 0); }
+  }
+  splash(x, z, force, kind) { const r = Math.hypot(x, z); if (r > POOL.inner && r < POOL.outer) this.pool.splash(x, z, force, kind); }
+  dispose() { this.pool.dispose(); super.dispose(); }
   constructor(ctx) {
     super('M011', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
     this.sky = { hours: [[1, { sun: [-0.4, 0.55, -1], sunColor: [0.75, 1.0, 1.35], zenith: [0.03, 0.05, 0.075], horizon: [0.14, 0.2, 0.25], night: 0.35 }], [10, { sun: [0.3, 0.5, -1], sunColor: [1.4, 1.1, 0.8], zenith: [0.05, 0.06, 0.075], horizon: [0.3, 0.25, 0.2], night: 0.1 }]], light: 0.75, fill: 0.35, fillColor: [0.4, 0.65, 1], ambient: 0.5, env: 0.7, fog: 0.9, fogTop: 14, fogColor: [0.018, 0.06, 0.095], fogMix: 0.75, city: 0.2, moon: false, genesis: 0, shadow: 30, rays: 0.6, floor: [0.004, 0.03, 0.07], look: { shadow: [0.9, 1.0, 1.12], light: [1.02, 1.01, 0.98], sat: 1.1, exposure: 1.2 } };
     this.view = { shop: { pos: [0.5, 5.4, 4.5], look: [0, 0.6, -14] } };
-    const M = this.M = stock({ concrete: 0x6c7276, blocks: 0x5f666b, plate: 0x5c666e, silver: ['plate', 0x98a2aa], steel: true, dark: true, rust: 0x5a4030, rubber: true, wood: 0x34373b, hazard: true, grate: true, yellow: ['paint', 0xb27a12], red: ['paint', 0x7c1c18], cloth: 0x55594e, glass: true, clinic: 0x9aa7ad }); M.rail = M.steel;
-    const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffc890, 2.6); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
+    const M = this.M = stock({ concrete: 0x6c7276, blocks: 0x5f666b, plate: 0x5c666e, silver: ['plate', 0x98a2aa], steel: true, dark: true, rust: 0x5a4030, rubber: true, wood: 0x34373b, hazard: true, grate: true, yellow: ['paint', 0xb27a12], red: ['paint', 0x7c1c18], cloth: 0x55594e, glass: true, clinic: 0x4c5a62 }); M.rail = M.steel;
+    const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
     this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: SURFACE, size: 92, key: 'M011' }); const gm = this.ground.mesh.material, old = gm.onBeforeCompile;
     gm.onBeforeCompile = c => { old(c); c.fragmentShader = c.fragmentShader.replace('float gDetail,', 'float gBlue=0.,gMetal=0.;float gDetail,').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;roughnessFactor=min(roughnessFactor,.62);'); };
-    const water = new T.RingGeometry(POOL.inner - 0.2, POOL.outer + 0.2, 72, 1); water.rotateX(-Math.PI / 2); this.water = this.mesh(water, new T.ShaderMaterial({ uniforms: { ...G, uHeat: this.heat, uRods: this.rodsIn }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: WATER }), 0, -1.15, 0);
+    const pool = this.pool = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'black', y: -0.62, size: [62, 62], depth: '5.', share: this.ground, tint: [0, 0.3, 0.8], flow: [0.05, 0.03] }); pool.u.uHeat = this.heat; pool.u.uRods = this.rodsIn; pool.u.uFoam.value = 0.12;
+    pool.material.fragmentShader = pool.material.fragmentShader.replace('float depthAt(', `${RODS}float depthAt(`).replace('vec3 col=mix(below,refl', 'below+=cherenkov(v,n,vW);vec3 col=mix(below,refl');
     const lip = (r, side) => { const g = new T.CylinderGeometry(r, r, 1.3, 72, 1, true); if (side < 0) { g.scale(-1, 1, 1); g.computeVertexNormals(); } return g; };
     k.add(lip(POOL.inner, 1), M.clinic, 0, -0.66, 0); const outer = new T.CylinderGeometry(POOL.outer, POOL.outer, 1.3, 72, 1, true); { const i = outer.index.array; for (let n = 0; n < i.length; n += 3) [i[n], i[n + 1]] = [i[n + 1], i[n]]; const nn = outer.attributes.normal; for (let n = 0; n < nn.count; n++) nn.setXYZ(n, -nn.getX(n), 0, -nn.getZ(n)); } k.add(outer, M.clinic, 0, -0.66, 0);
     for (let a = 0; a < 360; a += 5) for (const r of [POOL.inner - 0.1, POOL.outer + 0.1]) { const off = Math.abs(((a + 30) % 60) - 30) * RAD * r; if (off < 2.9) continue; const p = polar(a, r), w = r * 5 * RAD + 0.05; k.box(M.concrete, w, 0.2, 0.34, p.x, 0.08, p.z, 0, -a * RAD, 0, 0.03); }
@@ -56,7 +60,7 @@ export default class Reactor extends Place {
 
     // --- Mur d'enceinte, six portes, galerie haute --------------------------------------------------
     for (let i = 0; i < 48; i++) {
-      const a = i * 7.5, off = Math.abs(((a + 30) % 60) - 30), p = polar(a, WALLR + 0.6), ry = -a * RAD, w = 5.95; if (off < 4) { k.box(M.blocks, w, 8, 1.2, p.x, 12, p.z, 0, ry, 0, 0); continue; } if (off < 8) { k.box(M.blocks, w * 0.72, 16, 1.2, polar(a + ((a % 60) > 30 ? -1 : 1) * 0.95, WALLR + 0.6).x, 8, polar(a + ((a % 60) > 30 ? -1 : 1) * 0.95, WALLR + 0.6).z, 0, ry, 0, 0); } else { const low = [16, 16, 13.5, 16, 11.8, 16][i % 6]; k.box(M.blocks, w, low, 1.2, p.x, low / 2, p.z, 0, ry, 0, 0); }
+      const a = i * 7.5, off = Math.abs(((a + 30) % 60) - 30), p = polar(a, WALLR + 0.6), ry = -a * RAD, w = 5.95; if (off < 4) { k.box(M.blocks, w * 1.5, 8, 1.2, p.x, 12, p.z, 0, ry, 0, 0); continue; } if (off < 8) { k.box(M.blocks, w, 16, 1.2, p.x, 8, p.z, 0, ry, 0, 0); } else { const low = [16, 16, 13.5, 16, 11.8, 16][i % 6]; k.box(M.blocks, w, low, 1.2, p.x, low / 2, p.z, 0, ry, 0, 0); if (low < 16) this.windows(k, M, p, ry, w, low, R); }
       const f = polar(a + 3.75, WALLR - 0.35); if (off < 20 || off > 3) { k.box(M.concrete, 0.9, 16.6, 1.1, f.x, 8.3, f.z, 0, -(a + 3.75) * RAD, 0, 0.06); } if (off > 6) { const l = polar(a, WALLR - 0.35); s.box(i % 5 ? lamp : M.dark, 1.5, 0.12, 0.16, l.x, 5.4, l.z, 0, ry, 0, 0); s.box(M.dark, 1.7, 0.2, 0.3, l.x, 5.55, l.z, 0, ry, 0, 0); }
     }
     for (const [r, y, h] of [[WALLR - 0.5, 7.6, 0.5], [WALLR - 0.2, 16.4, 0.9]]) k.add(new T.TorusGeometry(r, h * 0.5, 4, 72), M.concrete, 0, y, 0, Math.PI / 2, 0, 0);
@@ -67,6 +71,9 @@ export default class Reactor extends Place {
     for (let n = 0; n < 6; n++) {
       const a = n * 60, ry = -a * RAD, c = Math.cos(a * RAD), d = Math.sin(a * RAD), at = (u, y, r) => [u * c + d * r, y, u * d - c * r], put = (kit, m, w, h, dd, u, y, r, b = 0.03) => { const p = at(u, y, r); kit.box(m, w, h, dd, ...p, 0, ry, 0, b); };
       for (const e of [-1, 1]) { put(k, M.hazard, 0.7, 7.8, 1.7, e * 3.6, 3.9, WALLR); put(k, M.plate, 1.7, 7.2, 0.6, e * (3 + (n % 3) * 0.25), 3.6, WALLR + 1.2); put(s, alarm, 0.3, 0.3, 0.3, e * 3.6, 8.2, WALLR - 0.6); } put(k, M.hazard, 8, 0.8, 1.7, 0, 8, WALLR); put(s, door, 6.6, 7.4, 0.1, 0, 3.6, WALLR + 9, 0); for (const e of [-1, 1]) put(k, M.blocks, 0.6, 8, 9, e * 3.7, 4, WALLR + 5); put(k, M.dark, 8, 0.4, 9, 0, 7.8, WALLR + 5); put(k, M.concrete, 8, 0.1, 9, 0, -0.03, WALLR + 5);
+      // Sas en profondeur : trois arceaux et une grille devant la lumière.
+      for (const r of [3.4, 6.2, 8.6]) { for (const e of [-2.95, 2.95]) put(k, M.dark, 0.5, 7.6, 0.4, e, 3.8, WALLR + r); put(k, M.dark, 6.4, 0.6, 0.4, 0, 7.1, WALLR + r); }
+      for (const e of [-1.5, 0, 1.5]) put(k, M.dark, 0.12, 7.4, 0.1, e, 3.7, WALLR + 8.9, 0); for (const y of [2.4, 4.8]) put(k, M.dark, 6.6, 0.12, 0.1, 0, y, WALLR + 8.9, 0);
       const b = this.add(sign(2.2, 1.1, (x, w, h) => { x.fillStyle = '#04141d'; x.fillRect(0, 0, w, h); text(x, w, h, 'SAS ' + 'ABCDEF'[n], { color: '#8fe3ff', font: '900 150px Arial' }); }, { power: 1.6, size: 256 })); const p = at(0, 9.4, WALLR - 0.9); b.position.set(...p); b.rotation.y = ry;
     }
     const people = []; for (let n = 0; n < 6; n++) for (let i = 0; i < 9; i++) { const p = polar(n * 60 + (R() - 0.5) * 6.4, WALLR + 0.5 + R() * 7); people.push([p.x, 0, p.z, 0.95 + R() * 0.2]); } this.add(crowd(people, { color: 0x05080b, rim: [0.8, 0.5, 0.3] }));
@@ -88,7 +95,7 @@ export default class Reactor extends Place {
     // Panneau de coupole qui pend, puis tombe dans la piscine.
     const slab = new T.Group(), sk = new Kit(); sk.box(M.plate, 9, 0.24, 7, 0, -3.5, 0, 0.1, 0, 0.05); sk.box(M.rust, 9, 0.3, 0.3, 0, -3.3, -3); bar(sk, M.rust, [-3, 0, 0], [-3, -3.4, 0], 0.05, 5); bar(sk, M.rust, [3, 0, 0], [3, -3.4, 0], 0.05, 5); this.build(sk, slab); const sp = polar(30, 25); slab.position.set(sp.x, 22, sp.z); this.add(slab); this.stage(slab, { crack: 4, fall: 7, run: (n, v) => { n.rotation.z = v < 0.3 ? v * 1.2 : 0.3 + v * 0.6; n.position.y = 22 - Math.max(0, v - 0.18) / 0.82 * 19.6; } });
     for (const [a, r, h] of [[18, 120, 74], [-38, 135, 80], [96, 125, 76], [-104, 130, 72], [168, 128, 78]]) { const p = polar(a, r), prof = []; for (let i = 0; i <= 12; i++) { const t = i / 12; prof.push(new T.Vector2(24 * (0.62 + 0.55 * Math.pow(t - 0.68, 2) * 1.8), t * h)); } k.add(new T.LatheGeometry(prof, 32), M.concrete, p.x, 0, p.z); for (const y of [0.55, 0.8]) k.add(new T.TorusGeometry(15.4, 0.5, 4, 32), M.red, p.x, h * y + 6, p.z, Math.PI / 2, 0, 0); }
-    this.build(k); this.build(s);
+    this.stories(k, s, M, lamp, R); this.build(k); this.build(s);
     this.scatter(rock(0.18, 5), M.concrete, 380, (o, r) => { const a = r() * 6.283, rr = r() < 0.35 ? 10 + r() * 7.6 : 31 + r() * 12; o.position.set(Math.sin(a) * rr, 0.02, -Math.cos(a) * rr); const v = 0.2 + Math.pow(r(), 5) * 3; o.scale.set(v * (0.6 + r()), v * 0.7, v); o.rotation.set(r() * 6, r() * 6, r() * 6); });
 
     // --- Lumières, vapeur, rideau bleu ------------------------------------------------------------------------
@@ -101,6 +108,8 @@ export default class Reactor extends Place {
     this.spin = this.add(shafts([0, 1, 2, 3, 4, 5].map(n => { const p = polar(n * 60 + 4.7, WALLR - 1.2); return { from: [p.x, 8.2, p.z], to: [p.x, 8.2, p.z + 1], r0: 0.1, r: 2.6, color: 0xff2410, power: 0 }; })));
 
     this.ticks.push((t, calm, dt, game, site) => {
+      // Un corps ou une balle qui touche la piscine : gerbe et rides.
+      pool.wade((game?.foes ?? []).filter(f => { const r = Math.hypot(f.x, f.z); return r > POOL.inner && r < POOL.outer && !f.y && Math.abs(Math.sin(Math.atan2(f.x, -f.z) * 3)) * r / 3 > POOL.half; })); pool.swell = 1 + this.heat.value * 1.6; pool.u.uShot.value.setRGB(0.02, 0.5 + this.heat.value, 1.5 + this.heat.value * 2); pool.update(t, dt); if (this.heat.value > 0.6 && Math.random() < dt * 9 * this.heat.value) { const a = Math.random() * 6.283, r = 20 + Math.random() * 8.6; pool.splash(Math.sin(a) * r, -Math.cos(a) * r, 0.7, 'fire'); }
       const h = Math.min(1, (site?.heat ?? 34) / 100), rods = site?.rods ?? 0; this.heat.value += (h - this.heat.value) * Math.min(1, dt * 3); this.rodsIn.value += (rods - this.rodsIn.value) * Math.min(1, dt * 4); const e = this.heat.value, pulse = calm ? 1 : 1 + 0.12 * Math.sin(t * (1.6 + e * 6));
       for (const l of this.pools) l.intensity = (300 + e * 620) * (1 - this.rodsIn.value * 0.65) * pulse; this.blue.color.setRGB(0.25, 1.5, 4.4).multiplyScalar((0.5 + e) * (1 - this.rodsIn.value * 0.5)); crane.rotation.y = t * 0.018 + 0.6;
       const hot = e > 0.7 ? 1 : 0; this.alarm.color.setRGB(5, 0.5, 0.16).multiplyScalar(hot ? (calm ? 0.8 : 0.3 + 0.7 * Math.abs(Math.sin(t * 4))) : 0.12);
@@ -108,5 +117,15 @@ export default class Reactor extends Place {
       this.surge.intensity = (site?.surge ?? 0) * 900; if (site?.at) this.surge.position.set(site.at.x, 3, site.at.z);
       const shown = Math.round(e * 100); this.panels.forEach((p, i) => { const up = this.alive(game, 'rods' + i); p.c.visible = up; p.k += ((up ? 0 : 1) - p.k) * Math.min(1, dt * 5); p.lever.rotation.x = -0.5 + p.k * 1.5; if (p.shown !== shown || p.up !== up) { p.shown = shown; p.up = up; p.screen.redraw((x, w, hh) => { x.fillStyle = shown > 74 ? '#2a0503' : '#03131c'; x.fillRect(0, 0, w, hh); const c = shown > 74 ? '#ff5a3a' : shown > 50 ? '#ffcc66' : '#7fdcff'; text(x, w, hh, shown + ' %', { color: c, y: 0.36, tall: 0.5 }); x.fillStyle = '#0d2a38'; x.fillRect(w * 0.08, hh * 0.72, w * 0.84, hh * 0.13); x.fillStyle = c; x.fillRect(w * 0.08, hh * 0.72, w * 0.84 * shown / 100, hh * 0.13); if (!up) text(x, w, hh, 'BARRES INSÉRÉES', { color: '#8fe3ff', y: 0.6, tall: 0.12 }); }); } });
     });
+  }
+  // Le dernier quart : un poste de garde abandonné en pleine relève, une file d'évacuation, un pari écrit au feutre.
+  stories(k, s, M, lamp, R) {
+    const at = (a, r, y = 0) => { const p = polar(a, r); return [p.x, y, p.z]; }, desk = (a, r) => { const [x, , z] = at(a, r), ry = -a * RAD; k.box(M.plate, 2.4, 0.08, 1, x, 0.78, z, 0, ry, 0); for (const e of [-1.05, 1.05]) k.box(M.dark, 0.08, 0.76, 0.9, x + Math.cos(ry) * e, 0.38, z - Math.sin(ry) * e, 0, ry, 0); for (const e of [-0.6, 0.15]) { k.box(M.dark, 0.6, 0.42, 0.06, x + Math.cos(ry) * e, 1.12, z - Math.sin(ry) * e, -0.1, ry, 0); s.box(lamp, 0.5, 0.02, 0.02, x + Math.cos(ry) * e, 0.86, z - Math.sin(ry) * e, 0, ry, 0, 0); } s.rod(M.clinic, 0.05, 0.11, x + Math.cos(ry) * 0.9, 0.88, z - Math.sin(ry) * 0.9); };
+    for (const a of [38, -78, 158]) { desk(a, 33.6); const [x, , z] = at(a + 4, 34.6); k.rod(M.dark, 0.03, 0.4, x, 0.25, z); k.box(M.cloth, 0.5, 0.09, 0.5, x, 0.48, z, 0, 0.6, 0); k.box(M.cloth, 0.48, 0.55, 0.08, x + 0.2, 0.8, z + 0.15, 0.1, 0.9, 0); }
+    for (const [a, r, f] of [[14, 32.6, 0], [15.6, 33.1, 1], [17, 32.4, 0], [-46, 34, 0], [-44.6, 34.8, 1], [104, 33.2, 0], [106, 34, 1]]) { const [x, , z] = at(a, r); suitcase(s, R() < 0.5 ? M.red : M.dark, M.steel, x, z, R() * 6, !!f); const [u, , v] = at(a + 1.3, r + 0.8); bundle(s, M.cloth, u, v, 0.3, R() * 6); }
+    for (let i = 0; i < 14; i++) { const a = R() * 360, [x, , z] = at(a, 31 + R() * 9), [u, , v] = at(a + 6 + R() * 8, 31 + R() * 9); hose(s, i % 3 ? M.rubber : M.yellow, [x, z], [u, v], 0.045 + R() * 0.03, R); }
+    for (let i = 0; i < 18; i++) { const a = i * 20 + 6; cable(s, M.rubber, at(a, WALLR - 0.8, 13.4 - R() * 2), at(a + 9 + R() * 6, WALLR - 0.8, 12 - R() * 3), 1.4 + R() * 1.6, 0.045); if (i % 3 === 0) cable(s, M.rubber, at(a, WALLR - 3, 15.8), at(a + 40, 20 + R() * 10, 21), 3, 0.05, 28); }
+    const notes = [[30, 'PILOTE UNIQUEMENT', 'PRODUCTION MAX : 6', '#ffcc66'], [150, 'QUI A POUSSÉ À 9 ?', 'RELÈVE 04:10 — PAS VENUE', '#e9eef0'], [-90, 'NE PAS PLONGER', 'MÊME POUR UN PARI', '#7fdcff'], [90, 'SORTIE PAR LE SAS D', 'NE COUREZ PAS', '#9dffcf'], [-30, 'PISCINE N° 2', 'PROFONDEUR 9 M', '#ffcc66'], [-150, 'CASQUE OBLIGATOIRE', '412 JOURS SANS INCIDENT', '#e9eef0']];
+    for (const [a, big, small, c] of notes) { const o = this.add(sign(4.6, 1.5, (x, w, h) => { x.fillStyle = '#0b1318'; x.fillRect(0, 0, w, h); x.strokeStyle = c; x.lineWidth = 8; x.strokeRect(12, 12, w - 24, h - 24); text(x, w, h, big, { color: c, y: 0.36, tall: 0.36 }); text(x, w, h, small, { color: c, y: 0.7, tall: 0.2, font: '700 60px Arial' }); }, { power: 0.8, light: c })); o.position.set(...at(a, WALLR - 0.75, 3.6)); o.rotation.y = -a * RAD; }
   }
 }

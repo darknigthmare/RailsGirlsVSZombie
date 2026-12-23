@@ -35,14 +35,36 @@ export const HOLD = new T.MeshBasicMaterial({ visible: false });
 
 export class Place {
   constructor(id, { scene, renderer, quality }) {
-    this.id = id; this.map = MAPS[id]; this.scene = scene; this.renderer = renderer; this.quality = quality; this.root = new T.Group(); scene.add(this.root); this.ticks = []; this.trash = []; this.stages = []; this.last = 0; this.random = seeded(1000 + Number(id.slice(1)) * 77);
+    this.id = id; this.map = MAPS[id]; this.scene = scene; this.renderer = renderer; this.quality = quality; this.root = new T.Group(); scene.add(this.root); this.ticks = []; this.trash = []; this.stages = []; this.chunks = new Map(); this.random = seeded(1000 + Number(id.slice(1)) * 77);
   }
   add(o) { this.root.add(o); return o; }
   mesh(g, m, x = 0, y = 0, z = 0, shadow = false) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = shadow; return this.add(o); }
-  build(k, parent = this.root, opts) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
+  // Un ensemble posé à la racine est découpé en zones (streaming) ; ses pièces lumineuses sont signalées à la lumière globale.
+  build(k, parent = this.root, opts) {
+    this.luminous(k, parent); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
+    const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
+    for (const [name, kit] of zones) { if (!this.chunks.has(name)) { const g = new T.Group(); g.name = `${this.id} ${name}`; g.userData.chunk = true; this.chunks.set(name, this.add(g)); } kit.build(this.chunks.get(name), opts); }
+  }
+  // Zone d'une pièce, d'après son centre. Une carte circulaire la redéfinit par secteurs.
+  zone(c) { return c.z < -58 || Math.abs(c.x) > 46 ? 'horizon' : c.z < -33 ? 'fond' : c.x < -15 ? 'ouest' : c.x > 15 ? 'est' : c.z > -5 ? 'voie' : 'champ'; }
+  // Source de lumière pour l'éclairage global : { color, power, radius } sur un repère vide. power suit l'échelle des PointLight.
+  lume(color, power, radius, x, y, z, parent = this.root) { const o = new T.Object3D(); o.position.set(x, y, z); o.userData.light = { color: new T.Color(color), power, radius }; parent.add(o); return o; }
+  luminous(k, parent) {
+    const cells = new Map(), c = new T.Vector3(), e = new T.Vector3();
+    for (const [m, list] of k.sets) { if (!m.isMeshBasicMaterial || m === HOLD) continue; const top = Math.max(m.color.r, m.color.g, m.color.b, 1e-3), hue = m.color.clone().multiplyScalar(1 / top); for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); g.boundingBox.getSize(e); const area = (e.x * e.y + e.y * e.z + e.x * e.z) / 1.5, key = [m.uuid, Math.round(c.x / 2.5), Math.round(c.y / 2.5), Math.round(c.z / 2.5)].join(); const o = cells.get(key) ?? { hue, power: 0, n: 0, at: new T.Vector3() }; o.power += top * (0.4 + area * 2.2); o.n++; o.at.add(c); cells.set(key, o); } }
+    for (const o of cells.values()) { const p = Math.min(120, o.power * 1.6); o.at.multiplyScalar(1 / o.n); this.lume(o.hue, p, Math.min(20, 2.5 + Math.sqrt(p) * 1.5), o.at.x, o.at.y, o.at.z, parent); }
+  }
   point(color, intensity, range, x, y, z, parent = this.root) { const l = new T.PointLight(color, intensity, range, 1.7); l.position.set(x, y, z); l.base = intensity; parent.add(l); return l; }
   rails(k, M, opts) { for (const t of this.map.tracks) railKit(k, t, M, { random: this.random, ...opts }); }
   scatter(geometry, material, count, place, { cast = true } = {}) { const m = new T.InstancedMesh(geometry, material, count); for (let i = 0; i < count; i++) { obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1); place(obj, this.random, i); obj.updateMatrix(); m.setMatrixAt(i, obj.matrix); } m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; return this.add(m); }
+  // Plaque écrite : gros titre, petite ligne, cadre. back : couleur du fond.
+  plaque(x, y, z, ry, w, h, big, small, color = '#e9eef0', { back = '#0b1318', power = 0.8, size = 384, light = color } = {}) {
+    const o = sign(w, h, (c, W, H) => {
+      c.fillStyle = back; c.fillRect(0, 0, W, H); c.strokeStyle = color; c.lineWidth = W / 48; c.strokeRect(W / 32, W / 32, W - W / 16, H - W / 16);
+      text(c, W, H, big, { color, y: small ? 0.37 : 0.5, tall: 0.38 }); if (small) text(c, W, H, small, { color, y: 0.73, tall: 0.19, font: '700 60px Arial' });
+    }, { power, size, light });
+    o.position.set(x, y, z); o.rotation.y = ry; return this.add(o);
+  }
   // Pièce qui cède : jour où elle se fissure, jour où elle tombe. fall(node, k) reçoit l'avancement 0..1.
   stage(node, { crack = 4, fall = 7, run }) { this.stages.push({ node, crack, fall, run, k: null }); return node; }
   // Un objet interactif reste visible tant qu'il existe dans la partie ; à l'atelier il n'y a pas de partie, on le montre.
@@ -121,15 +143,15 @@ export function crowd(list, { color = 0x0c0a0c, rim = [0.3, 0.12, 0.06] } = {}) 
     fragmentShader: `varying vec3 w,n;uniform vec3 uC,uR;${FOG}void main(){vec3 v=normalize(cameraPosition-w);float r=pow(1.-abs(dot(normalize(n),v)),2.5);gl_FragColor=vec4(airFog(uC*(.6+.5*max(n.y,0.))+uR*r,w,cameraPosition),1.);}` }), 0); return o;
 }
 // Panneau dessiné : écran, enseigne, plaque. draw(contexte, largeur, hauteur).
-export function sign(w, h, draw, { power = 1, size = 512, additive = false, side = T.FrontSide } = {}) {
+export function sign(w, h, draw, { power = 1, size = 512, additive = false, side = T.FrontSide, light = null } = {}) {
   const c = document.createElement('canvas'); c.width = size; c.height = Math.max(8, Math.round(size * h / w)); const x = c.getContext('2d'); draw(x, c.width, c.height); const map = new T.CanvasTexture(c); map.anisotropy = 8; map.colorSpace = T.SRGBColorSpace;
-  const m = new T.MeshBasicMaterial({ map, color: new T.Color(1, 1, 1).multiplyScalar(power), fog: false, side, ...(additive ? { transparent: true, blending: T.AdditiveBlending, depthWrite: false } : {}) }); m.power = power; const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.redraw = f => { f(x, c.width, c.height); map.needsUpdate = true; }; return o;
+  const m = new T.MeshBasicMaterial({ map, color: new T.Color(1, 1, 1).multiplyScalar(power), fog: false, side, ...(additive ? { transparent: true, blending: T.AdditiveBlending, depthWrite: false } : {}) }); m.power = power; const o = new T.Mesh(new T.PlaneGeometry(w, h), m); if (light) o.userData.light = { color: new T.Color(light), power: power * w * h * 1.5, radius: 3 + Math.max(w, h) }; o.redraw = f => { f(x, c.width, c.height); map.needsUpdate = true; }; return o;
 }
 export function text(x, w, h, value, { color = '#fff', back = null, font = '900 150px Arial', y = 0.5, glow: halo = 0, fit = 0.88, tall = 0.7 } = {}) {
   if (back) { x.fillStyle = back; x.fillRect(0, 0, w, h); } x.save(); x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; const px = parseFloat(font.match(/([\d.]+)px/)[1]), s = Math.min(w * fit / x.measureText(value).width, h * tall / px); x.translate(w / 2, h * y); x.scale(s, s); if (halo) { x.shadowColor = color; x.shadowBlur = halo; } x.fillStyle = color; x.fillText(value, 0, px * 0.04); x.restore();
 }
 // Lampe de signalement des objets interactifs : elle respire, on la voit de loin.
-export function beacon(place, color = 0xffb020, r = 0.09) { const m = glow(color, 5), o = new T.Mesh(new T.SphereGeometry(r, 12, 8), m), base = m.color.clone(); place.ticks.push((t, calm) => { m.color.copy(base).multiplyScalar(calm ? 0.8 : 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.2), 2)); }); return o; }
+export function beacon(place, color = 0xffb020, r = 0.09) { const m = glow(color, 5), o = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); o.userData.light = { color: new T.Color(color), power: 6, radius: 5 }; const base = m.color.clone(); place.ticks.push((t, calm) => { m.color.copy(base).multiplyScalar(calm ? 0.8 : 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.2), 2)); }); return o; }
 
 // --- Constructions ----------------------------------------------------------------
 const V = p => new T.Vector3(...p), UP = new T.Vector3(0, 1, 0);
@@ -139,6 +161,12 @@ export function bar(k, m, a, b, r = 0.03, seg = 6) { const p = V(a), q = V(b), d
 export function pipe(k, m, points, r = 0.2, { seg = 12, flange = 3.5, ring = m } = {}) {
   points.forEach((p, i) => { if (i && i < points.length - 1) k.add(new T.SphereGeometry(r * 1.06, seg, 8), m, ...p); if (!i) return; const a = V(points[i - 1]), b = V(p), l = a.distanceTo(b); bar(k, m, points[i - 1], p, r, seg); if (flange) for (let d = Math.min(l * 0.5, 0.6); d < l; d += flange) { const c = a.clone().lerp(b, d / l), e = a.clone().lerp(b, Math.min(1, (d + 0.09) / l)); bar(k, ring, c.toArray(), e.toArray(), r * 1.38, seg); } });
 }
+export const cable = (k, m, a, b, sag = 1, r = 0.025, seg = 20) => k.tube(m, [a, [a[0] * 0.75 + b[0] * 0.25, (a[1] * 3 + b[1]) / 4 - sag * 0.75, a[2] * 0.75 + b[2] * 0.25], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2], [a[0] * 0.25 + b[0] * 0.75, (a[1] + b[1] * 3) / 4 - sag * 0.75, a[2] * 0.25 + b[2] * 0.75], b], r, seg);
+// Tuyau souple ou câble qui serpente au sol.
+export function hose(k, m, a, b, r = 0.05, R = Math.random, wild = 1.2) { const p = [], n = 7; for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(t * Math.PI) * wild; p.push([a[0] + (b[0] - a[0]) * t + (R() - 0.5) * 2 * w, r * 0.8, a[1] + (b[1] - a[1]) * t + (R() - 0.5) * 2 * w]); } return k.tube(m, p, r, 44); }
+// Vêtement ou sac abandonné, casque, valise : les traces de ceux qui étaient là.
+export function bundle(k, m, x, z, s = 0.3, ry = 0) { k.add(new T.SphereGeometry(s, 9, 7), m, x, s * 0.5, z, 0, ry, 0.2, 1.15, 0.62, 0.85); k.add(new T.TorusGeometry(s * 0.45, s * 0.07, 5, 12, 3.6), m, x, s * 0.95, z, 0, ry, 0); }
+export function suitcase(k, m, trim, x, z, ry = 0, flat = false) { if (flat) { k.box(m, 0.72, 0.22, 0.5, x, 0.12, z, 0, ry, 0, 0.05); return; } k.box(m, 0.62, 0.46, 0.2, x, 0.27, z, 0, ry, 0.03, 0.06); k.add(new T.TorusGeometry(0.09, 0.016, 5, 10, 3.14), trim, x, 0.5, z, 0, ry, 0); for (const e of [-0.2, 0.2]) k.box(trim, 0.04, 0.48, 0.22, x + Math.cos(ry) * e, 0.27, z - Math.sin(ry) * e, 0, ry, 0.03, 0); }
 export function railing(k, m, points, { h = 1.05, step = 1.5, r = 0.022 } = {}) { points.forEach((p, i) => { if (!i) return; const a = points[i - 1], n = Math.max(1, Math.round(Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) / step)); for (let j = 0; j <= n; j++) { const f = j / n, q = a.map((v, c) => v + (p[c] - v) * f); bar(k, m, q, [q[0], q[1] + h, q[2]], r, 5); } for (const y of [h, h * 0.52]) bar(k, m, [a[0], a[1] + y, a[2]], [p[0], p[1] + y, p[2]], r, 5); }); }
 export function ladder(k, m, x, y0, y1, z, ry = 0) { const c = Math.cos(ry), s = Math.sin(ry); for (const e of [-0.24, 0.24]) k.rod(m, 0.025, y1 - y0, x + c * e, (y0 + y1) / 2, z - s * e, 0, 0, 0, 0.025, 5); for (let y = y0 + 0.2; y < y1; y += 0.32) k.box(m, 0.48, 0.025, 0.025, x, y, z, 0, ry, 0, 0); }
 // Poutre treillis entre deux points.
@@ -151,3 +179,20 @@ export function sandbags(k, m, x, z, ry, n = 6, rows = 4, R = Math.random) { for
 // Barrière en béton.
 export function barrier(k, m, x, z, ry, l = 2.4) { const s = new T.Shape(); s.moveTo(-0.32, 0); s.lineTo(-0.32, 0.12); s.lineTo(-0.13, 0.36); s.lineTo(-0.09, 0.9); s.lineTo(0.09, 0.9); s.lineTo(0.13, 0.36); s.lineTo(0.32, 0.12); s.lineTo(0.32, 0); const g = new T.ExtrudeGeometry(s, { depth: l, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 }); g.translate(0, 0, -l / 2); k.add(g, m, x, 0.01, z, 0, ry + Math.PI / 2, 0); }
 export const rock = (r = 1, seed = 1, detail = 1) => { const g = new T.IcosahedronGeometry(r, detail), p = g.attributes.position, h = seeded(seed * 97 + 13), map = new Map(); for (let i = 0; i < p.count; i++) { const key = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(); if (!map.has(key)) map.set(key, 0.72 + h() * 0.5); const f = map.get(key); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.8, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
+// Mobilier : bureau à deux écrans, chaise à roulettes, brancard.
+export function desk(k, s, M, glowing, x, z, ry = 0, w = 2.2) {
+  const c = Math.cos(ry), d = Math.sin(ry), at = (m, sw, sh, sd, u, y, v, b = 0.015, rx = 0) => k.box(m, sw, sh, sd, x + c * u + d * v, y, z - d * u + c * v, rx, ry, 0, b);
+  at(M.top, w, 0.06, 0.9, 0, 0.76, 0); at(M.body, 0.5, 0.7, 0.8, w / 2 - 0.3, 0.37, 0, 0.03); at(M.dark, 0.06, 0.74, 0.8, -w / 2 + 0.06, 0.37, 0); for (const y of [0.2, 0.42, 0.62]) at(M.dark, 0.16, 0.02, 0.03, w / 2 - 0.3, y, 0.41, 0);
+  for (const e of [-0.45, 0.22]) { at(M.dark, 0.58, 0.38, 0.04, e, 1.1, -0.2, 0.012); at(M.dark, 0.08, 0.16, 0.06, e, 0.86, -0.22, 0); if (glowing) s.box(glowing, 0.52, 0.32, 0.01, x + c * e + d * -0.174, 1.1, z - d * e + c * -0.174, 0, ry, 0, 0); at(M.dark, 0.44, 0.025, 0.15, e, 0.8, 0.16, 0.008); }
+}
+export function chair(k, M, x, z, ry = 0, fallen = false) {
+  if (fallen) { k.box(M.cloth, 0.5, 0.09, 0.48, x, 0.3, z, 0, ry, 1.5, 0.03); k.box(M.cloth, 0.5, 0.6, 0.08, x + 0.35 * Math.cos(ry), 0.26, z - 0.35 * Math.sin(ry), 0, ry + 1.3, 1.5, 0.03); k.rod(M.dark, 0.03, 0.42, x - 0.2, 0.3, z, 0, ry, 1.5); return; }
+  k.rod(M.dark, 0.03, 0.4, x, 0.27, z); for (let i = 0; i < 5; i++) { const a = i * 1.2566 + ry; k.box(M.dark, 0.3, 0.035, 0.05, x + Math.cos(a) * 0.15, 0.08, z - Math.sin(a) * 0.15, 0, a, 0, 0); k.add(new T.SphereGeometry(0.035, 6, 5), M.dark, x + Math.cos(a) * 0.3, 0.035, z - Math.sin(a) * 0.3); }
+  k.box(M.cloth, 0.5, 0.09, 0.48, x, 0.49, z, 0, ry, 0, 0.04); k.box(M.cloth, 0.46, 0.56, 0.08, x + Math.sin(ry) * 0.24, 0.88, z + Math.cos(ry) * 0.24, 0.12, ry, 0, 0.04);
+}
+export function gurney(k, M, x, z, ry = 0, sheet = M.cloth) {
+  const c = Math.cos(ry), d = Math.sin(ry), P = (u, y, v) => [x + c * u + d * v, y, z - d * u + c * v];
+  k.box(M.steel, 0.72, 0.05, 1.95, x, 0.72, z, 0, ry, 0); k.box(sheet, 0.68, 0.11, 1.4, ...P(0, 0.8, 0.22), 0, ry, 0, 0.05); k.box(sheet, 0.68, 0.11, 0.62, ...P(0, 0.93, -0.72), -0.5, ry, 0, 0.05); k.box(sheet, 0.05, 0.42, 0.9, ...P(0.37, 0.62, 0.3), 0, ry, 0.06, 0.02);
+  for (const u of [-0.3, 0.3]) for (const v of [-0.8, 0.8]) { bar(k, M.steel, P(u, 0.7, v), P(u, 0.12, -v * 0.85), 0.018, 5); k.add(new T.TorusGeometry(0.07, 0.025, 6, 12), M.dark, ...P(u, 0.09, v), 0, ry + 1.57, 0); }
+  bar(k, M.steel, P(-0.3, 0.72, -0.9), P(-0.3, 1.9, -0.9), 0.014, 5); k.box(sheet, 0.14, 0.22, 0.05, ...P(-0.3, 1.74, -0.86), 0, ry, 0, 0.02);
+}
