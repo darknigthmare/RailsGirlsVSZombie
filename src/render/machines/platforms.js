@@ -2,6 +2,7 @@
 // mounts : supports des armes secondaires. twin : deux armes principales côte à côte. Pièces mobiles propres : 'wheel', 'deploy' (capacité), 'plate' (blindage qui cède), 'engine'.
 import * as T from 'three';
 import { Blueprint, around, circle } from './blueprint.js';
+import { dress } from './finish.js';
 import { tank, vents, fins, drum } from './bits.js';
 import { gem, heart, star } from './guns.js';
 import { DEFAULT_PAINT } from './mats.js';
@@ -113,7 +114,7 @@ export const liveryOf = l => (typeof l === 'object' && l ? { paint: l, add: LIVE
 const plans = new Map();
 export function platformPlan(id, livery) {
   const def = PLATFORM_MODELS[id] ?? PLATFORM_MODELS.T001, l = liveryOf(livery), key = (PLATFORM_MODELS[id] ? id : 'T001') + '|' + (l?.add ? Object.keys(LIVERIES).find(k => LIVERIES[k].add === l.add) : '');
-  if (!plans.has(key)) { const b = new Blueprint(); def.build(b); l?.add?.(b); plans.set(key, b.bake()); }
+  if (!plans.has(key)) { const b = new Blueprint(); b.cast = 'big'; def.build(b); dress(b, id); l?.add?.(b); plans.set(key, b.bake()); }
   return { plan: plans.get(key), def, paint: { ...DEFAULT_PAINT, ...def.paint, ...l?.paint } };
 }
 export function disposePlatforms() { for (const p of plans.values()) p.dispose(); plans.clear(); }

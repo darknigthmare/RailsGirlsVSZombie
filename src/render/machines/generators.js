@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { G } from '../env.js';
 import { Blueprint, around, circle, assemble, move } from './blueprint.js';
+import { dress } from './finish.js';
 import { tank, vents } from './bits.js';
 import { gem, star } from './guns.js';
 import { damagePaint } from './mats.js';
@@ -63,7 +64,7 @@ const RANK = {
 const branchOf = s => { s = String(s ?? '').toLowerCase(); return /prod|charge/.test(s) ? 'production' : /r[ée]sis|armor|hp|solid/.test(s) ? 'resistance' : /util|port|range/.test(s) ? 'utilite' : 'production'; };
 
 const CORE_V = 'varying vec3 p,n,v;varying vec2 q;void main(){p=position;q=uv;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}';
-const CORE_F = 'varying vec3 p,n,v;varying vec2 q;uniform float uTime,uL,uHit,uOff,uCrit;uniform vec3 uC;float h(float x){return fract(sin(x*91.7)*4371.3);}void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6);float a=atan(p.z,p.x);float s=sin(a*3.+p.y*9.-uTime*5.)+sin(a*5.-p.y*13.+uTime*7.);float arc=smoothstep(.12,.0,abs(s-.6*sin(uTime*9.+p.y*7.)));float ring=smoothstep(.06,.0,abs(fract(q.y*3.-uTime*.7)-.5)-.02);float cut=mix(1.,.25+.75*step(.4,h(floor(uTime*9.))),uCrit);float dead=mix(1.,.06+.5*step(.93,h(floor(uTime*11.))),uOff);gl_FragColor=vec4((uC*(.45+f*1.5+arc*2.6+ring*1.2)*(.25+uL)*cut*dead+uHit*vec3(3.,.5,.3))*1.15,1.);}';
+const CORE_F = 'varying vec3 p,n,v;varying vec2 q;uniform float uTime,uL,uHit,uOff,uCrit;uniform vec3 uC;float h(float x){return fract(sin(x*91.7)*4371.3);}void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6);float a=atan(p.z,p.x);float s=sin(a*3.+p.y*9.-uTime*5.)+sin(a*5.-p.y*13.+uTime*7.);float arc=smoothstep(.12,.0,abs(s-.6*sin(uTime*9.+p.y*7.)));float ring=smoothstep(.06,.0,abs(fract(q.y*3.-uTime*.7)-.5)-.02);float cut=mix(1.,.25+.75*step(.4,h(floor(uTime*9.))),uCrit);float dead=mix(1.,.06+.5*step(.93,h(floor(uTime*11.))),uOff);gl_FragColor=vec4((uC*uC*(.16+f*.9+arc*2.4+ring*.8)*(.25+uL)*cut*dead+uHit*vec3(3.,.5,.3))*1.15,1.);}';
 const BAR_V = 'varying vec2 q;void main(){q=uv;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy;gl_Position=projectionMatrix*m;}';
 // Barre d'état : remplie selon l'intégrité ; hachurée en panne ; surmontée d'un liseré bleu sous bouclier. La forme double la couleur.
 const BAR_F = 'varying vec2 q;uniform float uL,uOff,uShield,uTime;uniform vec3 uC;void main(){float in1=step(.02,q.x)*step(q.x,.98)*step(.3,q.y)*step(q.y,.82);float f=step(q.x,uL);float hatch=mix(1.,step(.5,fract(q.x*14.+q.y*1.5-uTime*.6)),uOff);vec3 c=mix(vec3(.02),uC*2.2,f*hatch*in1);float s=step(q.y,.2)*step(q.x,uShield);c+=s*vec3(.5,1.3,2.6);float tick=step(.985,fract(q.x*4.+.5/ 60.))*in1;c*=1.-tick;gl_FragColor=vec4(c,.85);}';
@@ -74,7 +75,7 @@ export class Generators {
     this.scene = scene; this.fx = fx; this.items = new Map(); this.plans = new Map(); this.coreMat = new T.ShaderMaterial({ vertexShader: CORE_V, fragmentShader: CORE_F, uniforms: {} }); this.barGeo = new T.PlaneGeometry(1.3, 0.12); this.cores = new Map(); this.beaconGeo = new T.SphereGeometry(0.07, 12, 8); this.sphere = new T.SphereGeometry(1, 40, 22);
     this.lights = Array.from({ length: 5 }, () => { const l = new T.PointLight(0x4dffb8, 0, 9, 1.8); scene.add(l); return l; });
   }
-  plan(id, branch, rank) { const key = id + (rank ? branch + rank : ''); if (!this.plans.has(key)) { const b = new Blueprint(); (GEN_MODELS[id] ?? GEN_MODELS.GEN01).build(b); if (rank) { RANK[branch](b, rank); for (let i = 0; i < rank; i++) b.add(new T.TorusGeometry(0.8 + i * 0.07, 0.012, 6, 40), 'g:fff0c8:1.8', 0, 0.2, 0, R); } this.plans.set(key, b.bake()); } return this.plans.get(key); }
+  plan(id, branch, rank) { const key = id + (rank ? branch + rank : ''); if (!this.plans.has(key)) { const b = new Blueprint(); b.cast = 'big'; (GEN_MODELS[id] ?? GEN_MODELS.GEN01).build(b); dress(b, id, 1.6); if (rank) { RANK[branch](b, rank); for (let i = 0; i < rank; i++) b.add(new T.TorusGeometry(0.8 + i * 0.07, 0.012, 6, 40), 'g:fff0c8:1.8', 0, 0.2, 0, R); } this.plans.set(key, b.bake()); } return this.plans.get(key); }
   create(g) {
     const def = GEN_MODELS[g.id] ?? GEN_MODELS.GEN01, damage = { value: 0 }, rank = Math.min(3, g.rank ?? 0), branch = branchOf(g.branch), own = { paint: damagePaint(def.paint, damage) }, m = assemble(this.plan(g.id, branch, rank), def.paint, own), group = m.group, c = def.core, tint = new T.Color(def.tint);
     const u = { uTime: G.uTime, uC: { value: tint.clone() }, uL: { value: 1 }, uHit: { value: 0 }, uOff: { value: 0 }, uCrit: { value: 0 }, uShield: { value: 0 } }, ck = [c.r, c.h, c.shape].join();
@@ -106,7 +107,7 @@ export class Generators {
     for (const [id, i] of this.items) if (!seen.has(id)) { this.drop(i); this.items.delete(id); }
     // Cinq lampes seulement : les plus proches de la plateforme (x, z de la caméra ou de l'origine).
     let n = 0; const all = this.sorted ??= []; all.length = 0; for (const i of this.items.values()) if (i.gen.hp > 0) all.push(i); if (all.length > 5) { const p = this.focus ?? { x: 0, z: 0 }; all.sort((a, b) => Math.hypot(a.gen.x - p.x, a.gen.z - p.z) - Math.hypot(b.gen.x - p.x, b.gen.z - p.z)); }
-    for (const l of this.lights) { const i = all[n]; if (!i) { l.intensity = 0; n++; continue; } l.position.set(i.gen.x, (i.gen.y ?? 0) + (i.def.light ?? 1.5), i.gen.z + 0.9); l.color.copy(i.u.uC.value); l.intensity = 16 * (0.3 + i.u.uL.value) * (1 - 0.85 * i.u.uOff.value) * (1 + 0.08 * Math.sin(t * 9 + n)); n++; }
+    for (const l of this.lights) { const i = all[n]; if (!i) { l.intensity = 0; n++; continue; } l.position.set(i.gen.x, (i.gen.y ?? 0) + (i.def.light ?? 1.5), i.gen.z + 0.9); l.color.copy(i.u.uC.value); l.intensity = 5 * (0.3 + i.u.uL.value) * (1 - 0.85 * i.u.uOff.value) * (1 + 0.08 * Math.sin(t * 9 + n)); n++; }
   }
   dispose() { for (const i of this.items.values()) this.drop(i); this.items.clear(); for (const p of this.plans.values()) p.dispose(); for (const c of this.cores.values()) c.dispose(); this.barGeo.dispose(); this.beaconGeo.dispose(); this.sphere.dispose(); this.coreMat.dispose(); for (const l of this.lights) this.scene.remove(l); }
 }

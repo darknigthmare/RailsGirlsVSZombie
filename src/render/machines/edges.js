@@ -1,5 +1,6 @@
 // Distance aux arêtes vives, calculée une fois par géométrie : elle sert à user la peinture sur les angles et à graver un liseré le long des bords.
 import * as T from 'three';
+import { CAST } from './cast.js';
 
 const FAR = 9, P = (a, i) => `${Math.round(a.getX(i) * 4000)},${Math.round(a.getY(i) * 4000)},${Math.round(a.getZ(i) * 4000)}`;
 // La géométrie doit être sans index. Chaque triangle reçoit ses trois hauteurs ; une arête douce compte comme lointaine.
@@ -16,7 +17,7 @@ export function edgeField(g) {
     for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(p, f * 3 + j);
     for (let j = 0; j < 3; j++) {
       const ia = f * 3 + (j + 1) % 3, ib = f * 3 + (j + 2) % 3, a = keys[ia], b = keys[ib], list = edges.get(a < b ? a + '|' + b : b + '|' + a); let sharp = list.length === 1;
-      for (const o of list) if (o !== f) { const c = normals[o].dot(normals[f]); if (c < 0.82 || (c < 0.95 && (flat[o] || flat[f]))) sharp = true; }
+      for (const o of list) if (o !== f) { const soft = g.attributes.uv && g.attributes.uv.getX(f * 3) === CAST, c = normals[o].dot(normals[f]); if (soft ? c < 0.6 : c < 0.82 || (c < 0.95 && (flat[o] || flat[f]))) sharp = true; }
       e1.subVectors(v[(j + 2) % 3], v[(j + 1) % 3]).normalize(); e2.subVectors(v[j], v[(j + 1) % 3]); const h = e2.addScaledVector(e1, -e2.dot(e1)).length();
       for (let k = 0; k < 3; k++) out[(f * 3 + k) * 3 + j] = sharp ? (k === j ? h : 0) : FAR;
     }

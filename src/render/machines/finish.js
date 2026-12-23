@@ -1,4 +1,6 @@
 // Finition des armes : panneaux rapportés, vis, ouïes, trappes, plaques gravées, câbles serrés. Posée sur les grands flancs du modèle, différente d'une arme à l'autre.
+import { Pieces } from './blueprint.js';
+import { castRows, hose, hub, hull, scales, skin } from './cast.js';
 const R = Math.PI / 2, seedOf = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 9973; return () => (h = (h * 1103 + 377) % 9973) / 9973; };
 const area = p => Math.abs(p.reduce((n, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return n + x * b - a * y; }, 0)) / 2;
 // Contour resserré de d vers l'intérieur (silhouettes presque convexes).
@@ -20,13 +22,38 @@ export function finish(b, id) {
   const r = seedOf(id), bodies = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && o.w >= 0.09 && !o.turned && area(o.points) > 0.03).sort((p, q) => area(q.points) - area(p.points)).slice(0, 2); let first = Math.floor(r() * KINDS.length);
   for (const [n, o] of bodies.entries()) {
     const zs = o.points.map(p => p[0]), z0 = Math.min(...zs), z1 = Math.max(...zs), l = z1 - z0, inner = inset(o.points, 0.03), role = o.m === 'paint' && r() < 0.3 ? 'accent' : o.m, slots = Math.max(1, Math.min(4, Math.floor((l - 0.12) / 0.17)));
+    // Joue rapportée : la même coulée, plus basse et un peu plus large, épouse le corps.
+    const cheek = !n && castRows(inner, o.w + 0.014, { taper: 0.1, round: 0.03 }); if (cheek) b.add(hull(cheek, { square: 5 }), role, o.x, 0, 0);
+    const body = castRows(o.points, o.w), put = (z, y, s, lift = 0) => { const d = Math.max(body ? skin(body, z, y) : o.w / 2, cheek ? skin(cheek, z, y) : 0); return d < o.w * 0.3 ? null : o.x + s * (d + lift); };
     for (const s of [-1, 1]) {
-      const X = o.x + s * o.w / 2; if (!n) b.slab(role, inner, 0.009, X + s * 0.002, { bevel: 0.003 }); const edge = inset(o.points, 0.017), face = X + s * (n ? 0 : 0.0065); for (let i = 0; i < edge.length; i++) { const [p, q] = [edge[i], edge[(i + 1) % edge.length]], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.12)); for (let j = 0; j < m; j++) b.ball('steel', 0.0048, X + s * 0.001, p[1] + (q[1] - p[1]) * j / m, p[0] + (q[0] - p[0]) * j / m, 1, 1, 1, 5); }
-      for (let i = 0; i < slots; i++) { const z = z0 + 0.08 + (l - 0.16) * (i + 0.5) / slots, h = span(inner, z); if (!h || h[1] - h[0] < 0.05) continue; const free = h[1] - h[0]; MODULE[KINDS[(first + i + (s > 0 ? 2 : 0) + n * 3) % KINDS.length]](b, face, s, z, h[0] + free * (0.5 + (r() - 0.5) * 0.16), free, r); }
+      const X = o.x + s * o.w * 0.51; if (!n && !cheek) b.slab(role, inner, 0.05, X - s * 0.018, { bevel: 0.003 }); const edge = inset(o.points, 0.024); for (let i = 0; i < edge.length; i++) { const [p, q] = [edge[i], edge[(i + 1) % edge.length]], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.12)); for (let j = 0; j < m; j++) { const y = p[1] + (q[1] - p[1]) * j / m, z = p[0] + (q[0] - p[0]) * j / m, x = put(z, y, s); if (x !== null) b.ball('steel', 0.0052, x, y, z, 0.6, 1, 1, 5); } }
+      for (let i = 0; i < slots; i++) { const z = z0 + 0.08 + (l - 0.16) * (i + 0.5) / slots, h = span(inner, z); if (!h || h[1] - h[0] < 0.05) continue; const free = h[1] - h[0], y = h[0] + free * (0.5 + (r() - 0.5) * 0.16), face = put(z, y, s); if (face !== null) MODULE[KINDS[(first + i + (s > 0 ? 2 : 0) + n * 3) % KINDS.length]](b, face, s, z, y, free, r); }
     }
-    // Câble serré sous le flanc gauche, d'un collier à l'autre.
-    if (!n && l > 0.35) { const y = (span(o.points, z0 + l * 0.5) ?? [0])[0] + 0.012, X = o.x - o.w / 2 - 0.011; b.tube('rubber', [[X + 0.02, y + 0.02, z0 + 0.05], [X, y, z0 + 0.09], [X - 0.003, y - 0.004, z0 + l * 0.5], [X, y, z1 - 0.09], [X + 0.02, y + 0.025, z1 - 0.05]], 0.008, 22); for (let i = 0; i < 3; i++) b.box('steel', 0.022, 0.024, 0.012, X + 0.002, y, z0 + l * (0.25 + i * 0.25), 0, 0, 0, 0.002); }
+    if (!n && l > 0.35) {
+      // Gaine annelée sous le flanc gauche ; à droite, un moyeu denté ; sur le dos, une fois sur trois, des écailles de blindage.
+      const y = (span(o.points, z0 + l * 0.5) ?? [0])[0] + 0.014, X = o.x - o.w / 2 - 0.012; hose(b, 'rubber', [[X + 0.03, y + 0.03, z0 + 0.06], [X, y, z0 + 0.1], [X - 0.004, y - 0.006, z0 + l * 0.5], [X, y, z1 - 0.1], [X + 0.03, y + 0.03, z1 - 0.06]], 0.0105, Math.round(l * 46));
+      for (let i = 0; i < 2; i++) b.box('steel', 0.03, 0.032, 0.014, X + 0.002, y, z0 + l * (0.33 + i * 0.33), 0, 0, 0, 0.002);
+      const at = z0 + l * 0.16, h = span(o.points, at); if (h && h[1] - h[0] > 0.12) hub(b, at, h[0] + (h[1] - h[0]) * 0.36, Math.min(0.055, (h[1] - h[0]) * 0.26), o.w / 2 + 0.012, 'steel', 'dark', r() < 0.5 ? 14 : 0);
+      if (r() < 0.36) scales(b, [role, 'steel'], z0 + l * 0.12, z1 - l * 0.12, Math.round(l * 9), o.w * 0.36, z => (span(o.points, z) ?? [0, 0])[1]);
+    }
     first += 2;
+  }
+  return b;
+}
+
+// Même soin pour les grandes machines : rangées de rivets, tôles rapportées et appareils sur les quatre faces des caissons. big = échelle des appareils.
+export function dress(b, id, big = 1.7) {
+  const r = seedOf(id), T4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let turn = Math.floor(r() * KINDS.length), left = 14;
+  const list = (b.slabs ?? []).filter(o => !o.turned && o.points.length === 4 && ['paint', 'accent', 'dark'].includes(o.m)).sort((p, q) => area(q.points) * q.w - area(p.points) * p.w).slice(0, 5);
+  for (const o of list) {
+    const zs = o.points.map(p => p[0]), ys = o.points.map(p => p[1]), z = (Math.min(...zs) + Math.max(...zs)) / 2, d = Math.max(...zs) - Math.min(...zs), y0 = Math.min(...ys), h = Math.max(...ys) - y0; if (h < 0.15) continue;
+    for (const [ax, az] of T4) {
+      const wide = ax ? d : o.w, deep = (ax ? o.w : d) / 2, n = Math.min(4, Math.floor(wide / 0.55)), k = new Pieces(); if (wide < 0.34) continue;
+      // La face est dessinée tournée vers +x, au centre, puis posée sur le caisson.
+      const m = Math.round(wide / 0.16); for (let i = 0; i < m; i++) for (const e of h > 0.3 ? [-1, 1] : [1]) k.rod('steel', 0.013, 0.012, 0.004, e * (h / 2 - 0.035), (i + 0.5) / m * (wide - 0.08) - wide / 2 + 0.04, 0, 0, R, 0.01, 6);
+      for (let i = 0; i < n && left > 0; i++, left--) { const at = ((i + 0.5) / n - 0.5) * (wide - 0.12), free = Math.min(0.16, h / big * 0.8), t = new Pieces(); MODULE[KINDS[turn++ % KINDS.length]](t, 0.003, 1, 0, 0, free, r, o.m); for (const [role, gs] of t.sets) for (const g of gs) k.add(g, role, 0, h > 0.3 ? 0 : -0.012, at, 0, 0, 0, big); }
+      for (const [role, gs] of k.sets) for (const g of gs) b.add(g, role, o.x + ax * deep, y0 + h / 2, z + az * deep, 0, ax > 0 ? 0 : ax < 0 ? Math.PI : -az * R);
+    }
   }
   return b;
 }

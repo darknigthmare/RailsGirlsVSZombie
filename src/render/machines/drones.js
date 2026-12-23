@@ -22,7 +22,7 @@ export const droneKind = k => { const s = String(k ?? '').toLowerCase(); return 
 
 export class Drones {
   constructor(scene, fx) { this.scene = scene; this.fx = fx; this.items = new Map(); this.plans = new Map(); }
-  plan(kind) { if (!this.plans.has(kind)) { const b = new Blueprint(); DRONE_MODELS[kind].build(b); this.plans.set(kind, b.bake()); } return this.plans.get(kind); }
+  plan(kind) { if (!this.plans.has(kind)) { const b = new Blueprint(); b.cast = true; DRONE_MODELS[kind].build(b); this.plans.set(kind, b.bake()); } return this.plans.get(kind); }
   update(list = [], dt, t, pilot) {
     const seen = new Set(); let n = 0;
     for (const d of list) {

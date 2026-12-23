@@ -4,6 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from '../kit.js';
 import { material } from './mats.js';
+import { blade, castRows, hose, hull } from './cast.js';
 
 const R = Math.PI / 2, v2 = p => new T.Vector2(p[0], p[1]);
 export class Pieces extends Kit {
@@ -33,8 +34,24 @@ export class Blueprint extends Pieces {
   constructor() { super(); this.moving = []; this.muzzles = [[0, 0.04, -1.8]]; this.eject = null; this.lights = []; }
   // Pièce mobile. type : voir move() ci-dessous. at = pivot ; les pièces se posent dans son repère.
   part(type, more = {}) { const k = new Pieces(); this.moving.push({ type, at: [0, 0, 0], axis: 'z', amount: 0.08, rate: 1, index: 0, ...more, k }); return k; }
-  slab(m, points, w, x = 0, o = {}) { (this.slabs ??= []).push({ m, points: points.map(p => [p[0] + (o.z ?? 0), p[1] + (o.y ?? 0)]), w, x, turned: !!(o.ry || o.rz || o.holes?.length) }); return super.slab(m, points, w, x, o); }
-  box(m, w, h, l, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, ...more) { if (w >= 0.12 && h >= 0.12 && l >= 0.22) (this.slabs ??= []).push({ m, points: [[z - l / 2, y - h / 2], [z + l / 2, y - h / 2], [z + l / 2, y + h / 2], [z - l / 2, y + h / 2]], w, x, turned: !!(rx || ry || rz) }); return super.box(m, w, h, l, x, y, z, rx, ry, rz, ...more); }
+  // Avec cast, les gros volumes sont coulés d'une pièce et les tôles minces affûtées ; slabs garde leurs flancs pour finish().
+  note(m, points, w, x, turned) { (this.slabs ??= []).push({ m, points, w, x, turned }); }
+  slab(m, points, w, x = 0, o = {}) {
+    const plain = !o.holes?.length && !m.startsWith('g:'); this.note(m, points.map(p => [p[0] + (o.z ?? 0), p[1] + (o.y ?? 0)]), w, x, !!(o.ry || o.rz || !plain)); if (!this.cast || !plain) return super.slab(m, points, w, x, o);
+    if (w < 0.05) return this.add(blade(points, w), m, x, o.y ?? 0, o.z ?? 0, 0, o.ry ?? 0, o.rz ?? 0);
+    const rows = castRows(points, w); return rows ? this.add(hull(rows, { square: 5 }), m, x, o.y ?? 0, o.z ?? 0, 0, o.ry ?? 0, o.rz ?? 0) : super.slab(m, points, w, x, { ...o, bevel: Math.max(o.bevel ?? 0.012, w * 0.14) });
+  }
+  box(m, w, h, l, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, ...more) {
+    if (w < 0.1 || h < 0.09 || l < 0.16) return super.box(m, w, h, l, x, y, z, rx, ry, rz, ...more); const at = [[-l / 2, -h / 2], [l / 2, -h / 2], [l / 2, h / 2], [-l / 2, h / 2]];
+    if (l >= 0.22 && w >= 0.12 && h >= 0.12) this.note(m, at.map(p => [p[0] + z, p[1] + y]), w, x, !!(rx || ry || rz));
+    if (this.cast === 'big') { if (rx || ry || rz || Math.min(w, h, l) < 0.24 || w > h * 3) return super.box(m, w, h, l, x, y, z, rx, ry, rz, ...more); const rows = castRows(at, w, { taper: 0.03, round: 0.03, crown: 0.012, steps: 3 }); return rows ? this.add(hull(rows, { square: 10, n: 24 }), m, x, y, z) : this; }
+    const rows = this.cast && !m.startsWith('g:') && castRows(at, w, { taper: 0.05, round: 0.018, crown: 0.025, steps: 4 }); return rows ? this.add(hull(rows, { square: 7, n: 20 }), m, x, y, z, rx, ry, rz) : super.box(m, w, h, l, x, y, z, rx, ry, rz, ...more);
+  }
+  // Gros tuyau de caoutchouc : gaine annelée et embouts.
+  tube(m, points, r = 0.02, seg = 24) {
+    if (!this.cast || m !== 'rubber' || r < 0.012) return super.tube(m, points, r, seg); let l = 0; for (let i = 1; i < points.length; i++) l += Math.hypot(...points[i].map((v, j) => v - points[i - 1][j]));
+    hose(this, m, points, r, Math.max(4, Math.min(34, Math.round(l / r / 1.6)))); return this;
+  }
   bake() { const fuse = k => [...k.sets].map(([role, list]) => ({ role, geometry: mergeGeometries(list.map(edgeField)) })); this.fixed = fuse(this); this.sets.clear(); for (const p of this.moving) { p.meshes = fuse(p.k); p.k = null; } return this; }
   dispose() { for (const m of [...this.fixed, ...this.moving.flatMap(p => p.meshes)]) m.geometry.dispose(); }
 }
