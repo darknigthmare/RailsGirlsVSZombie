@@ -27,7 +27,7 @@ const SIGN = {
   lunettesAviateur: ['lunettes M front aviateur', 'lunettes M front aviateur', ['lunettes', 'visiere', 'casque', 'oreilles', 'coiffe', 'couronne']], epauliereRaven: ['epaulieres n M metal n=3 droite + epaulieres n M metal n=1 gauche r=0.85', 'epaulieres n M metal n=1 droite r=0.8', ['epaulieres', 'epaulettes', 'ballons', 'cape', 'peignoir']],
   visiere: ['visiere E + cables E', 'cables E', ['visiere']], capeEpaule: ['cape P M velours gauche len=0.52 g=1', 'epaulettes M', ['cape', 'capelet', 'ailes', 'peignoir', 'manteau', 'epaulettes', 'epaulieres', 'kimono']], ceintureOutils: ['ceinture n outils basse off=0.026', 'collier M engrenage', ['ceinture', 'tablier', 'kimono', 'peignoir']],
   etuiFusil: ['etui n', 'boucles M losange', ['ailes', 'cape', 'sac', 'reacteur', 'lames', 'manteau', 'peignoir']], masqueGaz: ['masqueCou n E', 'ras n clous', ['masquette', 'foulard', 'col']], briquetScene: ['briquet M', 'briquet M', []], brassardMedical: ['brassard w B droit !croix off=0.022', 'boucles B !croix r=0.008', ['brassard', 'kimono', 'peignoir', 'epaulieres']],
-  bandeauSport: ['bandeau w S', 'bandeau w S', ['bandeau', 'casque', 'casquette', 'chapeau', 'coiffe', 'couronne', 'beret', 'calot', 'bonnet', 'oreilles']], microCasque: ['microcasque w', 'microcasque w', ['audio', 'casque']], canneEpee: ['canne n', 'collier M goutte B', ['fourreau']], droneEpaule: ['drone S', 'drone S', ['epaulieres', 'ailes', 'cape', 'reacteur']],
+  bandeauSport: ['bandeau w S', 'bandeau w S', ['bandeau', 'casque', 'casquette', 'chapeau', 'coiffe', 'couronne', 'beret', 'calot', 'bonnet', 'oreilles']], microCasque: ['microcasque w', 'microcasque w', ['audio', 'casque']], canneEpee: ['canne n', 'collier M goutte B', ['fourreau', 'manteau']], droneEpaule: ['drone S', 'drone S', ['epaulieres', 'ailes', 'cape', 'reacteur']],
   hacheDos: ['hache n', 'collier M losange', ['ailes', 'reacteur', 'sac', 'lames', 'peignoir']], foulard: ['foulard F triangle', 'bandeau S noue', ['foulard', 'col', 'cravate', 'jabot', 'papillon', 'bandeau', 'casque', 'chapeau', 'couronne']], lunettesFines: ['lunettes n fines', 'lunettes n fines', ['lunettes', 'visiere', 'masquette']],
   casqueBras: ['casqueHanche w S', 'collier M ailes', ['fourreau', 'peignoir', 'kimono']], fourreau: ['fourreau n B', 'fleur F r=0.026 n=1', ['fourreau']], guitareDos: ['guitare n', 'collier M note', ['ailes', 'reacteur', 'sac', 'lames', 'cape', 'peignoir', 'traine']], jointsLumineux: ['joints E', 'joints E', []]
 };
@@ -52,6 +52,14 @@ export function piecesOf(id, level, hero) {
   // Sous-couche : toujours là, opaque, dessinée selon le décolleté.
   if (!has('soutif') && !has('body')) { const t = lines.find(a => a.name === 'corset' && !a.f.has('sous')) ?? lines.find(a => a.name === 'top') ?? lines.find(a => a.name === 'combi'), n = t?.k.neck ?? (t?.name === 'corset' ? 'coeur' : ''), d = t?.k.d ?? DEPTH[n] ?? 1.33; lines.push(...parse(`soutif B satin ${n === 'v' || n === 'plongeant' || n === 'licou' || has('chemise') || has('kimono') ? 'plongeant' : 'bandeau'} cache d=${Math.min(1.272, d - 0.014).toFixed(3)}`)); }
   if (!has('culotte') && !has('body')) lines.push(...parse('culotte B satin c=0.35 b=0.75'));
+  // Une culotte ne se porte jamais par-dessus un legging, un collant opaque ou la combinaison : elle passe dessous, ou devient un vrai short en version Tactical.
+  const tights = lines.find(a => a.name === 'collants'), dark = tights && tights.slot !== SLOT.skin && !(tights.slot < 6 && fleshy(c.colors[tights.slot]));
+  if (has('leggings') || has('sous') || dark) lines.forEach((a, i) => {
+    if (a.name !== 'culotte') return; const shown = level === 0 && c.recipe.includes('culotte') && !['jupe', 'short', 'pantalon', 'leggings', 'combi', 'kimono', 'peignoir'].some(has);
+    lines[i] = shown ? { ...a, name: 'short', f: new Set(['sport']), k: {} } : { ...a, f: new Set([...a.f, 'dessous']) };
+  });
+  // Le volant du corset disparaît sous une traîne ou un tablier.
+  if (has('traine') || has('tablier')) lines.forEach((a, i) => { if (a.name === 'corset' && a.f.has('volant')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'volant')) }; });
   const s = SIGN[HEROES[hero]?.sig]; if (s) { const text = LIGHT.has(c.collection) ? s[1] : s[0], alt = s[2].some(has); if (!alt) lines.push(...parse(text)); else if (s[1] !== s[0] && !s[2].includes(parse(s[1])[0].name) && !has(parse(s[1])[0].name)) lines.push(...parse(s[1])); }
   // Tablier et cape se posent sur la jupe : elle se coud avant eux.
   return lines.sort((a, b) => ORDER(a.name) - ORDER(b.name));
