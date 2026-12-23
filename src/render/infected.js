@@ -102,7 +102,8 @@ export class Horde {
   // game (facultatif) : ne prépare que les espèces que la partie peut faire venir.
   warmup() { for (const id of Object.keys(SPECIES)) SPECIES[id].variants.forEach((_, v) => species(id, v)); }
 
-  make(id, variant) {
+  make(id, variant, foe) {
+    if (BOSS_SPECIES[id]?.make) return BOSS_SPECIES[id].make(this, foe);
     const key = id + variant, free = this.pool[key]?.pop();
     if (free) { free.reset(); return free; }
     const s = species(id, variant), r = rig(s.J), state = new T.Vector4(0, 1, 0, Math.random());
@@ -128,6 +129,7 @@ export class Horde {
   }
 
   spawn(foe) {
+    if (BOSS_SPECIES[foe.id]?.make) { const e = this.make(foe.id, 0, foe); e.foe = foe; this.scene.add(e.holder); this.live.set(foe.uid, e); return; }
     const n = spec(foe.id).variants.length, e = this.make(foe.id, Math.floor(foe.seed * n) % n);
     e.foe = foe; e.walk = foe.seed * 20; e.lx = foe.x; e.lz = foe.z; e.fall = 0;
     const scale = SHAPES[foe.id].h / (e.s.u * 1.78) * (0.95 + foe.seed * 0.09); e.holder.scale.setScalar(scale);
@@ -135,6 +137,7 @@ export class Horde {
   }
 
   pose(e, dt, t) {
+    if (BOSS_SPECIES[e.id]?.pose) { BOSS_SPECIES[e.id].pose(e, dt, t, this); return; }
     const f = e.foe, b = e.b, u = e.s.u, move = Math.hypot(f.x - e.lx, f.z - e.lz); e.lx = f.x; e.lz = f.z;
     const run = f.id === 'Z002', heavy = f.id === 'Z021' || f.boss, stride = run ? 1.7 : heavy ? 1.9 : 1.05;
     e.walk += move / stride * Math.PI * 1; e.flinch = Math.max(0, (e.flinch ?? 0) - dt * 5);
@@ -178,7 +181,7 @@ export class Horde {
     this.piece(e, limb + side, dir);
   }
   piece(e, name, dir) {
-    const g = e.s.limbs[name], bone = e.b[name]; if (!g || !this.gore) return;
+    const g = e.s?.limbs[name], bone = e.b[name]; if (!g || !this.gore) return;
     const origin = new T.Vector3(...e.s.J[name].slice(1)), m = new T.Mesh(g, this.pieceMaterial), at = bone.getWorldPosition(new T.Vector3());
     const pivot = new T.Group(); m.position.copy(origin).negate(); m.castShadow = true; pivot.add(m); pivot.position.copy(at); pivot.scale.copy(e.holder.scale); pivot.quaternion.copy(e.holder.quaternion);
     this.scene.add(pivot); this.pieces.push({ m: pivot, v: new T.Vector3((dir?.x ?? 0) * 2.5 + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 2.5, (dir?.z ?? -1) * 2.5 + (Math.random() - 0.5) * 3), spin: new T.Vector3(Math.random() * 9, Math.random() * 5, Math.random() * 9), life: 9, drip: 0 });
@@ -186,6 +189,7 @@ export class Horde {
   }
   die(foe, dir, zone, burn) {
     const e = this.live.get(foe.uid); if (!e) return; this.live.delete(foe.uid);
+    if (BOSS_SPECIES[e.id]?.die) { e.dir = dir ?? { x: 0, z: -1 }; e.t = 0; this.corpses.push(e); return; }
     e.dir = dir ?? { x: 0, z: -1 }; e.t = 0; e.burn = burn; e.spinY = (Math.random() - 0.5) * 1.2; e.back = Math.random() < 0.72; e.state.y = 0;
     const strong = Math.random();
     if (this.gore && !burn) {
@@ -196,12 +200,12 @@ export class Horde {
     e.flop = Object.fromEntries(Object.keys(e.b).map(n => [n, [(Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 1.1]]));
     this.corpses.push(e); if (this.corpses.length > this.maxCorpses) this.release(this.corpses.shift());
   }
-  release(e) { this.scene.remove(e.holder); (this.pool[e.key] ??= []).push(e); }
+  release(e) { this.scene.remove(e.holder); if (e.free) { e.free(); return; } (this.pool[e.key] ??= []).push(e); }
 
   update(dt, t) {
     for (const e of this.live.values()) this.pose(e, dt, t);
     for (const e of this.corpses) {
-      e.t += dt; const dur = e.id === 'B001' ? 1.9 : 0.72, q = Math.min(1, e.t / dur), k = q * q, bounce = q >= 1 ? Math.exp(-(e.t - dur) * 7) * Math.sin((e.t - dur) * 22) * 0.05 : 0, r = Math.min(1, e.t / 0.3);
+      e.t += dt; if (BOSS_SPECIES[e.id]?.die) { BOSS_SPECIES[e.id].die(e, dt, this); continue; } const dur = e.id === 'B001' ? 1.9 : 0.72, q = Math.min(1, e.t / dur), k = q * q, bounce = q >= 1 ? Math.exp(-(e.t - dur) * 7) * Math.sin((e.t - dur) * 22) * 0.05 : 0, r = Math.min(1, e.t / 0.3);
       const back = e.back ? -1 : 1, u = e.s.u;
       e.b.hips.position.y = e.y0 + (0.13 * u - e.y0) * k + bounce * u; e.b.hips.rotation.set(e.start.hips.x + (back * 1.5 - e.start.hips.x) * k, e.start.hips.y * (1 - k) + e.spinY * k * 0.3, e.start.hips.z * (1 - k));
       for (const n of Object.keys(e.b)) if (n !== 'hips') { const s = e.start[n], f = e.flop[n], fold = n.startsWith('leg') ? -back * 0.12 : n.startsWith('arm') ? (e.back ? -0.4 : 0.4) : 0; e.b[n].rotation.set(s.x + (f[0] * 0.55 + fold - s.x) * r, s.y + (f[1] - s.y) * r, s.z + (f[2] * (n.startsWith('leg') ? 0.4 : 0.9) - s.z) * r); }
