@@ -140,7 +140,7 @@ Unité 6: May I…
 - She does not finish.
 Akira: They cut her off in the middle. The end was never recorded.
 ? Above you, the crane is creaking. The tide is rising. Aurora has knelt down. The two faces are exactly level, one in the rain, the other sheltered.
-> finir | You can finish it. You can. | At the back of a container, Aurora finished Unit 6's sentence. “May I… stop?” And she answered yes.
+> finir | You can finish it. You still can. | At the back of a container, Aurora finished Unit 6's sentence. “May I… stop?” And she answered yes.
 - I do not know what she wanted to ask.
 V: And you, in her place?
 * She thinks. The loop goes round three times.
