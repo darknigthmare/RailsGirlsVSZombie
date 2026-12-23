@@ -5,11 +5,15 @@ import { CAST, residentById, RESIDENTS, shown, offered } from '../../data/elysiu
 
 const CALM = { Raven: 'Neutre', Akira: 'Assurance', Victoria: 'Neutre', Jillian: 'Concentration', Nyx: 'Malice', Morgan: 'Assurance', Scarlet: 'Dédain', Mei: 'Neutre', Freya: 'Calme', Iris: 'Doute', Bianca: 'Assurance', Yuki: 'Calme', Roxanne: 'Malice', Aurora: 'Neutre' };
 const QUIT = Symbol('quitter'), known = n => !!CAST[n] || RESIDENTS.some(r => r.name === n);
-// L'expression se lit dans la réplique : ponctuation et quelques mots suffisent, le reste vient du caractère de chacune.
+// L'expression se lit dans la réplique : ponctuation et quelques mots suffisent, le reste vient du caractère de chacune. Les deux langues donnent le même visage.
+const TONES = {
+  fear: /peur|\b(?:afraid|scared|frightened|terrified)\b/, sad: /pardon|désolé|mort|perdu|je n’ai pas pu|\b(?:sorry|dead|died|death|lost)\b|i couldn't/, lost: /je ne sais pas|\bi don't know\b/,
+  laugh: /ha !|haha|ahah|je ris|\bha!/, warm: /merci|tendre|content|reste|\b(?:thank|thanks|tender|glad|happy|stay)\b/, sly: /idiot|évidemment|bien sûr|\b(?:obviously|of course|naturally)\b/
+};
 export function faceOf(name, text, tender) {
-  const t = text.toLowerCase(), has = (...w) => w.some(x => t.includes(x));
-  if (has('pardon', 'désolé', 'mort', 'perdu', 'je n’ai pas pu', 'peur')) return has('peur') ? 'Doute' : 'Tristesse'; if (/^…|^\.\.\./.test(text) || has('je ne sais pas')) return tender ? 'Gêne' : 'Doute';
-  if (has('ha !', 'haha', 'ahah', 'je ris')) return 'Rire'; if (/[A-ZÉÈÀ]{4,}/.test(text)) return 'Surprise'; if (has('merci', 'tendre', 'content', 'reste')) return 'Tendresse'; if (has('idiot', 'évidemment', 'bien sûr')) return 'Malice';
+  const t = text.toLowerCase(), is = k => TONES[k].test(t);
+  if (is('fear')) return 'Doute'; if (is('sad')) return 'Tristesse'; if (/^…|^\.\.\./.test(text) || is('lost')) return tender ? 'Gêne' : 'Doute';
+  if (is('laugh')) return 'Rire'; if (/[A-ZÉÈÀ]{4,}/.test(text)) return 'Surprise'; if (is('warm')) return 'Tendresse'; if (is('sly')) return 'Malice';
   if (text.includes('!')) return 'Joie'; if (text.includes('?')) return 'Doute'; return tender ? 'Tendresse' : CALM[name] ?? 'Sourire';
 }
 // Trois personnes au plus à l'image : l'héroïne d'abord, puis les plus bavardes.

@@ -214,7 +214,7 @@ V: Avec anniversaires et tout.
 V: Moi aussi. Page douze ou pas.
 > embrasser+ | Je peux t'embrasser, avant la page douze ? | Vous avez demandé un baiser à Nyx avant la page douze. Il avait un goût de réglisse.
 - … Ouais. Ouais, j'crois que c'est médicalement recommandé.
-* C'est doux, presque prudent. Une fille qui défonce les portes, et qui frappe avant d'entrer.
+* C'est doux, presque prudent. Une femme qui défonce les portes, et qui frappe avant d'entrer.
 > serrer- | Lui prendre les deux mains, carnet compris. | Vous avez pris les mains de Nyx par-dessus la page douze. Elle a serré la première, et le plus fort.
 - T'as les mains moites.
 V: C'est les tiennes.
