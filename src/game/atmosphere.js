@@ -103,7 +103,7 @@ const V = new T.Vector3();
 
 // Lampadaires et enseignes blanches : éteints le jour, allumés au crépuscule. Une carte qui règle elle-même ses lampes garde la main.
 function lamps(app) {
-  const w = app.world, k = 0.1 + 0.9 * G.uLamps.value; if (!w || w.lampLevel === k) return; w.lampLevel = k; if (app.climate.map.indoor) return; for (const n of ['warm', 'cold']) { const m = w.M?.[n]; if (m?.color) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(k); } } for (const l of w.points ?? []) if (l.userData?.full) l.intensity = l.userData.full * k; for (const c of w.cones ?? []) if (c.userData?.on) c.userData.on.value = k;
+  const w = app.world, k = 0.1 + 0.9 * G.uLamps.value; if (!w || w.lampLevel === k) return; w.lampLevel = k; if (app.climate.map.indoor) return; for (const n of ['warm', 'cold']) { const m = w.M?.[n]; if (m?.color) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(k); } } for (const l of Array.isArray(w.points) ? w.points : []) if (l.userData?.full) l.intensity = l.userData.full * k; for (const c of Array.isArray(w.cones) ? w.cones : []) if (c.userData?.on) c.userData.on.value = k;
 }
 
 // Un éclair : distance vraie de 0,25 à 3 km, lumière immédiate, son retardé de 340 m par seconde.
