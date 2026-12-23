@@ -62,8 +62,12 @@ export const B = {
     for (let i = 0; i < 9; i++) { const y = 0.9 + i * 0.082, z = f.cz * (i / 8) - 0.13 - Math.sin(i / 8 * 3.1) * 0.08; m.hard(i < 3 ? 'spine' : 'chest', 'cap', [0x4c3a2c, 0x5e4836][i % 2], [0, y, z + 0.05], [-1.3 + i * 0.11, 0, 0], [0.2 + Math.sin(i / 8 * 3) * 0.08, 0.13, 0.08], [0, 0, 0.35, 0.3]); } const [hx, hy, hz] = f.H(0, -0.045, 0.19); for (let i = 0; i < 9; i++) { const a = i * 0.698; m.tube('head', 0xd08a80, [[hx, hy, hz], [hx + Math.sin(a) * 0.045, hy + Math.cos(a) * 0.045, hz + 0.02]], u => 0.011 * (1 - u * 0.6)); } G.rock(m, 'chest', [[0.15, 1.5, -0.05, 0.04], [-0.12, 1.52, -0.1, 0.035], [0.05, 1.4, -0.24, 0.045]], 0x4a3626);
   } }) },
   // Sous le déguisement : une chose pâle repliée, trop de dents.
-  Z030: { n: 3, kind: 'mimic', gait: { amp: 0.6, reach: 0.9, lean: 0.3 }, noShadow: true, make: v => human({ skin: 0xb0a8a0, bare: true, hunch: 0.14, girth: 0.92, thin: 0.7, arm: 1.2, claws: 0.07, headScale: 1.15, face: { jaw: 'split', eye: 0xffffff, ears: false, fangs: 0.02 }, setup: m => m.bone('disguise', 'hips', 0, 0.4, 0).bone('lid', 'disguise', 0, 0.8, -0.36), dress: (m, f) => {
-    G.spine(m, f, { n: 10, out: 0.06 }); disguise(m, v);
+  Z030: { n: 3, kind: 'mimic', gait: { amp: 0.6, reach: 0.9, lean: 0.3 }, noShadow: true, make: v => human({ skin: 0xb0a8a0, legs: [0x4a3e28, 0x352a24, 0x2c3c34][v], legLen: 0.3, bare: true, hunch: 0.14, girth: 0.92, thin: 0.7, arm: 1.2, claws: 0.07, headScale: 1.15, face: { jaw: 'split', eye: 0xffffff, ears: false, fangs: 0.02 }, setup: m => m.bone('disguise', 'hips', 0, 0.4, 0).bone('lid', 'disguise', 0, 0.8, -0.36), dress: (m, f) => {
+    G.spine(m, f, { n: 10, out: 0.06 });
+    // Des morceaux de son leurre lui collent encore au corps : bâche, planches ou tôle, sangles, étiquette d'expédition.
+    const c = [0x6a5a3a, 0x4a3a30, 0x3c5448][v]; skirt(m, f, { color: c, y0: 1.04, y1: 0.58, r0: 0.15, r1: 0.2, a0: 0, a1: 6.283, seed: 4 + v, ragged: 0.24, hem: 0x2a2018, n: 30 }); skirt(m, f, { color: c, y0: 1.47, y1: 1.12, r0: 0.13, r1: 0.16, a0: 1.5, a1: 4.9, seed: 9 + v, ragged: 0.2, top: 'chest', hem: 0x2a2018 }); G.belt(m, f, 0x2a1c10);
+    for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, y = 1.42 - i * 0.055; m.hard('chest', [0.055, 0.2 - i * 0.012, 0.014, 0.003], [0x7a5a34, 0xa8321c, 0x3f6a58][v], [s * (0.09 + i * 0.022), y, f.cz * (y - 1) / 0.43 - 0.125 + i * 0.006], [0.2, s * 0.45, s * (0.3 + i * 0.12)], 1, v ? M.IRON : [0, 0, 0.4, 0]); m.hard('chest', 'cone', 0x8d9298, [s * (0.09 + i * 0.022), y + 0.06, f.cz * (y - 1) / 0.43 - 0.15], [-1.57, 0, 0], [0.005, 0.045, 0.005], M.METAL, true); }
+    disguise(m, v);
   } }) }
 };
 // Trois leurres : une caisse, un baril de carburant, un générateur d'appoint.

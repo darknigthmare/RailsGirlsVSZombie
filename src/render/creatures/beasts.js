@@ -52,7 +52,7 @@ export function quad(o) {
     if (o.ears) for (const s of [-1, 1]) m.hard('head', 'cone', coat, H(s * 0.5, 0.95 + o.ears * 0.25, -0.12), [-0.25, 0, -s * 0.28], [q * 0.27, q * o.ears, q * 0.12], M.SKIN);
   }
   for (const e of o.parts ?? []) parts.push(typeof e === 'function' ? e(m) : e);
-  const R = o.rough ?? 0.006; m.flesh(cell, parts, { soft: 20 / Math.max(0.35, h), noise: (x, yy, z) => R * 0.55 * (Math.sin(x * 23 + yy * 9 + 1) * Math.sin(yy * 25 + z * 7) + 0.6 * Math.sin(z * 41 + x * 17) * Math.sin(yy * 37)) });
+  const R = o.rough ?? 0.006; m.flesh(cell, parts, { soft: 20 / Math.max(0.35, h), noise: (x, yy, z) => { const a = Math.sin(x * 19 + yy * 11 + z * 5 + 1), b = Math.sin(yy * 23 + z * 9 + a * 1.8), c = Math.sin(z * 31 + x * 13 + b * 1.6); return R * 0.5 * (a * c + 0.7 * b * c); } });
   if (tail) m.tube(['w0_0', 'w0_1', 'w0_2', 'w0_3'], coat, [0, 1, 2, 3, 4].map(j => [0, y + r * 0.35 + (o.tailUp ?? -0.35) * tail * j / 4, -l - r * 0.6 - tail * j / 4]), u => tailR * (1 - u * (o.tailTip ?? 0.75)), { m: M.SKIN, seg: 10, sides: 7 });
   o.dress?.(m, m.f); m.mount = ['chest', 0, y + r * 0.35 + up * 0.5, l * 0.3, Math.max(0.6, r * 3)]; m.low = r * 0.85; return m;
 }
