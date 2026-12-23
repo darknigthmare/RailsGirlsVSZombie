@@ -37,6 +37,10 @@ function model(id, variant, plain = false, quick = false) {
   if (s.draft) s.lods[2] = s.geometry; models.set(key, s); const ms = clock() - t; timing.built++; timing.ms += ms; timing.worst = Math.max(timing.worst, ms); return s;
 }
 
+export const built = k => models.has(k) && !models.get(k).draft;
+// Libère les modèles que la partie suivante n'utilise pas (keep : identifiants à garder). Aucun corps vivant ne doit les porter.
+export function trim(keep) { for (const [k, s] of models) { if (keep.has(k.split('.')[0])) continue; for (const g of [s.geometry, ...s.lods, ...Object.values(s.limbs)]) g?.dispose(); models.delete(k); } }
+
 function finish(s, g) { s.geometry = g; s.draft = false; }
 const SWAP = { L: 'R', R: 'L' }; // la simulation nomme L le côté x > 0, le modèle le côté x < 0
 export class Horde {
