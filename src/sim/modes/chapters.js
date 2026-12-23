@@ -1,6 +1,5 @@
 // Les vingt chapitres : une mécanique propre et un objectif de terrain chacun. Titre, carte, boss et récit viennent de la bible.
 // danger : la mécanique du lieu, utilisée seulement si la carte n'a pas la sienne (s.map.step). task : l'objectif, toujours présent.
-import { BOSSES } from '../bosses/index.js';
 import { FROZEN_RAIL, freeze } from '../weather.js';
 import { add, addAlly, clamp, flying, facing, mark, mutate, notice, pick, prop, dropProp, removeAlly, rescue, civils, rnd, spot, sortQueue, swap } from './tools.js';
 import { count, destroy, escort, fetch, guard, reach } from './tasks.js';
@@ -96,13 +95,11 @@ function holdFire(s, c) {
 
 // --- Chapitre 20 : trente vagues, quatre secteurs de deux générateurs ; chaque secteur rappelle une épreuve passée. ---
 export const SECTORS = [['Nord-Ouest', 'pannes'], ['Nord-Est', 'brouillard'], ['Sud-Ouest', 'crue'], ['Sud-Est', 'incendie']];
-// Aux vagues 9, 18 et 27 reviennent les trois boss qui ont résisté le plus longtemps (config.slowBosses), en écho : un Titan qui porte leur nom.
-function echo(s, i) { const id = s.config.slowBosses?.[i], b = BOSSES[id]; add(s, 'Z078', 1, s.left * 0.2, { mini: true, echo: b ? id : null, name: b ? `Écho de ${b.name}` : 'Écho' }); notice(s, b ? `Écho de ${b.name}` : 'Un écho approche'); }
 export const finale = {
   setup(s) { const order = [...s.gens].sort((a, b) => Math.atan2(a.x, -a.z) - Math.atan2(b.x, -b.z)); s.sectors = SECTORS.map(([name, trial], i) => ({ name, trial, gens: order.slice(i * 2, i * 2 + 2), lost: false })); },
   start(s) {
     const i = s.sector = Math.floor((s.day - 1) / 2) % 4, z = s.sectors[i], c = { x: z.gens.reduce((n, g) => n + g.x, 0) / 2, z: z.gens.reduce((n, g) => n + g.z, 0) / 2 }; if ((s.day - 1) % 2 === 0) notice(s, `Secteur ${z.name}`, { pannes: 'Coupures de courant', brouillard: 'La brume tombe', crue: 'L’eau monte', incendie: 'Le feu gagne' }[z.trial], c);
-    s.stage.next = 5; s.sight = z.trial === 'brouillard' && s.day > 2 ? 20 : undefined; if (s.day > 6) mutate(s, 0.03 * (s.day - 6) / 4); if (s.day % 9 === 0) echo(s, s.day / 9 - 1);
+    s.stage.next = 5; s.sight = z.trial === 'brouillard' && s.day > 2 ? 20 : undefined; if (s.day > 6) mutate(s, 0.03 * (s.day - 6) / 4); if (s.day % 10 === 0) add(s, 'Z078', 1, s.left * 0.2, { mini: true });
     for (const q of s.queue) if (Math.abs(c.x) > 2 && rnd(s) < 0.45 && Math.sign(q.x) !== Math.sign(c.x)) q.x = -q.x;
   },
   step(s, dt) {

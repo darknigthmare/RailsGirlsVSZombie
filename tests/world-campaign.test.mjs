@@ -18,7 +18,7 @@ test('vingt chapitres : carte, boss, points de vie et durée de la bible', () =>
 test('la configuration de la progression est respectée : boss, points de vie, absente, choix', () => {
   const p = opened(20); for (const h of Object.keys(p.data.heroes)) p.unlock('heroes', h); p.data.records['lent:B004'] = { value: 170 }; p.data.records['lent:B002'] = { value: 90 }; p.data.campaign.choices = { steel: 'sign' };
   camp.depart(p); const c = camp.chapterConfig(p, 20), s = new Siege({ seed: 2, ...c }); assert.equal(s.rules.bossHp, 100000); assert.equal(s.superweapon, 'SW10'); assert.deepEqual(c.slowBosses.slice(0, 2), ['B004', 'B002']); assert.ok(c.absent); assert.notEqual(s.hero, c.absent); assert.equal(consequences(s.config.choices, 20).length, 1); assert.equal(consequences(s.config.choices, 13).length, 0);
-  s.day = 9; s.phase = 'shop'; s.day = 8; s.startDay(); assert.ok(s.queue.some(q => q.name === `Écho de ${bible.bosses.B004.name}` && q.echo === 'B004')); assert.notEqual(prepareConfig({ mode: 'MODE002', chapter: 19, hero: 'Ashley', absent: 'Ashley' }).hero, 'Ashley');
+  assert.deepEqual(s.config.bossMemory.slice(0, 2), ['B004', 'B002']); assert.notEqual(prepareConfig({ mode: 'MODE002', chapter: 19, hero: 'Ashley', absent: 'Ashley' }).hero, 'Ashley');
 });
 test('un chapitre joué remplit civils et choix, puis se règle dans le profil', () => {
   const p = opened(5); let s; for (let seed = 1; seed < 6 && s?.phase !== 'victory'; seed++) s = play({ seed, ...camp.chapterConfig(p, 5) }); assert.equal(s.phase, 'victory'); assert.equal(s.civilians.total, camp.CIVILIANS[4]); assert.ok(s.civilians.saved > 0 && s.civilians.saved <= s.civilians.total); assert.ok(['open', 'shut'].includes(s.choices.cells));

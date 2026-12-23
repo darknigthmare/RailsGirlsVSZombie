@@ -5,6 +5,7 @@ import { Siege, bible, rng, STEP } from '../src/sim/siege.js';
 import { Profile } from '../src/meta/profile.js';
 import * as camp from '../src/meta/campaign.js';
 import { STORY, storyOf } from '../src/meta/story.js';
+import { play as fight } from '../tools/balance/robot.mjs';
 import { addReputation, donate, partners } from '../src/meta/factions.js';
 
 const HEROES = Object.values(bible.heroes).map(h => h.name), words = t => t.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
@@ -54,6 +55,8 @@ test('60 missions : trois par carte, répartition de la page 09, une par événe
 
 // Joueur automatique simple, équipement de base : il vise le corps du plus proche et suit la consigne de la mission.
 function play(mission, seed) {
+  // Un boss demande de lire sa mécanique et d'esquiver : le robot commun des mesures d'équilibre s'en charge.
+  if (mission.rule.kind === 'boss') return fight({ ...camp.missionConfig(mission.id), seed });
   const s = new Siege({ ...camp.missionConfig(mission.id), seed }), r = mission.rule; let guard = 0; s.startDay();
   while (s.phase !== 'victory' && s.phase !== 'defeat' && guard++ < 60 * 1500) {
     if (s.phase === 'shop') { s.startDay(); continue; } const eye = { x: s.pilot.x, y: 2, z: s.pilot.z }, at = t => { const d = { x: t.x - eye.x, y: t.y - eye.y, z: t.z - eye.z }, l = Math.hypot(d.x, d.y, d.z); return { o: eye, d: { x: d.x / l, y: d.y / l, z: d.z / l } }; };

@@ -58,11 +58,19 @@ Chaque mode vit dans `src/sim/modes/` ; `index.js` les assemble. En plus de `rul
 | `s.weather` `s.nextWeather` `s.dayEvent` `s.nextEvent` | état du jour et annonce de la veille |
 | `s.frost` `s.lights` `s.lamp` `s.eyes` `s.railBlock` | givre du rail (0 à 1), lumières au sol, lampe, yeux seuls visibles, moitié de rail coupée |
 | `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première |
-| `s.lastHope`, `s.sectors` | chapitre 20 |
+| `s.sectors`, `s.boss.lastHope` | chapitre 20 ; `config.slowBosses` devient `bossMemory` |
 
 Événements : `notice` {text, sub, x, z}, `allyIn` `allyOut` {ally, safe}, `rescued`, `objective`, `pickup`, `gate`, `gateDone`, `nodeWake`, `railFrost`, `railThaw`, `wingFire`, `wingReload`, `lastHope`. Annonces nouvelles de `telegraph` : `lightning`, `leak`, `jolt`, `sand`, `crate`, `wave`. En Boss Rush, `s.boss` vaut `null` entre deux boss alors que la phase reste `boss`.
 
 `node tools/balance/modes.mjs modes|chapitres|missions 6 I bon` mesure la difficulté avec le robot tireur.
+
+## Boss
+
+Un fichier par famille dans `src/sim/bosses/`, écrit avec `make()` de `kit.js` : `limits` (part de PV où finit chaque phase), `cycle` (états enchaînés, par phase), `states` (`time`, `open`, `in`, `step`, `out`, `to`). `shapes.js` décrit les corps, les états, les annexes (`X_…`), les objets et les dangers annoncés : le rendu et le son s'y fient.
+
+Toute attaque passe par `strike`, `strikeGen`, `menace`, `rush` ou `hazard`, qui annoncent au moins une seconde. `place(s, b, k, d)` et `segment(s, u, demi)` valent sur toutes les voies ; pas de coordonnées en dur. `BOSSES[id].aim(s, b)` dit quoi viser, `inDanger(s, u)` si une place du rail est menacée.
+
+Options de partie : `bossPhase` (1 à 3, 4 pour Omega) commence à une phase, `bossMemory` (liste d'identifiants) donne à Omega les boss à rejouer. `bossHp(id, { chapter, players })` donne les PV ; un mode les impose par `rules.bossHp`.
 
 ## Règles non négociables
 

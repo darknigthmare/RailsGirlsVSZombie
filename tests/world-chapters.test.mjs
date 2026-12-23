@@ -12,7 +12,7 @@ for (let n = 1; n <= 10; n++) test(`chapitre ${n} joué jusqu’à une fin`, () 
 test('un chapitre sans tir est perdu', () => { for (const chapter of [1, 8, 15, 20]) assert.equal(play({ seed: 2, crisis: 'I', mode: 'MODE002', chapter }, { skill: 'passif' }).phase, 'defeat', `chapitre ${chapter}`); });
 // Chapitre 5 : ses cellules sont à la fois l'objectif et la mécanique.
 test('chaque lieu a sa mécanique, sur la carte ou dans le chapitre', () => { for (let n = 2; n < 20; n++) { const i = chapterInfo(n), s = new Siege({ mode: 'MODE002', chapter: n }); assert.ok(s.map.step || i.danger || i.start || i.each || n === 5, `chapitre ${n}`); } });
-test('après Omega, Last Hope : protéger le réseau gagne, le perdre perd', () => {
-  for (const keep of [true, false]) { const s = new Siege({ seed: 1, mode: 'MODE002', chapter: 20 }); s.day = 30; s.phase = 'shop'; s.day = 29; s.startDay(); s.startBoss(); s.kill(s.boss, 'torso', s.boss, { x: 0, y: 0, z: 1 }); assert.equal(s.phase, 'combat'); assert.equal(s.lastHope, 0); if (!keep) for (const g of s.gens) g.hp = 0.01; else s.hurtGen = () => {}; s.hurtPilot = () => {};
+test('après la phase III d’Omega, Last Hope : le réseau gagne ou perd la partie', () => {
+  for (const keep of [true, false]) { const s = new Siege({ seed: 1, mode: 'MODE002', chapter: 20, bossPhase: 4 }); s.day = 30; s.startBoss(); s.hurtPilot = () => {}; if (keep) s.hurtGen = () => {}; else for (const g of s.gens) g.hp = 0.01;
     for (let i = 0; i < 60 * 130 && s.fighting; i++) s.step(STEP, {}); assert.equal(s.phase, keep ? 'victory' : 'defeat'); if (!keep) assert.equal(s.reason, 'reseau'); }
 });

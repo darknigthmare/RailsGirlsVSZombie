@@ -1,5 +1,7 @@
 // Robot tireur commun aux tests et aux mesures. Il lit les mêmes repères que le joueur (s.markers) et ne tire que sur ce qu'il voit.
 import { Siege, STEP } from '../../src/sim/siege.js';
+import { BOSSES } from '../../src/sim/bosses/index.js';
+import { aimPoint, inDanger } from '../../src/sim/bosses/kit.js';
 import { faceOf } from '../../src/sim/modes/tools.js';
 
 export const SKILLS = { bon: { error: 0.8, wait: 0.22, head: 0.2, heat: 90 }, regulier: { error: 1.7, wait: 0.38, head: 0.1, heat: 97 }, passif: null };
@@ -10,7 +12,7 @@ export class Robot {
   constructor(s, skill = 'bon') { this.s = s; this.k = SKILLS[skill]; this.random = rnd(s.seed + 11); this.goal = null; this.wait = 0; this.off = { x: 0, y: 0 }; this.think = 0; }
   spend() {
     const s = this.s; if (s.phase === 'shop' && s.offers[0]) s.takeCard(s.offers[0].id); if (!this.k) return; s.repair();
-    const launch = s.sum('launchEarly') > -1e6; if (launch && s.canLaunch) return s.launchJudgment();
+    const launch = s.sum('launchEarly') > -1e6; if (launch && s.canLaunch) { while (s.buyModule('power')); return s.launchJudgment(); }
     const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); return; } } else while (lost() && s.build('GEN01'));
     while (s.buyModule('power') || s.buyModule('cooling')); if (!launch) while (s.credits > 1500 && s.build('GEN02'));
   }
@@ -22,9 +24,18 @@ export class Robot {
     const e = eye(this.s.pilot), part = o.parts?.find(p => !p.off && (p.zone === 'weak' || p.zone === 'head')) ?? o.parts?.find(p => !p.off), at = part ? this.s.local(o, part.x, part.y, part.z) : { x: o.x, z: o.z, y: (o.y ?? 0) + (o.h ? (o.crawl ? 0.4 : head ? o.h - o.head : o.h * 0.65) : 0) };
     const x = at.x - e.x, y = at.y - e.y, z = at.z - e.z, l = Math.hypot(x, y, z), k = Math.PI / 180, dx = x / l + this.off.x * k * (z / l), dy = y / l + this.off.y * k, dz = z / l - this.off.x * k * (x / l), m = Math.hypot(dx, dy, dz); return { o: e, d: { x: dx / m, y: dy / m, z: dz / m } };
   }
+  // Face à un boss : viser ce qu'il demande (def.aim), avec le délai et l'erreur de la main, et quitter les places menacées.
+  duel(b) {
+    const s = this.s, p = s.pilot, def = BOSSES[b.id], t = s.track, bad = u => [-0.4, 0, 0.4].some(k => inDanger(s, u + k)), wish = def.stand?.(s, b), from = wish ?? p.u; let move = 0;
+    if (!bad(from)) move = Math.abs(from - p.u) > 0.4 ? Math.sign(from - p.u) : 0; else find: for (let k = 0.4; k < 30; k += 0.4) for (const e of [Math.sign(p.v) || 1, -(Math.sign(p.v) || 1)]) { const u = p.u + e * k; if ((t.loop || (u >= t.min && u <= t.max)) && !bad(u)) { move = e; break find; } }
+    const goal = def.aim(s, b), key = goal && (goal.foe?.uid ?? 0) + ':' + (goal.part?.id ?? goal.prop?.id ?? ''); if (key !== this.key) { this.key = key; this.wait = this.k.wait; } this.wait -= STEP;
+    if ((this.think -= STEP) <= 0) { this.think = 0.1; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error * 0.6; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r }; }
+    const input = { move, skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100, ground: { x: b.x, z: b.z }, defend: s.invaders.some(i => i.t > 0.35) }; if (!goal) return input;
+    const f = goal.foe, at = goal.head && f && !goal.part ? { x: f.x, y: (f.y ?? 0) + f.h - f.head, z: f.z } : f?.crawl && !goal.part ? { x: f.x, y: 0.4, z: f.z } : aimPoint(s, goal); input.aim = this.aim(at); input.fire = this.wait <= 0 && s.gun.heat < this.k.heat; return input;
+  }
   // Entrées d'un pas de temps.
   input() {
-    const s = this.s, p = s.pilot; if (!this.k) return {}; const marks = s.markers ?? [], input = { defend: s.invaders.some(i => i.t > 0.35), skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100 && s.foes.length > 6 };
+    const s = this.s, p = s.pilot; if (!this.k) return {}; if (s.phase === 'boss' && s.boss?.hp > 0) return this.duel(s.boss); const marks = s.markers ?? [], input = { defend: s.invaders.some(i => i.t > 0.35), skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100 && s.foes.length > 6 };
     if ((this.think -= STEP) <= 0) {
       this.think = 0.1; const targets = s.targets(), near = f => Math.min(...targets.map(g => Math.hypot(g.x - f.x, g.z - f.z)), Math.hypot(p.x - f.x, p.z - f.z) + 2), calm = marks.filter(m => m.kind === 'épargner').map(m => m.ref);
       let best = null, top = Infinity; for (const f of s.foes) { if (f.docile || f.hidden || f.untouchable || f.aboard || calm.includes(f) || !s.seen(f)) continue; const v = near(f) - (f.boss ? 2 : 0) + (this.front(f) < 0.35 ? 60 : 0) + (f === this.goal ? -1.5 : 0); if (v < top) { top = v; best = f; } }
