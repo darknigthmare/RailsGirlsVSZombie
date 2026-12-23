@@ -29,7 +29,7 @@ export class Soil {
   clear() { this.list.length = 0; SOIL.uSpots.value = 0; }
 }
 // À placer dans la couleur du sol, une fois gPud connu. Ne touche que l'eau des flaques, sauf les racines, qui courent sous le bitume.
-export const SPOT_PARS = /* glsl */`uniform vec4 uSpot[${SPOTS}],uSpotT[${SPOTS}];uniform float uSpots;uniform vec2 uBeat;vec3 gArc=vec3(0.);float gIce=0.;
+export const SPOT_PARS = /* glsl */`uniform vec4 uSpot[${SPOTS}],uSpotT[${SPOTS}];uniform float uSpots;uniform vec2 uBeat;vec3 gArc=vec3(0.);float gIce=0.,gDye=0.;
 // Distance à une crête du bruit : la même largeur partout, jamais de pâté là où le bruit est plat.
 float crest(vec2 p){float a=n2(p),x=n2(p+vec2(.08,0.))-a,y=n2(p+vec2(0.,.08))-a;return abs(a-.5)/max(length(vec2(x,y))*12.5,.4);}`;
 export const SPOT_COLOR = /* glsl */`
@@ -38,7 +38,7 @@ export const SPOT_COLOR = /* glsl */`
             if(s.w<1.5){float q=l-b.x*3.4;gRip+=e/max(l,.05)*sin(q*15.)*exp(-q*q*5.)*(1.-b.y)*b.z*rim*gPud;}
             else if(s.w<2.5){vec2 p=vW.xz*1.7+vec2(fbm2(vW.xz*3.1+floor(uTime*17.)*3.7),fbm2(vW.xz*2.7-floor(uTime*17.)*5.1))*1.5;float v=crest(p),w=max(.055,fwidth(v)*.7);gArc+=(vec3(1.1,2.2,4.4)*smoothstep(w,0.,v)+vec3(.05,.12,.3))*rim*gPud*b.z*pow(1.-b.y,1.4);}
             else if(s.w<3.5){float grow=smoothstep(0.,.5,b.x)*(1.-smoothstep(.72,1.,b.y)),f=l/s.z+(fbm2(vW.xz*4.+b.w*9.)-.5)*.55;gIce=max(gIce,smoothstep(grow,grow-.16,f)*gPud*min(b.z,1.));}
-            else{float f=l/(s.z*(.45+.55*smoothstep(0.,9.,b.x)))+(fbm2(vW.xz*2.6+vec2(uTime*.05,b.w*7.))-.5)*.9,k=smoothstep(1.,.25,f)*(1.-smoothstep(.45,1.,b.y))*min(b.z,1.)*step(.01,uGore);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.006,.008),k*gPud*.9);gRip*=1.-.3*k;}
+            else{float f=l/(s.z*(.45+.55*smoothstep(0.,9.,b.x)))+(fbm2(vW.xz*2.6+vec2(uTime*.05,b.w*7.))-.5)*.9,k=smoothstep(1.,.25,f)*(1.-smoothstep(.45,1.,b.y))*min(b.z,1.)*step(.01,uGore);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.008,.012),k*gPud*.95);gDye=max(gDye,k*gPud);gRip*=1.-.3*k;}
           }else{ // Racines : des veines larges au pied, fines au bout, soulèvent le bitume. Une onde part du centre à chaque temps.
             vec2 p=vW.xz*.52+b.w*17.;p+=(vec2(n2(p*2.3),n2(p*2.3+7.7))-.5)*.75;float reach=min(1.,b.x*.45)*(1.-smoothstep(.8,1.,b.y)),k=l/s.z,v=min(crest(p),crest(p*1.9+4.)*.62),w=.075*(1.-k*.75),px=fwidth(v);float line=smoothstep(w+px,w*.25,v)*smoothstep(reach,reach-.18,k)*rim;
             float beat=pow(.5+.5*cos(6.2832*(uBeat.x-k*.8)),5.);gDetail+=line*1.4;diffuseColor.rgb*=1.-.6*line;gArc+=vec3(.62,.17,1.5)*line*(.22+uBeat.y*beat*1.5)*b.z;}
@@ -78,7 +78,7 @@ export class Tread {
 export const TREAD_PARS = 'uniform sampler2D tTread;uniform vec4 uTread;';
 export const TREAD_COLOR = /* glsl */`
         if(uTread.w>.5&&gCov>.02){vec2 tu=(vW.xz-uTread.xy+(vec2(n2(vW.xz*6.),n2(vW.xz*6.+9.))-.5)*.16)/uTread.z+.5;if(max(abs(tu.x-.5),abs(tu.y-.5))<.49){float td=smoothstep(.12,.62,textureLod(tTread,tu,0.).r)*min(1.,gCov*1.4);
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.44,.54),td);gDetail-=td*2.6;}}`;
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.20,.24,.34),td);gDetail-=td*2.6;}}`;
 
 // --- Lampes mortes --------------------------------------------------------------------------------------------------
 // Tout ce qui brille dans le rayon d'une entrée s'éteint : lampe éclatée (petit rayon) ou coin de rue d'un générateur mort (grand rayon).

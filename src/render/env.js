@@ -127,7 +127,7 @@ export function pbr(opts = {}, detail = {}) {
           // Neige plaquée par le vent sur les murs : un givre fin pris dans les creux, plus dense par endroits, jamais de taches.
           {float near=smoothstep(30.,7.,distance(cameraPosition,vW)),c=n3(vW*vec3(.7,.45,.7))*.5+mix(.5,n3(vW*vec3(8.,3.5,8.)),near)*.3+mix(.5,n3(vW*34.),near)*.2-(gDetail-.5)*.35;sn=max(sn,uSnow*lie*.34*smoothstep(.36,.86,c+uSnow*.05)*step(.02,1.-upN));}
           float as=smoothstep(.55,1.,upN*.75+uAsh*.5+rag)*smoothstep(0.,.3,uAsh)*.85*lie;float sa=smoothstep(.45,1.,upN*.7+uSand*.55+rag)*smoothstep(0.,.3,uSand)*.8*lie;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.8,.9)*(.86+.2*a),sn);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.635,.73)*(.80+.3*a),sn) /* sous le seuil de blanc en plein jour : la neige garde son relief */;
           gCov=max(gCov,max(sn,max(as,sa)));gWet*=1.-gCov;gDetail=mix(gDetail,.5+(b-.5)*.35,gCov);gD*=1.-.85*gCov;gOcc=mix(gOcc,1.,gCov*.6);}` : ''}}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${matter ? 'roughnessFactor*=1.4286*gRough;' : 'roughnessFactor=roughnessFactor+(gDetail-.5)*.45+gMicro;'}roughnessFactor=clamp(roughnessFactor,.045,1.);${rough}

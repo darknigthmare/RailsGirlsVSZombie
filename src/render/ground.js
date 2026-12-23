@@ -60,7 +60,7 @@ export class Ground {
           float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
           // Le reflet est lu à la finesse que le pixel peut montrer : une ride plus petite que lui étale le reflet, elle ne le crible pas de points colorés.
           vec2 rx=dFdx(uv),ry=dFdy(uv);lod=clamp(.5*log2(max(max(dot(rx,rx),dot(ry,ry)),1e-12))+uMips+3.,lod,max(lod,uMips*.62));
-          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);
+          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);amt*=1.-.6*gDye;
           outgoingLight=mix(outgoingLight,r,amt);}
           #include <opaque_fragment>`);
       }
