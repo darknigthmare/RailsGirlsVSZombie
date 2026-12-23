@@ -78,6 +78,22 @@ export function aura(color, { power = 1.6, fill = 0.12, hex = 0, side = T.Double
     void main(){float f=pow(1.-abs(dot(normalize(vN2),normalize(vV))),2.);float h=uP.z>0.?smoothstep(.12,.0,hexa(vec2(atan(vO.x,vO.z)*2.2,vO.y*1.4)*uP.z)):0.;float s=.7+.3*sin(vO.y*9.-uT*5.);gl_FragColor=vec4(uC*(f*uP.x+uP.y*s+h*.5*uP.x)*uA,1.);}`
   });
 }
+// Spectre : une silhouette de lumière sur un corps à os. Bandes qui montent, bords brûlants, effacement par le bas.
+export function specter(color) {
+  const u = { uC: { value: new T.Color(color) }, uA: { value: 1 }, uT: { value: 0 } };
+  return new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: u,
+    vertexShader: `varying vec3 vN2,vV,vP;
+      #include <common>
+      #include <skinning_pars_vertex>
+      void main(){vec3 transformed=position,objectNormal=normal;
+      #include <skinbase_vertex>
+      #include <skinnormal_vertex>
+      #include <skinning_vertex>
+      vP=transformed;vec4 m=modelViewMatrix*vec4(transformed,1.);vV=-m.xyz;vN2=normalMatrix*objectNormal;gl_Position=projectionMatrix*m;}`,
+    fragmentShader: `varying vec3 vN2,vV,vP;uniform vec3 uC;uniform float uA,uT;
+      float h(float n){return fract(sin(n*91.7)*4375.5);}
+      void main(){float f=pow(1.-abs(dot(normalize(vN2),normalize(vV))),2.2),band=.55+.45*sin(vP.y*26.-uT*7.),tear=step(.06,h(floor(vP.y*9.)+floor(uT*9.)));gl_FragColor=vec4(uC*(f*1.1+.05*band)*tear*smoothstep(.2,2.,vP.y)*uA,1.);}` });
+}
 // Halo toujours face à la caméra : signale de loin un point faible ouvert ou un œil.
 let haloGeo;
 export function halo(color, size = 1) {

@@ -1,7 +1,7 @@
 // L'acteur : squelette, cinématique inverse, courbes (cous, queues, tentacules), pièces arrachées, lumières de signal.
 import * as T from 'three';
 import { Body } from './body.js';
-import { skin, halo } from './skin.js';
+import { skin, halo, specter } from './skin.js';
 import { SHAPES } from '../../sim/shapes.js';
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -26,6 +26,15 @@ export function gesture(state, f) { const s = f?.states?.[state]?.[0]; if (s) re
 function basis(axis, pole, out) { v5.copy(axis).normalize(); v6.copy(pole).addScaledVector(v5, -pole.dot(v5)); if (v6.lengthSq() < 1e-6) v6.set(v5.y, -v5.x, 0.01).addScaledVector(v5, -(v5.y * v5.x - v5.x * v5.y + 0.01 * v5.z)); v6.normalize(); const x = v3.crossVectors(v5, v6); m2.makeBasis(x, v5, v6); return out.setFromRotationMatrix(m2); }
 
 function forge(def) { if (!def.body) { const b = new Body(); b.h = def.h; def.build(b); def.body = b.build(); } return def.body; }
+// Fantôme : la silhouette d'un autre boss, en lumière. Corps allégé et partagé, sans ombre ni effets ; sa pose est celle du vrai.
+const ROSTER = new Map(), QUIET = new Proxy({}, { get: () => () => {} });
+export function phantom(id, scene, color) {
+  const src = ROSTER.get(id); if (!src) return null; const def = src.ghost ??= { ...src, body: null }; if (!def.body) { const b = new Body(); b.coarse = 2.4; b.h = def.h; def.build(b); def.body = b.build(); }
+  const f = { id, uid: 0, x: 0, y: 0, z: 0, heading: 0, h: def.h, hp: 1, max: 1, state: 'roar', states: SHAPES[id]?.states, t: 0, stage: 1, seed: 0.5, side: 1, slow: 0 }, e = new Actor(def, { scene, fx: QUIET }, f), glow = specter(color); e.foe = f; e.material.dispose(); e.mesh.material = glow; e.mesh.castShadow = false; e.mesh.renderOrder = 5;
+  // Seule la silhouette compte : ses halos et accessoires restent hors champ.
+  e.holder.traverse(o => { if (o !== e.mesh && !o.isBone && o !== e.holder) { o.layers.disableAll(); delete o.userData.light; } });
+  return { e, f, glow, h: def.h, step(dt, t) { f.t += dt; e.time = t; e.begin(dt, t); def.pose(e, dt, t, f); }, dispose() { glow.dispose(); e.mesh.skeleton.dispose(); for (const h of e.halos) h.material.dispose(); } };
+}
 
 export class Actor {
   constructor(def, horde, foe) {
@@ -115,7 +124,7 @@ const V1 = V(), V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), PT = V(), Q1 =
 
 // Fabrique d'une espèce de boss : { h, build(b), init?, reset?, pose(e, dt, t), die?(e, dt, t) } → make / pose / die attendus par Horde.
 export function species(id, def) {
-  const pool = []; def.id = id; def.seed ??= 0.5;
+  const pool = []; def.id = id; def.seed ??= 0.5; ROSTER.set(id, def);
   return {
     def, h: def.h,
     warm() { forge(def); },
@@ -123,6 +132,6 @@ export function species(id, def) {
     bind(e, foe) { e.foe = foe; e.lx = foe.x; e.lz = foe.z; e.holder.scale.setScalar((foe.h ?? SHAPES[id].h) / def.h); },
     pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); if (e.life < dt * 1.5) def.enter?.(e); def.pose(e, dt, t, f); e.lights(); },
     die(e, dt) { const f = e.foe; if (!f) return; if (!e.dead) { e.dead = true; e.t0 = e.t ?? 0; f.state = 'dead'; f.open = false; f.t = 0; e.dt = 0; } e.dt += dt; e.time = (e.time ?? 0) + dt; f.t = e.dt; e.begin(dt, e.time); def.pose(e, dt, e.time, f); def.die?.(e, dt, e.dt, f); e.lights(); },
-    dispose() { for (const e of pool) { e.material.dispose(); for (const h of e.halos) h.material.dispose(); e.mesh.skeleton.dispose(); } pool.length = 0; def.body?.geometry.dispose(); def.body = null; }
+    dispose() { for (const e of pool) { e.material.dispose(); for (const h of e.halos) h.material.dispose(); e.mesh.skeleton.dispose(); } pool.length = 0; def.body?.geometry.dispose(); def.body = null; def.ghost?.body?.geometry.dispose(); def.ghost = null; }
   };
 }

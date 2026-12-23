@@ -28,11 +28,13 @@ import { B025 } from './bosses/B025.js';
 import { B026 } from './bosses/B026.js';
 import { B027 } from './bosses/B027.js';
 import { B028 } from './bosses/B028.js';
+import { B029 } from './bosses/B029.js';
+import { B030 } from './bosses/B030.js';
 import { Z076P } from './bosses/Z076P.js';
 
 export const BOSS_SPECIES = {
   B001, B002, B003, B004, B005, B006, B007, B008, B009, B010, B011, B012, B013, B014, B015, B016, B017, B018, B019, B020, B021, B022, B023, B024, B025, B026,
-  B027, B028, Z076P
+  B027, B028, B029, B030, Z076P
 };
 // Libère géométries et matières de tous les boss.
 export function disposeBosses() { for (const s of Object.values(BOSS_SPECIES)) s.dispose(); }

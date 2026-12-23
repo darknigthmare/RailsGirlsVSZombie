@@ -80,7 +80,8 @@ function surface(parts, cell, noise, weigh) {
 }
 
 export class Body {
-  constructor() { this.def = {}; this.names = []; this.chains = {}; this.layers = []; this.pieces = []; this.tris = 0; this.s = 1; }
+  constructor() { this.def = {}; this.names = []; this.chains = {}; this.layers = []; this.pieces = []; this.tris = 0; this.s = 1; this.coarse = 1; }
+  // coarse > 1 : même corps en plus léger (fantômes, lointains).
   // s : échelle appliquée à tout ce qui suit. Os en repère du modèle ; le premier est la racine.
   bone(name, parent, x, y, z) { const s = this.s; this.def[name] = [parent, x * s, y * s, z * s]; this.names.push(name); return this; }
   // Suite d'os à plat sous un même parent, droite au repos ; actor.curve() la courbe. Les copies partagent la même chair.
@@ -90,7 +91,7 @@ export class Body {
     return this;
   }
   // Nouvelle couche de chair : elle ne se fond pas avec les précédentes. soft : souplesse des articulations.
-  layer(cell, o = {}) { this.cur = { cell: cell * this.s, parts: [], k: o.k ?? cell * 3, soft: (o.soft ?? 0.55 / cell) / this.s, noise: o.noise }; this.layers.push(this.cur); return this; }
+  layer(cell, o = {}) { cell *= this.coarse; this.cur = { cell: cell * this.s, parts: [], k: o.k ?? cell / this.coarse * 3, soft: (o.soft ?? 0.55 / cell * this.coarse) / this.s, noise: o.noise }; this.layers.push(this.cur); return this; }
   // Cône arrondi de a à b. o.e : étirement [x, y, z] ; o.k : fondu ; o.cut : creuse.
   f(bone, paint, a, b, ra, rb = ra, o = {}) {
     const S = this.s, e = o.e ?? [1, 1, 1]; if (S !== 1) { a = a.map(c => c * S); b = b.map(c => c * S); ra *= S; rb *= S; }
