@@ -1,5 +1,5 @@
 // Compose un morceau mesure par mesure à partir de sa ligne dans tracks.js. Fonction pure : même entrée, mêmes notes.
-import { SCALES, GROOVES, FIGURES, TRACKS } from './tracks.js';
+import { SCALES, GROOVES, FIGURES, TRACKS, songOf } from './tracks.js';
 import { rng, hash } from './dsp.js';
 import { noteKey, sample } from './instruments.js';
 
@@ -21,8 +21,10 @@ function melody(tr) {
   }
   return tr.line = bars;
 }
+// Le motif d'une héroïne, chanté dans la tonalité et sur les accords d'un autre morceau.
+const inKey = (tr, hero) => { const song = songOf(hero); return song && song !== tr ? ((tr.guests ??= {})[hero] ??= { ...tr, title: tr.title + hero, motif: song.motif, line: undefined, voice: song.voice, lead: song.pulse[0] }) : null; };
 // Notes d'une mesure : { at (secondes), layer, inst, midi, long (secondes), v } ; percussions : { at, layer, kit, piece, v }.
-export function bar(tr, index, { ending = false, quote = tr.kind === 'carte' || tr.kind === 'boss' || tr.id === 'N01' } = {}) {
+export function bar(tr, index, { ending = false, hero = null, quote = tr.kind === 'carte' || tr.kind === 'boss' || tr.kind === 'fin' || tr.id === 'N01' } = {}) {
   const S = tr.steps, beat = 60 / tr.bpm, s16 = beat / 4, out = [], swing = ['lofi', 'brush', 'trap'].includes(tr.kit) ? 0.16 : 0, time = i => (i + (i % 2 ? swing : 0)) * s16, b = index % 8, phrase = Math.floor(index / 8), last = b === 7, bridge = phrase % 4 === 2;
   const degree = tr.chords[(bridge ? b + 2 : b) % tr.chords.length], root = tr.key + pitch(tr, degree), push = (layer, inst, midi, step, n, v) => out.push({ at: time(step), layer, inst, midi, long: Math.max(0.09, n * s16 * 0.94), v });
   for (const [i, d, n] of figure(tr.pulse[1], S)) push(0, tr.pulse[0], into(tr.key + pitch(tr, degree + d + (phrase % 2 && d ? 2 : 0)) + 24, 57, 88), i, n, 0.62 + (i % 4 ? 0 : 0.25));
@@ -34,7 +36,9 @@ export function bar(tr, index, { ending = false, quote = tr.kind === 'carte' || 
   // Cordes : elles ouvrent le morceau et soutiennent la guitare. Accord posé, renversé pour rester groupé.
   for (const d of [0, 2, 4]) push(3, tr.strings, into(low + 12 + pitch(tr, degree + d) - pitch(tr, degree), 52, 70), d === 4 && ['stacc', 'pizz', 'chip', 'bell'].includes(tr.strings) ? Math.floor(S / 2) : 0, S, d ? 0.34 : 0.42);
   // Voix. Une phrase sur quatre cite le thème : quatre notes, une par mesure, puis le vide là où la cinquième devrait être.
-  if (quote && phrase % 4 === 3) { const base = into(tr.key + 24, 60, 71); if (b < 4) push(4, tr.voice === 'hey' ? 'aah' : tr.voice, base + THEME[b], 0, S - 1, 1); else if (b === 4 && ending) { push(4, 'choir', base + MISSING, 0, S, 1.2); push(4, 'aah', base + MISSING, 0, S, 1.2); } }
+  const fin = tr.kind === 'fin', guest = phrase % 4 === 1 && !fin ? inKey(tr, hero) : null; if (quote && (phrase % 4 === 3 || (fin && phrase === 1))) { const base = into(tr.key + 24, 60, 71); if (b < 4) push(4, tr.voice === 'hey' ? 'aah' : tr.voice, base + THEME[b], 0, S - 1, 1); else if (b === 4 && (fin ? tr.id !== 'F01' : ending)) { push(4, 'choir', base + MISSING, 0, S, 1.2); push(4, 'aah', base + MISSING, 0, S, 1.2); } }
+  // Une phrase sur quatre porte le motif de la pilote : sa voix, doublée tout bas par son instrument dans la couche qui joue toujours.
+  else if (guest) for (const [i, d, n] of melody(guest)[b]) { const m = into(tr.key + 24 + pitch(tr, d), 58, 81); push(4, guest.voice, m, i, n, 0.9); push(0, guest.lead, m, i, n, 0.6); }
   else for (const [i, d, n] of melody(tr)[b]) push(4, tr.voice, into(tr.key + 24 + pitch(tr, d), 58, 81), i, n, 0.9);
   return out.sort((x, y) => x.at - y.at);
 }
