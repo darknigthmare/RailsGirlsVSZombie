@@ -1,0 +1,17 @@
+// Tenue, coiffure et couleurs d'une pilote : lit le profil et les réglages, puis habille le modèle. Tolère un module de pilotes encore incomplet.
+import * as P from '../render/pilot.js';
+import { bible, heroByName } from '../sim/core.js';
+import { LEVELS } from './settings.js';
+
+const pick = name => P[name];
+export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')), expressions = () => list(pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
+// Accepte un tableau ou un dictionnaire, et rend toujours [{ id, name, ... }].
+export const list = v => (!v ? [] : Array.isArray(v) ? v.map((o, i) => (typeof o === 'string' ? { id: o, name: o } : { id: o.id ?? String(i), ...o, name: o.name ?? o.id ?? String(i) })) : Object.entries(v).map(([id, o]) => ({ id, ...(typeof o === 'object' ? o : {}), name: o?.name ?? id })));
+export const standard = hero => { const name = heroByName(hero)?.outfits[0]; return Object.values(bible.costumes).find(c => c.name === name)?.id ?? 'C001'; };
+export const signatures = hero => (heroByName(hero)?.outfits ?? []).map(n => Object.values(bible.costumes).find(c => c.name === n)?.id).filter(Boolean);
+export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}; return { costume: h.costume ?? standard(hero), hair: h.hair ?? null, colors: h.colors ?? null, level: app.options.level }; }
+export function wear(pilot, hero, look, options) {
+  if (options) { pilot.motion = options.motion; pilot.physics = [0, 0.5, 1][options.physics] ?? 1; pilot.wear = options.wear; }
+  if (pick('COSTUMES')) return pilot.dress(hero, look.costume, { hair: look.hair ?? undefined, level: look.level, colors: look.colors ?? undefined });
+  const known = P.LOOKS?.[hero] ? hero : 'Ashley'; pilot.dress(known, look.level === LEVELS[0] ? 'Tactical' : 'Glamour');
+}
