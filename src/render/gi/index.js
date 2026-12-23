@@ -42,8 +42,8 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
     const sun = app.sun ?? this.findSun(scene), focus = this.focus(app), base = app.carrier?.position.y ?? 0, t = app.time ?? state.frame / 60; if (sun && sun !== this.shadows?.sun) { this.shadows?.dispose(); this.shadows = new Shadows(sun, c); }
     if (sun) { sun.getWorldPosition(this.sunDir).sub(sun.target.getWorldPosition(V)).normalize(); this.sunE.copy(sun.color).multiplyScalar(sun.intensity * this.sunGain); U.uGiSoft.value = 0.011 + 0.05 * Math.max(0, 1 - (app.air?.dull ?? 1)) + (app.air?.fog ?? 0) * 0.3; }
     for (const l of [app.fx?.light, app.fx?.boom, ...(app.fx?.lights?.lamps ?? [])]) if (l?.isLight) l.userData.transient = true;
-    this.grid.base = base; const list = this.grid.update(scene, focus, t); if (this.shadows) { this.shadows.publish(); if (this.shadows.shadow) this.shadows.shadow.eye = camera; this.shadows.pick(list, focus, dt); } this.grid.flush();
-    // Une seule mise à jour des ombres par image, partagée par le reflet du sol et l'image principale.
+    this.grid.base = base; const list = this.grid.update(scene, focus, t); if (this.shadows) { this.shadows.publish(); if (this.shadows.shadow) { const s = this.shadows.shadow; s.eye = s.view = camera; s.renderer = renderer; s.toSun.copy(this.sunDir); } this.shadows.pick(list, focus, dt); } this.grid.flush();
+    // Une seule mise à jour des ombres par image, faite par l'image principale ; le reflet du sol lit celles de l'image d'avant.
     if (this.shadows?.shadow) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
     if (this.probes) {
       const p = this.probes, root = app.world?.root ?? app.world?.group ?? scene, sky = app.sky; p.sun.dir.value.copy(this.sunDir); this.slow ??= this.sunE.clone(); this.slow.lerp(this.sunE, this.root === root ? Math.min(1, dt * 1.5) : 1); p.sun.color.value.copy(this.slow); p.skyGain.value = scene.environmentIntensity ?? 1; const g = sky?.floor?.material.color; if (g) p.ground.value.copy(g);
@@ -69,7 +69,7 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
     this.grid ??= new LightGrid(); let s = this.sides.get(scene); if (!s) { const sun = new T.DirectionalLight(0x000000, 0); sun.name = 'ombre des lampes'; scene.add(sun, sun.target); this.sides.set(scene, s = { sun, shadows: null }); }
     const want = c.locals > 0 && c.map; if (s.of !== want) { s.of = want; s.shadows?.dispose(); s.shadows = want ? new Shadows(s.sun, { ...c, cascades: 0, locals: 1 }) : null; s.sun.castShadow = !!want; }
     U.uGiOn.value.x = 0; U.uGiUnder.value[1].w = U.uGiUnder.value[2].w = 0; U.uGiKeep.value.set(1, 1, 1, 1); U.uGiEnvPos.value.w = 0; this.sunE.setRGB(0, 0, 0); camera.getWorldDirection(V); F.setFromMatrixPosition(camera.matrixWorld).addScaledVector(V, 3); this.grid.base = 0; this.grid.wait = -1; const list = this.grid.update(scene, F, state.frame / 60);
-    this.sunDir.set(0, 1, 0); if (list[0]) this.sunDir.set(list[0].x - F.x, list[0].y - F.y, list[0].z - F.z).normalize(); if (s.shadows) { s.shadows.publish(); s.shadows.pick(list, F, dt); } else U.uGiShadows.value.x = U.uGiShadows.value.y = 0; this.grid.flush(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+    this.sunDir.set(0, 1, 0); if (list[0]) this.sunDir.set(list[0].x - F.x, list[0].y - F.y, list[0].z - F.z).normalize(); if (s.shadows) { s.shadows.shadow.renderer = renderer; s.shadows.publish(); s.shadows.pick(list, F, dt); } else U.uGiShadows.value.x = U.uGiShadows.value.y = 0; this.grid.flush(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     if (this.reflection) this.reflection.away = true;
   },
   findSun(scene) { let s = null; scene.traverse(o => { if (!s && o.isDirectionalLight && o.castShadow) s = o; }); return s; },
