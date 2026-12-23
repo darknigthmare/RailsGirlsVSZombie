@@ -21,6 +21,8 @@ const BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
 // Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
 const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: m.arms * 0.92, shoulders: m.shoulders * 0.965, legs: m.legs * 1.025 });
 
+const figure = h => { const m = slim(MORPHS[h.morph]); for (const [k, x] of Object.entries(h.fig ?? {})) m[k] = (m[k] ?? 1) * x; return m; };
+
 // Réserve bornée de géométries partagées : on garde les dernières, on libère celles que personne ne porte.
 class Store {
   constructor(max) { this.max = max; this.map = new Map(); }
@@ -53,7 +55,7 @@ export class Pilot {
 
   dress(hero, costume, { hair, level, colors } = {}) {
     if (!HEROES[hero]) hero = 'Ashley'; const h = HEROES[hero], want = resolve(hero, costume, level), fresh = hero !== this.hero; this.hero = hero; this.costume = want.id; this.level = want.level; this.options = { hair, colors };
-    const cut = HAIR[hair] ? hair : h.cut, fit = fresh ? this.fit = morph({ ...slim(MORPHS[h.morph]), height: HEIGHT[hero] ?? 170 }) : this.fit, old = { ...this.keys };
+    const cut = HAIR[hair] ? hair : h.cut, fit = fresh ? this.fit = morph({ ...figure(h), height: HEIGHT[hero] ?? 170 }) : this.fit, old = { ...this.keys };
     const kO = `${hero}|${want.id}|${want.level}`, out = outfits.take(kO, () => { const t = tailorFor(want.id, want.level, hero); return { geo: t.build(fit), heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt }; }), kH = `${cut}|${out.hat ?? ''}`, H = hairs.take(kH, () => hairOf(cut, out.hat)), headGeo = heads.take(hero, () => headOf(hero));
     this.skirt = out.skirt; this.keys = { outfit: kO, hair: kH, head: hero };
     if (fresh) {

@@ -7,7 +7,7 @@ const ROWS = curve([
   [0.2, 1.473, 0.0560, 0.0595, -0.067, 0.062], [0.24, 1.481, 0.0610, 0.0640, -0.073, 0.056], [0.28, 1.4895, 0.0655, 0.0675, -0.080, 0.048], [0.33, 1.5, 0.0702, 0.0705, -0.087, 0.039], [0.38, 1.511, 0.0742, 0.0730, -0.093, 0.030], [0.44, 1.525, 0.0783, 0.0752, -0.0985, 0.020],
   [0.5, 1.54, 0.0835, 0.0768, -0.102, 0.011], [0.56, 1.556, 0.0850, 0.0778, -0.1045, 0.004], [0.62, 1.573, 0.0858, 0.0782, -0.106, 0], [0.68, 1.592, 0.0870, 0.0785, -0.107, 0], [0.74, 1.612, 0.0875, 0.0782, -0.1065, 0], [0.8, 1.633, 0.0855, 0.0762, -0.1035, 0], [0.86, 1.655, 0.0785, 0.0705, -0.0955, 0],
   [0.91, 1.673, 0.0655, 0.0605, -0.081, 0], [0.95, 1.686, 0.0485, 0.047, -0.0615, 0], [0.98, 1.6945, 0.0285, 0.0285, -0.038, 0], [1, 1.6985, 0.0005, 0.0005, -0.0012, 0]], 400);
-const R0 = 100, C0 = 116;
+const R0 = 88, C0 = 108, ROW = t => (t < 0.1 ? t * 1.2 : t < 0.8 ? 0.12 + (t - 0.1) * 0.8 : 0.68 + (t - 0.8) * 1.6); // anneaux serrés sur le visage, larges sous les cheveux
 // Demi-largeur du bas du visage de référence, par hauteur : sert à retailler mâchoire et menton sans toucher au crâne.
 const OLD = curve([[1.45, 0.0382], [1.46, 0.0385], [1.465, 0.0393], [1.47, 0.0438], [1.48, 0.048], [1.49, 0.0563], [1.5, 0.0631], [1.51, 0.0683], [1.52, 0.0721], [1.53, 0.0748], [1.54, 0.0764], [1.55, 0.0775], [1.56, 0.0779], [1.6, 0.0785]], 120);
 const cuts = new Map();
@@ -36,7 +36,7 @@ export function headPoint(v, a, look = {}, out = [], ref) {
 const AN = u => { const t = u * 2 - 1; return Math.PI * (0.62 * t + 0.38 * t * t * t * (0.6 + 0.4 * t * t)); };
 export function headGeometry(look) {
   const W = C0 + 1, pos = new Float32Array((R0 + 1) * W * 3), ref = [], idx = [], p = [], y = []; // ref : hauteur de dessin, anneau, oreille
-  for (let i = 0; i <= R0; i++) { const v = i / R0; for (let j = 0; j <= C0; j++) { headPoint(v, AN(j / C0), look, p, y); pos.set(p, (i * W + j) * 3); ref.push(y[0], v, 0, 0); } }
+  for (let i = 0; i <= R0; i++) { const v = ROW(i / R0); for (let j = 0; j <= C0; j++) { headPoint(v, AN(j / C0), look, p, y); pos.set(p, (i * W + j) * 3); ref.push(y[0], v, 0, 0); } }
   for (let i = 0; i < R0; i++) for (let j = 0; j < C0; j++) { const a = i * W + j, b = a + W; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const nor = normals(pos, idx); for (let i = 0; i <= R0; i++) { const a = i * W * 3, b = (i * W + C0) * 3; for (let k = 0; k < 3; k++) nor[a + k] = nor[b + k] = (nor[a + k] + nor[b + k]) / 2; }
   // Oreilles : pavillon, hélix creusé, lobe.

@@ -1,7 +1,7 @@
 // Atelier de couture : chaque vêtement est une coque taillée dans le corps (bords nets, épaisseur, ourlet) ou une pièce montée dessus.
 // Tout est dessiné sur le corps de référence, puis adapté à la morphologie : une tenue va donc à toutes.
 import * as T from 'three';
-import { baseBody, smooth, skinAt, armCoord, armPoint, BONE, WRIST, NECK, NAMES } from './body.js';
+import { baseBody, smooth, skinAt, armCoord, armPoint, BONE, WRIST, NECK, NAMES, TIPS, FINGERS, nailPoint } from './body.js';
 import { normals } from './head.js';
 import { footAt } from './foot.js';
 
@@ -104,13 +104,23 @@ export class Tailor {
   // Assemble tout en une seule géométrie habillée, adaptée à la morphologie.
   build(fit, { skin = true } = {}) {
     const P = prepared(), out = { pos: [], nor: [], rest: [], mat: [], edge: [], sway: [], uv: [], si: [], sw: [], wi: [], ww: [], idx: [] }, chunks = [];
-    const sorted = this.shells.slice().sort((a, b) => a.layer - b.layer);
+    if (skin) this.nails(); const sorted = this.shells.slice().sort((a, b) => a.layer - b.layer);
     if (skin) P.forEach((p, i) => chunks.push(this.carve({ p, i, m: i ? null : seam(p), off: () => 0, slot: 6, mat: 0, pat: 0, trim: 6, tw: 0, stitch: 0, fold: 0, relax: 0, layer: -1, hem: false }, sorted)));
     for (const s of sorted) chunks.push(this.carve(s, sorted)); for (const f of this.free) chunks.push(this.loose(f));
     let V = 0, I = 0; for (const c of chunks) { V += c.n; I += c.idx.length; }
     const A = { pos: new Float32Array(V * 3), nor: new Float32Array(V * 3), rest: new Float32Array(V * 3), mat: new Float32Array(V * 4), edge: new Float32Array(V * 4), sway: new Float32Array(V * 2), uv: new Float32Array(V * 2), si: new Uint16Array(V * 4), sw: new Float32Array(V * 4) }, idx = new Uint32Array(I); let v0 = 0, i0 = 0;
     for (const c of chunks) { fit.apply(c.pos, c.nor, c.wi ?? c.si, c.ww ?? c.sw, c.n); for (const k of Object.keys(A)) { const w = A[k].length / V; A[k].set(c[k].length > c.n * w ? c[k].subarray(0, c.n * w) : c[k], v0 * w); } for (let i = 0; i < c.idx.length; i++) idx[i0 + i] = c.idx[i] + v0; v0 += c.n; i0 += c.idx.length; }
     const g = new T.BufferGeometry(); for (const [n, k, w] of [['position', 'pos', 3], ['normal', 'nor', 3], ['aRest', 'rest', 3], ['aMat', 'mat', 4], ['aEdge', 'edge', 4], ['aSway', 'sway', 2], ['aUv', 'uv', 2], ['skinIndex', 'si', 4], ['skinWeight', 'sw', 4]]) g.setAttribute(n, new T.BufferAttribute(A[k], w)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
+  }
+
+  // Ongles vernis des mains nues : une plaque bombée par doigt.
+  nails() {
+    const at = ([a, w, t]) => { const [x, y, z] = armPoint(WRIST + a, t, w), [u, k, d] = armCoord(x, y, z); return { x, ax: x, y, z, u, k, w: d, s: 1, arm: 1, nx: 0, ny: 0, nz: 0, part: 1 }; }, tips = TIPS.map(at);
+    for (const sd of [1, -1]) for (let i = 0; i < 5; i++) {
+      const q = { ...tips[i], x: tips[i].x * sd, s: sd }; if (this.shells.some(o => o.p.part === 1 && o.mask(q) < 0)) continue; const pos = [], idx = [], U = 5, K = 6;
+      for (let a = 0; a <= U; a++) for (let b = 0; b <= K; b++) { const [x, w, t] = nailPoint(i, a / U * 2 - 1, b / K * 2 - 1); pos.push(...armPoint(WRIST + x, t, w, sd)); if (a < U && b < K) { const c = a * (K + 1) + b, d = c + K + 1; if (sd > 0) idx.push(c, d, c + 1, c + 1, d, d + 1); else idx.push(c, c + 1, d, c + 1, d + 1, d); } }
+      this.add({ pos: new Float32Array(pos), idx }, { slot: 10, mat: 5, bind: (i < 4 ? FINGERS[i].n + 'C' : 'pouceB') + (sd > 0 ? 'L' : 'R') });
+    }
   }
 
   carve(s, all) {

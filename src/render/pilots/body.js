@@ -116,8 +116,19 @@ const handField = (a, w, t) => {
   for (const f of FINGERS) d = smin(d, cone(a, w, t, [-0.005, f.a[1] * 0.55, -0.002], f.a, 0.0155, f.r + 0.003), 0.02);
   d = Math.max(d, Math.abs(t + 0.001) - thick - 0.004); d = smin(d, cone(a, w, t, [0.02, 0.012, -0.006], THUMB[1], 0.0165, 0.0105), 0.014); d = smin(d, cone(a, w, t, THUMB[1], THUMB[2], 0.0102, 0.0074), 0.006);
   let g = 1; PATHS.forEach((p, i) => { const r = FINGERS[i].r; let e = 1; for (let s = 0; s < 3; s++) e = smin(e, cone(a, w, t, p[s], p[s + 1], r * [1, 0.93, 0.87][s], r * [0.93, 0.87, 0.72][s]), 0.004); g = Math.min(g, e); });
-  return smin(d, g, 0.007);
+  d = smin(d, g, 0.007); if (d > 0.012) return d;
+  // Articulations saillantes, tendons du dos, coussinets de la paume.
+  if (t > 0) PATHS.forEach((p, i) => { const f = FINGERS[i]; d -= 0.0013 * gauss((a - p[0][0] + 0.002) / 0.0075) * gauss((w - f.a[1]) / 0.0062) + 0.0007 * gauss((a - p[1][0]) / 0.0045) * gauss((w - p[1][1]) / 0.006) + 0.0006 * smooth(0.025, 0.045, a) * smooth(0.09, 0.075, a) * gauss((w - f.a[1] * (0.35 + 0.65 * a / 0.09)) / 0.0026); });
+  else d -= 0.0022 * gauss((a - 0.042) / 0.022) * gauss((w - 0.024) / 0.013) + 0.0014 * gauss((a - 0.05) / 0.026) * gauss((w + 0.022) / 0.01) - 0.0008 * gauss((a - 0.066 - w * 0.25) / 0.0025) * smooth(0.03, 0.02, Math.abs(w));
+  return d;
 };
+// Ongle : point de la plaque, u le long du doigt (-1 à 1), k en travers. i = 4 : pouce.
+export const nailPoint = (i, u, k, lift = 0.0005) => {
+  const P = i < 4 ? PATHS[i] : [0, 0, ...THUMB.slice(1)], A = P[2], B = P[3], r = i < 4 ? FINGERS[i].r * 0.8 : 0.0086, l = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), d = [(B[0] - A[0]) / l, (B[1] - A[1]) / l, (B[2] - A[2]) / l], h = i < 4 ? 0.0058 : 0.0072, x = l + r * 0.1 + u * h * (1 - 0.18 * k * k * (u > 0 ? 1.6 : 0.6)), up0 = i < 4 ? [0, 0, 1] : [0, 0.45, 0.89], q = up0[0] * d[0] + up0[1] * d[1] + up0[2] * d[2], up = up0.map((v, c) => v - d[c] * q), n = Math.hypot(...up), U = up.map(v => v / n), S = [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], an = k * (0.92 - 0.1 * u), R = r * (x > l ? Math.sqrt(Math.max(0.35, 1 - ((x - l) / (r * 1.7)) ** 2)) : 1) + lift - 0.0007 * k * k;
+  return [0, 1, 2].map(c => A[c] + d[c] * x + (U[c] * Math.cos(an) + S[c] * Math.sin(an)) * R);
+};
+// Où regarder si le bout du doigt est ganté.
+export const TIPS = [...PATHS.map(p => p[3]), THUMB[2]];
 const FOOT = { ankle: [0.07, 0.085, -0.022], toes: [[-0.026, 0.151, 0.0118], [-0.0055, 0.146, 0.0092], [0.0105, 0.138, 0.0085], [0.0245, 0.127, 0.008], [0.0365, 0.114, 0.0075]] };
 const footField = (x, y, z) => {
   const fx = x - 0.07; let d = Math.max(oval(x - LEG(y, 0), z - LEG(y, 1), LEG(y, 2), LEG(y, z > LEG(y, 1) ? 3 : 4)), 0.045 - y);
@@ -138,15 +149,18 @@ for (const [n, s] of [['R', -1], ['L', 1]]) {
   joints['pouceA' + n] = ['hand' + n, ...H(THUMB[0])]; joints['pouceB' + n] = ['pouceA' + n, ...H(THUMB[1])];
   joints['leg' + n] = ['hips', ...P(0.084, 0.895, -0.006)]; joints['shin' + n] = ['leg' + n, ...P(0.079, 0.487, 0.0)]; joints['foot' + n] = ['shin' + n, ...P(...FOOT.ankle)]; joints['toe' + n] = ['foot' + n, ...P(0.07, 0.02, 0.085)];
 }
+// Demi-os : au même point que l'épaule, le coude, la hanche et le genou, ils ne tournent que de moitié. La peau du pli s'y accroche et garde son volume.
+for (const n of ['R', 'L']) { for (const [h, k, p] of [['armH', 'arm', 'clav'], ['foreH', 'fore', 'arm'], ['legH', 'leg', 'hips'], ['shinH', 'shin', 'leg']]) joints[h + n] = [p === 'hips' ? p : p + n, ...joints[k + n].slice(1)]; FINGERS.forEach((f, i) => { const [a, w, t] = PATHS[i][2]; joints[f.n + 'C' + n] = [f.n + 'B' + n, ...armPoint(WRIST + a, t, w, n === 'L' ? 1 : -1)]; }); }
+export const HALF = [['armH', 'arm'], ['foreH', 'fore'], ['legH', 'leg'], ['shinH', 'shin']];
 export const JOINTS = joints, NAMES = Object.keys(joints), BONE = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
 // Poids analytiques : plis propres au coude, au genou, à l'aine et à l'épaule.
 export function weigh(x, y, z, out = []) {
   out.length = 0; const s = x < 0 ? 'R' : 'L', ax = Math.abs(x), add = (n, w) => { if (w > 0.004) out.push([BONE[n], w]); };
-  body(x, y, z); const [u] = armCoord(x, y, z), wa = y > 0.8 && ax > 0.09 ? smooth(0.03, -0.024, part.a - part.t) * smooth(-0.045, 0.012, u + (1.36 - y) * 0.12) : 0;
-  const line = 0.835 + 0.5 * Math.max(0, ax - 0.02), wl = y < 1 && ax < 0.2 ? smooth(line + 0.05, line - 0.045, y) : 0, body0 = 1 - Math.max(wa, wl);
-  if (wa) { const f = smooth(UPPER - 0.035, UPPER + 0.035, u), h = smooth(WRIST - 0.022, WRIST + 0.018, u); add('arm' + s, wa * (1 - f)); add('fore' + s, wa * f * (1 - h)); add('hand' + s, wa * f * h); }
-  if (wl) { const k = smooth(0.527, 0.447, y), f = smooth(0.115, 0.06, y), m = smooth(-0.02, 0.02, ax < 0.02 ? x : x * 9), o = s === 'L' ? 'R' : 'L', q = ax < 0.02 ? (s === 'L' ? m : 1 - m) : 1; add('leg' + s, wl * (1 - k) * q); add('leg' + o, wl * (1 - k) * (1 - q)); add('shin' + s, wl * k * (1 - f)); add('foot' + s, wl * k * f); }
+  body(x, y, z); const [u, up] = armCoord(x, y, z), wa = y > 0.8 && ax > 0.09 ? smooth(0.03, -0.024, part.a - part.t) * smooth(-0.045, 0.012 + 0.058 * smooth(-0.01, 0.035, up), u + (1.36 - y) * 0.12) : 0; // dessus de l'épaule : passage plus long, il ne se casse plus bras levé
+  const line = 0.835 + 0.5 * Math.max(0, ax - 0.02), wl = y < 1 && ax < 0.2 ? smooth(line + 0.05, line - 0.045, y) : 0, body0 = Math.max(0, 1 - 2 * Math.max(wa, wl)), half = w => 1 - Math.abs(2 * w - 1), over = w => Math.max(0, 2 * w - 1);
+  if (wa) { const f = smooth(UPPER - 0.035, UPPER + 0.035, u), h = smooth(WRIST - 0.022, WRIST + 0.018, u); const W = over(wa); add('armH' + s, half(wa)); add('arm' + s, W * over(1 - f)); add('foreH' + s, W * half(f)); add('fore' + s, W * over(f) * (1 - h)); add('hand' + s, W * over(f) * h); }
+  if (wl) { const k = smooth(0.527, 0.447, y), f = smooth(0.115, 0.06, y), m = smooth(-0.02, 0.02, ax < 0.02 ? x : x * 9), o = s === 'L' ? 'R' : 'L', q = ax < 0.02 ? (s === 'L' ? m : 1 - m) : 1; const W = over(wl), H = half(wl); add('legH' + s, H * q); add('legH' + o, H * (1 - q)); add('leg' + s, W * over(1 - k) * q); add('leg' + o, W * over(1 - k) * (1 - q)); add('shinH' + s, W * half(k)); add('shin' + s, W * over(k) * (1 - f)); add('foot' + s, W * over(k) * f); }
   if (body0 > 0) {
     const a = smooth(0.985, 1.085, y), b = smooth(1.1, 1.22, y), c = smooth(1.39, 1.435, y), h = smooth(1.45, 1.49, y), cl = smooth(0.055, 0.15, ax) * smooth(1.25, 1.35, y) * (1 - c) * 0.75;
     const e = Math.sqrt(((ax - 0.067) / 0.066) ** 2 + ((y - 1.24) / 0.072) ** 2 + ((z - 0.07) / 0.066) ** 2), br = z > 0.01 ? smooth(1.12, 0.45, e) * 0.92 : 0, ch = a * b * (1 - c);
@@ -158,7 +172,7 @@ const handWeights = (a, w, t, s, out) => {
   out.length = 0; if (a < 0.02) { const h = smooth(-0.03, 0.012, a); if (h < 1) out.push([BONE['fore' + s], 1 - h]); out.push([BONE['hand' + s], h]); return out; }
   const td = Math.min(cone(a, w, t, THUMB[0], THUMB[1], 0.012, 0.0105), cone(a, w, t, THUMB[1], THUMB[2], 0.0102, 0.0074)); let best = 1, bi = 0; PATHS.forEach((p, i) => { const d = Math.min(...[0, 1, 2].map(k => cone(a, w, t, p[k], p[k + 1], FINGERS[i].r, FINGERS[i].r))); if (d < best) { best = d; bi = i; } });
   if (td < best && w > 0.018 && a < 0.115) { const m = smooth(0.03, 0.05, a + (w - 0.03) * 0.5), n = smooth(0.056, 0.07, a); out.push([BONE['hand' + s], 1 - m], [BONE['pouceA' + s], m * (1 - n)], [BONE['pouceB' + s], m * n]); return out; }
-  const f = FINGERS[bi], p = PATHS[bi], m = smooth(p[0][0] - 0.008, p[0][0] + 0.01, a), n = smooth(p[1][0] - 0.007, p[1][0] + 0.007, a); out.push([BONE['hand' + s], 1 - m], [BONE[f.n + 'A' + s], m * (1 - n)], [BONE[f.n + 'B' + s], m * n]); return out;
+  const f = FINGERS[bi], p = PATHS[bi], m = smooth(p[0][0] - 0.008, p[0][0] + 0.01, a), n = smooth(p[1][0] - 0.006, p[1][0] + 0.006, a), c = smooth(p[2][0] - 0.005, p[2][0] + 0.005, a); out.push([BONE['hand' + s], 1 - m], [BONE[f.n + 'A' + s], m * (1 - n)], [BONE[f.n + 'B' + s], m * n * (1 - c)], [BONE[f.n + 'C' + s], m * n * c]); return out;
 };
 const footWeights = (y, z, s, out) => { out.length = 0; const t = smooth(0.07, 0.1, z), f = smooth(0.115, 0.06, y); out.push([BONE['shin' + s], 1 - f], [BONE['foot' + s], f * (1 - t)], [BONE['toe' + s], f * t]); return out; };
 
@@ -170,7 +184,7 @@ let base;
 export function baseBody() {
   if (base) return base; const C = 0.0088, N = Math.ceil(0.56 / C);
   const trunk = nets(body, [-N * C, 0.07, -0.135], [N * C, 1.475, 0.155], C, (x, y, z) => { if (y < 0.1 || y > 1.462) return false; return Math.abs(x) < 0.25 || armCoord(x, y, z)[0] < WRIST; });
-  const hand0 = nets((a, w, t) => { const p = armPoint(WRIST + a, t, w); const d = arm(...p); return a < 0.03 ? smin(Math.max(d, a - 0.012), handField(a, w, t), 0.02) : handField(a, w, t); }, [-0.045, -0.055, -0.07], [0.185, 0.08, 0.035], 0.0036, a => a > -0.018);
+  const hand0 = nets((a, w, t) => { const p = armPoint(WRIST + a, t, w); const d = arm(...p); return a < 0.03 ? smin(Math.max(d, a - 0.012), handField(a, w, t), 0.02) : handField(a, w, t); }, [-0.045, -0.055, -0.07], [0.185, 0.08, 0.035], 0.0031, a => a > -0.018);
   const hand = side => { const s = side > 0 ? 'L' : 'R', V = hand0.pos.length / 3, pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), idx = hand0.idx.slice(); for (let v = 0; v < V; v++) { const [a, w, t] = hand0.pos.subarray(v * 3, v * 3 + 3), n = hand0.nor; pos.set(armPoint(WRIST + a, t, w, side), v * 3); nor.set([side * (SA * n[v * 3] + CA * n[v * 3 + 2]), -CA * n[v * 3] + SA * n[v * 3 + 2], n[v * 3 + 1]], v * 3); } if (side > 0) for (let i = 0; i < idx.length; i += 3) { const a = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = a; } return pack({ pos, nor, idx, part: 1 }, V, (v, o) => handWeights(hand0.pos[v * 3], hand0.pos[v * 3 + 1], hand0.pos[v * 3 + 2], s, o)); };
   const footL = nets(footField, [0.018, -0.008, -0.085], [0.122, 0.15, 0.162], 0.0045, (x, y) => y < 0.118), footR = mirror(footL);
   const foot = (m, s) => pack({ ...m, part: 2 }, m.pos.length / 3, (v, o) => footWeights(m.pos[v * 3 + 1], m.pos[v * 3 + 2], s, o));
@@ -185,7 +199,7 @@ export function morph({ height = 170, legs = 1, shoulders = 1, rib = 1, waist = 
   const diag = (a, b, c) => [a, 0, 0, 0, b, 0, 0, 0, c], along = (len, up, z) => [SA * SA * len + CA * CA * up, 0, 0, 0, 0, 0, 0, 0, z];
   const limb = (side, len, up, z) => { const m = along(len, up, z), o = side * SA * CA * (up - len); m[1] = o; m[3] = o; m[4] = CA * CA * len + SA * SA * up; return m; };
   for (const n of NAMES) {
-    const side = n.endsWith('L') ? 1 : -1, k = n.replace(/[LR]$/, ''); let M;
+    const side = n.endsWith('L') ? 1 : -1, k = n.replace(/H?[LR]$/, ''); let M;
     if (k === 'hips') M = diag(w * hips, tor, w * mixn(1, hips, 0.7)); else if (k === 'spine') M = diag(w * waist, tor, w * mixn(1, waist, 0.7)); else if (k === 'chest') M = diag(w * rib, tor, w * mixn(1, rib, 0.6)); else if (k === 'bust') M = diag(w * bust * 0.98, w * bust, w * bust * 1.03);
     else if (k === 'clav') M = diag(w * shoulders * rib, tor, w * rib); else if (k === 'neck') M = diag(hs * neck, tor, hs * neck); else if (k === 'head') M = diag(hs, hs, hs); else if (k === 'arm') M = limb(side, S, w * arms, w * arms); else if (k === 'fore') M = limb(side, S, w * mixn(1, arms, 0.8), w * mixn(1, arms, 0.8));
     else if (k === 'leg') M = diag(w * thigh, L, w * thigh); else if (k === 'shin') M = diag(w * calf, L, w * calf); else if (k === 'foot' || k === 'toe') M = diag(w * 0.98, L, w * 0.98); else M = diag(w, w, w);
