@@ -32,7 +32,7 @@ export class Grand {
   clear() { this.crowd = []; this.inside = []; this.falling = []; for (const l of this.ladders) this.s.props = this.s.props.filter(p => p !== l.prop); this.ladders = []; for (const p of this.piles) Object.assign(p, { level: 0, bodies: [], told: false }); this.plan = []; }
   // Le boss arrive devant une foule qui regarde de loin : elle meurt sous les balles, mais n'avance pas.
   boss() { const s = this.s, W = this.sheet.width; this.crowd = Array.from({ length: 140 }, () => body(s, { id: 'Z001', x: (s.hordeRandom() * 2 - 1) * W, z: -(this.map.foot + 85 + s.hordeRandom() * (this.sheet.depth - this.map.foot - 90)), at: Infinity, lane: 0, still: true })); }
-  say(text, sub, at) { this.s.emit('notice', { text, sub, ...at }); }
+  say(text, sub) { this.s.emit('notice', { text, sub }); } // le lieu est donné par marks(), pour ne pas empiler deux étiquettes
   gateAt() { return { x: this.gate.x, y: 0, z: this.map.line(this.gate.x) - this.map.foot }; }
 
   // --- Naissance d'un infecté complet ---------------------------------------------------

@@ -1,10 +1,8 @@
-// La foule au loin d'un Grand Siège : game.grand.crowd, dessinée en un appel. Dès que le streaming a photographié une espèce (src/render/stream/foes.js),
-// ses images prennent la place de ces corps simples ; `pictured` dit lesquelles.
+// La foule au loin d'un Grand Siège : game.grand.crowd, dessinée en un appel. Corps très simples, plus contrastés que les vrais : à cent mètres, seule la silhouette compte.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from '../../env.js';
 
-export const pictured = new Set();
 const MAX = 420, O = new T.Object3D(), C = new T.Color(), CLOTH = [0x646a78, 0x7a6350, 0x52686a, 0x92806a, 0x6c5260, 0x8a8c90];
 function body() {
   // [rayon, hauteur, x, y, z, pivot, sens du balancier, teinte 0 peau 1 tissu]
@@ -22,7 +20,7 @@ export class Crowd {
   }
   update(t, list = []) {
     let n = 0; for (const f of list) {
-      if (n >= MAX || pictured.has(f.id)) continue; const u = f.uid, k = f.h / 1.8; O.position.set(f.x, f.y, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * Math.max(1, f.r / 0.42), k, k * Math.max(1, f.r / 0.42)); O.updateMatrix(); this.mesh.setMatrixAt(n, O.matrix);
+      if (n >= MAX) break; const u = f.uid, k = f.h / 1.8; O.position.set(f.x, f.y, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * Math.max(1, f.r / 0.42), k, k * Math.max(1, f.r / 0.42)); O.updateMatrix(); this.mesh.setMatrixAt(n, O.matrix);
       C.set(CLOTH[u % CLOTH.length]); this.gait.setXYZW(n, walkOf(f, t), C.r, C.g, C.b); n++;
     }
     this.mesh.count = n; this.mesh.visible = n > 0; if (n) { this.mesh.instanceMatrix.needsUpdate = true; this.gait.needsUpdate = true; }
