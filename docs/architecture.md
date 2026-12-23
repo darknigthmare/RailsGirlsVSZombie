@@ -79,6 +79,16 @@ Toute attaque passe par `strike`, `strikeGen`, `menace`, `rush` ou `hazard`, qui
 
 Options de partie : `bossPhase` (1 à 3, 4 pour Omega) commence à une phase, `bossMemory` (liste d'identifiants) donne à Omega les boss à rejouer. `bossHp(id, { chapter, players })` donne les PV ; un mode les impose par `rules.bossHp`.
 
+## Interface
+
+Un écran est un objet exporté par un fichier de `src/ui/screens/` : `{ id, title, cls, view(ui, p), on, enter?, leave?, stage?, back?, key? }`. Il est trouvé tout seul. `ui.go('garage', params)` l'ouvre, `ui.back()` revient. `stage` renvoie ce que le plateau 3D doit montrer (`kind` : pilot, turret, gen, creature ou none).
+
+- Textes : `src/ui/text/*.js`, une clé donne `[français, anglais]`. Aucun texte d'interface ailleurs.
+- Partie : `prepare(profile, config)` donne une configuration faite de valeurs simples ; `live(profile, config)` y remet les effets permanents. Toute action de menu qui change la partie passe par `app.act(nom, ...valeurs)`, sinon la reprise la refuse. Une action qui n'est pas une méthode de `Siege` s'ajoute à `COMMANDS` dans `main.js`.
+- Reprise : `journal.js` garde la configuration et les entrées, puis rejoue tout. Si l'état final diffère, la reprise est refusée et le jeu le dit.
+- Image : `options.graphics` garde les choix, `app.graphics` les valeurs résolues (`tier`, `gi`, `reflections`, `clouds`, `shadows`, `water`, `volumes`, `aa`, `scale`, `fps`). Un module de rendu peut offrir `setGraphics(app.graphics)`.
+- Captures : `node tools/qa/screens.mjs <dossier> tout 1280x720`. Parcours : `node tools/qa/play.mjs <dossier> clavier`.
+
 ## Règles non négociables
 
 Toutes les pages de `docs/bible`, et surtout : héroïnes adultes et ça se voit ; suggestif, jamais explicite ; aucun dégât ne déshabille ; aucun cadrage glamour pendant une attaque, une blessure ou une mort ; aucune tenue ne devient transparente ; aucun enfant infecté ; violet réservé à Genesis (Nyx exceptée) ; tenue et gore réglés séparément ; danger signalé par le son *et* l'image au moins 0,6 s avant (1 s pour un boss) ; jamais d'argent réel.

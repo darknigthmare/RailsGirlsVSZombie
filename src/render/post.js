@@ -11,11 +11,16 @@ import { raysPass, composePass, taaPass, exposurePass, blurPass, dofPass, downPa
 
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter };
 
+// Réglages du menu (paliers 0 à 3, anticrénelage) traduits pour la chaîne d'image. La définition est déjà réglée par main.js.
+export const wishes = g => (g && 'tier' in g ? { gi: g.gi > 0, ssgi: g.gi > 0, reflections: g.reflections > 0, ssr: g.reflections > 1, volumes: g.volumes > 0, localShadows: g.shadows > 0, taa: g.aa === 'taa' } : g);
+
 export class Post {
   constructor(renderer, scene, camera, quality, graphics) {
     this.renderer = renderer; this.scene = scene; this.camera = camera; this.focus = null; this.hidden = []; this.frame = 0; this.jitter = new T.Vector2(); this.vp = new T.Matrix4(); this.old = new T.Matrix4(); this.steady = 1; this.grade = gradePass();
-    this.setQuality(quality, graphics);
+    this.asked = JSON.stringify([quality, wishes(graphics)]); this.setQuality(quality, wishes(graphics));
   }
+  // Choix du joueur, à chaud. Rien n'est reconstruit si le résultat est le même.
+  choose(g) { const key = JSON.stringify([g.tier, wishes(g)]); if (key === this.asked) return; this.asked = key; this.setQuality(g.tier, wishes(g)); }
   // Change de niveau en cours de partie : reconstruit les tampons et, si besoin, recompile les matières.
   setQuality(quality, graphics) {
     this.free(); const recompile = gi.configure(quality, graphics), c = this.cfg = gi.cfg, r = this.renderer; this.scale = c.scale; if (recompile) this.scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; });
