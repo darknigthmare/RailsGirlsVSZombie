@@ -2,7 +2,7 @@
 import { h, raw, button, choice, tabs, facts } from '../dom.js';
 import { t, tr, dec } from '../text.js';
 import { icon } from '../icons.js';
-import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf } from './common.js';
+import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
 import { bible, data } from '../../sim/core.js';
 import { MODES } from '../../sim/modes/index.js';
 import { PROFILES } from '../../sim/platforms.js';
@@ -63,7 +63,7 @@ export const loadout = {
   id: 'loadout', title: 'load.title', cls: 'sides',
   enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); if (!SUPPORTS[o.support]) o.support = null; },
   stage(ui, p) {
-    const o = ui.app.options, k = p.look?.[p.tab], margin = { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 300 : innerWidth * 0.3 }, hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
+    const o = ui.app.options, k = p.look?.[p.tab], margin = beside(o, 300), hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
     if (!p.tab || p.tab === 'crisis' || p.tab === 'armor' || hero) { const n = hero ?? o.hero; return { kind: 'pilot', set: 'dock', margin, viewKey: 'pilot', view: { yaw: 0.35, pitch: 0.03, dist: 4.3, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; }
     const weapon = (p.tab === 'weapon' || p.tab === 'secondaries' ? k : null) ?? o.weapon, view = p.tab === 'weapon' || p.tab === 'secondaries' ? { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 } : { yaw: 2.5, pitch: 0.2, dist: 5.6, y: 1.1, fov: 36 };
     return { kind: 'turret', set: 'garage', margin, viewKey: 'turret' + p.tab, view, platform: (p.tab === 'platform' && k) || o.platform, weapon, evolution: o.evolution, paint: ui.app.profile.data.weapons[weapon]?.paint, secondaries: o.secondaries, support: geared(o).support };

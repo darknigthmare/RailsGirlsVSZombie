@@ -1,7 +1,7 @@
 // Le soir d'un siège : bilan, carte gratuite, boutique sur le plan de la carte, puis résultat final.
 import { ARMORS, armorRepairCost } from '../../sim/armors.js';
 import { h, raw, button, meter, download } from '../dom.js';
-import { t, tr, num } from '../text.js';
+import { t, tr, num, lang } from '../text.js';
 import { icon } from '../icons.js';
 import { amount, crisisName, ARMS } from './common.js';
 import { bible, data } from '../../sim/core.js';
@@ -115,13 +115,15 @@ const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = 
 // --- Résultat ---------------------------------------------------------------------------------
 // Même partie, nouvelle graine, avec la progression d'aujourd'hui.
 const again = ui => { const { seed, basis, ...c } = ui.app.config; return c; };
+// L'épitaphe vient du profil, en français. En anglais on la redit à partir des mêmes conditions.
+const told = (g, x, rank) => { const down = g.gens.filter(o => o.hp <= 0).length; return lang() === 'fr' || g.phase !== 'victory' ? (lang() === 'fr' && x.epitaph) || t('result.x') : t('told.' + (rank.startsWith('S') ? 'best' : !down && g.gens.length ? 'whole' : down >= 4 ? 'dark' : 'home'), { hero: g.hero }); };
 const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`, mark = (o, v) => (/^Temps/.test(o.label ?? '') ? clock(v) : comma(v));
 export const result = {
   id: 'result', title: 'result.title', cls: 'veil',
   enter(ui, p) { p.gain = ui.app.finish(); },
   view(ui, p) {
     const g = ui.app.game, won = g.phase === 'victory', r = g.result ?? {}, x = p.gain ?? {}, rank = r.rank ?? x.rank ?? '–', score = r.score ?? x.score, parts = r.parts, st = g.stats, tip = won ? null : g.stats.shots && st.hits / st.shots < 0.45 ? 'aim' : g.reason === 'charge' ? 'charge' : g.reason === 'enrage' ? 'boss' : g.modules.power < 2 ? 'power' : 'repair', c = x.chapter, m = x.mission, more = [...(x.unlocks ?? []), ...(c?.unlocks ?? []), ...(m?.unlocks ?? [])], fact = [...(c?.factions ?? []), ...(m?.factions ?? [])].filter(f => f.points), next = c?.won ? c : null;
-    const rush = g.rush && !g.config.training; return h`<div class="evening ${won ? 'won' : 'lost'}"><h1>${t(won ? (g.rush ? 'result.rush' : 'result.won') : 'result.lost')}</h1><p class="lead">${r.text && !won ? r.text : tr('reason.' + g.reason) ?? x.epitaph ?? t('result.x')}</p>${won && x.epitaph && tr('reason.' + g.reason) && h`<p class="quote">${x.epitaph}</p>`}${tip && h`<p class="note">${t('tip.' + tip)}</p>`}
+    const rush = g.rush && !g.config.training; return h`<div class="evening ${won ? 'won' : 'lost'}"><h1>${t(won ? (g.rush ? 'result.rush' : 'result.won') : 'result.lost')}</h1><p class="lead">${r.text && !won && lang() === 'fr' ? r.text : tr('reason.' + g.reason) ?? told(g, x, rank)}</p>${won && x.epitaph && tr('reason.' + g.reason) && h`<p class="quote">${told(g, x, rank)}</p>`}${tip && h`<p class="note">${t('tip.' + tip)}</p>`}
       <div class="two"><section class="panel"><div class="rank"><b>${rank}</b><span>${score != null ? t('result.score', { n: comma(score) }) : ''}${r.medal && h`<small>${t('medal.' + r.medal)}</small>`}</span></div>${parts && h`<ul class="share">${Object.entries(parts).filter(([, v]) => v !== null).map(([k, v]) => { const max = { network: 40, accuracy: 25, early: 20, boss: 15 }[k]; return h`<li><span>${t('part.' + k)}</span>${meter(v / max, t('part.' + k), 'rose')}<b>${Math.round(v)} / ${max}</b></li>`; })}</ul>`}
         <dl class="facts">${rush ? h`<div><dt>${t('result.bosses')}</dt><dd>${g.bossesDown ?? 0} / ${g.rush.total}</dd></div><div><dt>${t('result.time')}</dt><dd>${clock(g.rush.time)}</dd></div>` : h`<div><dt>${t('result.day')}</dt><dd>${g.day}</dd></div>`}<div><dt>${t('result.kills')}</dt><dd>${num(st.kills)}</dd></div><div><dt>${t('result.accuracy')}</dt><dd>${st.shots ? Math.round(st.hits / st.shots * 100) : 0} %</dd></div><div><dt>${t('result.heads')}</dt><dd>${num(st.heads)}</dd></div><div><dt>${t('result.combo')}</dt><dd>${st.bestCombo}</dd></div><div><dt>${t('result.gens')}</dt><dd>${g.gens.filter(o => o.hp > 0).length} / ${g.gens.length}</dd></div>${r.civilians?.total > 0 && h`<div><dt>${t('result.civil')}</dt><dd>${r.civilians.saved} / ${r.civilians.total}</dd></div>`}<div><dt>${t('load.crisis')}</dt><dd>${crisisName(g.crisis)}</dd></div></dl></section>
       <section class="panel"><h2>${t('result.gains')}</h2>${Object.values(x.resources ?? {}).some(Boolean) ? h`<div class="purse wrap">${Object.entries(x.resources).filter(([, n]) => n > 0).map(([id, n]) => h`<span>${amount(id, n)}<small>${bible.resources[id].name}</small></span>`)}</div>` : h`<p class="note">${t('result.nothing')}</p>`}

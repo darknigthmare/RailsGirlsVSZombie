@@ -66,7 +66,7 @@ export const ending = {
   id: 'ending', title: 'end.title', cls: 'ending', stage: () => ({ kind: 'none', set: 'terminal' }),
   view(ui, p) {
     const d = ui.app.profile.data, c = d.campaign, all = meta('campaign').endingsOpen?.(ui.app.profile) ?? [], seen = all.filter(e => e.seen).length, people = Object.values(d.heroes).filter(o => o.unlocked).length, { name = '', image = '' } = p.ending ?? {};
-    return h`<div class="closing"><p class="note">${t('end.title')}</p><h1>${name}</h1><p class="quote">${image}.</p><ol class="terminus" aria-label="${t('end.seen', { n: seen, all: all.length })}">${all.map(e => h`<li class="${e.seen ? 'seen' : ''} ${e.name === name ? 'here' : ''}"><i></i><span>${e.seen ? e.name : t('end.unseen')}</span></li>`)}</ol>
+    return h`<div class="closing"><h1>${name}</h1><p class="quote">${image}.</p><ol class="terminus" aria-label="${t('end.seen', { n: seen, all: all.length })}">${all.map(e => h`<li class="${e.seen ? 'seen' : ''} ${e.name === name ? 'here' : ''}"><i></i><span>${e.seen ? e.name : t('end.unseen')}</span></li>`)}</ol>
       ${facts([[t('end.people'), `${people} / 20`], c.civilians.total > 0 && [t('result.civil'), `${num(c.civilians.saved)} / ${num(c.civilians.total)}`], [t('codex.archives'), `${c.archives.length} / 120`], [t('save.kills'), num(d.stats.kills)]])}
       <p class="note">${t(seen < all.length ? 'end.more' : 'end.all')}</p><div class="foot">${button('done', t('end.back'), { cls: 'go', focus: true })}${button('photo', t('menu.photo'))}</div></div>`;
   },
