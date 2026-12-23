@@ -19,7 +19,7 @@ const DECKING = /* glsl */`
   float rust=smoothstep(.5,.72,fbm2(dq*.55+13.)+seam*.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.075,.035)*(.5+.8*grain),rust*.75);gIron*=1.-rust*.7;
   if(ax>6.9&&ax<8.05){float pk=lz/.32,id=floor(pk);float gp=smoothstep(.43,.49,abs(fract(pk)-.5));float w=n2(vec2(vW.x*3.,id*9.));
     diffuseColor.rgb=mix(vec3(.12,.075,.045),vec3(.21,.14,.085),w)*(.6+.5*h11(id*3.1))*(1.-gp*.8);gDetail=.4+w*.4-gp;gIron=0.;}
-  float hz=step(8.05,ax)+step(abs(lz-${(DECK.cut + 0.35).toFixed(2)}),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
+  float hz=step(8.05,ax)+step(abs(lz-(${(DECK.cut + 0.35).toFixed(2)})),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02),vec3(.66,.43,.03),step(.5,fract((vW.x+lz)*1.1))),clamp(hz,0.,1.)*worn*.9);
   float gut=step(abs(ax-4.55),.16);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.09*step(.5,fract(lz*6.)),gut);gDetail-=gut*step(fract(lz*6.),.5);
     ballast=step(abs(vW.z),1.5)*step(ax,8.05);diffuseColor.rgb*=1.-.35*ballast;`;
