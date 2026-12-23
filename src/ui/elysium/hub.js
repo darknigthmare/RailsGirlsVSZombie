@@ -13,6 +13,7 @@ import { PLAN, roomAt } from './plans.js';
 import { ageOf } from './growth.js';
 import { settle } from './pins.js';
 import { L } from '../text.js';
+import { murmur } from '../said.js';
 
 export const hubs = { now: null };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -46,7 +47,7 @@ export class Hub {
   gain(name, r) { if (!r) return; this.toast(L`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(L`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
-  voice(name, text) { const n = Math.max(2, Math.min(12, Math.round(text.length / 9))); try { this.app.sound?.voice?.(name, 'talk' + n); } catch { /* voix absente : le texte suffit */ } }
+  voice(name, text) { murmur(this.app, name, text); }
   sound(id) { this.place = id ?? null; }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 

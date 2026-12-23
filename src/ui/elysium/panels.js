@@ -8,6 +8,7 @@ import { eventIndex } from './life.js';
 import * as life from './life.js';
 import { castOf } from './play.js';
 import { L } from '../text.js';
+import { saying } from '../said.js';
 
 export const name = id => sceneOf(id)?.name ?? id, adult = h => h.app.options?.adult === true;
 export const head = (title, sub, face, color) => el('div.ehead', { css: color ? `--c:${color}` : '' }, face && el('img.eface', { src: face, alt: '' }), el('div', {}, sub && el('small', {}, sub), el('h2', {}, title)));
@@ -44,13 +45,13 @@ export const VIEWS = {
     }
   },
   hero: {
-    side: true, enter(h, n) { const at = life.whereIs(h.p, n); if (h.depot.away) h.depot.leave(); if (at && life.gone(h.p) !== n) { h.depot.room(at, innerWidth > 760 ? 430 / innerWidth : 0); const a = h.depot.actors.get(n); if (a?.spot && innerWidth > 760) { const t = h.depot.aim, k = h.depot.camera.aspect; t.h = 4.4; t.x = a.fig.mesh.position.x + 430 / innerWidth * t.h * k / 2; t.y = a.fig.mesh.position.y + 1.3; } h.sound(at); } },
+    side: true, enter(h, n) { this.said = h.p.data.heroes[n].route === 'romance' && life.gone(h.p) !== n ? saying({}, n, 'flirt') : ''; h.voice(n, this.said); const at = life.whereIs(h.p, n); if (h.depot.away) h.depot.leave(); if (at && life.gone(h.p) !== n) { h.depot.room(at, innerWidth > 760 ? 430 / innerWidth : 0); const a = h.depot.actors.get(n); if (a?.spot && innerWidth > 760) { const t = h.depot.aim, k = h.depot.camera.aspect; t.h = 4.4; t.x = a.fig.mesh.position.x + 430 / innerWidth * t.h * k / 2; t.y = a.fig.mesh.position.y + 1.3; } h.sound(at); } },
     view(h, n) {
       const p = h.p, d = p.data.heroes[n], b = bible.heroes[n] ?? Object.values(bible.heroes).find(q => q.name === n), lv = p.affinityLevel(n), A = bible.affinity, next = life.nextMoment(p, n), seen = Object.keys(d.events).length, day = life.book(p).day, far = life.gone(p) === n;
       if (!d.unlocked) return [head(n, b.job, face(h, n), c(n)), el('p.quote', {}, b.wants), el('p.dimt', {}, 'Elle n’a pas encore rejoint Elysium. La campagne vous mènera à elle.')];
       const steps = el('div.esteps', { css: `--c:${c(n)}`, title: L`${d.affinity} points sur 100` }, [0, 1, 2, 3, 4].map(i => { const a = A[i].points, z = A[i + 1].points; return el('i', { css: `--v:${Math.max(0, Math.min(100, (d.affinity - a) / (z - a) * 100))}%` }); }));
       return [head(n, L`${b.job}, ${b.age} ans`, face(h, n), c(n)), el('div', {}, el('p', { css: 'display:flex;justify-content:space-between;margin-bottom:6px' }, el('b', {}, `A${lv} ${A[lv].name}`), el('span.dimt', {}, d.route ? (d.route === 'romance' ? 'Romance' : 'Amitié profonde') : L`${d.affinity} points`)), steps),
-        far && el('p.warn', {}, 'Partie seule, au chapitre 19. Sa radio répond encore.'),
+        this.said && el('p.quote', {}, this.said), far && el('p.warn', {}, 'Partie seule, au chapitre 19. Sa radio répond encore.'),
         next && group('Moment à vivre', button(name(next.id), () => h.scene('event', next.id), { icon: 'star', cls: 'main', off: none(p), first: true, ...pay })), !next && waiting(h, n),
         lv >= 4 && !d.route && button('Choisir : amitié ou romance', () => h.show('route', n), { icon: 'heart', cls: 'main' }),
         group('Ce soir', button(day.talked.includes(n) ? 'Vous avez déjà discuté ce soir' : 'Discuter', () => h.scene('talk', n), { icon: 'talk', off: !life.canTalk(p, n) || far, ...pay }), button('Jouer ensemble', () => h.show('arcade', n), { icon: 'play', off: !life.canAct(p, n) || far, ...pay }), button(day.gifted.includes(n) ? 'Cadeau déjà offert ce soir' : 'Offrir un cadeau', () => h.show('gifts', n), { icon: 'gift', off: day.gifted.includes(n) || far }), button('S’entraîner avec elle', () => { const r = life.train(p, n); if (r) { h.toast(L`${n} : ${r.xp} points d’expérience`); h.refresh(); h.draw(); } }, { icon: 'up', off: none(p) || far, ...pay })),

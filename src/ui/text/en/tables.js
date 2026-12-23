@@ -45,6 +45,8 @@ import { AFTERMATH } from '../../../sim/modes/aftermath.js';
 import { AFTERMATH_EN, ECHOES_EN, EPILOGUE_EN } from './aftermath.js';
 import { AMBIENT_EN } from './elysium-ambiance.js';
 import { bindScenes } from './elysium-scenes.js';
+import { HOME, KINDS as SAID } from '../../../data/voices/home-fr.js';
+import { HOME_EN } from '../../../data/voices/home-en.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -71,6 +73,7 @@ function table(name, text, objects, paths) {
 }
 const by = (list, key = 'id') => Object.fromEntries([...list].map(o => [o[key], o]));
 
+for (const id in HOME) HOME_EN[id].split('\n').forEach((row, i) => row.split('|').forEach((en, n) => put('voices', id, SAID[i], HOME[id][SAID[i]], n, en)));
 table('heroes', B.HEROES, bible.heroes, ['job', 'verb', 'story', 'wants', 'wrong', 'passive.name', 'passive.text', 'active.text', 'signature.text', 'defense', 'voice', 'lines[]', 'bond']);
 table('weapons', B.WEAPONS, bible.weapons, ['text', 'evolutions[].text']);
 table('platforms', B.PLATFORMS, bible.platforms, ['text', 'drawback']);
