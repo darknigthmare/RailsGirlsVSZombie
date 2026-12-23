@@ -21,6 +21,7 @@ const COLOR = /* glsl */`
   }else if(K==2){
     float rust=smoothstep(.40,.66,fbm3(vO*2.6+4.)+(1.-ao)*.22);float sc=smoothstep(.72,.95,n3(vec3(vO.x*4.,vO.y*70.,vO.z*4.)))+smoothstep(.75,.95,n3(vec3(vO.x*60.,vO.y*5.,vO.z*7.)));
     diffuseColor.rgb*=.75+.5*gDetail+.35*sc;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.10,.036,.014),vec3(.24,.095,.03),fine),rust*.85);gCrack=rust;gDetail+=rust*fine*.8-sc*.12;
+    float edge=smoothstep(35.,130.,length(fwidth(vWN))/max(length(fwidth(vO)),1e-4))*(1.-rust*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.42,.44),edge*.7);gDetail+=edge*.3;
     float bl=smoothstep(.66,.72,fbm3(vO*1.7+21.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.005,.005),bl*.7);
   }else if(K==3){
     float cr=smoothstep(.03,.0,abs(n3(vec3(vO.x*9.,vO.y*4.,vO.z*9.))-.5));diffuseColor.rgb*=.65+.55*gDetail;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.05,.03),max(cr*.6,smoothstep(.75,.25,ao)*.7));gDetail-=cr*.5;

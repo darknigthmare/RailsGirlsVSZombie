@@ -17,7 +17,7 @@ function face(b, H) {
 export const Z076P = species('Z076P', {
   h: 2.8, rage: 0xff2030, open: 0xff7050, map: { stalk: 'stalk', lurk: 'stalk', strike: 'raise', pounce: 'charge', lit: 'stagger', winded: 'stuck', vanish: 'stalk' },
   build(b) {
-    human(b, { m: 0.92, sh: 0.2, hip: 0.1, arm: 1.42, hunch: 0.22, head: 0.095, waist: 0.62, skin: HIDE, top: HIDE, legs: HIDE, boots: HIDE, fist: false, claws: 2.6, hand: 1.25, ribs: true, noise: lumps(0.005, 9), face, cell: 0.0115 });
+    human(b, { m: 0.92, sh: 0.2, hip: 0.1, arm: 1.42, hunch: 0.22, head: 0.095, waist: 0.62, skin: HIDE, top: HIDE, legs: HIDE, boots: HIDE, sole: false, fist: false, claws: 2.6, hand: 1.25, ribs: true, noise: lumps(0.005, 9), face, cell: 0.0115 });
     const { A } = b; b.chain('tail', 'hips', 16, [0, 0.96, -0.1], [0, 0, -1.5]);
     b.layer(0.008, { k: 0.012 }).ball('chest', HEART, [0.065, 1.285, 0.165], 0.05, { e: [1, 1.2, 0.7] }); for (let i = 0; i < 9; i++) b.add(cone(0.026 - i * 0.001, 0.17 - Math.abs(i - 3) * 0.014, 5), i < 6 ? 'chest' : 'spine', SPINE, 0, A + 0.06 - i * 0.052, 0.02 - i * 0.012 - 0.09, -1.2 - i * 0.06);
     b.sym((k, n) => { for (let i = 0; i < 4; i++) b.add(cone(0.017, 0.14 - i * 0.02, 5), 'fore' + n, SPINE, k * (b.arm.el[0] + i * 0.012), b.arm.el[1] - i * 0.06, b.arm.el[2] - 0.05 + i * 0.01, -2.2); for (let i = 0; i < 3; i++) b.add(cone(0.02, 0.12, 5), 'foot' + n, TOOTH, k * (0.115 + (i - 1) * 0.026), 0.03, 0.2, 1.57); b.f('chest', PALE, [k * 0.05, 1.36, 0.16], [k * 0.12, 1.24, 0.11], 0.014, 0.01).f('chest', PALE, [k * 0.045, 1.31, 0.165], [k * 0.12, 1.19, 0.1], 0.014, 0.01); });

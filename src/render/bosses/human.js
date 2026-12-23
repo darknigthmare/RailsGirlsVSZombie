@@ -1,6 +1,6 @@
 // Corps humanoïdes des boss : anatomie complète en unités « 1,80 m », puis jeu d'acteur commun à toutes les familles de gestes.
 import { p } from './body.js';
-import { cone, sphere, teeth, cloth } from './geo.js';
+import { cone, sphere, teeth, cloth, box, dome, ring, cyl } from './geo.js';
 import { clamp, ease, mix } from './actor.js';
 
 const DARK = p(0x0a0606, 'gland', { r: 0.3 }), MOUTH = p(0x3a0a0a, 'gland'), TOOTH = p(0xb9a67c, 'bone');
@@ -25,6 +25,8 @@ export function human(b, o = {}) {
     b.f('chest', top, [k * sh * 0.72, 1.36, z * 0.3 - 0.03], [k * 0.085 * m, 1.1, z * 0.15 - 0.03], 0.064 * m, 0.035 * m, { k: 0.05 }).f('chest', top, [k * 0.03, A + 0.08, z * 0.65 - 0.02], [k * sh * 0.86, A + 0.02, z * 0.45 - 0.02], 0.047 * m, 0.05 * m, { k: 0.05 }).f('chest', top, [k * 0.05, 1.42, z * 0.3 - 0.09 * m], [k * 0.05, 1.2, z * 0.1 - 0.08 * m], 0.06 * m, 0.045 * m);
     for (let i = 0; i < 3; i++) { if (belly < 0.05) b.ball(i ? 'spine' : 'chest', top, [k * 0.034 * m, 1.2 - i * 0.068, z * 0.25 + (0.105 - i * 0.004) * m * (waist * 0.5 + 0.5)], 0.034 * m, { e: [1, 0.85, 0.6], k: 0.022 }); b.f('chest', top, [k * 0.1 * m, 1.2 - i * 0.04 + 0.05, z * 0.25 + 0.05], [k * 0.13 * m, 1.24 - i * 0.04 + 0.05, z * 0.25 - 0.01], 0.022 * m, 0.02 * m, { k: 0.02 }); }
     if (ribs) for (let i = 0; i < 4; i++) b.f('chest', top, [k * 0.03, 1.22 + i * 0.045, z * 0.35 + 0.115 * m], [k * 0.13 * m, 1.25 + i * 0.045, z * 0.3 + 0.03], 0.015, 0.013, { k: 0.012 });
+    b.f('chest', top, [k * 0.03, A + 0.005, z * 0.5 + 0.075 * m], [k * sh * 0.85, A + 0.02, z * 0.45 + 0.03], 0.014 * m, 0.016 * m, { k: 0.022 }).f('spine', top, [k * 0.115 * m * waist, 1.15, z * 0.2 + 0.01], [k * 0.105 * m * waist, 1.0, 0.02], 0.036 * m, 0.045 * m, { k: 0.03 });
+    b.f('arm' + n, arms, [k * (el[0] - 0.012), el[1] + 0.075, el[2] + 0.026], [k * el[0], el[1] - 0.02, el[2] + 0.028], 0.017 * m, 0.012 * m, { k: 0.018 }).ball('fore' + n, fore, [k * (el[0] + 0.004), el[1] + 0.004, el[2] - 0.03 * m], 0.02 * m, { k: 0.018 }).f('fore' + n, fore, [k * mix(el[0], wr[0], 0.55), mix(el[1], wr[1], 0.55), mix(el[2], wr[2], 0.55) + 0.026 * m], [k * wr[0], wr[1] + 0.01, wr[2] + 0.02 * m], 0.012 * m, 0.008 * m, { k: 0.014 });
     // Bras.
     b.ball('arm' + n, arms, [k * (sh + 0.012), A - 0.005, z * 0.45], 0.072 * m, { e: [1, 1.12, 1], k: 0.04 }).f('arm' + n, arms, [k * (sh + 0.012), A - 0.05, z * 0.45 + 0.014], [k * el[0] * 0.985, el[1] + 0.05, el[2] + 0.014], 0.05 * m, 0.044 * m).f('arm' + n, arms, [k * (sh + 0.022), A - 0.06, z * 0.45 - 0.025], [k * el[0], el[1] + 0.03, el[2] - 0.016], 0.047 * m, 0.034 * m);
     b.f('fore' + n, fore, [k * el[0], el[1], el[2]], [k * mix(el[0], wr[0], 0.35), mix(el[1], wr[1], 0.35), mix(el[2], wr[2], 0.35)], 0.04 * m, 0.047 * m).f('fore' + n, fore, [k * mix(el[0], wr[0], 0.3), mix(el[1], wr[1], 0.3), mix(el[2], wr[2], 0.3)], [k * wr[0], wr[1], wr[2]], 0.044 * m, 0.027 * m);
@@ -33,6 +35,8 @@ export function human(b, o = {}) {
     b.ball('shin' + n, q, [k * (hip + 0.012), 0.5, 0.042], 0.047 * L).f('shin' + n, q, [k * (hip + 0.012), 0.46, 0.012], [k * (hip + 0.018), 0.13, -0.012], 0.05 * L, 0.036 * L).f('shin' + n, q, [k * (hip + 0.018), 0.42, -0.03], [k * (hip + 0.016), 0.27, -0.032], 0.05 * L, 0.036 * L);
     b.f('shin' + n, boots, [k * (hip + 0.018), 0.22, -0.018], [k * (hip + 0.018), 0.1, -0.018], 0.056 * L, 0.05 * L, { k: 0.02 }).f('foot' + n, boots, [k * (hip + 0.018), 0.055, -0.045], [k * (hip + 0.032), 0.045, 0.145], 0.052 * L, 0.044 * L, { e: [1, 0.95, 1], k: 0.03 }).f('foot' + n, boots, [k * (hip + 0.018), 0.09, -0.02], [k * (hip + 0.025), 0.07, 0.07], 0.05 * L, 0.04 * L);
   });
+  // Bottes : semelle crantée, bout renforcé, talon, laçage.
+  if (o.sole !== false) { const L = Math.sqrt(m), sole = o.solePaint ?? p(0x0a0a0b, 'leather', { r: 0.9 }), x0 = hip + 0.026; b.sym((k, n) => { b.add(box(0.1 * L, 0.028, 0.3 * L, 0.012), 'foot' + n, sole, k * x0, 0.014, 0.052).add(box(0.086 * L, 0.045, 0.085, 0.012), 'foot' + n, sole, k * (hip + 0.019), 0.028, -0.062).add(dome(0.054 * L, 1.45, { dent: 0, n: 16 }), 'foot' + n, o.toe ?? boots, k * (hip + 0.031), 0.036, 0.152, 0.25, 0, 0, 1, 0.8, 1.05).add(ring(0.056 * L, 0.009, 18), 'shin' + n, sole, k * (hip + 0.018), 0.225, -0.018, 1.57); for (let i = 0; i < 6; i++) b.add(cyl(0.0045, 0.0045, 0.062 * L, 6), i > 2 ? 'shin' + n : 'foot' + n, sole, k * (hip + 0.021), 0.108 + i * 0.019, i > 2 ? 0.032 * L + 0.004 : 0.065 * L - i * 0.012, 0, 0, 1.57 + (i % 2 ? 0.35 : -0.35)); }); }
   // Mains.
   b.layer(cell * 0.62, { k: 0.012 });
   b.sym((k, n) => {

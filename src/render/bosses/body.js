@@ -125,12 +125,15 @@ export class Body {
       };
       spread(surface(L.parts, L.cell, L.noise, weigh), chained);
     }
-    const N = new T.Matrix3();
+    const N = new T.Matrix3(), S = this.s, solid = this.layers.flatMap(L => L.parts.some(q => String(q.bone)[0] === '@') ? [] : L.parts), R1 = 0.03 * S, R2 = 0.1 * S;
+    // Ombre de contact : une pièce rigide s'assombrit là où elle touche la chair.
+    const contact = s => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]); } const near = solid.filter(q => !q.cut && [0, 1, 2].every(i => q.lo[i] < hi[i] + R2 * 1.5 && q.hi[i] > lo[i] - R2 * 1.5)); if (!near.length) return;
+      for (let v = 0; v < s.pos.length; v += 3) { const [x, y, z, a, b, c] = [s.pos[v], s.pos[v + 1], s.pos[v + 2], s.nor[v], s.nor[v + 1], s.nor[v + 2]], k = q => Math.max(0, Math.min(1, field(near, x + a * q, y + b * q, z + c * q) / q)); s.col[v / 3 * 4 + 3] = 0.25 + 0.3 * k(R1) + 0.45 * k(R2); } };
     for (const { geo, bone, paint, m } of this.pieces) {
       const g = geo, n = g.attributes.position.count, s = { pos: new Float32Array(g.attributes.position.array), nor: new Float32Array(g.attributes.normal.array), col: new Float32Array(n * 4), mat: new Float32Array(n * 4), si: new Uint16Array(n * 4), sw: new Float32Array(n * 4) };
       const vp = new T.BufferAttribute(s.pos, 3), vn = new T.BufferAttribute(s.nor, 3); vp.applyMatrix4(m); N.getNormalMatrix(m); vn.applyNormalMatrix(N); const flip = m.determinant() < 0, chain = String(bone)[0] === '@' ? this.chains[bone.slice(1)] : null, bi = id.get(bone) ?? 0;
       for (let v = 0; v < n; v++) { s.col.set(paint.c, v * 4); s.col[v * 4 + 3] = 1; s.mat.set([paint.m, paint.r, paint.g, paint.k], v * 4); if (chain) this.chainWeight(chain, s.pos[v * 3], s.pos[v * 3 + 1], s.pos[v * 3 + 2], v, s.si, s.sw); else { s.si[v * 4] = bi; s.sw[v * 4] = 1; } }
-      const ix = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, i) => i); if (flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } s.tri = ix; spread(s, bone);
+      const ix = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, i) => i); if (flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } s.tri = ix; if (!chain) contact(s); spread(s, bone);
     }
     let nv = 0, nt = 0; for (const s of sets) { nv += s.pos.length / 3; nt += s.tri.length; }
     const out = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 4), aMat: new Float32Array(nv * 4), skinIndex: new Uint16Array(nv * 4), skinWeight: new Float32Array(nv * 4) }, index = new Uint32Array(nt); let v = 0, t = 0;
