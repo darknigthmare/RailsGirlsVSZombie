@@ -39,7 +39,7 @@ export const MODE002 = {
     else {
       const ch = s.chapterRules = chapterInfo(n), k = Math.max(1, 5 / s.gens.length), soft = ch.waves ? 0 : Math.min(0, (30000 / s.rules.bossHp) ** 0.6 - 1),
         // Un boss deux fois plus solide frappe deux fois plus longtemps : la plateforme encaisse mieux pendant l'assaut, pour que la fin reste une affaire d'esquive.
-        base = { id: 'chapitre', stats: { charge: ch.waves ? 0 : 10 / ch.days * k - 1, pilotDamage: o => (o.phase === 'boss' ? soft : 0) } };
+        base = { id: 'chapitre', stats: { charge: ch.waves ? 0 : 11 * (ch.supply ?? 1) / ch.days * k - 1, pilotDamage: o => (o.phase === 'boss' ? soft : 0) } };
       // Peu de générateurs sur la carte : chacun est plus solide, pour que le réseau vaille toujours cinq Standard.
       s.fx.set('chapter', [base, ...(ch.waves ? [HOLD] : []), ...(ch.effects ?? []), ...(s.map.step ? [] : ch.danger?.effects ?? []), ...consequences(s.config.choices, n)]);
       if (k > 1) { s.fx.set('chapter-hp', [{ id: 'chapitre-pv', stats: { genHp: k - 1 } }]); for (const g of s.gens) g.hp = g.max = g.max * k; }

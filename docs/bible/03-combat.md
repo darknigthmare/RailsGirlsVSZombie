@@ -119,6 +119,18 @@ Un emplacement principal, deux secondaires, un support. Budget de 100 points d'�
 
 Une secondaire automatique inflige 25 % de ses dégâts nominaux et suit une consigne : *Focus* (ma cible), *Guardian* (près des générateurs), *Crowd* (groupes), *Elite*, *Interceptor* (projectiles et volants), *Manual*. L'arme principale doit rester la source de plus de 60 % des dégâts.
 
+### Le support
+
+Un petit module posé derrière la tourelle, au choix, pour 15 points d'énergie. Il aide un peu, tout le temps, et ne remplace jamais un achat. Cerberus (T018) n'en porte pas. Une alimentation abîmée l'affaiblit, comme les secondaires.
+
+| Support | Effet | Quand le prendre |
+|---|---|---|
+| Bras de réparation | Rend 0,35 point par seconde au générateur le plus abîmé. Ne relève jamais un générateur détruit, et reste inerte là où la réparation est interdite | On perd du réseau petit à petit |
+| Échangeur thermique | L'arme principale refroidit 12 % plus vite | Arme qui chauffe |
+| Bouclier d'appoint | Toutes les 15 s, un bouclier de 8 points pour la plateforme. Il ne s'accumule pas | Boss, tireurs, agrippes |
+
+Valeurs choisies par cette édition ([D64](17-decisions.md)).
+
 ## Défense personnelle
 
 Un infecté qui atteint la plateforme grimpe dessus. Alerte d'au moins 1,2 s avec direction, puis le joueur presse **V** pour riposter, ou maintient pour se protéger. Retour au tir en moins de 0,8 s. Deux envahisseurs au maximum. Échec : la plateforme perd 15 % de blindage et le tir est coupé 1,5 s.
