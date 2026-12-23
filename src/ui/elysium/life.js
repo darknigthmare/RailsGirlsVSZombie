@@ -20,8 +20,8 @@ export function book(profile) {
 export const chapter = p => p.data.campaign.chapter, slotOf = p => 3 - Math.max(0, Math.min(3, p.data.evening.moments)), hour = p => HOURS[slotOf(p)];
 export const isOpen = (p, id) => room(id).open <= chapter(p);
 export const recruited = p => NAMES.filter(n => p.data.heroes[n]?.unlocked && n !== gone(p));
-// Au chapitre 19, une pilote part seule. Elle manque au dépôt jusqu'au dernier siège.
-export function gone(p) { const a = away(p); return a && !p.data.campaign.done[20] ? a.name : null; }
+// Au chapitre 19, une pilote part seule. Elle n'est plus dans les salles, mais sa radio répond : vivre un de ses événements la ramène.
+export function gone(p) { const a = away(p); return a && !a.back ? a.name : null; }
 const mix = (...v) => { let h = 2166136261; for (const c of v.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
 // --- Présences -------------------------------------------------------------------------------------------
