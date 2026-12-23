@@ -9,7 +9,7 @@ const PRESET = [{ aa: 'fxaa', scale: 67 }, { aa: 'fxaa', scale: 85 }, { aa: 'taa
 export function graphicsOf(o, tier) { const out = { tier, adaptive: o.quality === 'auto' }; for (const k in GRAPHICS) { const v = o.graphics?.[k] ?? 'auto'; out[k] = v !== 'auto' ? v : PRESET[tier][k] ?? (k === 'fps' ? 60 : tier); } out.adaptive &&= (o.graphics?.scale ?? 'auto') === 'auto'; return out; }
 export const THEMES = ['pink', 'tactical', 'gothic', 'cyber'];
 export const CAMERAS = ['CAM001', 'CAM002', 'CAM003', 'CAM004', 'CAM005', 'CAM006'];
-export const BUSES = ['master', 'music', 'weapons', 'enemies', 'voice', 'ambience', 'ui'];
+export const BUSES = ['master', 'music', 'sfx', 'weapons', 'foes', 'voice', 'ambience', 'ui'];
 
 export const defaults = (reduced = false, touch = false) => ({
   seen: false, lang: 'fr', theme: 'pink', hud: 'full', text: 100, contrast: false, palette: 'standard', reticle: 'cross', reticleColor: '#ffffff', reticleSize: 100, outline: false, outlineColor: '#ffcc66',
@@ -17,7 +17,7 @@ export const defaults = (reduced = false, touch = false) => ({
   gore: 1, level: 'Tactical', physics: 2, wear: true, phobiaInsects: false, phobiaRats: false,
   quality: 'auto', graphics: { gi: 'auto', reflections: 'auto', clouds: 'auto', shadows: 'auto', water: 'auto', volumes: 'auto', aa: 'auto', scale: 'auto', fps: 60 }, motion: reduced ? 0.35 : 1, shake: reduced ? 20 : 100, hitstop: 100, fov: 55, camera: 'CAM001', blur: !reduced, calm: false, clear: false,
   speed: 100, autoFire: touch, aimAssist: touch ? 35 : 0, holdFire: 'hold', holdAim: 'hold', holdGuard: 'hold', oneHand: 'off', padSpeed: 100, touchSize: 62, touchOpacity: 70, layout: 'azerty', hints: true, bindings: {},
-  master: 0.8, music: 0.5, weapons: 0.9, enemies: 0.9, voice: 0.9, ambience: 0.7, ui: 0.8,
+  master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8,
   hero: 'Ashley', partner: null, weapon: 'W001', evolution: null, secondaries: [], platform: 'T001', armor: 'ARM02', superweapon: 'SW01', superVariant: null, profile: null, secondWeapon: null, crisis: '0', map: 'M001', mode: 'MODE001', learned: {}
 });
 
@@ -44,7 +44,7 @@ export function restore(saved, base) {
     if (f?.kind === 'range') { const n = Number(v), s = f.scale ?? 1; if (Number.isFinite(n)) o[k] = Math.min(f.max / s, Math.max(f.min / s, n)); } else if (f?.kind === 'pick') { if (f.list.includes(v)) o[k] = v; }
     else if (f?.kind === 'flag') o[k] = !!v; else if (f?.kind === 'color') { if (/^#[0-9a-f]{6}$/i.test(v)) o[k] = v; } else if (base[k] === null || v === null || typeof v === typeof base[k]) o[k] = v;
   }
-  if (saved.outfit && !saved.level) o.level = saved.outfit === 'Tactical' ? 'Tactical' : 'Glamour'; if (typeof saved.sfx === 'number' && saved.weapons === undefined) o.weapons = o.enemies = saved.sfx;
+  if (saved.outfit && !saved.level) o.level = saved.outfit === 'Tactical' ? 'Tactical' : 'Glamour'; if (typeof saved.sfx === 'number' && saved.weapons === undefined) o.weapons = o.foes = saved.sfx; if (typeof saved.enemies === 'number') o.foes = saved.enemies;
   if (!Array.isArray(o.secondaries)) o.secondaries = []; if (!o.bindings || typeof o.bindings !== 'object') o.bindings = {}; if (!o.learned || typeof o.learned !== 'object') o.learned = {}; return o;
 }
 // La vitesse réduite et l'assistance forte séparent les classements, rien d'autre.

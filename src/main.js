@@ -81,12 +81,12 @@ class App {
   choose(k, v) { options[k] = v; this.save(); if (!this.pilot) return; if (k === 'hero' || k === 'level' || k === 'outfit') this.dress(); if (k === 'weapon' || k === 'platform') this.arm(options); }
   option(k, v, quiet) {
     if (k.startsWith('graphics.')) { options.graphics[k.slice(9)] = v; k = 'graphics'; } else options[k] = v; if (k === 'graphics' || k === 'quality') this.setGraphics(); const { fx, horde, pilot, sound } = this; if (k === 'motion' && pilot) pilot.motion = v; if (k === 'gore' && fx) { fx.gore = horde.gore = v > 0; fx.goreLevel = horde.goreLevel = v; if (fx.decals) fx.decals.visible = v > 0; }
-    if (sound.volume && (k in sound.volume || (k === 'weapons' && 'sfx' in sound.volume))) { sound.volume[k in sound.volume ? k : 'sfx'] = v; sound.apply(); } if (k === 'level' || k === 'physics' || k === 'wear') { if (pilot && !quiet) this.dress(); } this.comfort?.option(k, v); if (k === 'bindings') this.controls.rebind(); if (!quiet) { this.save(); this.ui.settings(); }
+    if (k in sound.volume) { sound.volume[k] = v; sound.apply(); } if (k === 'level' || k === 'physics' || k === 'wear') { if (pilot && !quiet) this.dress(); } this.comfort?.option(k, v); if (k === 'bindings') this.controls.rebind(); if (!quiet) { this.save(); this.ui.settings(); }
   }
   // Image : chaque module de rendu lit app.graphics et peut offrir setGraphics(graphics) pour changer à chaud. Le niveau global ne change qu'au rechargement.
   setGraphics() {
     if (!this.renderer) return; const tier = options.quality === 'auto' || query.has('q') ? this.tier : options.quality, g = this.graphics = graphicsOf(options, tier); this.needsReload = Math.min(2, tier) !== Math.min(2, this.built);
-    for (const m of [this.stream, this.sky, this.post, this.world, this.fx, this.horde]) m?.setGraphics?.(g); this.top = this.maxRatio(); if (!query.has('ratio')) { this.ratio = Math.min(this.ratio, this.top); if (!g.adaptive) this.ratio = this.top; if (this.comfort) this.resize(); }
+    for (const m of [this.stream, this.sky, this.post, this.world, this.fx, this.horde]) m?.setGraphics?.(g); this.sound.setQuality(Math.min(1, tier)); this.top = this.maxRatio(); if (!query.has('ratio')) { this.ratio = Math.min(this.ratio, this.top); if (!g.adaptive) this.ratio = this.top; if (this.comfort) this.resize(); }
   }
   maxRatio() { return Math.max(0.4, Math.min(devicePixelRatio, 2) * this.graphics.scale / 100); }
   imageNow() { const s = this.renderer.getDrawingBufferSize(new T.Vector2()); return { w: s.x, h: s.y, fps: Math.round(1 / (this.avg ?? 1 / 60)) }; }
@@ -107,7 +107,7 @@ class App {
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
-    this.sound.start(); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
+    this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
     if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
     if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
@@ -123,7 +123,7 @@ class App {
   watch(game) { game.ledger = { gens: {}, foes: {} }; game.fx.set('zz-ledger', [{ id: 'ledger', on: { genHit: (s, c) => { const l = game.ledger, v = Math.min(c.gen.hp, Math.max(0, c.value)), who = c.from?.name ?? 'other'; l.gens[c.gen.uid] = (l.gens[c.gen.uid] ?? 0) + v; l.foes[who] = (l.foes[who] ?? 0) + v; }, dayStart: () => { game.ledger = { gens: {}, foes: {} }; } } }]); }
   // Toute action de menu passe par ici : jouée sur la partie, et notée pour la reprise.
   act(name, ...args) { const g = this.game, ok = COMMANDS[name] ? COMMANDS[name](g, ...args) : g[name](...args); if (ok !== false && ok !== null) this.journal?.act(name, ...args.map(pack)); return ok; }
-  next() { this.sound.start(); this.act('startDay'); this.ui.close(); this.setMode('fight'); this.controls.clear(); this.store(); this.consume(); }
+  next() { this.sound.start({ quality: this.quality }); this.act('startDay'); this.ui.close(); this.setMode('fight'); this.controls.clear(); this.store(); this.consume(); }
   judge() { if (this.act('launchJudgment')) { this.ui.close(); this.setMode('fight'); this.controls.clear(); this.consume(); } }
   pause(on = !this.paused) { if (this.mode !== 'fight') return; this.paused = on; this.controls.clear(); this.pending = {}; if (on) { this.ui.pause(); this.renderer.domElement.style.cursor = ''; this.store(); } else { this.ui.close(); this.renderer.domElement.style.cursor = 'none'; } }
   abandon() { write(RUN, null); this.savedRun = undefined; this.home(); }
@@ -133,7 +133,7 @@ class App {
   // --- Reprise ----------------------------------------------------------------------------
   store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { write(RUN, null); this.savedRun = undefined; this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
   async resume() {
-    const text = read(RUN); if (!text) return false; this.sound.start(); this.ui.close(); await progress(5, t('load.replay'));
+    const text = read(RUN); if (!text) return false; this.sound.start({ quality: this.quality }); this.ui.close(); await progress(5, t('load.replay'));
     try {
       const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
@@ -141,7 +141,7 @@ class App {
     } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
   }
 
-  consume() { for (const e of this.game.events) this.ui.event(e); consume(this); }
+  consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
   async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
