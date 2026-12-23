@@ -35,6 +35,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D29 | Ambition visuelle | Bon rendu web | Le plus beau possible dans un navigateur, avec les mêmes intentions que la version Unreal : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
 | D30 | Plateformes | Web, mobile, PC | Navigateur sur PC d'abord, mobile en qualité légère. PC natif et consoles avec Unreal, plus tard | Conséquence de D28 | Tranché |
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
+| D50 | Cycle du jour | Crépuscule au jour 1, aube au jour 10 | L'heure avance pendant le combat : chaque jour du siège a sa tranche d'heures (crépuscule au jour 1, vraies nuits, aube au jour 10). Réglage `clock` : `siege` par défaut, `full` pour dix journées complètes de l'aube au soir, `fixed` pour figer l'heure. | La page 19 fixe le crépuscule du jour 1 et l'aube du jour 10 ; une journée complète chaque jour les effacerait. | À confirmer |
 
 ## Ce que cette édition a inventé
 

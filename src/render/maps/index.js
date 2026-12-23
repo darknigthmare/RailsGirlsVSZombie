@@ -13,6 +13,7 @@
 //   indoor     true : la météo reste dehors. Sans shelter, toute la carte est à l'abri. Le ciel se voit encore par les fenêtres et les verrières.
 //   room       { up, side, close [1] } : couleurs linéaires de la lumière d'une pièce, à la place du ciel. close 1 : aucun ciel visible ; 0,5 : à moitié.
 //   shelter    trois rectangles au plus [x0, z0, x1, z1, hauteur] sous lesquels rien ne tombe ni ne se dépose. Le tableau peut changer en cours de partie.
+//   eaves      bords de toit qui gouttent sous la pluie : [[x0, z0, x1, z1, hauteur], ...], huit au plus avec ceux des abris.
 //   floor      couleur du sol renvoyée par les reflets. ground [0] hauteur du sol principal. shadow [26] demi-largeur couverte par les ombres. flash [1] force des éclairs.
 //   look       étalonnage : { shadow: [r, g, b], light: [r, g, b], sat, exposure }.
 // view : cadrages de la carte dans le repère de la plateforme, { shop: { pos, look }, title: { pos, look } }, si l'orbite par défaut traverse un mur.
