@@ -12,8 +12,8 @@ export const ROUTES = { amitié: 'ami', romance: 'romance' };
 // Carnet propre à Elysium, rangé dans la sauvegarde. Il se crée tout seul dans les anciennes parties.
 export function book(profile) {
   const d = profile.data, b = d.elysium ??= {};
-  for (const k of ['talks', 'met', 'day', 'lent']) if (!b[k] || typeof b[k] !== 'object') b[k] = {};
-  for (const k of ['duos', 'decor', 'gifts']) if (!Array.isArray(b[k])) b[k] = [];
+  for (const k of ['talks', 'met', 'day', 'lent', 'scores']) if (!b[k] || typeof b[k] !== 'object') b[k] = {};
+  for (const k of ['duos', 'decor', 'gifts', 'claw']) if (!Array.isArray(b[k])) b[k] = [];
   if (b.day.evening !== d.evening.count) b.day = { evening: d.evening.count, talked: [], acted: [], gifted: [], heard: [], work: null };
   return b;
 }
@@ -82,6 +82,9 @@ export function give(p, name, id) {
   const g = giftById[id], b = book(p); if (!g || !p.data.heroes[name]?.unlocked || b.day.gifted.includes(name) || !p.pay(g.cost)) return null;
   b.day.gifted.push(name); if (!known(p, name, id)) b.gifts.push(`${name}:${id}`); const t = taste(name, id); return { taste: t, text: CAST[name].thanks[t], ...bump(p, name, t === 'meh' ? GAIN.small : GAIN.gift) };
 }
+// Meilleur résultat par épreuve, en plus du record général du Profil : { stars, best }.
+export function keepScore(p, id, variant, level, { stars, score }) { const l = book(p).scores[id] ??= {}, m = l[variant] ??= { stars: 0, best: 0, level: 0 }; if (stars > m.stars) m.stars = stars; if (stars && level > m.level) m.level = level; if (score > m.best) m.best = score; return m; }
+export const scoreOf = (p, id, variant) => book(p).scores[id]?.[variant] ?? null;
 export const canAct = (p, name) => !!p.data.heroes[name]?.unlocked && !book(p).day.acted.includes(name) && p.data.evening.moments > 0;
 // Une activité à deux (mini-jeu, sources, jardin, cinéma) : un moment, +4, une fois par soirée et par pilote.
 export function activity(p, name) { if (!canAct(p, name) || !p.spendMoment()) return null; book(p).day.acted.push(name); return bump(p, name, GAIN.activity); }
