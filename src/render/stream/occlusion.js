@@ -6,7 +6,8 @@ const W = 96, H = 54, v = new T.Vector4(), m = new T.Matrix4();
 export class Occlusion {
   constructor() { this.depth = new Float32Array(W * H); this.boxes = []; this.count = 0; this.on = false; }
   // boxes : [{ matrix, size: [l, h, p], owner? }] en mètres. owner : objet qui les porte ; caché ou déplacé, ses volumes suivent. On rétrécit d'un rien pour rester prudent.
-  set(boxes) { this.boxes = boxes.map(b => ({ m: b.matrix.clone(), local: b.owner ? b.matrix.clone() : null, owner: b.owner, h: b.size.map(s => s / 2 - 0.05) })); }
+  // Un objet cloné recopie ses données en JSON : la matrice n'est alors plus qu'une liste de nombres, que l'on accepte aussi.
+  set(boxes) { const M = b => new T.Matrix4().fromArray(b.matrix.elements); this.boxes = boxes.map(b => ({ m: M(b), local: b.owner ? M(b) : null, owner: b.owner, h: b.size.map(s => s / 2 - 0.05) })); }
   // Dessine les volumes vus de la caméra. La profondeur gardée est la plus lointaine du volume dans chaque case : jamais trop optimiste.
   draw(camera, max = 24) {
     this.depth.fill(1e9); this.count = 0; m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.vp = m.clone(); const c = camera.matrixWorld.elements; if (!this.boxes.length) { this.on = false; return; }

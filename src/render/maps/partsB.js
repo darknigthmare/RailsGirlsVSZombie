@@ -38,7 +38,7 @@ const PLANKS = `float pu=abs(vWN.x)>.6?vW.z:vW.x;vec2 kq=vec2(pu/.24,vW.y*.35);f
 // Pied des murs : la crasse et l'ombre remontent sur un bon mètre, de façon irrégulière. Sans effet en étage ni sous le niveau zéro.
 const FOOT = `float fo=smoothstep(1.25,.0,vW.y+(n3(vW*vec3(1.7,.9,1.7))-.5)*.7)*step(-.25,vW.y)*step(abs(normalize(vWN).y),.7);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.47,.44),fo);`;
 // Même ombre côté sol : carte vue de dessus, calculée une fois à partir de tout ce qui est bâti près du sol.
-const MAP = 128, CELLS = 384, SHADE = /* glsl */`{vec2 fu=vW.xz/${MAP}.+.5;float ft=texture2D(tFoot,fu).r;float fe=ft*(.75+.5*n2(vW.xz*3.1));diffuseColor.rgb*=1.-.62*fe;
+const MAP = 128, CELLS = 384, SHADE = /* glsl */`{vec2 fu=vW.xz/${MAP}.+.5;float ft=texture2D(tFeet,fu).r;float fe=ft*(.75+.5*n2(vW.xz*3.1));diffuseColor.rgb*=1.-.62*fe;
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.93,.78),fe*.6);gDetail+=(n2(vW.xz*11.)-.5)*.35*smoothstep(.15,.6,ft);}`;
 const SWAY = 'vec4 gp=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\ngp=instanceMatrix*gp;\n#endif\nfloat gh=max(position.y,0.),' +
   'gk=sin(uTime*1.7+gp.x*.35+gp.z*.27)*.6+sin(uTime*3.9+gp.x*1.3-gp.z)*.25+uWind.z*.8;transformed.xz+=uWind.xy*gk*gh*gh*';
@@ -102,8 +102,8 @@ export class Place {
     const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}${SHADE}`, key: this.id, ...opts }),
       m = g.mesh.material, old = m.onBeforeCompile;
     m.onBeforeCompile = c => {
-      Object.assign(c.uniforms, uniforms, { tFoot: { value: this.footTex } }); old.call(m, c);
-      c.fragmentShader = c.fragmentShader.replace('float gDetail,', `uniform sampler2D tFoot;${head}float gDetail,`).replace('#include <emissivemap_fragment>',
+      Object.assign(c.uniforms, uniforms, { tFeet: { value: this.footTex } }); old.call(m, c);
+      c.fragmentShader = c.fragmentShader.replace('float gDetail,', `uniform sampler2D tFeet;${head}float gDetail,`).replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n${emissive}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${metal}`);
     }; return g;
   }
