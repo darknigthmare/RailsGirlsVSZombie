@@ -24,7 +24,7 @@ const BLANK = new T.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = tr
 export class Ground {
   // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
   constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
-    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [320, 576, 896][q];
+    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [320, 576, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;

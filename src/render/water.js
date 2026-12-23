@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { G, FOG } from './env.js';
 import { NOISE } from './glsl.js';
+import { LENS, due } from './stream/layers.js';
 import { KEEP, WAKE, coverFor, heightAt, openAt, rainDrops, shoreDistance, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
 
 // waves : [amplitude, longueur, raideur, angle, vitesse]. deep : couleur diffusée par la masse. absorb : extinction par mètre. rough : agitation fine.
@@ -43,7 +44,7 @@ const CELL = /* glsl */`float cellAt(vec2 p,float n){vec2 i=floor(p),q=fract(p);
 
 export class Water {
   constructor({ parent, root = parent, renderer, quality = 1, kind = 'sea', y = 0, size = [120, 120], x = 0, z = 0, seg, depth = '3.', bed = '', flow, share = null, soft = false, tint, swell = 1, damp = y, area = 56 }) {
-    const k = this.kind = KINDS[kind], ice = kind === 'ice', span = [320, 576, 896][quality];
+    const k = this.kind = KINDS[kind], ice = kind === 'ice', span = [320, 576, 1024][quality];
     this.name = kind; this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.share = share; this.level = y; this.high = damp; this.gore = true; this.swell = swell; this.extra = []; this.time = 0; this.trains = trains(k.waves); this.weather = null; this.floating = []; this.wakes = []; this.drops = [];
     if (!share) { this.mirror = new T.WebGLRenderTarget(span, Math.round(span * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4(); }
     const v4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)), [w, d] = size, sx = seg ?? [70, 120, 180][quality], sz = Math.max(2, Math.round(sx * Math.min(1.6, d / w)));

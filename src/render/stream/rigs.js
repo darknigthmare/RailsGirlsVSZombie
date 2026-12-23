@@ -48,6 +48,7 @@ class Lot extends T.BatchedMesh {
   dispose() { this._indirectTexture.dispose(); this._matricesTexture = this._indirectTexture = null; this.dispatchEvent({ type: 'dispose' }); return this; }
 }
 
+const drop = lots => { for (const l of lots ?? []) { l.material.dispose(); l.customDepthMaterial?.dispose(); l.dispose(); } return null; };
 export class Rigs {
   // roots : fonction qui donne les racines à parcourir. reflect : visible dans les flaques ; probe : dans la sonde.
   constructor(scene, camera, roots, { probe = false, min = 2 } = {}) { Object.assign(this, { scene, camera, roots, probe, min }); this.lots = []; this.parts = []; this.held = new Map(); this.sign = ''; this.group = new T.Group(); this.group.name = 'équipages'; this.group.matrixAutoUpdate = false; scene.add(this.group); }
@@ -57,9 +58,9 @@ export class Rigs {
     const kept = [...sets.values()].filter(l => l.length >= this.min || l.some(o => o.castShadow || held.get(o)?.cast)), sign = kept.map(l => l.map(o => o.id).join()).join('|'), late = this.parts.some(p => p.form.open && levelsOf(p.o.geometry).state !== 'calcul'); if (sign === this.sign && !late) return false; this.build(kept, sign); return true;
   }
   build(sets, sign) {
-    const before = this.held; this.clear(true); this.sign = sign; if (!sets.length) return; const all = sets.flat(), { geometry, forms } = pack(new Set(all.map(o => o.geometry))); this.geometry = geometry;
+    const before = this.held, old = this.lots; this.clear(true); this.sign = sign; if (!sets.length) { drop(old); return; } const all = sets.flat(), { geometry, forms } = pack(new Set(all.map(o => o.geometry))); this.geometry = geometry;
     const texels = all.length * 8, side = Math.max(4, Math.ceil(Math.sqrt(texels) / 4) * 4), data = this.data = new Float32Array(side * side * 4); this.matrices = new T.DataTexture(data, side, side, T.RGBAFormat, T.FloatType); this.matrices.needsUpdate = true; const cs = Math.ceil(Math.sqrt(all.length * 2)), tint = this.tint = new Float32Array(cs * cs * 4).fill(1); this.colors = new T.DataTexture(tint, cs, cs, T.RGBAFormat, T.FloatType); this.colors.needsUpdate = true;
-    let id = 0; this.parts = all.map(o => { const old = before.get(o), p = { o, id: id++, form: forms.get(o.geometry), base: o.material, level: 0, on: false, x: 0, y: 0, z: 0, r: 0, s: 1, mask: old ? old.mask : o.layers.mask, fresh: true }; if (old?.m) { data.set(old.m, p.id * 32); data.set(old.m, p.id * 32 + 16); p.fresh = false; } return p; }); const of = this.held = new Map(this.parts.map(p => [p.o, p]));
+    let id = 0; this.parts = all.map(o => { const was = before.get(o), p = { o, id: id++, form: forms.get(o.geometry), base: o.material, level: 0, on: false, x: 0, y: 0, z: 0, r: 0, s: 1, mask: was ? was.mask : o.layers.mask, fresh: true }; if (was?.m) { data.set(was.m, p.id * 32); data.set(was.m, p.id * 32 + 16); p.fresh = false; } return p; }); const of = this.held = new Map(this.parts.map(p => [p.o, p]));
     for (const l of sets) {
       const parts = l.map(o => of.get(o)), o = l[0], m = o.material, glow = glows(m); if (l.length < this.min) { parts[0].alone = true; continue; } const t = clone(m); t.defines = { ...t.defines, RIG: '' }; const lot = new Lot(this, t, parts); lot.base = m; lot.glow = glow; if (glow) { lot._colorsTexture = this.colors; t.color.setRGB(1, 1, 1); parts.forEach(p => { p.glow = true; }); }
       lot.receiveShadow = o.receiveShadow; lot.renderOrder = o.renderOrder; lot.layers.enable(REFLET); if (this.probe) lot.layers.enable(SONDE); this.group.add(lot); this.lots.push(lot); for (const p of parts) p.o.layers.mask = 0;
@@ -69,6 +70,8 @@ export class Rigs {
     for (const parts of sides.values()) { const m = new T.MeshBasicMaterial({ side: parts[0].base.side }); m.shadowSide = parts[0].base.shadowSide; const lot = new Lot(this, m, parts); lot.name = 'ombre des équipages'; lot.castShadow = lot.shade = true; lot.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); lot.layers.set(OMBRE); this.group.add(lot); this.lots.push(lot); for (const p of parts) { p.o.castShadow = false; p.cast = true; } } 
     // Branches à remettre à jour avant de copier : l'enfant direct de la racine qui porte la pièce.
     const roots = new Set(this.roots()); this.tops = new Set(this.parts.map(p => { let q = p.o; while (q.parent && !roots.has(q) && !roots.has(q.parent)) q = q.parent; return q; })); this.sync();
+    // Les anciennes matières ne partent qu'ensuite : leurs programmes servent aux nouvelles, rien n'est recompilé.
+    this.last = drop(this.last); this.last = old;
   }
   // Une fois par image, avant tout rendu : places, visibilité, couleurs. Rend vrai si une pièce a changé de matière.
   sync() {
@@ -82,6 +85,6 @@ export class Rigs {
     if (moved) this.matrices.needsUpdate = true; if (tinted) this.colors.needsUpdate = true; for (const l of this.lots) if (!l.shade && !l.glow) follow(l.base, l.material); if (lost) { this.clear(); this.scan(); }
   }
   // Rend les pièces à elles-mêmes. swap : simple reconstruction, les places connues servent encore.
-  clear(swap) { for (const p of this.parts) { if (p.o.layers.mask === 0) p.o.layers.mask = p.mask || 1; if (p.cast) p.o.castShadow = true; if (swap && this.data) p.m = this.data.slice(p.id * 32, p.id * 32 + 16); } for (const l of this.lots) { l.removeFromParent(); l.material.dispose(); l.customDepthMaterial?.dispose(); l.dispose(); } this.geometry?.dispose(); this.matrices?.dispose(); this.colors?.dispose(); this.geometry = this.matrices = this.colors = this.data = null; this.lots = []; if (!swap) { this.parts = []; this.held = new Map(); this.sign = ''; } }
+  clear(swap) { for (const p of this.parts) { if (p.o.layers.mask === 0) p.o.layers.mask = p.mask || 1; if (p.cast) p.o.castShadow = true; if (swap && this.data) p.m = this.data.slice(p.id * 32, p.id * 32 + 16); } for (const l of this.lots) l.removeFromParent(); if (!swap) { drop(this.lots); this.last = drop(this.last); } this.geometry?.dispose(); this.matrices?.dispose(); this.colors?.dispose(); this.geometry = this.matrices = this.colors = this.data = null; this.lots = []; if (!swap) { this.parts = []; this.held = new Map(); this.sign = ''; } }
   dispose() { this.clear(); this.group.removeFromParent(); }
 }

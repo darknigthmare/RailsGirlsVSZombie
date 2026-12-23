@@ -23,12 +23,12 @@ export function reflects(o) {
   const m = [o.material].flat()[0], bright = m && (m.isMeshBasicMaterial || m.isShaderMaterial || m.blending === T.AdditiveBlending); return r > (bright ? 0.3 : o.isInstancedMesh ? 0.45 : 0.8);
 }
 
-// Classe une scène. skip : sous-arbres que d'autres rangent eux-mêmes (horde, héroïne). world : racines vues par la sonde.
-export function sort(scene, { skip = new Set(), world = [] } = {}) {
-  const walk = (o, probe) => {
-    if (skip.has(o)) return; probe ||= world.includes(o); const m = o.layers; if (o.isLight) { if (!o.isPointLight && !o.isSpotLight) { m.enable(REFLET); m.enable(SONDE); } }
-    else if (m.mask & 1 && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { const on = reflects(o); m.set(0); if (on) { m.enable(REFLET); if (probe) m.enable(SONDE); } }
-    for (const c of o.children) walk(c, probe);
-  }; walk(scene, false); LENS.mirror = 1 << REFLET; LENS.probe = 1 << SONDE;
+// Classe une scène. skip : sous-arbres que d'autres rangent eux-mêmes (horde, héroïne). whole : corps en plusieurs pièces (boss), reflétés en entier. world : racines vues par la sonde.
+export function sort(scene, { skip = new Set(), whole = new Set(), world = [] } = {}) {
+  const walk = (o, probe, all) => {
+    if (skip.has(o)) return; probe ||= world.includes(o); all ||= whole.has(o); const m = o.layers; if (o.isLight) { if (!o.isPointLight && !o.isSpotLight) { m.enable(REFLET); m.enable(SONDE); } }
+    else if (m.mask & 1 && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { const on = all || reflects(o); m.set(0); if (on) { m.enable(REFLET); if (probe) m.enable(SONDE); } }
+    for (const c of o.children) walk(c, probe, all);
+  }; walk(scene, false, false); LENS.mirror = 1 << REFLET; LENS.probe = 1 << SONDE;
 }
 export function unsort() { LENS.mirror = LENS.probe = 1; }
