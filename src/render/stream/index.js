@@ -1,0 +1,141 @@
+// Streaming, niveaux de détail, mémoire et qualité adaptative. Tout passe par app.stream (créé par main.js) ; rien n'est obligatoire : une équipe qui n'appelle rien profite déjà du reste.
+//
+// CE QUI EST AUTOMATIQUE
+//   Décors   Les maillages fixes posés à la racine d'une carte sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste là, masqué : cachez-le, déplacez-le, le décor suit.
+//            Exceptions prévues : mesh.userData.keep = true (laisse-le tel quel), matières transparentes, ShaderMaterial, objets animés.
+//   Horde    Niveaux de détail (mêmes sommets, moins de triangles), imposteurs au loin, poses moins fréquentes pour les petites silhouettes, élagage par le champ, par la taille et par les immeubles.
+//   Mémoire  Au changement de partie, ce que la suivante ne demande pas est rendu.
+//   Qualité  Mesure du processeur et de la carte graphique, définition dynamique, paliers par système. Une valeur choisie à la main par le joueur n'est jamais touchée. Rien de brutal pendant un boss.
+//
+// DÉCORS PAR BLOCS (rail mobile, cartes circulaires, longues avenues)
+//   Convention : un groupe de blocs porte userData.chunk = true. ChunkStream le pose, le précharge, le cache et le libère ; voir chunks.js, avec linePlan, gridPlan et ringPlan.
+//   Construction étalée : build peut être un générateur (yield entre deux gros morceaux) ; buildKit(kit) étale la fusion d'un Kit. Une carte non découpée marche aussi : elle est réunie comme ci-dessus.
+//   Volumes qui cachent : Kit relève seul les boîtes pleines de plus de 4 m ; sinon groupe.userData.occluder = [largeur, hauteur, profondeur].
+//
+// CACHES       const models = shelf('infectés', { bytes: 96e6 }) : s'utilise comme une Map, bornée en octets. take/give comptent les utilisateurs. Voir cache.js.
+// TEXTURES     app.stream.textures.detail('metal') et .progressive((ctx, l, h) => …) : du flou au fin selon la taille à l'écran. Voir textures.js.
+// WORKERS      pool.run(nom, données) : tâches de ../workers/jobs.js, avec repli sur le fil principal. work.add(générateur, { key, rank }) : travail étalé, quelques ms par image.
+// IMPOSTEURS   mill(app.stream.foes.impostors, emplacements, places, t) : foule de fond faite des vraies espèces. Voir impostor.js.
+// NIVEAUX      levelsOf(géométrie) : trois niveaux simplifiés, squelette compris. pickLevel, pickSize, screenSize : choix par taille à l'écran avec hystérésis. Fades : fondu par trame.
+//
+// POUR main.js  new Stream(app) ; await prepare(game, ids, progression) avant une partie ; enter(world) après createMap ; leave() avant world.dispose() ; adapt(dt, app) ; before(dt) et after() autour du rendu.
+import * as T from 'three';
+import { Work, budgetFor, until, WAIT } from './schedule.js';
+import { pool } from '../workers/pool.js';
+import { Scenery } from './batch.js';
+import { ChunkStream } from './chunks.js';
+import { Occlusion, occludersOf } from './occlusion.js';
+import { Foes } from './foes.js';
+import { Textures } from './textures.js';
+import { LiveInstances } from './instances.js';
+import { compile, prime, Uploader } from './warm.js';
+import { fadeOf } from './fade.js';
+import { forge, forget, wanted } from './foundry.js';
+import { shelves, shareBudget, shelf } from './cache.js';
+import { decide, start, guessTier, machine, bench, GpuClock, ORDER } from './quality.js';
+import { measure } from './geometry.js';
+import { percentile } from './limits.js';
+import { screenSize } from './lod.js';
+
+export { ChunkStream, linePlan, gridPlan, ringPlan, evictable } from './chunks.js';
+export { shelf, shelves, Shelf } from './cache.js';
+export { levelsOf, pickLevel, pickSize, screenSize, rateFor } from './lod.js';
+export { Fades, fadeOf } from './fade.js';
+export { mill, Impostors } from './impostor.js';
+export { DETAIL_GLSL } from './textures.js';
+export { LiveInstances } from './instances.js';
+export { pool, until, WAIT };
+
+// File commune : quelques millisecondes par image pour tout ce qui peut attendre.
+export const work = new Work(); ChunkStream.current = work;
+// Fusion d'un Kit, une matière par pas : à utiliser dans un build de ChunkStream (return yield* buildKit(kit)).
+export function* buildKit(kit, group = new T.Group(), opts) { const all = kit.sets; for (const [m, list] of all) { kit.sets = new Map([[m, list]]); kit.build(group, opts); yield; } kit.sets = all; return group; }
+
+const STORE = 'dead-siege-machine', frustum = new T.Frustum(), clip = new T.Matrix4(), size = new T.Vector2(), P = new T.Vector3();
+export class Stream {
+  constructor(app) {
+    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext());
+    this.history = []; this.quality = start(app.tier ?? app.quality ?? 1); this.base = null; this.pending = true; this.compiled = 0; this.programs = 0; this.last = null; this.panel = null; this.lodOn = true; this.tick = 0; this.missing = 0; renderer.info.autoReset = false; this.view = { height: 720, occlusion: this.occlusion, frustum };
+    this.key = e => { if (e.code === 'F8') { e.preventDefault(); this.togglePanel(); } }; globalThis.addEventListener?.('keydown', this.key);
+  }
+  // Niveau de départ d'une machine inconnue : petit test au premier lancement, gardé ensuite. L'appel est fait avant la création du reste.
+  static firstTier(renderer, touch = false) {
+    try { const old = JSON.parse(localStorage.getItem(STORE) ?? 'null'); if (old?.v === 1) return old.tier; } catch { /* stockage indisponible */ } const m = machine(renderer), soft = /swiftshader|llvmpipe|software/i.test(m.renderer), ms = soft ? null : bench(renderer.getContext()); renderer.resetState(); const tier = guessTier({ ...m, touch, bench: ms });
+    try { localStorage.setItem(STORE, JSON.stringify({ v: 1, tier, bench: ms, renderer: m.renderer })); } catch { /* idem */ } return tier;
+  }
+
+  // --- Cartes -------------------------------------------------------------------------------------------------------------------------
+  // Prend en charge un décor qui vient d'être construit. Ne bloque pas : la carte s'affiche telle quelle, puis allégée dès que les Workers ont fini.
+  enter(world, report) {
+    this.leave(); const root = world?.root ?? world?.group; this.world = world; if (!root) return Promise.resolve(); this.occlusion.set(occludersOf(root)); const s = this.scenery = new Scenery(root, pool, { camera: this.app.camera }); this.instances = new LiveInstances(root);
+    return this.settled = s.build(report).then(() => { if (!s.gone) { this.instances?.scan(); this.updateLate(); } if (!s.gone) s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
+  }
+  updateLate() { this.pending = true; }
+  // À appeler avant world.dispose().
+  leave() { this.scenery?.dispose(); this.scenery = null; this.instances?.dispose(); this.instances = null; this.occlusion.set([]); this.world = null; this.uploader.queue = []; this.foes.clear(); }
+
+  // --- Avant une partie ------------------------------------------------------------------------------------------------------------------
+  // Fabrique ce que la partie va demander, rend le reste, compile et envoie tout. report(k, texte) reçoit une progression réelle de 0 à 1. ids : espèces et boss déjà connus de l'appelant.
+  async prepare(game, ids = null, report = () => {}) {
+    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.foes.plug(horde); this.release(keep); forget(keep);
+    await forge(list, k => report(k * 0.45, 'Les corps prennent forme')); horde.warmup?.(game, list); let step = 0;
+    // Un exemplaire de chaque : le jeu les garde en réserve, prêts à servir.
+    const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
+    const extra = ghosts.map(e => e.holder), fades = []; for (const e of ghosts) if (e.mesh?.isSkinnedMesh && !e.own?.make && fades.length < 2) { const m = new T.SkinnedMesh(e.mesh.geometry, fadeOf(e.mesh.material)); m.skeleton = e.mesh.skeleton; m.bindMatrix = e.mesh.bindMatrix; fades.push(m); }
+    try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
+    for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
+  }
+  // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
+  sample(id, v, had) { if (v && id[0] === 'B') return null; try { const e = this.app.horde.make(id, v); if (v && (e.own?.make || had.some(q => q.key === e.key))) { this.app.horde.release(e); return null; } return e; } catch { return null; } }
+  // Effets cachés jusqu'à leur premier usage : tirs, impacts, onde de choc, rayon.
+  effects() { const out = []; for (const o of this.app.scene.children) if (!o.visible && o !== this.world?.root) out.push(o); return out; }
+  photos(ids) { const { app, foes } = this; if (!this.imposters) return; if (!foes.impostors) foes.setImpostors(app.renderer, app.scene, Math.min(3, this.quality.tier)); for (const id of ids) for (let v = 0; v < 4; v++) { try { const known = app.horde.pool[Object.keys(app.horde.pool).find(k => k.startsWith(id) && k.replace(id, '').replace('.', '') === String(v))]; if (!known) break; foes.photograph(id, v); } catch (e) { console.warn('imposteur', id, e); break; } } }
+  imposters = true;
+  // Rend les corps que la partie suivante n'utilise pas : exemplaires en réserve, tampons graphiques, étagères.
+  release(keep) {
+    const { horde } = this.app; let n = 0; for (const [key, list] of Object.entries(horde?.pool ?? {})) { if (keep.has(key.split('.')[0].slice(0, 4)) || !list.length || list[0].own?.make) continue; for (const e of list) { e.mesh?.skeleton?.dispose(); for (const m of [e.mesh?.material].flat()) m?.dispose(); if (e.mesh) { (e.st?.base ?? e.mesh.geometry).dispose(); } n++; } delete horde.pool[key]; }
+    for (const s of ['infectés', 'boss', 'armes', 'tenues']) { const x = shelf(s); x.keepOnly([...x.keys()].filter(k => s === 'armes' || s === 'tenues' || keep.has(String(k).slice(0, 4)))); } return n;
+  }
+
+  // --- Chaque image ------------------------------------------------------------------------------------------------------------------------
+  frameStart() { this.t0 = performance.now(); }
+  before(dt) {
+    const { app, view } = this, { camera, renderer } = app; this.tick++; renderer.info.reset(); renderer.getDrawingBufferSize(size); view.height = size.y; camera.updateMatrixWorld(); clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(clip); this.occlusion.draw(camera);
+    if (this.pending) this.push(); if (app.horde) { this.foes.plug(app.horde); this.foes.update(camera, dt, view); } const o = this.occlusion; if (this.scenery) { this.scenery.sync(); for (const b of this.scenery.batches) b.height = size.y; this.scenery.each(p => { p.hidden = o.on && !p.off && p.r < 14 && o.hides(p.x, p.y, p.z, p.r); }); }
+    this.instances?.sync(); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
+    this.missing = ChunkStream.missing; this.gpu.begin();
+  }
+  after(dt = 1 / 60) {
+    this.gpu.end(); const { app } = this, { info } = app.renderer, now = performance.now(), cpu = now - (this.t0 ?? now); this.last = { calls: info.render.calls, triangles: info.render.triangles, cpu, gpu: this.gpu.ms, frame: dt * 1000 }; this.history.push(this.last); if (this.history.length > 600) this.history.shift();
+    const n = info.programs?.length ?? 0; if (n > this.programs && app.mode === 'fight') this.compiled += n - this.programs; this.programs = n; this.uploader.step(app.mode === 'fight' ? 1.5e6 : 6e6); this.work.run(budgetFor(cpu, app.graphics?.fps ?? 60, app.mode !== 'fight' || app.paused)); this.panel?.update(dt);
+  }
+  // Qualité : appelé une fois par image par main.js. Change app.ratio et les paliers ; rien d'autre.
+  adapt(dt, app = this.app) {
+    if (document.hidden || !this.last) return; const opts = app.options ?? {}, g = opts.graphics ?? {}, auto = opts.quality === 'auto' || opts.quality === undefined; if (!auto) return; const boss = app.game?.phase === 'boss', fixed = {}; for (const k of ORDER) if (g[k] !== undefined && g[k] !== 'auto') fixed[k] = true;
+    const r = decide(this.quality, { cpu: this.last.cpu, gpu: this.last.gpu, frame: dt * 1000 }, dt, { goal: app.graphics?.fps ?? 60, boss, fixed, canScale: (g.scale ?? 'auto') === 'auto' && !this.lockScale }); if (!r) return; if (r.scale) { app.ratio = this.top * r.scale; app.resize(); } if (r.system) this.pending = true;
+  }
+  get top() { return this.app.top ?? Math.min(devicePixelRatio, [1, 1.25, 1.75][this.app.quality] ?? 1.5); }
+  // L'interface a changé un réglage : on repart de sa demande, nos réductions s'appliquent par-dessus à l'image suivante.
+  setGraphics(g) { this.base = g; if (g?.tier !== undefined && g.tier !== this.quality.tier) this.quality = start(g.tier); this.pending = true; }
+  // Pousse les paliers réels vers chaque module. Ceux qui n'offrent pas encore setGraphics gardent des réglages simples faits ici.
+  push() {
+    this.pending = false; const { app, quality: q } = this, asked = app.options?.graphics ?? {}, base = this.base ?? { tier: q.tier }, g = { ...base }; for (const k of ORDER) { const own = base[k] ?? base.tier ?? q.tier; g[k] = asked[k] !== undefined && asked[k] !== 'auto' ? own : Math.max(0, own - q.cut[k]); } this.graphics = app.graphics = g; const n = (k, l) => l[Math.min(l.length - 1, g[k])];
+    for (const m of [app.sky, app.post, app.world, app.fx, app.horde]) { try { m?.setGraphics?.(g); } catch (e) { console.warn('réglages', e); } } this.foes.tier = Math.min(3, g.crowd); this.foes.sharp = n('crowd', [1.3, 1.05, 0.9, 0.7]); this.foes.bias = n('crowd', [1.5, 1.2, 1, 0.7]); if (app.horde) { app.horde.fullCorpses ??= app.horde.maxCorpses; app.horde.maxCorpses = Math.round(app.horde.fullCorpses * less(q.cut.effects)); }
+    if (app.fx && !app.fx.setGraphics) { app.fx.fullScale ??= app.fx.scale; app.fx.scale = app.fx.fullScale * less(q.cut.effects); } if (app.sky && !app.sky.setGraphics) { app.sky.fullEvery ??= app.sky.every; app.sky.every = app.sky.fullEvery * (1 + q.cut.clouds); } this.mirrorEvery = 1 + Math.min(2, q.cut.reflections);
+    const sun = app.sun?.shadow, want = n('shadows', [1024, 2048, 4096, 4096]); if (sun && !app.post?.setGraphics && q.cut.shadows + (this.shadowCut ?? 0) && sun.mapSize.x !== want) { sun.mapSize.setScalar(want); sun.map?.dispose(); sun.map = null; } this.shadowCut = q.cut.shadows; for (const b of this.scenery?.batches ?? []) b.bias = n('crowd', [1.7, 1.3, 1, 0.75]);
+  }
+  // Reflet du sol : redessiné moins souvent quand le palier baisse. main.js : if (stream.mirror()) world.reflect(...).
+  mirror() { return this.tick % (this.mirrorEvery ?? 1) === 0; }
+
+  // --- Mesures ----------------------------------------------------------------------------------------------------------------------------
+  targets() { const { app } = this, out = [], add = o => { if (o?.isRenderTarget) out.push(o); }, dig = (o, d = 0) => { if (!o || d > 2 || typeof o !== 'object') return; for (const k of Object.keys(o)) { const v = o[k]; if (v?.isRenderTarget) add(v); else if (Array.isArray(v)) v.forEach(x => (x?.isRenderTarget ? add(x) : x?.fullscreen || x?.isPass || x?.fsQuad ? dig(x, d + 1) : 0)); else if (k === 'composer' || v?.fsQuad || v?.isPass) dig(v, d + 1); } }; dig(app.post); dig(app.sky); dig(app.world?.ground); if (app.sun?.shadow.map) add(app.sun.shadow.map); const i = this.foes.impostors; if (i) out.push(i.color, i.relief); return [...new Set(out)]; }
+  report() {
+    const { app, history: h } = this, { info } = app.renderer, last = this.last ?? {}, frames = h.slice(-120); if (!this.memory || this.tick - this.weighed > 60) { this.memory = measure(app.scene, this.targets()); this.weighed = this.tick; } let drawn = 0, all = 0; for (const b of this.scenery?.batches ?? []) { all += b.parts.length; drawn += b._multiDrawCount; }
+    return { calls: last.calls ?? 0, triangles: last.triangles ?? 0, cpu: percentile(frames.map(f => f.cpu), 0.5), cpuHigh: percentile(frames.map(f => f.cpu), 0.95), gpu: last.gpu ?? null, frame: percentile(frames.map(f => f.frame), 0.5), hitches: frames.filter(f => f.frame > 33).length, geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? 0, compiled: this.compiled,
+      memory: this.memory, bytes: this.memory.total, batches: this.scenery?.batches.length ?? 0, parts: [drawn, all], scenery: this.scenery?.state ?? 'aucun', shelves: shelves(), missing: this.missing };
+  }
+  async togglePanel() { if (this.panel) { this.panel.remove(); this.panel = null; return; } const { Panel } = await import('./panel.js'); this.panel ??= new Panel(this); }
+  dispose() { this.leave(); globalThis.removeEventListener?.('keydown', this.key); this.panel?.remove(); this.foes.setImpostors(null); this.textures.dispose(); this.uploader.dispose(); this.work.clear(); pool.close(); }
+}
+const less = cut => 0.7 ** cut, until0 = () => new Promise(r => setTimeout(r, 0));
+export { shareBudget };
