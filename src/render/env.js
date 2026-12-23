@@ -127,7 +127,7 @@ export function pbr(opts = {}, detail = {}) {
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
-        ${lobes ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
+        ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
       .replace('#include <fog_fragment>', '')
