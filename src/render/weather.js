@@ -19,11 +19,11 @@ export class Precipitation {
       m.frustumCulled = false; m.renderOrder = order; m.visible = false; scene.add(m); this.meshes.push(m); return m;
     };
     const n = (a, b, c) => [a, b, c][quality];
-    // Chaque filet couvre au moins un point et demi de l'écran : plus fin, il disparaissait entre deux points et l'orage semblait sec.
+    // Chaque filet couvre au moins un point et demi de l'écran : plus fin, il disparaît entre deux points. Le plan suit +dir : retourné, il montrait son dos à la caméra et la pluie ne se dessinait jamais.
     this.rain = make('rain', n(1300, 3200, 6000), [26, 15, 26], {}, /* glsl */`uniform float uRain;
       void main(){vec3 p=wrap(aSeed.xyz,1.+aSeed.w*.4);vec3 dir=normalize(vec3(uWind.x*.12,-1.,uWind.y*.12)),r=normalize(cross(dir,cameraPosition-p));float l=length(cameraPosition-p);
-      q=position.xy;w=p;k=aSeed.w;a=step(aSeed.w,uRain*1.02)*(1.-shelter(p))*step(.03,p.y)*smoothstep(1.,2.6,l)*(.5+.5*uRain);float wide=.017*(1.+l*.06),px=l/(projectionMatrix[1][1]*420.);a*=(1.15+.75*uRain)*min(1.,wide/px+.25);p+=r*position.x*max(wide,px)-dir*position.y*(.45+.75*uRain);
-      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`, 'void main(){float f=smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.0,abs(q.y));gl_FragColor=vec4((uLit*1.5+vec3(.05,.056,.07))*f*a*(.95+k*.5)*(1.+uFlashLight*3.),1.);}', true, 7);
+      q=position.xy;w=p;k=aSeed.w;a=step(aSeed.w,uRain*1.02)*(1.-shelter(p))*step(.03,p.y)*smoothstep(1.,2.6,l)*(.5+.5*uRain);float wide=.017*(1.+l*.06),px=l/(projectionMatrix[1][1]*420.);a*=min(1.,wide/px+.25);p+=r*position.x*max(wide,px)+dir*position.y*(.45+.5*uRain);
+      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`, 'void main(){float f=smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.0,abs(q.y));gl_FragColor=vec4(uLit*f*a*(.95+k*.5)*(1.+uFlashLight*4.),1.);}', true, 7);
     this.splash = make('rain', n(260, 700, 1500), [26, 1, 26], { uGround: this.ground }, /* glsl */`uniform float uRain,uGround;
       void main(){float t=fract(uTime*2.6+aSeed.w*7.),cell=floor(uTime*2.6+aSeed.w*7.);vec3 s=vec3(fract(aSeed.x+cell*.618),0.,fract(aSeed.z+cell*.414));vec3 o=cameraPosition+uAhead*.7-uBox*.5,p=o+mod(s*uBox-o,uBox);p.y=uGround+.01;
       q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);
