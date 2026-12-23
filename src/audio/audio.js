@@ -46,7 +46,7 @@ export class Sound {
     if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.mixer.start(ready, at);
     // Pas encore cuit : une alerte ou un tir ne peut pas attendre. On joue tout de suite un son de secours déjà prêt, et la vraie prise arrive pour la fois suivante.
     if ((at.alert || at.now) && this.bank.worker) { const spare = this.bank.get(at.alert ? 'fx:telegraph' : 'w:W001:shot:0'); if (spare) { this.bank.want(key, { first: true }); this.spared = (this.spared ?? 0) + 1; return this.mixer.start(spare, at); } }
-    if (at.alert || at.now || !this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? 0.12) && (!this.dead || at.bus === 'ui')) this.mixer.start(b, at); } }); return null;
+    if (!this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? (at.alert ? 0.4 : 0.12)) && (!this.dead || at.bus === 'ui')) this.mixer.start(b, at); } }); return null;
   }
   // Une alerte baisse le reste et coupe la parole.
   alarm(seconds = 0.9) { const t = this.c.currentTime; this.alertUntil = Math.max(this.alertUntil, t + seconds); if (t - (this.dipped ?? -9) > 0.15) { this.dipped = t; this.mixer.dip(); } if (this.speaking) { this.mixer.stop(this.speaking, 0.06); this.speaking = null; this.speaker.cut(t); } }
