@@ -16,7 +16,7 @@ export function boundView(v, free = false) {
   const o = { ...v, dist: clamp(v.dist, free ? 0.55 : 0.9, 7), fov: clamp(v.fov, 15, 75), y: clamp(v.y, free ? 0.95 : 0.3, 2.4), x: clamp(v.x ?? 0, -2, 2), pitch: clamp(v.pitch, -0.6, 1.2) };
   const low = free ? KNEE : 0.12, high = o.y + Math.sin(o.pitch) * o.dist; if (high < low) o.pitch = Math.asin(clamp((low - o.y) / o.dist, -1, 1)); return o;
 }
-export const DEFAULT_LIGHTS = { key: { color: '#ffe9d6', power: 2.6, angle: -40, height: 2.6 }, fill: { color: '#a9b8ff', power: 1.1, angle: 55, height: 1.8 }, rim: { color: '#ff9ccb', power: 2.4, angle: 160, height: 2.8 } };
+export const DEFAULT_LIGHTS = { key: { color: '#ffe9d6', power: 1.9, angle: -40, height: 2.6 }, fill: { color: '#a9b8ff', power: 0.8, angle: 55, height: 1.8 }, rim: { color: '#ff9ccb', power: 2.4, angle: 160, height: 2.8 } };
 const SHOW = { pilot: 'showPilots', turret: 'showTurret', gen: 'showGen', creature: 'showFoe' }, FACE = { h: 1.52, dist: 1.5 };
 
 export class Stage {
@@ -34,7 +34,7 @@ export class Stage {
   show(want) {
     if (!this.on) { this.saved = { fog: G.uFog.value, wet: G.uWet.value, rain: G.uRain.value, scorch: G.uScorch.value.w }; this.on = true; } this.want = want; this.margin = { left: 0, right: 0, ...want.margin }; this.free = !!want.free;
     if (this.setId !== (want.set ?? 'ink')) { this.set?.dispose(); this.setId = want.set ?? 'ink'; this.set = buildSet(this.setId); this.scene.add(this.set.group); } if (want.view && this.viewKey !== want.viewKey) { this.viewKey = want.viewKey; Object.assign(this.view, want.view); if (!want.glide) this.at = boundView(this.view, this.free); }
-    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.9;
+    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.65;
   }
   hide() { if (!this.on) return; this.on = false; G.uFog.value = this.saved.fog; G.uWet.value = this.saved.wet; G.uRain.value = this.saved.rain; G.uScorch.value.w = this.saved.scorch; this.swap(this.app.scene, this.app.camera); for (const e of this.pilots) e.holder.visible = false; this.foe?.clear(); this.last = null; this.viewKey = null; }
   only(kind) { for (const e of this.pilots) e.holder.visible = kind === 'pilots'; if (this.mount) this.mount.visible = kind === 'turret'; if (this.genBox) this.genBox.visible = kind === 'gen'; if (kind !== 'foe' && this.last) { this.foe.clear(); this.last = null; } this.kindNow = kind; }

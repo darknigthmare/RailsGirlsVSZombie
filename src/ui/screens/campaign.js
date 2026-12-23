@@ -9,12 +9,13 @@ import { portrait } from '../stage.js';
 import { lookOf } from '../look.js';
 
 // Position des stations sur le plan, en pour cent. Une ligne par acte.
-export const STOPS = [[9, 26], [20, 14], [31, 26], [31, 44], [20, 56], [9, 70], [20, 84], [33, 84], [42, 68], [42, 48], [51, 34], [62, 22], [73, 12], [86, 20], [92, 37], [81, 50], [70, 60], [81, 76], [68, 87], [55, 74]];
+export const STOPS = [[9, 26], [20, 14], [31, 26], [31, 44], [20, 56], [9, 70], [17, 84], [35, 84], [42, 68], [42, 50], [51, 35], [62, 22], [73, 12], [86, 20], [92, 37], [81, 50], [70, 60], [81, 76], [68, 87], [55, 74]];
 const ACTS = [4, 8, 12, 16, 20];
 // Angles à 45 degrés entre deux stations, comme sur un plan de métro.
 const leg = ([a, b], [c, d]) => { const x = c - a, y = d - b, k = 1.0, s = Math.min(Math.abs(x), Math.abs(y)); return Math.abs(x) > Math.abs(y) ? `H${(c - Math.sign(x) * s * k).toFixed(1)}L${c} ${d}` : `V${(d - Math.sign(y) * s * k).toFixed(1)}L${c} ${d}`; };
 export const line = (from, to) => `M${STOPS[from].join(' ')}` + STOPS.slice(from + 1, to + 1).map((p, i) => leg(STOPS[from + i], p)).join('');
 
+const act = c => c.act.replace(' — ', ' : ');
 export const reached = d => Math.max(1, d.campaign.chapter ?? 1);
 const missionsOf = (ui, map) => meta('campaign').missionsOf?.(ui.app.profile, map) ?? [];
 export const campaign = {
@@ -23,9 +24,9 @@ export const campaign = {
     const d = ui.app.profile.data, open = reached(d), n = p.n ??= Math.min(20, open), c = bible.chapters[n - 1], map = bible.maps[c.map], done = !!d.campaign.done[n], civil = d.campaign.civilians, list = missionsOf(ui, c.map), pick = done && (meta('campaign').CHOICES ?? []).find(x => x.chapter === n), ends = done && n === 20 ? meta('campaign').endingsOpen?.(ui.app.profile) ?? [] : [];
     return h`${head(ui, t('menu.campaign'), purse(ui))}<div class="body two wide-left"><div class="plan"><div class="metro"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         ${ACTS.map((e, i) => { const s = i ? ACTS[i - 1] - 1 : 0; return h`<path class="way" d="${line(s, e - 1)}"/><path class="way act${i}${open > s ? ' lit' : ''}" d="${line(s, Math.min(e - 1, Math.max(s, open - 1)))}"/>`; })}</svg>
-        ${STOPS.map(([x, y], i) => { const k = i + 1, ch = bible.chapters[i], lock = k > open; return h`<button class="stop ${d.campaign.done[k] ? 'done' : lock ? 'locked' : 'now'} ${x > 78 ? 'west' : ''}" style="left:${x}%;top:${y}%" data-act="stop" data-arg="${k}" aria-current="${String(k === n)}" ${k === n ? raw('data-focus') : ''}><i>${k}</i><span>${lock ? t('campaign.unknown') : bible.maps[ch.map].name}</span></button>`; })}</div>
+        ${STOPS.map(([x, y], i) => { const k = i + 1, ch = bible.chapters[i], lock = k > open; return h`<button class="stop ${d.campaign.done[k] ? 'done' : lock ? 'locked' : 'now'} ${x > 78 ? 'west' : ''}" style="left:${x}%;top:${y}%" data-act="stop" data-arg="${k}" aria-current="${String(k === n)}" ${k === n ? raw('data-focus') : ''}><i>${k}</i><span class="${lock ? 'sr' : ''}">${lock ? t('campaign.unknown') : bible.maps[ch.map].name}</span></button>`; })}</div>
         <p class="note">${t('campaign.civil', { saved: num(civil.saved), total: num(civil.total) })} ${t('campaign.archives', { n: d.campaign.archives.length })}</p></div>
-      <aside class="panel detail" data-scroll="camp"><p class="note">${c.act}</p><h2>${n > open ? t('campaign.unknown') : c.name}</h2>${n > open ? h`<p>${t('campaign.locked', { n: n - 1 })}</p>` : h`<p class="lead">${c.situation}.</p>
+      <aside class="panel detail" data-scroll="camp"><p class="note">${act(c)}</p><h2>${n > open ? t('campaign.unknown') : c.name}</h2>${n > open ? h`<p>${t('campaign.locked', { n: n - 1 })}</p>` : h`<p class="lead">${c.situation}.</p>
         <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}</dd></div><div><dt>${t('campaign.mechanic')}</dt><dd>${c.mechanic}</dd></div><div><dt>${t('campaign.boss')}</dt><dd>${done || n < open ? c.boss : t('campaign.boss.x')}</dd></div>
           <div><dt>${t('campaign.recruit')}</dt><dd>${c.recruits.join(', ') || t('none')}</dd></div>${done && h`<div><dt>${t('campaign.learned')}</dt><dd>${c.learned}</dd></div>`}</dl>
         ${pick && h`<h3>${t('campaign.choice')}</h3><p>${pick.question}</p><div class="stack">${pick.options.map(x => h`<button class="item" data-act="choose" data-arg="${pick.id}:${x.id}" aria-pressed="${String(d.campaign.choices[pick.id] === x.id)}"><span><b>${x.name}</b><small>${x.text}</small></span></button>`)}</div>`}
@@ -45,7 +46,7 @@ export const briefing = {
   view(ui, p) {
     const c = p.chapter && bible.chapters[p.chapter - 1], m = p.mission && meta('missions').missionById?.(p.mission), map = bible.maps[(c || m).map], hero = speaker(p), said = c && meta('story').storyOf?.(p.chapter, ui.app.profile).briefing, gone = c && meta('campaign').absent?.(ui.app.profile, p.chapter);
     const lines = said?.length ? said : [{ who: hero, text: c ? `${c.situation}.` : m.text }, ...(c ? [{ who: hero, text: t('brief.mechanic', { text: c.mechanic.toLowerCase() }) }] : [])];
-    return h`${head(ui, (c || m).name)}<div class="column"><p class="note">${c ? c.act : m.type}</p><div class="talk">${lines.map(l => h`<p>${l.who && h`<b>${l.who}</b> `}${l.text}</p>`)}</div>${gone && h`<p class="warn">${t('brief.gone', { name: gone })}</p>`}
+    return h`${head(ui, (c || m).name)}<div class="column"><p class="note">${c ? act(c) : m.type}</p><div class="talk">${lines.map(l => h`<p>${l.who && h`<b>${l.who}</b> `}${l.text}</p>`)}</div>${gone && h`<p class="warn">${t('brief.gone', { name: gone })}</p>`}
       <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}, ${map.light.toLowerCase()}</dd></div><div><dt>${t('brief.terrain')}</dt><dd>${map.effect}</dd></div><div><dt>${t('brief.use')}</dt><dd>${map.interaction}</dd></div><div><dt>${t('brief.weather')}</dt><dd>${map.weatherText}</dd></div><div><dt>${t('pause.goal')}</dt><dd>${m ? m.goal : t('brief.goal', { boss: c.boss })}</dd></div></dl>
       <div class="foot">${button('ready', t('brief.go'), { cls: 'go', focus: true })}</div></div>`;
   },

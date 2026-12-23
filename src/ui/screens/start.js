@@ -1,14 +1,19 @@
 // Démarrage : premier lancement, titre, menu principal, sauvegarde.
-import { h, button, choice, download } from '../dom.js';
+import { h, raw, button, choice, download } from '../dom.js';
 import { t, num } from '../text.js';
 import { purse, head } from './common.js';
 import { LEVELS } from '../settings.js';
 import { lookOf, standard } from '../look.js';
 import { bible } from '../../sim/core.js';
 
-// Logo : pochoir coupé par un rail. Dessiné, donc identique partout.
-export const logo = h`<svg class="logo" viewBox="0 0 640 250" role="img" aria-label="Dead Siege"><defs><mask id="cut"><rect width="640" height="250" fill="#fff"/><path d="M0 121H640M0 135H640" stroke="#000" stroke-width="5"/><path d="M96 0V250M236 0V250M377 0V250M517 0V250" stroke="#000" stroke-width="4"/></mask></defs>
-  <g mask="url(#cut)"><text x="0" y="112" textLength="470">DEAD</text><text x="64" y="232" textLength="570">SIEGE</text></g><path class="track" d="M0 128H640"/></svg>`;
+// Logo : lettres de pochoir coupées par un rail. Tracées à la main, donc identiques partout.
+const GLYPH = {
+  D: [80, 'M0 0H50L70 20V80L50 100H0ZM24 24V76H40L46 70V30L40 24Z'], E: [74, 'M0 0H64V24H24V38H56V62H24V76H64V100H0Z'], A: [80, 'M20 0H50L70 20V100H46V68H24V100H0V20ZM30 24 24 30V46H46V30L40 24Z'],
+  S: [78, 'M16 0H66V24H24V38H52L68 54V84L52 100H0V76H44V62H16L0 46V16Z'], I: [34, 'M0 0H24V100H0Z'], G: [78, 'M18 0H68V24H30L24 30V70L30 76H44V62H36V44H68V84L52 100H18L0 82V18Z']
+};
+const word = (text, x, y) => [...text].map(c => { const p = raw(`<path fill-rule="evenodd" d="${GLYPH[c][1]}" transform="translate(${x} ${y})"/>`); x += GLYPH[c][0]; return p; });
+export const logo = h`<svg class="logo" viewBox="0 0 400 222" role="img" aria-label="Dead Siege"><defs><mask id="cut"><rect width="400" height="222" fill="#fff"/><path d="M0 50H400M0 172H400" stroke="#000" stroke-width="3.5"/></mask></defs>
+  <g mask="url(#cut)">${word('DEAD', 0, 0)}${word('SIEGE', 58, 122)}</g><path class="track" d="M0 111H400"/></svg>`;
 
 export const first = {
   id: 'first', title: 'first.title', cls: 'side',

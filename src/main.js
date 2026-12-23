@@ -191,5 +191,5 @@ class App {
   hum(g) { const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: this.fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 || g.combo >= 25 ? 3 : near > 5 || g.combo >= 10 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g }); }
 }
 
-const app = new App(); if (query.has('manual') || query.has('debug')) window.siege = app; // pilotage pas à pas par les tests
+const app = new App(); if (['manual', 'debug', 'inspect'].some(k => query.has(k))) window.siege = app; // pilotage pas à pas par les tests
 app.init().catch(e => app.fail(e));
