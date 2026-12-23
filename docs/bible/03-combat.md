@@ -135,6 +135,8 @@ Valeurs choisies par cette édition ([D64](17-decisions.md)).
 
 Un infecté qui atteint la plateforme grimpe dessus. Alerte d'au moins 1,2 s avec direction, puis le joueur presse **V** pour riposter, ou maintient pour se protéger. Retour au tir en moins de 0,8 s. Deux envahisseurs au maximum. Échec : la plateforme perd 15 % de blindage et le tir est coupé 1,5 s.
 
+**Se protéger** : après un quart de seconde de V maintenu, les dégâts reçus par la plateforme tombent de moitié et une agrippe arrivée à son terme est repoussée sans dégât. L'arme principale se tait tant que la garde dure ; les secondaires et le déplacement continuent ([D67](17-decisions.md)).
+
 Agrippe : Walker, Runner. Bond : Leaper. Escalade : Climber. Collision : Brute, Juggernaut. Entrave : Tendril. Brouillage : Cyber Infected, Reactor Ghoul.
 
 L'outil de chaque pilote figure sur sa [fiche](04-heroines.md). Aucune agrippe n'a de mise en scène suggestive.

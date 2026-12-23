@@ -59,6 +59,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D63 | Volumes de touche et postures | Volumes décrits debout | Tête, torse et membres suivent la posture de l'infecté : accroupi, couché, en charge, cabré. Debout en marche, rien ne change | On touche ce qu'on voit | À confirmer |
 | D64 | Support de tourelle | Un emplacement et 15 points d'énergie, sans liste | Trois supports : réparation (0,35 PV/s au générateur le plus abîmé), refroidissement (+12 %), bouclier (8 points toutes les 15 s). Interdit sur T018, inerte ou affaibli avec l'alimentation. Aucun par défaut : le Classic Siege de référence ne change pas | Remplit l'emplacement prévu par la page 03 avec de petits effets de valeur proche | À confirmer |
 | D66 | Suites des sept choix de campagne | « Chaque choix a une suite », sans détail | Chaque option garde un petit bonus permanent et reçoit une suite visible dans deux ou trois chapitres suivants : allié, troupe ennemie, colis, prix ou météo. Elle est aussi annoncée au briefing et racontée dans la fin. Rien n'est tiré au hasard et rien ne décide seul d'une victoire. Tableau en [page 08](08-monde-campagne.md#les-sept-choix) | Un choix sans suite visible n'en est pas un | À confirmer |
+| D67 | Garde de la pilote | « Maintenir V pour se protéger », sans chiffre ni prix | Dégâts reçus −50 % et agrippes repoussées, arme principale muette, activation en 0,25 s | Un vrai choix face à un boss : encaisser moins ou tirer. Le réseau, lui, n'est pas protégé | À confirmer |
 
 ## Ce que cette édition a inventé
 
