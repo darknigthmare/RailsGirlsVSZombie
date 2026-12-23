@@ -1,0 +1,40 @@
+// Behemoth : quatorze mètres. Il a traversé la ville et la ville est restée sur lui : façades en épaulières, voitures dans le cuir, tôles de pont aux genoux.
+import { p, lumps } from './body.js';
+import { species, part, has, clamp, mix, ease } from './actor.js';
+import { human, act, skull } from './human.js';
+import { box, cyl, ring, cone, tube, dented, rock, seeded } from './geo.js';
+import { facade, car, lamp, road, CONC, DARKC, BAR, STEEL, WHITE } from './city.js';
+
+const HIDE = p(0x5c554c), CRUST = p(0x4a453e, 'stone'), RAW = p(0x7a3026, 'gland'), KNEE = p(0xff8a28, 'weak', { g: 1.2 }), BONE = p(0xa99a78, 'bone'), MAW = p(0xff8a28, 'weak', { g: 1 }), GREEN = p(0x1d5a3a, 'smooth'), MOSS = p(0x47522c, 'fur');
+
+export const B026 = species('B026', {
+  fitOn: ['mouth'],
+  h: 14, rage: 0xff5a18, open: 0xffa030, map: { approach: 'walk', step: 'foot', stagger: 'hand', tower: 'idle', fists: 'raise', roarLow: 'low' },
+  build(b) {
+    human(b, { m: 1.7, sh: 0.33, hip: 0.18, arm: 1.2, hunch: 0.2, belly: 0.05, head: 0.078, waist: 1.12, leg: 1.2, skin: HIDE, legs: HIDE, boots: CRUST, sole: false, hand: 1.3, noise: (x, y, z) => lumps(0.02, 2.6)(x, y, z) + 0.004 * Math.sin(x * 61) * Math.sin(y * 57) * Math.sin(z * 66), cell: 0.0125, skull: { skin: HIDE, eye: 0xffb030, eyes: 1.3, ears: false, brow: 1.6, fangs: 1.3 } });
+    const s = 14 / 1.8, { A, H, arm: { el, wr } } = b, R = seeded(26); b.sym((k, n) => b.bone('knee' + n, 'shin' + n, k * 0.19, 0.51, 0.1)); b.bone('throat', 'jaw', 0, H.y - 0.05, H.z + 0.04);
+    // Os, crêtes, plaies profondes, genoux à vif.
+    b.layer(0.0115, { k: 0.03 }); b.sym((k, n) => { b.ball('knee' + n, KNEE, [k * 0.193, 0.51, 0.115], 0.062, { e: [1, 1.15, 0.7] }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; b.f('shin' + n, RAW, [k * 0.193 + Math.sin(a) * 0.085, 0.51 + Math.cos(a) * 0.095, 0.085], [k * 0.193 + Math.sin(a + 0.9) * 0.085, 0.51 + Math.cos(a + 0.9) * 0.095, 0.085], 0.026); } for (let i = 0; i < 4; i++) b.f('chest', RAW, [k * (0.06 + i * 0.05), 1.42 - i * 0.05, 0.27 - i * 0.02], [k * (0.02 + i * 0.05), 1.27 - i * 0.05, 0.28 - i * 0.02], 0.013, 0.007); }); b.ball('throat', MAW, [0, H.y - 0.055, H.z + 0.045], 0.036);
+    for (let i = 0; i < 12; i++) b.add(cone(0.028 + (i % 3) * 0.008, 0.16 - Math.abs(i - 4) * 0.009, 6), i < 7 ? 'chest' : 'spine', BONE, (i % 2 ? 1 : -1) * 0.022, 1.56 - i * 0.05, -0.17 - 0.03 * Math.sin(i * 0.4), -1.0); b.sym(k => { for (let i = 0; i < 3; i++) b.add(cone(0.018, 0.12 - i * 0.02, 6), 'head', BONE, k * (0.05 + i * 0.018), H.y + 0.06 - i * 0.02, H.z + 0.0 - i * 0.02, -0.4, 0, -k * (0.5 + i * 0.3)); });
+    // À partir d'ici, en mètres réels.
+    b.s = 1; const M = (x, y, z) => [x * s, y * s, z * s]; b.sym((k, n) => {
+      facade(b, 'arm' + n, ...M(k * 0.4, A + 0.055, 0.1), -0.5, k * 0.75, -k * 0.35, 2.5, 2.1, k + 4); facade(b, 'arm' + n, ...M(k * 0.455, A - 0.09, 0.09), -0.12, k * 1.05, -k * 0.15, 1.9, 1.7, k + 7); facade(b, 'arm' + n, ...M(k * 0.36, A + 0.1, -0.07), -1.15, k * 0.5, -k * 0.2, 2.0, 1.6, k + 9);
+      road(b, 'fore' + n, ...M(k * (wr[0] + 0.055), (el[1] + wr[1]) / 2, 0.1), 0, k * 1.2, k * 0.12, 1.1, 1.8, k + 3); for (let i = 0; i < 4; i++) b.add(ring(0.62 + i * 0.03, 0.055, 18), 'fore' + n, STEEL, ...M(k * (wr[0] - 0.01), wr[1] + 0.05 + i * 0.022, wr[2] - 0.005), 1.45);
+      for (let i = 0; i < 3; i++) b.add(dented(1.25 - i * 0.1, 0.75, 0.09, { bend: 0.95, dent: 0.04, seed: i + 3 }), 'leg' + n, i % 2 ? GREEN : STEEL, ...M(k * 0.2, 0.83 - i * 0.075, 0.125 - i * 0.003), -0.08, k * 0.2, 0); for (let i = 0; i < 2; i++) b.add(rock(0.75, i + k), 'foot' + n, i ? DARKC : CONC, ...M(k * (0.2 + i * 0.03), 0.06, 0.14 - i * 0.1), 0, i, 0, 1.15, 0.6, 1.2);
+      b.add(tube([M(k * 0.12, A + 0.09, 0.1), M(k * 0.24, 1.36, 0.3), M(k * 0.2, 1.16, 0.28), M(k * 0.27, 1.0, 0.12)], 0.09, 34), 'chest', STEEL); });
+    facade(b, 'chest', ...M(0.06, 1.33, -0.24), 0.12, Math.PI, 0.12, 3.0, 2.6, 21); car(b, 'chest', ...M(-0.12, 1.5, -0.19), 0.7, 0.5, 0.25, 0.62, 0); car(b, 'spine', ...M(0.19, 1.05, 0.13), -0.9, 0.7, 0.5, 0.52, 2); car(b, 'legL', ...M(0.29, 0.75, -0.02), 1.4, 1.5, 0.2, 0.5, 1); car(b, 'foreR', ...M(-(el[0] + 0.03), el[1] - 0.03, -0.03), 1.2, 0.3, 0.2, 0.45, 3); lamp(b, 'chest', ...M(0.22, 1.5, -0.12), -0.5, 0.4, -0.35, 0.95); lamp(b, 'chest', ...M(-0.25, 1.5, -0.08), -0.7, 2.6, 0.45, 0.75); b.add(box(2.2, 0.62, 0.08), 'chest', GREEN, ...M(-0.06, 1.2, 0.275), -0.12, -0.1, 0.22).add(box(1.7, 0.09, 0.1), 'chest', WHITE, ...M(-0.055, 1.212, 0.276), -0.12, -0.1, 0.22).add(box(1.1, 0.09, 0.1), 'chest', WHITE, ...M(-0.075, 1.188, 0.277), -0.12, -0.1, 0.22);
+    for (let i = 0; i < 18; i++) { const a = R() * 6.28, y = 1.02 + R() * 0.5; b.add(rock(0.3 + R() * 0.3, i), y > 1.18 ? 'chest' : 'spine', i % 4 === 0 ? MOSS : i % 2 ? CONC : DARKC, ...M(Math.sin(a) * 0.29, y, 0.0 + Math.cos(a) * 0.17), R() * 3, a, 0); } for (let i = 0; i < 14; i++) { const a = R() * 6.28, y = 1.05 + R() * 0.45; b.add(cyl(0.03, 0.03, 1.3, 6), y > 1.18 ? 'chest' : 'spine', BAR, ...M(Math.sin(a) * 0.3, y, Math.cos(a) * 0.18), Math.cos(a) * 1.2, 0, -Math.sin(a) * 1.2 + R() - 0.5); } b.s = s;
+  },
+  init(e) { e.kh = ['L', 'R'].map(n => e.halo('knee' + n, 0xff9030, 3.2, 0, 0, 0.6)); e.mh = e.halo('throat', 0xffa030, 5, 0, 0, 0.8); },
+  pose(e, dt, t, f) {
+    const st = f.state, sec = f.sector ?? f.side ?? 0;
+    act(e, dt, t, { w: 3, stride: 0.55, lean: 0.0, width: 0.185, spread: 0.62, arms: 'wide', kneelTime: 2.4, rate: { walk: 4, idle: 2.6, raise: 3, foot: 3.2, hand: 6, low: 4, dead: 5 } }, (G, { g, slow, q, A }) => {
+      if (g === 'idle' || g === 'walk') { G.hips[1] += 0.045; G.chestR[0] -= 0.06; G.headR = [0.28, Math.sin(t * 0.35) * 0.35, Math.sin(t * 0.4) * 0.06]; G.jaw = [0.18 + 0.05 * slow]; } if (g === 'foot') { const k = sec > 0 ? -1 : 1; G.hipsR = [-0.12, 0, k * 0.1]; G.spineR = [-0.05, 0, -k * 0.1]; G.headR = [0.55, k * 0.15, 0]; const F = [k * 0.22, 0.46 * q + Math.sin(t * 19) * 0.004, 0.42]; if (k > 0) { G.footR = F; G.toeR = [-0.25, 0.1]; } else { G.footL = F; G.toeL = [-0.25, -0.1]; } G.handR = [0.72, 1.05, 0.1]; G.handL = [-0.72, 1.05, 0.1]; }
+      if (g === 'hand') { G.hips = [0, 0.86, 0]; G.spineR = [0.9, 0.1, 0]; G.chestR = [0.6, 0, 0.08]; G.headR = [-0.75 + slow * 0.05, 0.1, 0.1]; G.handR = [0.26, 0.34, 0.62]; G.handL = [-0.24, 0.6, 0.2]; G.footR = [0.2, 0, 0.02]; G.footL = [-0.2, 0, 0.04]; G.jaw = [0.75]; } if (g === 'low') { G.hips = [0, 0.86, 0.06]; G.spineR = [1.0, 0, 0]; G.chestR = [0.75, 0, Math.sin(t * 21) * 0.01]; G.headR = [-1.15, Math.sin(t * 1.1) * 0.15, 0]; G.jaw = [0.95 + Math.sin(t * 26) * 0.03]; G.handR = [0.5, 0.2, 0.5]; G.handL = [-0.5, 0.2, 0.5]; G.footR = [0.21, 0, 0.0]; G.footL = [-0.21, 0, 0.03]; }
+      if (g === 'raise') { G.handR = [0.2, A + 0.5 * q, 0.1]; G.handL = [-0.2, A + 0.5 * q, 0.1]; G.spineR = [-0.2 * q, 0, 0]; G.chestR = [-0.2 * q, 0, 0]; G.headR = [0.35, 0, 0]; } });
+    for (const [i, n] of ['L', 'R'].entries()) { const q = part(f, 'knee' + n), off = q?.off; e.size('knee' + n, off ? 0.4 : 1 + 0.05 * Math.sin(t * 3 + i)); e.kh[i].u.uA.value = off || e.dead ? 0 : q?.hot || f.stage === 0 ? 0.45 + 0.25 * Math.sin(t * 5 + i) : 0.12; } const m = has(f, 'mouth') || st === 'roarLow' ? 1 : 0; e.size('throat', 0.7 + m * 0.6); e.mh.u.uA.value = m * (0.6 + 0.2 * Math.sin(t * 17)) * (e.dead ? 0 : 1);
+    if (e.step === 1) { const k = e.holder.scale.x; e.fx?.ring?.(f.x, f.z, 9 * k, [0.7, 0.55, 0.45], 0.8, 0.5); e.fx?.dust?.(f.x, f.z, 18, 3 * k); } if (!f.hidden && e.every(dt, 3)) { const w = e.world('armL'); e.fx?.dust?.(w.x, w.z, 1, 1); } e.rage = e.smooth('rage', f.stage >= 2 ? 0.55 : f.stage ? 0.2 : 0, dt, 1);
+  },
+  die(e, dt, s, f) { if (s > 2.4 && !e.g1) { e.g1 = true; e.fx?.dust?.(f.x, f.z, 40, 4); e.fx?.ring?.(f.x, f.z, 14, [1.2, 0.9, 0.7], 1.2, 1); } if (s > 3.2 && !e.g2) { e.g2 = true; const S = Math.sin(f.heading), K = Math.cos(f.heading); for (let i = 1; i < 6; i++) e.fx?.dust?.(f.x + S * i * 2.2, f.z + K * i * 2.2, 16, 4); e.fx?.ring?.(f.x + S * 6, f.z + K * 6, 16, [1.2, 0.9, 0.7], 1.3, 1); } },
+  reset(e) { e.fell = e.g1 = e.g2 = false; }
+});
