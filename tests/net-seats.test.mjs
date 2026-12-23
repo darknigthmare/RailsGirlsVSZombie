@@ -44,3 +44,7 @@ test('chaque écran ne reçoit que ses propres événements de pilote', () => {
 test('la vue de la deuxième joueuse montre ses valeurs et la caisse commune', () => {
   const s = quiet(start()), v = seatView(s); assert.equal(v.hero, 'Raven'); assert.equal(v.pilot, s.second.own.pilot); assert.equal(v.magazine, s.second.base.magazine); assert.equal(v.credits, s.credits); assert.equal(v.wings[0], s.lead); assert.equal(v.phase, 'combat'); assert.equal(v.forecast(), s.forecast()); s.credits = 77; assert.equal(v.credits, 77);
 });
+test('Focus Shot à deux : aucun ralenti pour personne, la visée s’élargit (page 04)', () => {
+  const s = quiet(start()); s.spawn('Z021', 0, -20); s.step(STEP, { input2: { skill: true, aim: { o: { x: 0, y: 2, z: 0 }, d: { x: 0, y: 0, z: -1 } } } }); assert.ok(s.second.own.active.left > 0); assert.equal(s.foeTime, 1); assert.equal(s.second.run(() => s.foeTime), 1); assert.ok(s.second.run(() => s.sum('ricochet')) >= 0.5); assert.ok(!s.events.some(e => e.type === 'slowmo'));
+  const solo = new Siege({ seed: 5, hero: 'Raven' }); quiet(solo); solo.step(STEP, { skill: true }); assert.ok(solo.foeTime < 1);
+});
