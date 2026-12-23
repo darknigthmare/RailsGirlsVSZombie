@@ -121,7 +121,9 @@ export function pbr(opts = {}, detail = {}) {
         diffuseColor.rgb*=1.-.42*gWet${matter ? '*(1.-gMetal)' : ''};
         if(uFrost>.01){float fr=uFrost*gOut*smoothstep(.62,.3,n3(vW*7.)*.6+n3(vW*31.)*.4-uFrost*.3-.15*upN)*uP2.y;fr*=.55+.45*n3(vW*90.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.72,.82),fr*.75);gCov=fr*.6;}
         ${cover ? `float load=max(uSnow,max(uAsh,uSand));if(load>.005){float lie=uP2.y*gOut,rag=(gDetail-.5)*.5+(n3(vW*.8)-.5)*.5;
-          float sn=smoothstep(.62,.9,upN*.8+uSnow*.55+rag*.7)*smoothstep(0.,.25,uSnow)*lie;sn=max(sn,uSnow*lie*.35*smoothstep(.55,.75,n3(vW*2.2)+uSnow*.12)*step(.02,1.-upN));
+          float sn=smoothstep(.62,.9,upN*.8+uSnow*.55+rag*.7)*smoothstep(0.,.25,uSnow)*lie;
+          // Neige plaquée par le vent sur les murs : un givre fin pris dans les creux, plus dense par endroits, jamais de taches.
+          {float near=smoothstep(30.,7.,distance(cameraPosition,vW)),c=n3(vW*vec3(.7,.45,.7))*.5+mix(.5,n3(vW*vec3(8.,3.5,8.)),near)*.3+mix(.5,n3(vW*34.),near)*.2-(gDetail-.5)*.35;sn=max(sn,uSnow*lie*.34*smoothstep(.36,.86,c+uSnow*.05)*step(.02,1.-upN));}
           float as=smoothstep(.55,1.,upN*.75+uAsh*.5+rag)*smoothstep(0.,.3,uAsh)*.85*lie;float sa=smoothstep(.45,1.,upN*.7+uSand*.55+rag)*smoothstep(0.,.3,uSand)*.8*lie;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.8,.9)*(.86+.2*a),sn);
           gCov=max(gCov,max(sn,max(as,sa)));gWet*=1.-gCov;gDetail=mix(gDetail,.5+(b-.5)*.35,gCov);gD*=1.-.85*gCov;gOcc=mix(gOcc,1.,gCov*.6);}` : ''}}`)

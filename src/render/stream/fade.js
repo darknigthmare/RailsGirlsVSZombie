@@ -4,7 +4,8 @@ import * as T from 'three';
 import { clone } from './twin.js';
 
 export const NOISE_CUT = 'uniform vec2 uFade;void main(){{float fn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uFade.y>0.?fn>=uFade.x:fn<uFade.x)discard;}';
-const inject = s => { s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, NOISE_CUT); };
+// Une matière déjà en fondu peut être reprise (mise en route pendant un passage) : la coupe n'est posée qu'une fois.
+const inject = s => { if (!s.fragmentShader.includes('uniform vec2 uFade;')) s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, NOISE_CUT); };
 export function fadeOf(base) {
   const m = clone(base), u = { value: new T.Vector2(1, 1) }; m.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uFade = u; inject(s); }; m.customProgramCacheKey = () => base.customProgramCacheKey() + '|fondu'; m.userData.fade = u.value;
   if (base.isShaderMaterial) { m.uniforms = { ...base.uniforms, uFade: u }; } return m;

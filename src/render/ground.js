@@ -41,7 +41,7 @@ export class Ground {
           float rag=smoothstep(.12,.5,c3+(fbm2(vW.xz*1.3)-.5)*.5)*(1.-c1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.08,.058)*(.6+.9*n2(vW.xz*7.)),rag*.55*(1.-ballast)*uFoot.w);gDetail=mix(gDetail,n2(vW.xz*11.),rag*.4*uFoot.w);diffuseColor.rgb*=1.-.62*gFoot*uFoot.w;}
         // Flaques : elles grandissent avec la pluie.
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
-        gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW));
+        gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW))*smoothstep(.16,.03,max(fwidth(vW.x),fwidth(vW.z)));
         gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;
         gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
@@ -54,6 +54,8 @@ export class Ground {
           float fres=.03+.97*pow(1.-max(v.y,0.),5.);float film=gWet*(1.-gPud)*.55;
           float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,gBig));uv+=gRip*.55+(gDetail-.5)*.05*max(film,wax*.35)*vec2(.4,1.);
           float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
+          // Le reflet est lu à la finesse que le pixel peut montrer : une ride plus petite que lui étale le reflet, elle ne le crible pas de points colorés.
+          vec2 rx=dFdx(uv),ry=dFdy(uv);lod=clamp(.5*log2(max(max(dot(rx,rx),dot(ry,ry)),1e-12))+uMips+3.,lod,max(lod,uMips*.62));
           vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);
           outgoingLight=mix(outgoingLight,r,amt);}
           #include <opaque_fragment>`);

@@ -207,7 +207,7 @@ V: Une pomme de terre ?
 - J'ai donc le regret de vous informer que je suis amoureuse. Je l'ai vérifié dans les romans. Tous les symptômes y sont. C'est d'une banalité navrante.
 V: Tous ?
 - Je relis vos rapports. Vos RAPPORTS. Vous y parlez d'aiguillages.
-? Elle a dit cela en regardant le rosier. Ses gants sont posés dans l'herbe. Ses mains nues, sans eux, ont l'air très jeunes et très franches.
+? Elle a dit cela en regardant le rosier. Ses gants sont posés dans l'herbe. Ses mains nues, sans eux, ont l'air très franches.
 > main | Prendre sa main nue. | Vous avez pris la main nue de Scarlet, sous le rosier. Elle n'a pas remis ses gants de la soirée.
 - … Mes gants sont juste là.
 V: Je sais.

@@ -14,7 +14,10 @@ if(abs(k-11.)<.5)p.y-=sin(u*3.1416)*len*.06;
 if(abs(k-5.)<.5)w*=mix(i.z,i.w,u);
 p+=s*position.y*w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const F = `varying vec2 q;varying vec4 c,i;varying float len;uniform float uTime;${NOISE}
-void main(){float k=i.y,y=abs(q.y),e=1.-y,a=c.a;vec3 col=c.rgb;float m=q.x*len;
+void main(){float k=i.y,y=abs(q.y),m=q.x*len,a=c.a;vec3 col=c.rgb;
+// Un rayon tenu naît en pointe à la bouche du canon et s'éteint avant sa fin : jamais de bord coupé net.
+if((k>.5&&k<1.5)||(k>2.5&&k<4.5)||(k>8.5&&k<9.5)){float r=k>8.5?2.6:1.3;y/=mix(.22,1.,smoothstep(0.,r,m));if(y>=1.)discard;a*=smoothstep(0.,r*.3,m)*smoothstep(0.,min(.7,len*.2),len-m);}
+float e=1.-y;
 if(k<.5){float t=(q.x-i.z)/max(i.w-i.z,.001);if(t<0.||t>1.)discard;a*=pow(e,1.5)*pow(t,1.6);col*=1.+2.5*pow(e,6.)*t;}
 else if(k<1.5){a*=pow(e,3.)+smoothstep(.72,1.,e)*2.;col=mix(col,vec3(3.),smoothstep(.8,1.,e)*.6);a*=.85+.15*sin(m*3.-uTime*50.);}
 else if(k<2.5){a*=pow(e,5.)*.6+smoothstep(.8,1.,e)*2.4;col=mix(col,vec3(3.4),smoothstep(.86,1.,e)*.8);}
