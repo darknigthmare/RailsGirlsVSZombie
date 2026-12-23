@@ -6,7 +6,7 @@ import { MAPS } from '../maps/index.js';
 import { SHEETS } from './sheets.js';
 
 // Bord du chemin de ronde ; console d'un générateur : demi-largeur, avancée, place du générateur, et combien elle est plus basse que le rail.
-export const CREST = 1.7, BASTION = { half: 2.3, front: 6.2, gen: 4.2, drop: 3.6 };
+export const CREST = 1.7, BASTION = { half: 2.3, front: 6.2, gen: 4.2, drop: 3 };
 const cache = new Map();
 
 export function grandMap(id) {

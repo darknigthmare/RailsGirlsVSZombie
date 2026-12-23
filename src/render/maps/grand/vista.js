@@ -20,7 +20,7 @@ export class Vista {
   constructor(d) {
     const { m, R } = d, deep = m.grand.depth, W = m.grand.width, open = !d.sky.indoor, [ride, fall, birds] = LIFE[d.id] ?? LIFE.M001; this.d = d; this.calm = { value: 0 }; this.fallen = { value: -1 }; this.ride = ride; this.rides = []; this.day = 3 + Number(d.id.slice(1)) % 3;
     // Brume : quatre nappes couchées l'une derrière l'autre, qui glissent à des vitesses différentes.
-    const veil = [[deep * 0.36, 9, 0.2], [deep * 0.56, 13, 0.3], [deep * 0.78, 19, 0.4], [deep + 10, 30, 0.5]]; if (d.quality > 0 || open) d.root.add(sheet(inst(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), { aVeil: [veil.flatMap(v => v), 3] }, veil.length), {},
+    const veil = [[deep * 0.36, 8, 0.28], [deep * 0.56, 13, 0.42], [deep * 0.78, 20, 0.55], [deep + 10, 34, 0.7]]; if (d.quality > 0 || open) d.root.add(sheet(inst(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), { aVeil: [veil.flatMap(v => v), 3] }, veil.length), {},
       'attribute vec3 aVeil;varying vec2 q;varying vec3 v,w;void main(){q=position.xy;v=aVeil;w=vec3(position.x*560.,position.y*aVeil.y-.6,-aVeil.x);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
       `varying vec2 q;varying vec3 v,w;uniform vec3 uFogTint,uFogSun;uniform float uTime,uNight;${NOISE}void main(){float n=fbm2(vec2(w.x*.02+uTime*.02*(1.+v.z)+v.x,w.y*.09-uTime*.01)),a=smoothstep(.28,.75,n+.24-q.y*.5)*smoothstep(0.,.07,q.y)*smoothstep(1.,.35,q.y)*v.z*smoothstep(.5,.34,abs(q.x));vec3 c=uFogTint*1.25+uFogSun*.12+.012;gl_FragColor=vec4(c*a,a);}`));
     // Explosions lointaines, et la poussière de la tour qui tombe (aux derniers rangs, sur l'horloge uFall).

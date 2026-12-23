@@ -6,7 +6,7 @@ import { FOG, G, pbr } from '../../env.js';
 import { NOISE } from '../../glsl.js';
 import { swell } from '../../../sim/grand/horde.js';
 
-const MAX = 640, AIR = 200, FAR = 88, O = new T.Object3D(), C = new T.Color(), CLOTH = [0x737a8a, 0x8a705a, 0x5d767a, 0xa28e74, 0x7a5c6a, 0x9a9ca0];
+const MAX = 960, AIR = 200, FAR = 88, O = new T.Object3D(), C = new T.Color(), CLOTH = [0x737a8a, 0x8a705a, 0x5d767a, 0xa28e74, 0x7a5c6a, 0x9a9ca0];
 function body(far) {
   // [rayon, hauteur, x, y, z, pivot, sens du balancier, teinte 0 peau 1 tissu]
   const parts = [[0.125, 0.1, 0, 1.62, -0.05, 0, 0, 0], [0.21, 0.38, 0, 1.2, 0, 0, 0, 1], [0.09, 0.62, 0.11, 0.42, 0, 0.88, 1, 1], [0.09, 0.62, -0.11, 0.42, 0, 0.88, -1, 1], [0.065, 0.5, 0.28, 1.1, -0.08, 1.42, -1, 0], [0.065, 0.5, -0.28, 1.1, -0.1, 1.42, 1, 0], [0.5, 0, 0, 0.06, 0, 0, 0, 2]]; // la dernière : l'ombre au sol
@@ -15,12 +15,12 @@ function body(far) {
 const carries = u => u % 11 === 3, dusty = u => u % 7 === 1;
 export class Crowd {
   constructor(root) {
-    const m = pbr({ color: 0xffffff, roughness: 0.92 }, { space: 'object', scale: 3, bump: 0.01, vary: 0.6, grime: 0.5, key: 'grandCrowd', emissive: '{float rm=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.6);totalEmissiveRadiance+=(diffuseColor.rgb*.36+(uFogTint*.8+uFogSun*.3+.06)*rm*1.1)*step(vGait.w,1.5)*uNight;}', patch: s => {
+    const m = pbr({ color: 0xffffff, roughness: 0.92 }, { space: 'object', scale: 3, bump: 0.01, vary: 0.6, grime: 0.5, key: 'grandCrowd', emissive: '{float rm=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.6);totalEmissiveRadiance+=(diffuseColor.rgb*.2+(uFogTint*.7+uFogSun*.25+.03)*rm*.8)*step(vGait.w,1.5)*uNight;}', patch: s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLimb;attribute vec4 aGait;varying vec4 vGait;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vGait=vec4(aGait.yzw,aLimb.z);{float sw=sin(aGait.x)*.62*aLimb.y,cs=cos(sw),sn=sin(sw);if(aLimb.x>0.){vec2 q=vec2(transformed.y-aLimb.x,transformed.z);transformed.y=aLimb.x+q.x*cs-q.y*sn;transformed.z=q.x*sn+q.y*cs;}transformed.x+=sin(aGait.x)*.05*transformed.y;transformed.z-=max(0.,transformed.y-.9)*.22;transformed.y+=abs(cos(aGait.x))*.04;}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGait;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vGait.w>1.5?vec3(.02):mix(vec3(.34,.3,.22),vGait.xyz,vGait.w)*mix(.3,1.,uNight);');
     } });
-    this.sets = [false, true].map(far => { const n = far ? MAX : 360, q = new T.InstancedMesh(body(far), m, n), gait = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); gait.setUsage(T.DynamicDrawUsage); q.geometry.setAttribute('aGait', gait); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.count = 0; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.name = far ? 'foule au fond' : 'foule lointaine'; root.add(q); return { mesh: q, gait, n: 0, max: n }; }); this.mesh = this.sets[0].mesh;
+    this.sets = [false, true].map(far => { const n = far ? MAX : 420, q = new T.InstancedMesh(body(far), m, n), gait = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); gait.setUsage(T.DynamicDrawUsage); q.geometry.setAttribute('aGait', gait); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.count = 0; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.name = far ? 'foule au fond' : 'foule lointaine'; root.add(q); return { mesh: q, gait, n: 0, max: n }; }); this.mesh = this.sets[0].mesh;
     // Torches portées et poussière soulevée : panneaux face à la caméra. aPos : place et taille ; aKind : 0 torche, 1 poussière ; graine.
     const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)); this.pos = new T.InstancedBufferAttribute(new Float32Array(AIR * 4), 4); this.kind = new T.InstancedBufferAttribute(new Float32Array(AIR * 2), 2); for (const a of [this.pos, this.kind]) a.setUsage(T.DynamicDrawUsage); g.setAttribute('aPos', this.pos); g.setAttribute('aKind', this.kind); g.instanceCount = 0;
     this.air = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { ...G },
@@ -34,7 +34,7 @@ export class Crowd {
     for (const f of list) {
       const u = f.uid, s = -f.z > FAR && back.n < back.max ? back : near; if (s.n >= s.max) continue; const n = s.n++, k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), w = u & 8191;
       if ((u + this.turn) % 10 === 0) { let v = 0; for (const q of torches) { const x = q.x - f.x, z = q.z - f.z, l = x * x + z * z; if (l < 60) v += 1 - l / 60; } this.warm[w] = Math.min(1.6, v); }
-      O.position.set(f.x, f.y, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); const h = this.warm[w]; C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walkOf(f, t), C.r * (1 + h * 1.9), C.g * (1 + h * 0.8), C.b * (1 + h * 0.15));
+      O.position.set(f.x, f.y, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); const h = this.warm[w]; C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walkOf(f, t), C.r * (1 + h * 1.1), C.g * (1 + h * 0.42), C.b * (1 + h * 0.05));
       if (a < AIR) { if (carries(u)) { this.pos.setXYZW(a, f.x + 0.3 * k, 2.15 * k, f.z - 0.1, 3.4 * k); this.kind.setXY(a++, 0, f.seed); } else if (dusty(u) && f.speed > 0.2) { this.pos.setXYZW(a, f.x, 1, f.z + 1.2, 5 + f.seed * 3); this.kind.setXY(a++, Math.min(1, f.speed / 3) * 0.5 + 0.5, f.seed); } }
     }
     for (const s of this.sets) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.needsUpdate = true; s.gait.needsUpdate = true; } } this.air.geometry.instanceCount = a; this.air.visible = a > 0; if (a) { this.pos.needsUpdate = true; this.kind.needsUpdate = true; }

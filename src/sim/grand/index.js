@@ -6,6 +6,7 @@ import { INFECTED } from '../infected.js';
 import { SHEETS } from './sheets.js';
 import { BASTION, CREST, grandMap } from './place.js';
 import { EFFECT, TUNING as T, tune } from './rules.js';
+import { SUPERS } from '../supers.js';
 import { body, swell, tide } from './horde.js';
 
 export { SHEETS, grandMap, swell, tune, T as TUNING };
@@ -67,9 +68,12 @@ export class Grand {
     s.emit('farDeath', { foe: f, zone, p, dir: d, credits: s.phase === 'combat' ? s.earn(f.cost * s.rules.creditsPerThreat, c) : 0 }); return value;
   }
 
+  // Une super-arme ouvre aussi une trouée dans la foule lointaine, deux fois par seconde, autour du point visé.
+  super(dt) { const s = this.s, u = s.super; if (!u) return; if ((this.beat = (this.beat ?? 0) - dt) > 0) return; this.beat = 0.5; const r = SUPERS[u.id].radius; this.burst(s.beam.x, s.beam.z, clamp(r * 1.6, 9, 34), r > 20 ? 45 : 200, 0.6, 'super'); }
+
   // --- À chaque pas, après les infectés et le mode ---------------------------------------------
   step(dt, real) {
-    const s = this.s, fight = s.phase === 'combat'; if (fight) { this.march(dt); this.lifts(dt); this.stairs(dt); } this.holdAll(dt); this.fall(real); this.rise(dt); this.marks();
+    const s = this.s, fight = s.phase === 'combat'; if (fight) { this.march(dt); this.lifts(dt); this.stairs(dt); } this.super(dt); if (s.boss) this.grasp(s.boss); this.holdAll(dt); this.fall(real); this.rise(dt); this.marks();
   }
   // La foule avance vers le bastion visé. À la ligne, elle devient réelle s'il reste de la place.
   march(dt) {
@@ -170,6 +174,8 @@ export class Grand {
   // --- Boss à la taille du mur -------------------------------------------------------------------
   // Agrandi avant sa mise en place : assez haut pour poser les mains sur le chemin de ronde.
   scale(b) { const k = clamp((this.map.H + T.boss.over) / b.h, 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
+  // Contre le mur, il s'y accroche : hauteur et place du parapet, et combien il en est près (lu par l'image).
+  grasp(b) { const M = this.map, d = M.depth(b.x, b.z) - M.foot; b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: clamp(1 - (d - b.r * 0.5) / (6 + b.r), 0, 1) }; }
   // B001 raisonne en coordonnées de rue : on lui prête son repère, décalé du pied du mur.
   shift(b, run) { const F = this.map.foot; if (b.id !== 'B001') return run(); b.z += F; run(); b.z -= F; }
 }

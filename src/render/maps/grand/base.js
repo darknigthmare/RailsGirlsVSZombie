@@ -10,7 +10,7 @@ import { FUELS, GUARDS, LEDGES, WALLS, formOf, row, turn } from './forms.js';
 import { Vista } from './vista.js';
 import { grandMap, BASTION, CREST } from '../../../sim/grand/place.js';
 
-const O = new T.Object3D(), RED = new T.Color(4.5, 0.35, 0.12), AMBER = new T.Color(3.2, 1.5, 0.25), OFF = new T.Color(0.12, 0.05, 0.04);
+const O = new T.Object3D(), RED = new T.Color(4.5, 0.35, 0.12), AMBER = new T.Color(3.2, 1.5, 0.25), OFF = new T.Color(0.012, 0.011, 0.012);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Corps à terre ou pris dans une pile : silhouette simple, lue de loin.
 function lump() {
@@ -82,7 +82,7 @@ export class GrandDecor extends Decor {
   // --- Pièces mobiles : balises, échelles, piles, corps de la plaine -------------------------
   moving() {
     const { m, M, H, R } = this, F = m.foot, n = m.slots.length, basic = new T.MeshBasicMaterial({ color: 0xffffff });
-    this.lights = new T.InstancedMesh(new T.SphereGeometry(0.17, 10, 8), basic, n * 2); m.slots.forEach((o, i) => [-1, 1].forEach((e, j) => { O.position.set(o.x + e * (BASTION.half - 0.1), this.B + 1.05, m.line(o.x) - BASTION.front + 0.15); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.lights.setMatrixAt(i * 2 + j, O.matrix); this.lights.setColorAt(i * 2 + j, OFF); })); this.lights.frustumCulled = false; this.add(this.lights);
+    this.lights = new T.InstancedMesh(new T.SphereGeometry(0.11, 8, 6), basic, n * 2); m.slots.forEach((o, i) => [-1, 1].forEach((e, j) => { O.position.set(o.x + e * (BASTION.half - 0.1), this.B + 1.05, m.line(o.x) - BASTION.front + 0.15); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.lights.setMatrixAt(i * 2 + j, O.matrix); this.lights.setColorAt(i * 2 + j, OFF); })); this.lights.frustumCulled = false; this.add(this.lights);
     // Échelle ou monte-charge, couché puis dressé. Sa longueur suit le fruit du mur.
     const L = Math.hypot(F - CREST, H) + 0.7, hoist = m.grand.lifts !== 'echelle'; this.lean = Math.atan2(F - CREST, H); this.climbs = Array.from({ length: 3 }, () => this.item(q => {
       if (!hoist) { for (const e of [-0.62, 0.62]) q.box(M.wood, 0.17, L, 0.14, e, L / 2, 0, 0, 0, 0, 0.02); for (let y = 0.5; y < L; y += 0.52) q.rod(M.wood, 0.05, 1.3, 0, y, 0, 0, 0, Math.PI / 2, 0.05, 6); for (const e of [-0.62, 0.62]) { q.box(M.steel, 0.24, 0.5, 0.3, e, L - 0.2, 0.08); q.box(M.hazard, 0.2, 0.7, 0.18, e, L * 0.62, 0, 0, 0, 0, 0.01); } }

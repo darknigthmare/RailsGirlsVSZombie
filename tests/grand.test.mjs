@@ -27,7 +27,7 @@ test('Vingt fiches complètes, jouables et propres à leur lieu', () => {
 test('Sans l’option, rien ne change : même siège, au bit près, et l’option est retirée là où elle ne vaut pas', () => {
   const trace = config => { const s = new Siege({ map: 'M001', seed: 9, ...config }); s.startDay(); run(s, 40, { fire: true, aim: { o: { x: 0, y: 2.4, z: 3.8 }, d: { x: 0.02, y: -0.06, z: -0.998 } } }); return JSON.stringify([s.foes, s.stats, s.gens, s.credits, s.rules.days]); };
   const plain = new Siege({ map: 'M001' }); assert.equal(plain.grand, undefined); assert.equal(plain.base.reach, undefined); assert.deepEqual(plain.rules.days, [30, 40, 45, 50, 60, 60, 75, 90, 90, 120]);
-  assert.equal(trace({}), trace({ scale: 'normal' })); assert.equal(new Siege({ map: 'M001', mode: 'MODE009', scale: 'grand' }).grand, undefined);
+  assert.equal(trace({}), trace({ scale: 'normal' })); assert.equal(new Siege({ map: 'M001', mode: 'MODE010', scale: 'grand' }).grand, undefined); assert.ok(new Siege({ map: 'M001', mode: 'MODE009', scale: 'grand' }).grand);
 });
 
 test('Même graine, même marée', () => { const go = () => { const s = grand(); s.startDay(); run(s, 30); return JSON.stringify([s.foes.map(f => [f.id, f.x, f.y, f.z]), s.grand.crowd.map(f => [f.x, f.z])]); }; assert.equal(go(), go()); });

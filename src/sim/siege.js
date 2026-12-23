@@ -169,7 +169,7 @@ export class Siege {
     this.phase = 'judgment'; this.judgment = 0; this.beam = { x: 0, z: this.grand ? -40 : -20 }; this.super = { id: this.superweapon, t: 0, final: true }; SUPERS[this.superweapon].start?.(this); this.emit('judgment', { id: this.superweapon }); return true;
   }
   // Hors Classic Siege, la super-arme se recharge en combat : 2 points par seconde et par générateur.
-  fireSuper() { if (this.super || this.superCharge < 100) return false; this.superCharge = 0; this.beam = { x: 0, z: -20 }; this.super = { id: this.superweapon, t: 0 }; SUPERS[this.superweapon].start?.(this); this.emit('super', { id: this.superweapon }); return true; }
+  fireSuper() { if (this.super || this.superCharge < 100) return false; this.superCharge = 0; this.beam = { x: 0, z: this.grand ? -40 : -20 }; this.super = { id: this.superweapon, t: 0 }; SUPERS[this.superweapon].start?.(this); this.emit('super', { id: this.superweapon }); return true; }
   stepSuper(dt, input) {
     const w = SUPERS[this.super.id], b = this.map.bounds; this.super.t += dt;
     if (input.ground) { this.beam.x += (clamp(input.ground.x, -b.x, b.x) - this.beam.x) * Math.min(1, dt * 3); this.beam.z += (clamp(input.ground.z, b.far, b.near) - this.beam.z) * Math.min(1, dt * 3); }
