@@ -1,6 +1,10 @@
 // Matières des machines. Un modèle nomme ses matières par rôle ('paint', 'steel', 'g:6fd8ff:3'…) ; la peinture choisie décide de la couleur réelle.
 import * as T from 'three';
-import { pbr, glow } from '../env.js';
+import { pbr as plainPbr, glow } from '../env.js';
+import { EDGE_PARS, EDGE_ROUGH, EDGE_METAL, edgeColor, edgePatch } from './edges.js';
+
+// Toute matière de machine connaît ses arêtes. wear : métal mis à nu sur les angles ; seam : liseré gravé.
+const pbr = (opts, { wear = 0.45, seam = 0, bare, ...d } = {}) => plainPbr(opts, { ...d, pars: EDGE_PARS + (d.pars ?? ''), color: (d.color ?? '') + edgeColor(wear, seam, bare), rough: (d.rough ?? '') + EDGE_ROUGH, metal: EDGE_METAL + (d.metal ?? ''), patch: edgePatch, key: 'edge' + (d.key ?? '') });
 
 const obj = { space: 'object', scale: 3.2, bump: 0.005, grime: 0.5, vary: 0.35 };
 export const DEFAULT_PAINT = { base: 0x59604e, accent: 0xc2557f, metal: 0x7c8087, pattern: 'uni' };
@@ -46,20 +50,20 @@ vec2 h=u*12.*vec2(1.,1.155);h.x+=.5*mod(floor(h.y),2.);vec2 f=abs(fract(h)-.5);r
 
 const shared = new Map(), hex = c => new T.Color(c);
 const keep = (key, make) => { if (!shared.has(key)) shared.set(key, make()); return shared.get(key); };
-const paintable = (base, accent, pattern, { chip = 0.5, rough = 0.46, metal = 0.42, damage } = {}) => pbr({ color: hex(base), roughness: rough, metalness: metal }, { ...obj, grime: 0.4, vary: 0.22,
+const paintable = (base, accent, pattern, { chip = 0.5, rough = 0.46, metal = 0.42, damage } = {}) => pbr({ color: hex(base), roughness: rough, metalness: metal }, { ...obj, grime: 0.4, vary: 0.22, wear: 0.95, seam: 1,
   uniforms: { uAcc: { value: hex(accent) }, uPat: { value: patternIndex(pattern) }, uDmg: damage ?? { value: 0 } }, pars: PATTERN,
   color: `float pp=pat(paintUv(),uPat);if(uPat>20.5&&uPat<21.5)diffuseColor.rgb=mix(diffuseColor.rgb,uAcc,pp)*(.8+.5*pp);else diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*(.7+.5*a),pp);
     float chip=smoothstep(.69,.73,fbm3(vO*5.))*${chip.toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.29,.28),chip);
     float burn=smoothstep(1.02-uDmg*.85,1.12-uDmg*.8,fbm3(vO*2.3+4.)+.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.015,.014),burn*step(.01,uDmg));`, key: 'paint' });
 
 const FIXED = {
-  dark: () => pbr({ color: 0x1f2126, roughness: 0.48, metalness: 0.7 }, obj), black: () => pbr({ color: 0x0b0c0f, roughness: 0.34, metalness: 0.35 }, { ...obj, grime: 0.2 }), rubber: () => pbr({ color: 0x141416, roughness: 0.88 }, obj),
+  dark: () => pbr({ color: 0x1f2126, roughness: 0.48, metalness: 0.7 }, { ...obj, wear: 0.8, seam: 0.7 }), black: () => pbr({ color: 0x0b0c0f, roughness: 0.34, metalness: 0.35 }, { ...obj, grime: 0.2, wear: 0.55, seam: 0.6 }), rubber: () => pbr({ color: 0x141416, roughness: 0.88 }, { ...obj, wear: 0 }),
   brass: () => pbr({ color: 0xb98638, roughness: 0.28, metalness: 1 }, { ...obj, grime: 0.15 }), gold: () => pbr({ color: 0xe0a63e, roughness: 0.2, metalness: 1 }, { ...obj, grime: 0.12, vary: 0.15 }), copper: () => pbr({ color: 0xb8623a, roughness: 0.3, metalness: 1 }, { ...obj, grime: 0.25 }),
-  chrome: () => pbr({ color: 0xd9dde2, roughness: 0.12, metalness: 1 }, { ...obj, grime: 0.08, vary: 0.1 }), white: () => pbr({ color: 0xdfe2e6, roughness: 0.34, metalness: 0.08 }, { ...obj, grime: 0.22, vary: 0.12 }), wood: () => pbr({ color: 0x5f3820, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb*=.65+.7*n2(vec2(vO.z*3.,(vO.y+vO.x)*60.));', key: 'wood' }),
-  leather: () => pbr({ color: 0x38211a, roughness: 0.62 }, { ...obj, bump: 0.012 }), bone: () => pbr({ color: 0xc9bc9f, roughness: 0.6 }, obj), canvas: () => pbr({ color: 0x6b6246, roughness: 0.95 }, { ...obj, bump: 0.014 }), stone: () => pbr({ color: 0x4a4542, roughness: 0.92 }, { ...obj, bump: 0.03, vary: 0.7 }),
-  magma: () => pbr({ color: 0x191312, roughness: 0.85 }, { ...obj, bump: 0.02, emissive: 'float mg=fbm3(vO*7.+vec3(0.,uTime*.05,0.));totalEmissiveRadiance+=vec3(4.2,.9,.1)*smoothstep(.06,.0,abs(mg-.48))*(1.+.4*sin(uTime*3.));', key: 'magma' }),
+  chrome: () => pbr({ color: 0xd9dde2, roughness: 0.12, metalness: 1 }, { ...obj, grime: 0.08, vary: 0.1 }), white: () => pbr({ color: 0xdfe2e6, roughness: 0.34, metalness: 0.08 }, { ...obj, grime: 0.22, vary: 0.12, wear: 0.6, seam: 0.9 }), wood: () => pbr({ color: 0x5f3820, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb*=.65+.7*n2(vec2(vO.z*3.,(vO.y+vO.x)*60.));', key: 'wood', wear: 0.5, bare: 'vec3(.34,.2,.11)' }),
+  leather: () => pbr({ color: 0x38211a, roughness: 0.62 }, { ...obj, wear: 0, bump: 0.012 }), bone: () => pbr({ color: 0xc9bc9f, roughness: 0.6 }, { ...obj, wear: 0 }), canvas: () => pbr({ color: 0x6b6246, roughness: 0.95 }, { ...obj, wear: 0, bump: 0.014 }), stone: () => pbr({ color: 0x4a4542, roughness: 0.92 }, { ...obj, wear: 0, bump: 0.03, vary: 0.7 }),
+  magma: () => pbr({ color: 0x191312, roughness: 0.85 }, { ...obj, wear: 0, bump: 0.02, emissive: 'float mg=fbm3(vO*7.+vec3(0.,uTime*.05,0.));totalEmissiveRadiance+=vec3(4.2,.9,.1)*smoothstep(.06,.0,abs(mg-.48))*(1.+.4*sin(uTime*3.));', key: 'magma' }),
   hazard: () => pbr({ color: 0xffffff, roughness: 0.55 }, { ...obj, color: 'diffuseColor.rgb=mix(vec3(.025),vec3(.72,.4,.02),step(.5,fract((vO.x+vO.y)*3.4)));', key: 'hzo' }),
-  glass: () => new T.MeshPhysicalMaterial({ color: 0xbfe6f2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide }), ice: () => pbr({ color: 0x9fdcf5, roughness: 0.12, metalness: 0.1 }, { ...obj, grime: 0, bump: 0.01, emissive: 'totalEmissiveRadiance+=vec3(.05,.22,.34)*(.4+gDetail);', key: 'ice' }),
+  glass: () => new T.MeshPhysicalMaterial({ color: 0xbfe6f2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide }), ice: () => pbr({ color: 0x9fdcf5, roughness: 0.12, metalness: 0.1 }, { ...obj, wear: 0, grime: 0, bump: 0.01, emissive: 'totalEmissiveRadiance+=vec3(.05,.22,.34)*(.4+gDetail);', key: 'ice' }),
   ghost: () => new T.MeshPhysicalMaterial({ color: 0xcfe9f2, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.42, depthWrite: false })
 };
 // 'g:couleur:puissance' brille ; 'c:couleur:rugosité:métal' est une couleur fixe ; le reste est un nom du tableau ou de la peinture.
@@ -67,7 +71,7 @@ export function material(role, paint = DEFAULT_PAINT, own = {}) {
   if (own[role]) return own[role];
   if (role === 'paint' || role === 'accent' || role === 'steel') {
     const p = { ...DEFAULT_PAINT, ...paint }, c = role === 'steel' ? p.metal : role === 'accent' ? p.accent : p.base;
-    return keep([role, p.base, p.accent, p.metal, p.pattern].join('|'), () => (role === 'steel' ? pbr({ color: hex(c), roughness: 0.32, metalness: 0.95 }, obj) : role === 'accent' ? paintable(p.accent, p.base, 'uni', { chip: 0.35 }) : paintable(p.base, p.accent, p.pattern)));
+    return keep([role, p.base, p.accent, p.metal, p.pattern].join('|'), () => (role === 'steel' ? pbr({ color: hex(c), roughness: 0.32, metalness: 0.95 }, { ...obj, wear: 0.6, bare: 'vec3(.72)' }) : role === 'accent' ? paintable(p.accent, p.base, 'uni', { chip: 0.35 }) : paintable(p.base, p.accent, p.pattern)));
   }
   const [k, a, b, c] = role.split(':');
   if (k === 'g') return keep(role, () => { const m = glow('#' + a, Number(b ?? 3)); m.side = T.DoubleSide; return m; });

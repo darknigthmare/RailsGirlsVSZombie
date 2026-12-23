@@ -1,4 +1,5 @@
 // Plan d'une machine : pièces fixes et pièces mobiles, fusionnées par matière. Un plan se construit une fois ; chaque exemplaire partage ses géométries.
+import { edgeField } from './edges.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from '../kit.js';
@@ -32,7 +33,7 @@ export class Blueprint extends Pieces {
   constructor() { super(); this.moving = []; this.muzzles = [[0, 0.04, -1.8]]; this.eject = null; this.lights = []; }
   // Pièce mobile. type : voir move() ci-dessous. at = pivot ; les pièces se posent dans son repère.
   part(type, more = {}) { const k = new Pieces(); this.moving.push({ type, at: [0, 0, 0], axis: 'z', amount: 0.08, rate: 1, index: 0, ...more, k }); return k; }
-  bake() { const fuse = k => [...k.sets].map(([role, list]) => ({ role, geometry: mergeGeometries(list) })); this.fixed = fuse(this); this.sets.clear(); for (const p of this.moving) { p.meshes = fuse(p.k); p.k = null; } return this; }
+  bake() { const fuse = k => [...k.sets].map(([role, list]) => ({ role, geometry: mergeGeometries(list.map(edgeField)) })); this.fixed = fuse(this); this.sets.clear(); for (const p of this.moving) { p.meshes = fuse(p.k); p.k = null; } return this; }
   dispose() { for (const m of [...this.fixed, ...this.moving.flatMap(p => p.meshes)]) m.geometry.dispose(); }
 }
 // Exemplaire d'un plan. own : matières propres à cet exemplaire (canon chaud, cœur lumineux).

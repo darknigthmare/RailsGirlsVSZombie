@@ -1,6 +1,7 @@
 // Tourelle sur rail : plateforme, arme principale, secondaires. Les modèles vivent dans machines/ ; ici, l'assemblage et le mouvement.
 import * as T from 'three';
 import { assemble, move } from './machines/blueprint.js';
+import { edgeField } from './machines/edges.js';
 import { hotMetal, damagePaint, disposeMaterials } from './machines/mats.js';
 import { weaponPlan, weaponPaint, disposePlans, WEAPON_MODELS } from './machines/weapons.js';
 import { platformPlan, disposePlatforms, PLATFORM_MODELS, LIVERIES } from './machines/platforms.js';
@@ -45,7 +46,7 @@ export class Turret {
   secondaries(list = []) {
     for (const s of this.side) { s.gun.dispose(); s.holder.removeFromParent(); s.post?.removeFromParent(); s.post?.geometry.dispose(); }
     this.side = list.filter(o => o?.weapon ?? typeof o === 'string').slice(0, 3).map((o, i) => { const spec = typeof o === 'string' ? { weapon: o } : o, gun = new Gun(WEAPON_MODELS[spec.weapon] ? spec.weapon : 'W001', spec), holder = new T.Group(), at = this.mounts[i] ?? MOUNTS[i]; holder.rotation.order = 'YXZ'; holder.position.set(at[0], at[1] + 0.14, at[2]); holder.scale.setScalar(SMALL); holder.add(gun.g); this.root.add(holder);
-      const h = Math.max(0.12, at[1] - 0.72), post = new T.Mesh(new T.CylinderGeometry(0.05, 0.085, h, 14), this.wagonPaint); post.position.set(at[0], 0.72 + h / 2, at[2]); post.castShadow = true; this.root.add(post); return { spec, gun, holder, post, aim: new T.Vector3(at[0] * 2, 1.4, -14), wait: 0, sweep: i * 2 }; });
+      const h = Math.max(0.12, at[1] - 0.72), post = new T.Mesh(edgeField(new T.CylinderGeometry(0.05, 0.085, h, 14).toNonIndexed()), this.wagonPaint); post.position.set(at[0], 0.72 + h / 2, at[2]); post.castShadow = true; this.root.add(post); return { spec, gun, holder, post, aim: new T.Vector3(at[0] * 2, 1.4, -14), wait: 0, sweep: i * 2 }; });
   }
   // État des modules, de 0 (hors service) à 1 (intact). Accepte les noms français de la bible ou des paliers 0 à 3.
   damage(d = {}) { const read = (...k) => { for (const n of k) if (d[n] !== undefined) { const v = d[n]?.hp !== undefined ? d[n].hp / d[n].max : Number(d[n]); return v > 1 ? v / (v <= 3 ? 3 : 100) : v; } return 1; }; Object.assign(this.wear, { armor: read('armor', 'blindage'), engine: read('engine', 'moteur'), power: read('power', 'alimentation'), mount: read('mount', 'support') }); }
