@@ -19,7 +19,7 @@ function least(q, x, y, z, enough) {
 }
 export function hide(r, cover) {
   const add = pack(cover.filter(solid)), cut = pack(cover.filter(p => p.cut)), n = r.pos.length / 3, gone = new Uint8Array(n);
-  for (let i = 0; i < n; i++) { const x = r.pos[i * 3], y = r.pos[i * 3 + 1], z = r.pos[i * 3 + 2]; const d = least(add, x, y, z, -0.007); if (d > 0.005 || least(cut, x, y, z, 0.012) <= 0.012) continue; if (d < -0.007) gone[i] = 1; else for (let c = 0; c < 3; c++) r.pos[i * 3 + c] -= r.normal[i * 3 + c] * (d + 0.011); } // la peau qui affleure rentre sous le tissu
+  for (let i = 0; i < n; i++) { const x = r.pos[i * 3], y = r.pos[i * 3 + 1], z = r.pos[i * 3 + 2]; const d = least(add, x, y, z, -0.013); if (d > 0.005) continue; const c = least(cut, x, y, z, 0); if (c <= 0) continue; if (d < -0.012 && c > 0.012) gone[i] = 1; else if (d > -0.012) for (let c = 0; c < 3; c++) r.pos[i * 3 + c] -= r.normal[i * 3 + c] * (d + 0.012) * Math.min(1, c / 0.004); } // la peau qui affleure rentre sous le tissu
   const out = []; for (let i = 0; i < r.index.length; i += 3) if (!(gone[r.index[i]] && gone[r.index[i + 1]] && gone[r.index[i + 2]])) out.push(r.index[i], r.index[i + 1], r.index[i + 2]);
   return compact(r, out);
 }

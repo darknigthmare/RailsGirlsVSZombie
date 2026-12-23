@@ -2,6 +2,7 @@
 import { Model, M, P, Q, mirror, seeded } from './build.js';
 import { trunk, arm, leg, foot } from './anatomy.js';
 import { skinPoint } from './relief.js';
+const SCALP = new WeakMap();
 import { shirt, trousers, tears, trims, shoe } from './clothes.js';
 
 const DARK = 0x1d0706, TOOTH = 0xb9a878, BONE = 0xc9bc98;
@@ -54,7 +55,7 @@ export function faceParts(m, f, o) {
   // Cou décharné : tendons, trachée, veine.
   const nx = f.nx ?? 0; parts.push(P('chest', S, [nx, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.05 + fat * 0.02, r(0.042 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.041 + fat * 0.02), r(0.044), 0.03), mirror(s => P('head', S, H(s * 0.052, -0.062, -0.018), [nx + s * 0.018, f.ay + 0.012, f.cz + 0.05], 0.0095, 0.0078, 0.014)), P('head', S, H(0, -0.1, 0.004), [nx, f.ay + 0.02, f.cz + 0.036], r(0.0115), 0.0095, 0.012), Q('head', S, H(0, -0.115, 0.006), r(0.0125), 0.008));
   for (const e of o.headParts ?? []) parts.push(e(f, H, r));
-  m.flesh(0.0094 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => o.rough * 0.5 * Math.sin(x * 95 + 1) * Math.sin(y * 88) * Math.sin(z * 91) : undefined });
+  SCALP.set(f, parts.flat(3)); m.flesh(0.0094 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => o.rough * 0.5 * Math.sin(x * 95 + 1) * Math.sin(y * 88) * Math.sin(z * 91) : undefined });
   if (!blind) for (const s of list) { m.hard('head', 'ball', s === side ? 0x7d745c : 0x958a6c, H(s * 0.034, -0.0065, 0.0685), 0, r(0.0148), M.WET); m.hard('head', 'bead', eye, H(s * 0.0345, -0.0062, 0.0792), 0, [r(0.0066), r(0.0066), r(0.0052)], M.GLOW); }
   if (open > 0.04) m.hard('head', 'bead', 0x2a0708, H(0, -0.085, 0.02), 0, [r(0.032), r(0.045), r(0.03)], M.WET);
   if (jaw === 'hang' || jaw === 'scream') m.tube('jaw', 0x7a2c34, [H(0, jy + 0.02, 0.02), H(0.002, jy + 0.026, 0.05), H(0.006, jy + 0.016, jz + 0.034)], u => r(0.0125 * (1 - u * 0.45)), { sides: 6 });
@@ -107,12 +108,14 @@ export function human(o) {
 
 // Cheveux : mèches sales qui pendent, ou calotte rase. Une mèche = trois brins effilés, de longueurs inégales.
 export function hair(m, f, { color = 0x1c1511, style = 'patchy', q = 1, seed = 7 } = {}) {
-  const R = seeded(seed * 131 + 9), n = { patchy: 22, short: 60, long: 52, wild: 56 }[style], len = { patchy: 0.14, short: 0.05, long: 0.29, wild: 0.11 }[style], wild = style === 'wild' ? 1 : 0;
+  const R = seeded(seed * 131 + 9), n = { patchy: 22, short: 60, long: 52, wild: 56 }[style], len = { patchy: 0.14, short: 0.05, long: 0.29, wild: 0.11 }[style], wild = style === 'wild' ? 1 : 0, skull = SCALP.get(f)?.filter(p => p.bone === 'head'), core = f.H(0, 0.032 * q, -0.016);
+  // Un point du brin ne passe jamais sous la peau du crâne.
+  const over = (p, h) => { const d = [p[0] - core[0], p[1] - core[1], p[2] - core[2]], l = Math.hypot(...d); if (!skull || d[1] < -0.09 * q) return p; const s = skinPoint(skull, core, d), n = Math.hypot(s[0] - core[0], s[1] - core[1], s[2] - core[2]) + h; return l >= n ? p : p.map((v, i) => core[i] + d[i] / l * n); };
   for (let i = 0; i < n; i++) {
     const a = (style === 'patchy' ? 1.1 + R() * 4.1 : 0.7 + (i * 0.618 % 1) * 4.9), e = (style === 'short' || wild ? R() * 1.35 : style === 'long' ? 0.15 + R() * 1.1 : R() * 0.65), r = 0.0865 * q, cx = Math.sin(a) * Math.cos(e), cz = Math.cos(a) * Math.cos(e), cy = Math.sin(e), tx = Math.cos(a), tz = -Math.sin(a), l0 = len * (0.6 + R() * 0.65);
     for (let k = 0; k < 3; k++) {
       const l = l0 * (0.7 + R() * 0.5), w = (style === 'short' ? 0.011 : 0.0085) + R() * 0.004, off = (k - 1) * 0.0085 + (R() - 0.5) * 0.004, bend = (R() - 0.5) * 0.03, ph = R() * 6;
-      m.sheet(color, 1, 4, (u, v) => { const lift = wild ? 0.95 * l / r : 0.05 + 0.12 * Math.sin(v * 1.6), o = r * (1.015 + v * lift), fall = wild ? 0.25 * l * v * v : Math.max(0, l * v - 0.03 * (1 - v) * cy), d = off + (u - 0.5) * w * (1 - v * v * 0.95) + bend * v * v + Math.sin(v * 5 + ph) * 0.003 * v; return f.H(cx * o + tx * d, 0.032 * q + cy * r * (1 - (wild ? 0 : v * 0.25)) + (wild ? cy * v * l : 0) - fall, -0.016 + cz * o * 1.06 + tz * d); }, (u, v) => (style === 'long' ? ['head', 1 - v * 0.6, 'chest', v * 0.6] : ['head', 1, 'head', 0]), { m: [0, 0.35, 0, 0.3], fine: k > 0 });
+      const w0 = w * 0.35, base = []; for (let j = 0; j <= 4; j++) base.push(null); m.sheet(color, 1, 4, (u, v) => { const lift = wild ? 0.95 * l / r : 0.05 + 0.12 * Math.sin(v * 1.6), o = r * (1.015 + v * lift), fall = wild ? 0.25 * l * v * v : Math.max(0, l * v - 0.03 * (1 - v) * cy), d = off + (u - 0.5) * (w0 + (w - w0) * Math.min(1, v * 2.5)) * (1 - v * v * 0.95) + bend * v * v + Math.sin(v * 5 + ph) * 0.003 * v; const p = f.H(cx * o + tx * d, 0.032 * q + cy * r * (1 - (wild ? 0 : v * 0.25)) + (wild ? cy * v * l : 0) - fall, -0.016 + cz * o * 1.06 + tz * d); if (u > 0.5) return base[Math.round(v * 4)] ? p.map((c, i) => c + base[Math.round(v * 4)][i]) : p; const g = over(p, 0.0015 + k * 0.0012 + (1 - Math.abs(v - 0.4)) * 0.002); base[Math.round(v * 4)] = g.map((c, i) => c - p[i]); return g; }, (u, v) => (style === 'long' ? ['head', 1 - v * 0.6, 'chest', v * 0.6] : ['head', 1, 'head', 0]), { m: [0, 0.35, 0, 0.3], fine: k > 0 });
     }
   }
 }

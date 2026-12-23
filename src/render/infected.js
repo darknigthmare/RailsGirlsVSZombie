@@ -9,6 +9,8 @@ import { skinMaterial, uniforms, shared } from './creatures/skin.js';
 import { human, blend, fall, DEATHS } from './creatures/anim.js';
 import { BEASTS } from './creatures/beasts-anim.js';
 import { weight, strike } from './creatures/weight.js';
+import { plant } from './creatures/feet.js';
+import { calibrate, fitPose, fitSize } from './creatures/fit.js';
 import { signs, Links, moundGeometry, ripple, puff } from './creatures/signs.js';
 import { B001, species as simple, flesh, cellAxe, poseExecutioner } from './creatures/common.js';
 
@@ -66,9 +68,9 @@ export class Horde {
     e.reset = () => {
       r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = s.geometry; mesh.castShadow = true; const q = Math.random();
       u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
-      e.flinch = 0; e.springs = {}; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
+      e.flinch = 0; e.springs = {}; e.feet = null; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
-    e.reset(); return e;
+    e.reset(); if (s.fit === undefined) { calibrate(e, (o, dt, t) => (BEASTS[S.kind] ?? human)(o, dt, t, this)); e.reset(); } return e;
   }
   simple(id, variant, key, own) {
     const s = species(id, variant), r = rig(s.J), state = new T.Vector4(0, 1, 0, Math.random()), mesh = new T.SkinnedMesh(s.geometry, flesh(s.eye, s.u, s.eyeColor, state)), holder = new T.Group();
@@ -82,18 +84,19 @@ export class Horde {
     if (e.s) { e.size = SHAPES[foe.id].h / e.s.h * (e.S?.exact ? 1 : 0.98 + (foe.seed ?? 0) * 0.05); this.resize(e); if (!e.simple) this.pose(e, 0, 0); }
     this.scene.add(e.holder); this.live.set(foe.uid, e); return e;
   }
-  resize(e) { const f = e.foe, k = e.size * (f.scale ?? 1), big = f.mutation === 'MUT02'; e.holder.scale.set(k * (big ? 1.32 : 1), k * (big ? 1.08 : 1), k * (big ? 1.3 : 1)); }
+  resize(e) { const f = e.foe, k = e.size * (f.scale ?? 1) * (e.simple ? 1 : fitSize(e)), big = f.mutation === 'MUT02'; e.holder.scale.set(k * (big ? 1.32 : 1), k * (big ? 1.08 : 1), k * (big ? 1.3 : 1)); }
 
   // --- Image par image ---------------------------------------------------------------------------------
   // Un boss reçoit la horde en dernier : horde.poseHuman(e, dt, t) applique la marche commune.
   pose(e, dt, t) {
     if (e.own?.pose) { e.own.pose(e, dt, t, this); return; }
     if (e.simple) { this.poseHuman(e, dt, t); if (e.id === 'B001') poseExecutioner(e, t); return; }
-    const f = e.foe, S = e.S; this.motion(e, dt, t); if (f.scale !== undefined || f.mutation) this.resize(e);
-    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); }
+    const f = e.foe, S = e.S; this.motion(e, dt, t); if (f.scale !== undefined || f.mutation || f.crawl) this.resize(e);
+    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); fitPose(e); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); }
     this.parts(e); S.pose?.(e, dt, t, this);
     const y = f.y ?? 0; e.holder.position.set(f.x + (frozen ? Math.sin(t * 70) * 0.012 : 0), y, f.z); e.holder.rotation.y = f.heading + (S.gait.backward && f.backward !== false ? Math.PI : 0); if (f.state === 'burrow' || f.state === 'swim') this.trail(e, t, y); else for (const n in e.extras) if (n === 'mound' || n === 'ripple') e.extras[n].visible = n === 'mound' && f.state === 'rise' && f.t < 2;
     if (f.state === 'rise' && S.earth) this.trail(e, t, y);
+    if (!e.plain && !still && !frozen) plant(e, dt);
     e.mesh.visible = S.cloak || !f.hidden; signs(e, dt, t, this);
     e.far = this.eye.distanceTo(e.holder.position); this.detail(e);
   }
