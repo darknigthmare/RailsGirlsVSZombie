@@ -9,10 +9,10 @@ import { Ground } from '../ground.js';
 import { Kit, seeded } from '../kit.js';
 import { materials, neon } from './stuff.js';
 
-// Flammes et fumées fixes du décor : un seul appel de dessin pour toutes. list : [x, y, z, taille, fumée ? 1 : 0].
+// Flammes et fumées fixes du décor : un seul appel de dessin pour toutes. list : [x, y, z, taille, fumée ? 1 : 0, éteinte au départ ? 1 : 0].
 export class Flames {
   constructor(root, list) {
-    const n = list.length, g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)), a = new Float32Array(n * 4), b = new Float32Array(n * 2); list.forEach(([x, y, z, s, smoke = 0], i) => { a.set([x, y, z, s], i * 4); b.set([smoke, 1], i * 2); });
+    const n = list.length, g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)), a = new Float32Array(n * 4), b = new Float32Array(n * 2); list.forEach(([x, y, z, s, smoke = 0, later = 0], i) => { a.set([x, y, z, s], i * 4); b.set([smoke, later ? 0 : 1], i * 2); });
     g.setAttribute('aPos', new T.InstancedBufferAttribute(a, 4)); this.info = new T.InstancedBufferAttribute(b, 2); g.setAttribute('aInfo', this.info); g.instanceCount = n;
     this.mesh = new T.Mesh(g, new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { ...G },
@@ -25,6 +25,8 @@ export class Flames {
   }
   set(i, on) { if (this.info.getY(i) !== on) { this.info.setY(i, on); this.info.needsUpdate = true; } }
 }
+// Kit posé ailleurs : tout ce qu'on y ajoute est dessiné autour de l'origine, puis placé en (x, y, z) et tourné de ry.
+export function placed(kit, x, y, z, ry = 0) { const m = new T.Matrix4().makeRotationY(ry).setPosition(x, y, z), o = Object.create(kit); o.add = (g, mat, ...r) => { kit.add(g, mat, ...r); kit.sets.get(mat).at(-1).applyMatrix4(m); return o; }; return o; }
 // Foule lointaine : silhouettes hors de portée, animées par la carte graphique. place(i, random) → [x, y, z].
 export function crowd(root, count, place, seed = 77) {
   const R = seeded(seed), g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1.1, 2).translate(0, 1, 0)), a = new Float32Array(count * 4); for (let i = 0; i < count; i++) a.set([...place(i, R), R()], i * 4); g.setAttribute('aPos', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = count;
@@ -69,8 +71,8 @@ export class Decor {
     for (const [z, k] of out) k.build(z);
   }
   finish() {
-    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); k.build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true;
-    for (const [x, y, z, size, smoke] of this.fires) if (!smoke) this.glowAt(0xff7a2a, size * 9, size * 6, x, y + size * 0.5, z);
+    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); k.build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true; this.root.updateMatrixWorld(true); this.lighten(); this.ground?.contact?.(...(this.contact ?? []));
+    for (const [x, y, z, size, smoke, later] of this.fires) if (!smoke && !later) this.glowAt(0xff7a2a, size * 9, size * 6, x, y + size * 0.5, z);
     if (this.fires.length) this.flames = new Flames(this.root, this.fires);
   }
   // État du décor : 0 intact, 1 fissuré, 2 détruit.
@@ -80,6 +82,12 @@ export class Decor {
     for (const s of this.signs) { const n = Math.sin(t * 13.7 + s.rate * 90) * Math.sin(t * 5.1 + s.rate * 20) * Math.sin(t * 31); s.now = s.on * (!calm && n > 0.62 + (1 - Math.min(1, s.rate * 2)) * 0.2 ? 0.25 : 1); s.m.material.color.copy(s.m.userData.power).multiplyScalar(s.now); }
     this.tick?.(t, calm, dt, game ?? {});
   }
-  reflect(camera, hidden) { this.ground?.reflect(camera, hidden); }
+  // Reflet : sans les cônes, l'herbe, les papiers ni les pièces rasantes, qu'on n'y verrait pas.
+  reflect(camera, hidden) { this.ground?.reflect(camera, [...hidden, ...(this.flat ?? [])]); }
+  // Trie les pièces : ce qui rase le sol sort du reflet, ce qui est minuscule ou très loin ne porte pas d'ombre.
+  lighten() {
+    const box = new T.Box3(), size = new T.Vector3(); this.flat = [...this.cones]; const y = this.ground?.mesh.position.y ?? 0;
+    this.root.traverse(o => { if (!o.isMesh || o === this.ground?.mesh || this.cones.includes(o) || o.frustumCulled === false) return; if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox(); box.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(size); if (box.max.y - y < 0.75 || (o.isInstancedMesh && !o.castShadow)) this.flat.push(o); if (box.max.z < -58 || Math.max(size.x, size.y, size.z) < 0.35) o.castShadow = false; });
+  }
   dispose() { this.scene.remove(this.root); this.ground?.dispose(); this.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
 }

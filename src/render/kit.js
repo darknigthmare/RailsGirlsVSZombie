@@ -6,6 +6,11 @@ import { bakery } from './matter/bake.js';
 
 export function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 
+// Chaque face porte ses propres mètres : uv = (distance au centre de la face, demi-largeur + 1000 × graine de l'immeuble). Une façade y range un nombre entier de fenêtres.
+function metres(g, x, z) {
+  g.computeBoundingBox(); const b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, hx = (b.max.x - b.min.x) / 2, hz = (b.max.z - b.min.z) / 2, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), seed = 1 + Math.abs(Math.round(x * 7.3 + z * 3.1)) % 97;
+  for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getX(i)) > 0.5; uv[i * 2] = side ? (p.getZ(i) - cz) * Math.sign(n.getX(i)) : (p.getX(i) - cx) * -Math.sign(n.getZ(i)); uv[i * 2 + 1] = (side ? hz : hx) + seed * 1000; } g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+}
 // Assemble des pièces par matériau : beaucoup de détails, peu d'appels de rendu.
 export class Kit {
   constructor() { this.sets = new Map(); }
@@ -14,6 +19,7 @@ export class Kit {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aWear'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (!g.attributes.aWear) g.setAttribute('aWear', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+    if (material.userData.metres) metres(g, x, z);
     g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)));
     if (!this.sets.has(material)) this.sets.set(material, []);
     this.sets.get(material).push(g);
