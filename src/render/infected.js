@@ -5,11 +5,11 @@ import { pbr } from './env.js';
 import { SHAPES } from '../sim/shapes.js';
 import { BOSS_SPECIES } from './bosses.js';
 
-const P = (bone, color, a, b, ra, rb = ra, k = 0.05, s = 1) => ({ bone, color, a, b, ra, rb, k, s });
-const lump = (amp, f) => (x, y, z) => amp * Math.sin(x * f + 1.3) * Math.sin(y * f * 1.1) * Math.sin(z * f + 0.7);
+export const P = (bone, color, a, b, ra, rb = ra, k = 0.05, s = 1) => ({ bone, color, a, b, ra, rb, k, s });
+export const lump = (amp, f) => (x, y, z) => amp * Math.sin(x * f + 1.3) * Math.sin(y * f * 1.1) * Math.sin(z * f + 0.7);
 
 // Un corps se décrit par ses proportions ; toutes les espèces partagent les mêmes os.
-function body({ h, girth = 1, shoulder = 0.2, hip = 0.1, head = 0.105, hunch = 0, arm = 1, skin, top, legs, shoes = 0x14110f, belly = 0, hump = 0, extra = [], k = 0.05 }) {
+export function body({ h, girth = 1, shoulder = 0.2, hip = 0.1, head = 0.105, hunch = 0, arm = 1, skin, top, legs, shoes = 0x14110f, belly = 0, hump = 0, extra = [], k = 0.05 }) {
   const u = h / 1.78, y = v => v * u, g = girth * u, zc = hunch * u;
   const J = { hips: [null, 0, y(0.93), 0], spine: ['hips', 0, y(1.06), 0], chest: ['spine', 0, y(1.24), zc * 0.4], head: ['chest', 0, y(1.5), zc * 0.9] };
   const sh = shoulder * u, hp = hip * u, ay = y(1.42) - (hunch * 0.15) * u;
@@ -41,7 +41,7 @@ function body({ h, girth = 1, shoulder = 0.2, hip = 0.1, head = 0.105, hunch = 0
   return { parts, J, u, eye: [0.04 * u, hy + 0.008 * u, zc * 0.9 + 0.088 * u] };
 }
 
-const boils = (bone, color, list) => list.map(([x, y, z, r]) => [bone, color, [x, y, z], [x, y, z], r, r, 0.05]);
+export const boils = (bone, color, list) => list.map(([x, y, z, r]) => [bone, color, [x, y, z], [x, y, z], r, r, 0.05]);
 const SPECIES = {
   Z001: { cell: 0.027, eyeColor: '1.,.42,.12', variants: [
     { h: 1.78, skin: 0x7d8468, top: 0x4b5563, legs: 0x23262e, hunch: 0.08 },
@@ -61,7 +61,7 @@ const SPECIES = {
       ['chest', 0x46464b, [0.32, 1.47, 0.05], [0.38, 1.42, 0.05], 0.12, 0.1, 0.02], ['foreL', 0x46464b, [-0.4, 1.1, 0.07], [-0.44, 0.95, 0.09], 0.065, 0.055, 0.02], ['foreR', 0x46464b, [0.4, 1.1, 0.07], [0.44, 0.95, 0.09], 0.065, 0.055, 0.02]] }] }
 };
 
-function flesh(eye, u, eyeColor, state) {
+export function flesh(eye, u, eyeColor, state) {
   const v = n => n.map(x => x.toFixed(4)).join(',');
   return pbr({ vertexColors: true, roughness: 0.72 }, {
     space: 'object', scale: 3.4 / u, bump: 0.02 * u, vary: 0.6, grime: 0.55, wet: 0.7, key: 'flesh' + v(eye), uniforms: { uState: { value: state } },
@@ -80,9 +80,9 @@ function flesh(eye, u, eyeColor, state) {
   });
 }
 
-const spec = id => SPECIES[id] ?? BOSS_SPECIES[id] ?? (id[0] === 'B' ? SPECIES.B001 : SPECIES.Z001);
+export const spec = id => SPECIES[id] ?? BOSS_SPECIES[id] ?? (id[0] === 'B' ? SPECIES.B001 : SPECIES.Z001);
 const cache = new Map();
-function species(id, variant) {
+export function species(id, variant) {
   const key = id + variant;
   if (!cache.has(key)) {
     const s = spec(id), b = body(s.variants[variant]), names = Object.keys(b.J);
@@ -102,15 +102,17 @@ export class Horde {
   // game (facultatif) : ne prépare que les espèces que la partie peut faire venir.
   warmup() { for (const id of Object.keys(SPECIES)) SPECIES[id].variants.forEach((_, v) => species(id, v)); }
 
-  make(id, variant) {
-    const key = id + variant, free = this.pool[key]?.pop();
-    if (free) { free.reset(); return free; }
+  // Un boss peut fournir tout son corps : make(horde, foe) renvoie au moins { holder }, avec en option reset() et dispose().
+  make(id, variant, foe = null) {
+    const key = id + variant, free = this.pool[key]?.pop(), own = BOSS_SPECIES[id];
+    if (free) { free.reset?.(); return free; }
+    if (own?.make) { const e = own.make(this, foe ?? { id, seed: 0.5, uid: -1 }); e.key = key; e.id = id; e.own = own; e.flinch = 0; return e; }
     const s = species(id, variant), r = rig(s.J), state = new T.Vector4(0, 1, 0, Math.random());
     const mesh = new T.SkinnedMesh(s.geometry, flesh(s.eye, s.u, s.eyeColor, state));
     mesh.add(r.root); mesh.bind(new T.Skeleton(r.list)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     const holder = new T.Group(); holder.add(mesh);
     const rest = r.bones.hips.position.clone();
-    const e = { key, id, s, mesh, holder, b: r.bones, state, rest };
+    const e = { key, id, s, own, mesh, holder, b: r.bones, state, rest };
     if (id === 'B001') this.arm(e);
     e.reset = () => { for (const b of r.list) { b.rotation.set(0, 0, 0); b.scale.setScalar(1); } r.bones.hips.position.copy(rest); holder.rotation.set(0, 0, 0); state.set(0, 1, 0, Math.random()); e.flinch = 0; };
     e.reset();
@@ -128,13 +130,16 @@ export class Horde {
   }
 
   spawn(foe) {
-    const n = spec(foe.id).variants.length, e = this.make(foe.id, Math.floor(foe.seed * n) % n);
+    const n = spec(foe.id).variants?.length ?? 1, e = this.make(foe.id, Math.floor(foe.seed * n) % n, foe);
     e.foe = foe; e.walk = foe.seed * 20; e.lx = foe.x; e.lz = foe.z; e.fall = 0;
+    if (!e.s) { this.scene.add(e.holder); this.live.set(foe.uid, e); return; } // corps fourni par un boss, déjà à l'échelle
     const scale = SHAPES[foe.id].h / (e.s.u * 1.78) * (0.95 + foe.seed * 0.09); e.holder.scale.setScalar(scale);
     this.scene.add(e.holder); this.live.set(foe.uid, e);
   }
 
-  pose(e, dt, t) {
+  // pose(e, dt, t, api) d'un boss remplace tout ; api.base() applique d'abord la pose humanoïde commune.
+  pose(e, dt, t) { if (e.own?.pose) e.own.pose(e, dt, t, { horde: this, fx: this.fx, base: () => this.poseHuman(e, dt, t) }); else this.poseHuman(e, dt, t); }
+  poseHuman(e, dt, t) {
     const f = e.foe, b = e.b, u = e.s.u, move = Math.hypot(f.x - e.lx, f.z - e.lz); e.lx = f.x; e.lz = f.z;
     const run = f.id === 'Z002', heavy = f.id === 'Z021' || f.boss, stride = run ? 1.7 : heavy ? 1.9 : 1.05;
     e.walk += move / stride * Math.PI * 1; e.flinch = Math.max(0, (e.flinch ?? 0) - dt * 5);
@@ -186,7 +191,9 @@ export class Horde {
   }
   die(foe, dir, zone, burn) {
     const e = this.live.get(foe.uid); if (!e) return; this.live.delete(foe.uid);
-    e.dir = dir ?? { x: 0, z: -1 }; e.t = 0; e.burn = burn; e.spinY = (Math.random() - 0.5) * 1.2; e.back = Math.random() < 0.72; e.state.y = 0;
+    e.dir = dir ?? { x: 0, z: -1 }; e.t = 0; e.burn = burn; e.spinY = (Math.random() - 0.5) * 1.2; e.back = Math.random() < 0.72; e.over = false; if (e.state) e.state.y = 0;
+    this.corpses.push(e); if (this.corpses.length > this.maxCorpses) this.release(this.corpses.shift());
+    if (e.own?.die) return;
     const strong = Math.random();
     if (this.gore && !burn) {
       if (zone === 'head' && foe.id !== 'B001') e.b.head.scale.setScalar(0.001);
@@ -194,21 +201,23 @@ export class Horde {
     }
     e.start = {}; for (const [n, b] of Object.entries(e.b)) e.start[n] = b.rotation.clone(); e.y0 = e.b.hips.position.y; e.ry = e.holder.rotation.y;
     e.flop = Object.fromEntries(Object.keys(e.b).map(n => [n, [(Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 1.1]]));
-    this.corpses.push(e); if (this.corpses.length > this.maxCorpses) this.release(this.corpses.shift());
   }
   release(e) { this.scene.remove(e.holder); (this.pool[e.key] ??= []).push(e); }
 
   update(dt, t) {
     for (const e of this.live.values()) this.pose(e, dt, t);
     for (const e of this.corpses) {
-      e.t += dt; const dur = e.id === 'B001' ? 1.9 : 0.72, q = Math.min(1, e.t / dur), k = q * q, bounce = q >= 1 ? Math.exp(-(e.t - dur) * 7) * Math.sin((e.t - dur) * 22) * 0.05 : 0, r = Math.min(1, e.t / 0.3);
+      e.t += dt;
+      // die(e, dt) d'un boss joue sa chute image par image ; renvoyer true libère le corps.
+      if (e.own?.die) { if (e.own.die(e, dt)) e.over = true; continue; }
+      const dur = e.id === 'B001' ? 1.9 : 0.72, q = Math.min(1, e.t / dur), k = q * q, bounce = q >= 1 ? Math.exp(-(e.t - dur) * 7) * Math.sin((e.t - dur) * 22) * 0.05 : 0, r = Math.min(1, e.t / 0.3);
       const back = e.back ? -1 : 1, u = e.s.u;
       e.b.hips.position.y = e.y0 + (0.13 * u - e.y0) * k + bounce * u; e.b.hips.rotation.set(e.start.hips.x + (back * 1.5 - e.start.hips.x) * k, e.start.hips.y * (1 - k) + e.spinY * k * 0.3, e.start.hips.z * (1 - k));
       for (const n of Object.keys(e.b)) if (n !== 'hips') { const s = e.start[n], f = e.flop[n], fold = n.startsWith('leg') ? -back * 0.12 : n.startsWith('arm') ? (e.back ? -0.4 : 0.4) : 0; e.b[n].rotation.set(s.x + (f[0] * 0.55 + fold - s.x) * r, s.y + (f[1] - s.y) * r, s.z + (f[2] * (n.startsWith('leg') ? 0.4 : 0.9) - s.z) * r); }
       if (q < 1) { e.holder.position.x += e.dir.x * dt * 1.8; e.holder.position.z += Math.min(0, e.dir.z) * dt * 1.8 * (e.back ? 1 : -0.4); }
       if (e.burn) e.state.z = Math.min(1, e.t / 1.6); else if (e.t > 14 && e.id !== 'B001') e.holder.position.y = -(e.t - 14) * 0.12;
     }
-    this.corpses = this.corpses.filter(e => { const gone = (e.burn && e.t > 1.7) || e.holder.position.y < -0.5; if (gone) { e.holder.position.y = 0; this.release(e); } return !gone; });
+    this.corpses = this.corpses.filter(e => { const gone = e.over || (!e.own?.die && e.burn && e.t > 1.7) || e.holder.position.y < -0.5; if (gone) { e.holder.position.y = 0; this.release(e); } return !gone; });
     for (const p of this.pieces) {
       p.life -= dt; p.v.y -= 11 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += p.spin.x * dt; p.m.rotation.y += p.spin.y * dt; p.m.rotation.z += p.spin.z * dt;
       if (p.v.length() > 2 && (p.drip -= dt) < 0) { p.drip = 0.04; this.fx.drip(p.m.position); }
