@@ -1,5 +1,6 @@
 // Lecteur de scènes : événements, discussions, conversations à deux. Il lit le format de src/data/elysium/format.js.
 import { el, button, focusables } from './dom.js';
+import { lang } from '../text.js';
 import { CAST, residentById, RESIDENTS, shown, offered } from '../../data/elysium/index.js';
 
 const CALM = { Raven: 'Neutre', Akira: 'Assurance', Victoria: 'Neutre', Jillian: 'Concentration', Nyx: 'Malice', Morgan: 'Assurance', Scarlet: 'Dédain', Mei: 'Neutre', Freya: 'Calme', Iris: 'Doute', Bianca: 'Assurance', Yuki: 'Calme', Roxanne: 'Malice', Aurora: 'Neutre' };
@@ -22,7 +23,7 @@ export class Play {
   async run({ title, sub, steps, first, where, set, flat, route = 'ami', memories = {}, tender }) {
     const { hub } = this, cast = castOf(steps, first), choices = [], adult = hub.app.options?.adult === true; this.over = false; this.stop = false; this.log = []; this.tender = tender; this.root = el('div.elayer'); this.talk = el('div.etalk', { role: 'dialog', 'aria-label': title });
     const quit = button('Quitter', () => this.leave(), { cls: 'slim', icon: 'x', title: 'Rien n’est dépensé, la scène reste à vivre' }), old = button('Relire', () => this.review(), { cls: 'slim', icon: 'book' }), fast = button('Accélérer', () => { this.quick = !this.quick; fast.classList.toggle('on', this.quick); this.skip?.(); }, { cls: 'slim', icon: 'play' });
-    this.root.append(el('div.etitle', {}, el('div', {}, el('h2', {}, title), sub && el('p.dimt', {}, sub)), old, fast, quit), this.talk); this.quick = false;
+    this.root.append(el('div.etitle', {}, el('div', {}, el('h2', {}, title), sub && el('p.dimt', {}, sub), lang() === 'en' && el('p.dimt', {}, 'Scène en français')), old, fast, quit), this.talk); this.quick = false;
     await hub.veil(true); hub.layer(this.root, this);
     try {
       if (flat) await hub.depot.visit('flat', flat.name, flat, JSON.stringify(flat)); else if (set) await hub.depot.visit('set', set); else hub.depot.leave(); await hub.depot.stage(cast, set || flat ? null : where); hub.sound(set ? null : where); await hub.veil(false);

@@ -40,6 +40,8 @@ import * as M from './meta.js';
 import * as S from './story.js';
 import * as A from './archives.js';
 import * as E from './elysium-places.js';
+import { AMBIENT, read } from '../../../data/elysium/ambiance.js';
+import { AMBIENT_EN } from './elysium-ambiance.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -119,6 +121,7 @@ const homes = E.HOMES.trim().split(/\n?#/).filter(Boolean).map(b => b.split('\n'
 table('homes', homes.map(b => b[0]).join('\n'), CAST, ['home.style', 'home.text', 'thanks.love', 'thanks.like', 'thanks.meh']);
 table('decor', homes.flatMap(([top, ...l]) => l.map((q, i) => `${top.split('|')[0]}-D${i + 1}|${q}`)).join('\n'), by(Object.values(CAST).flatMap(c => c.decor)), ['name', 'text']);
 table('objects', E.OBJECTS, Object.fromEntries(Object.values(CAST).flatMap(c => Object.entries(c.objects ?? {}).flatMap(([id, o]) => Object.entries(o).map(([k, v]) => [`${id} ${k}`, v])))), ['0', '1']);
+{ const en = read(AMBIENT_EN), list = (id, a, b) => a.forEach((_, i) => put('ambiance', id, String(i), a, i, b?.[i])); for (const [n, l] of Object.entries(AMBIENT.solo)) list(n, l, en.solo[n]); AMBIENT.place.forEach((q, i) => list(`${q.room}-${q.from}`, q.lines, en.place[i]?.lines)); AMBIENT.pairs.forEach((q, i) => q.lines.forEach((l, j) => put('ambiance', q.pair.join('+') + i, String(j), l, 'text', en.pairs[i]?.lines[j]?.text))); }
 for (const d of TALKS2) if (d.title.includes(' et ')) put('duos elysium', d.id, 'title', d, 'title', d.title.replace(' et ', ' and '));
 
 // Le récit : un bloc « # chapitre », des parties « @briefing », puis une réplique par ligne, dans l'ordre du français.

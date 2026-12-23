@@ -15,7 +15,7 @@ const D = (hall, name, text, goal) => ({ hall, name, text, goal }), GOALS = [
 const MATCH = HALLS.flatMap((h, i) => [301, 501, 'Cricket'].map(k => ({ hall: i, name: `${k}, ${h.name[0].toLowerCase() + h.name.slice(1)}`, get text() { return k === 'Cricket' ? L`Fermez du 15 au 20 et le centre avant ${h.foe}.` : L`Descendez de ${k} à zéro pile avant ${h.foe}.`; }, match: k })));
 const LIST = [...MATCH, ...GOALS]; export const variants = LIST.map(q => ({ name: q.name, get text() { return L`${HALLS[q.hall].name}. ${q.text}`; } }));
 export const rules = 'Visez, retenez votre souffle en tenant Espace ou le doigt : la main se calme, puis tremble si vous attendez trop. Relâchez pour lancer.';
-export const pads = [['ok', 'Lancer']];
+export const pads = [['ok', 'Fléchette']];
 export class Play extends Game {
   setup() { const c = this.cfg = LIST[this.variant]; this.hall = HALLS[c.hall]; this.x = 0; this.y = -0.2; this.hold = 0; this.stuck = []; this.turn = 0; this.n = 0; this.thrown = 0; this.fly = null; this.wait = 0; if (c.match) { const k = c.match; this.board = [0, 1].map(() => (k === 'Cricket' ? { marks: Object.fromEntries([15, 16, 17, 18, 19, 20, 25].map(n => [n, 0])), pts: 0 } : { left: k, start: k })); } else { this.got = 0; this.sum = 0; this.set = new Set(); this.next = 1; this.left = c.goal.from ?? 0; } this.round = 1; }
   sway() { const h = this.hold, calm = h > 0 ? (h < 1.3 ? 1 - h / 1.3 * 0.86 : 0.14 + (h - 1.3) * 0.8) : 1, a = [0.05, 0.085, 0.12][this.level - 1] * this.hall.drift * Math.min(1.6, calm), t = this.t; return [Math.sin(t * 2.3) * a + Math.sin(t * 5.1 + 1) * a * 0.35, Math.cos(t * 1.9 + 2) * a + Math.sin(t * 4.3) * a * 0.35]; }

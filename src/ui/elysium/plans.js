@@ -1,4 +1,5 @@
 // Plan du dépôt : où se trouve chaque salle dans la coupe, et comment elle est meublée. Une fonction par salle, aucune copie.
+import { GROW } from './growth.js';
 import { ROOMS } from '../../data/elysium/rooms.js';
 import { M, weld } from './mold.js';
 import { P } from './props.js';
@@ -89,8 +90,8 @@ let facets = null;
 function ballFacets() { if (facets) return facets; const p = [], n = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 18; j++) { const f = (a, b) => { const t = a / 9 * Math.PI, u = b / 18 * Math.PI * 2; return [Math.sin(t) * Math.cos(u), Math.cos(t), Math.sin(t) * Math.sin(u)]; }, a = f(i, j), b = f(i + 1, j), c = f(i + 1, j + 1), d = f(i, j + 1), q = f(i + 0.5, j + 0.5); for (const v of [a, c, b, a, d, c]) { p.push(...v); n.push(...q); } } return (facets = weld({ p, n })); }
 
 // Chaque lieu fermé a déjà un coin de vie, décrit dans rooms.js : on le devine derrière le chantier.
-export function build(m, id, open) {
-  const p = PLAN[id], r = ROOMS.find(q => q.id === id); if (open) DECOR[id](m, p.w);
+export function build(m, id, open, age = null) {
+  const p = PLAN[id], r = ROOMS.find(q => q.id === id); if (open) { DECOR[id](m, p.w); if (age !== null) GROW[id]?.(m, p.w, age); }
   else { shell(m, p.w, { wall: '#6a6660', wk: concrete, floor: '#5e5a55', fk: concrete, beams: 2, trim: '#4a4640' }); P.building(m, p.w); m.box(1.5, 0.5, 0.05, p.w * 0.24, 2.6, -2.55, r.hue, paint); m.box(1.1, 0.06, 0.01, p.w * 0.24, 2.66, -2.52, '#f0e8d8', paint); m.box(0.8, 0.05, 0.01, p.w * 0.24, 2.54, -2.52, '#f0e8d8', paint); }
   return m;
 }

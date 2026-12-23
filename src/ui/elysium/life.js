@@ -3,6 +3,7 @@ import { bible } from '../../sim/core.js';
 import { away } from '../../meta/campaign.js';
 import { missionForEvent } from '../../meta/missions.js';
 import { CAST, NAMES, DUOS, EPILOGUES, sceneOf, RESIDENTS, ROOMS, giftById, room, walk } from '../../data/elysium/index.js';
+import { AMBIENT } from '../../data/elysium/ambiance.js';
 import { L } from '../text.js';
 
 export const HOURS = ['18 h', '20 h', '22 h', 'La nuit'], GAIN = { talk: 2, activity: 4, gift: 5, small: 2, hurt: -6 };
@@ -26,15 +27,29 @@ export function gone(p) { const a = away(p); return a && !a.back ? a.name : null
 const mix = (...v) => { let h = 2166136261; for (const c of v.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
 // --- Présences -------------------------------------------------------------------------------------------
-export function whereIs(p, name) {
+// Avant la nuit, quelques-unes se donnent rendez-vous : la seconde rejoint la première. On les entend alors se parler.
+let met = { key: '' };
+export function meetings(p) {
+  const e = p.data.evening.count, s = slotOf(p); if (s === 3) return {}; const key = `${e} ${s} ${chapter(p)} ${recruited(p)}`; if (met.key === key) return met.out; const free = new Set([...recruited(p), ...people(p, true).map(r => r.name)]), out = {}, busy = new Set();
+  for (const { pair: [a, b] } of [...AMBIENT.pairs].map(q => [mix(...q.pair, e, s), q]).sort((x, y) => x[0] - y[0]).map(q => q[1])) { if (busy.size >= 10) break; if (!free.has(a) || !free.has(b) || busy.has(a) || busy.has(b)) continue; busy.add(a); busy.add(b); out[b] = a; } met = { key, out }; return out;
+}
+export function whereIs(p, name, alone) {
+  const host = alone ? null : meetings(p)[name]; if (host) return whereIs(p, host, true);
   const e = p.data.evening.count, s = slotOf(p), list = CAST[name].haunts.filter(id => isOpen(p, id)), start = ['Q01', 'Q15', 'Q17', 'Q13'].filter(id => isOpen(p, id));
   if (s === 3 && isOpen(p, 'Q14') && mix(name, e, 'nuit') < 0.6) return 'Q14';
   const pool = list.length ? list : start; return pool[Math.floor(mix(name, e, s) * pool.length)];
 }
-export const people = p => RESIDENTS.filter(r => r.open <= chapter(p)).map(r => { const at = r.where[slotOf(p)]; return { ...r, at: isOpen(p, at) ? at : ['Q15', 'Q01', 'Q17', 'Q13'][Math.floor(mix(r.name, p.data.evening.count) * 4)] }; });
+export const people = (p, bare) => RESIDENTS.filter(r => r.open <= chapter(p)).map(r => { if (bare) return r; const host = meetings(p)[r.name]; if (host) return { ...r, at: whereIs(p, host, true) }; const at = r.where[slotOf(p)]; return { ...r, at: isOpen(p, at) ? at : ['Q15', 'Q01', 'Q17', 'Q13'][Math.floor(mix(r.name, p.data.evening.count) * 4)] }; });
 export function present(p, id) { return { heroes: recruited(p).filter(n => whereIs(p, n) === id), people: people(p).filter(r => r.at === id) }; }
 // Une réplique d'habitant : chaque soir la suivante, sans hasard.
 export const lineOf = (p, r) => r.lines[(p.data.evening.count + slotOf(p) + r.name.length) % r.lines.length];
+// Ce qui se dit dans une salle, n fois de suite : à deux si l'on s'y retrouve, seule sinon, et les gens du dépôt entre-temps. Rien n'est tiré au hasard, rien ne se gagne.
+// Renvoie des répliques { who, text } ; who vaut null quand c'est la voix d'un inconnu.
+export function chatter(p, id, n) {
+  const here = present(p, id), names = new Set([...here.heroes, ...here.people.map(r => r.name)]), c = chapter(p), seed = Math.floor(mix(id, p.data.evening.count, slotOf(p)) * 97);
+  const duo = AMBIENT.pairs.filter(q => q.pair.every(x => names.has(x))).map(q => q.lines), solo = here.heroes.flatMap(h => AMBIENT.solo[h].map(text => [{ who: h, text }])), folk = AMBIENT.place.filter(q => q.room === id && c >= q.from && c <= q.to).flatMap(q => q.lines.map(text => [{ who: null, text }]));
+  const kinds = [duo, solo, folk].filter(l => l.length); if (!kinds.length) return []; const l = kinds[n % kinds.length]; return l[(seed + Math.floor(n / kinds.length)) % l.length];
+}
 // Foule anonyme : les civils sauvés remplissent le dépôt.
 export const crowd = p => { const c = p.data.campaign.civilians; return 40 + Math.min(360, Math.round((c.saved ?? 0) / 4) + 12 * (chapter(p) - 1)); };
 

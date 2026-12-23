@@ -11,6 +11,7 @@ import { Foundry } from './foundry.js';
 import { Volume, PIXELS } from './volume.js';
 import { Figure, HERO_LOOKS, ARCHETYPES, lookOf, clearFigures } from './figures.js';
 import { FLAT } from './flats.js';
+import { grows } from './growth.js';
 import { SET_W } from './sets.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
@@ -37,11 +38,11 @@ export class Depot {
   }
 
   // Applique l'état de la partie : salles ouvertes, gens présents, heure.
-  populate({ open, slot, heroes, people, crowd }) {
+  populate({ open, slot, heroes, people, crowd, age = 0 }) {
     this.slot = slot; if (!this.started) this.sky.set(slot, 1); const rank = d => (FIRST.indexOf(d.id) + 100) % 100;
     for (const d of [...ROOMS].sort((a, b) => rank(a) - rank(b))) {
-      const v = this.rooms[d.id], is = open(d.id), key = `${d.id}:${is ? 1 : 0}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
-      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
+      const v = this.rooms[d.id], is = open(d.id), old = is && grows(d.id) ? age : null, key = `${d.id}:${is ? 1 : 0}${old ?? ''}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
+      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, age: old, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
     }
     this.guests = { heroes, people, crowd }; const here = new Set([...heroes, ...people].map(h => h.name));
     for (const name of [...this.actors.keys()]) if (!here.has(name) && !name.startsWith('civil')) this.drop(name); this.started = true; if (!this.away) this.seat(true);
@@ -88,6 +89,14 @@ export class Depot {
   }
   project(v) { v.project(this.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }
   pin(name) { const a = this.actors.get(name); if (!a?.fig.mesh.visible || !a.spot) return null; v3.copy(a.fig.mesh.position); v3.y += (a.spot.pose === 'sit' ? 1.42 : 1.9) * a.fig.scale; return this.project(v3); }
+
+  // Bavardages d'ambiance : qui parle se tourne vers l'autre et fait un geste ; null fait taire tout le monde.
+  chat(name, to, gesture) {
+    for (const a of this.actors.values()) if (a.chatting && a.name !== name) { a.fig.talking = false; if (a.name !== to) { a.chatting = false; a.fig.face(null); } } const a = this.actors.get(name), b = this.actors.get(to); if (!a?.spot) return;
+    a.chatting = true; a.fig.talking = true; if (gesture) a.fig.gesture(gesture, 3); if (b?.spot && b.room === a.room) { b.chatting = true; a.fig.face(b.spot.x); b.fig.face(a.spot.x); }
+  }
+  // Quelqu'un d'anonyme dans cette salle, pour prêter sa voix au dépôt.
+  someone(room, n) { const l = [...this.actors.values()].filter(a => a.room === room && a.spot && a.name.startsWith('civil')); return l.length ? l[n % l.length].name : null; }
 
   // --- Lieux à part : appartement ou carte --------------------------------------------------------------------
   async visit(kind, id, data, key = '') {
@@ -138,7 +147,7 @@ export class Depot {
     const top = c.y + c.h * 0.6 + 1, low = c.y - c.h * 0.6 - 4, near = c.h < 24; this.tick++;
     if (this.away) { this.away.v.update(dt, t); for (const f of this.away.guests ?? []) f.update(dt, t); } else {
       for (const [id, v] of Object.entries(this.rooms)) { const p = v.lights.uPick; p.value += ((this.hover === id && !talk ? 1 : 0) - p.value) * Math.min(1, dt * 10); v.update(dt, t); } for (const e of this.extras) e.update(dt, t); this.traffic(dt);
-      let i = 0; for (const q of this.actors.values()) { i++; const y = q.fig.mesh.position.y; if (!q.fig.mesh.visible || y > top || y < low || (!near && (this.tick + i) % 3)) continue; q.fig.update(near ? dt : dt * 3, t); }
+      let i = 0; for (const q of this.actors.values()) { i++; const y = q.fig.mesh.position.y; if (!q.fig.mesh.visible || y > top || y < low || (!near && (this.tick + i) % 3)) continue; q.fig.alive(near ? dt : dt * 3, calm < 0.5); q.fig.update(near ? dt : dt * 3, t); }
     }
     if (talk) for (const q of this.scenery.cast) { q.fig?.update(dt, t, this.drift.x * 0.25 - q.spot.ry * 0.5); if (q.pilot) { q.pilot.look?.(cam.position); q.pilot.update(dt, t, { idle: true, wind: 0.05, velocity: 0, aimX: 0, aimY: 0 }); } }
   }
