@@ -70,7 +70,7 @@ const LIT = /#include <lights_fragment_begin>|IncidentLight directLight;/, MAIN 
 function patchVertex(v) {
   if (!v.includes('#include <project_vertex>')) return null;
   v = v.replace(MAIN, `varying vec3 vGiW;varying vec4 vGiP;uniform mat4 uGiPrev;
-    #if GI_MRT && !defined( USE_SKINNING )
+    #if GI_MRT
     layout(location=13) in vec4 giRow0;layout(location=14) in vec4 giRow1;layout(location=15) in vec4 giRow2;
     #endif
     #if GI_MRT && defined( USE_SKINNING )
@@ -89,6 +89,7 @@ function patchVertex(v) {
     #if GI_MRT
       #ifdef USE_SKINNING
       q=giBone(skinIndex.x)*skinVertex*skinWeight.x+giBone(skinIndex.y)*skinVertex*skinWeight.y+giBone(skinIndex.z)*skinVertex*skinWeight.z+giBone(skinIndex.w)*skinVertex*skinWeight.w;q/=max(q.w,1e-4);
+      if(dot(giRow0.xyz,giRow0.xyz)>1e-9)q=vec4(dot(giRow0,q),dot(giRow1,q),dot(giRow2,q),1.); // corps qui avance sans changer de pose
       #else
       if(dot(giRow0.xyz,giRow0.xyz)>1e-9)q=vec4(dot(giRow0,g),dot(giRow1,g),dot(giRow2,g),1.);
       #endif
@@ -147,15 +148,20 @@ function install() {
     const t = new T.DataTexture(data, size, size * 2, T.RGBAFormat, T.FloatType); t.needsUpdate = true; this.boneMatrices = data; this.boneTexture = t; return this;
   };
   S.update = function () {
-    const half = this.boneTexture ? this.boneMatrices.length / 2 : 0, n = this.bones.length * 16, fresh = half && this._giFrame !== state.frame, first = this._giFrame === undefined || state.frame - this._giFrame > 3;
+    this._giStill = false; const half = this.boneTexture ? this.boneMatrices.length / 2 : 0, n = this.bones.length * 16, fresh = half && this._giFrame !== state.frame, first = this._giFrame === undefined || state.frame - this._giFrame > 3;
     if (fresh) this.boneMatrices.copyWithin(half, 0, n); update.call(this); if (fresh) { if (first) this.boneMatrices.copyWithin(half, 0, n); this._giFrame = state.frame; }
+  };
+  // Pose sautée pour économiser (stream/foes.js) : rien n'a bougé depuis l'image d'avant, la pose précédente devient celle-ci. Sans cela le corps gardait la vitesse de sa dernière pose et bavait dans le lissage temporel.
+  S.settle = function () {
+    if (!this.boneTexture || this._giStill || this._giFrame === state.frame) return; this._giStill = true; this.boneMatrices.copyWithin(this.boneMatrices.length / 2, 0, this.bones.length * 16); this.boneTexture.needsUpdate = true;
   };
   // Objets rigides : la matrice de l'image précédente passe par trois attributs constants.
   T.Object3D.prototype.onBeforeRender = before;
 }
-const rec = new WeakMap();
+const rec = new WeakMap(), DRIFT = new T.Matrix4();
 export function before() {
-  if (!state.main || this.isSkinnedMesh || this.geometry?.attributes.giRow0) return; const e = this.matrixWorld.elements; let r = rec.get(this);
+  if (!state.main || this.geometry?.attributes.giRow0) return; const e = (this.isSkinnedMesh ? DRIFT.multiplyMatrices(this.matrixWorld, this.bindMatrixInverse) : this.matrixWorld).elements; // squelette : écart entre le support et la pose, nul quand la pose est fraîche
+  let r = rec.get(this);
   if (!r) rec.set(this, r = { f: -9, a: new Float32Array(12), b: new Float32Array(12) });
   if (r.f !== state.frame) { const t = r.a; r.a = r.b; r.b = t; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) t[i * 4 + j] = e[i + j * 4]; if (state.frame - r.f > 3) r.a.set(t); r.f = state.frame; }
   const { gl } = state, a = r.a; gl.vertexAttrib4f(13, a[0], a[1], a[2], a[3]); gl.vertexAttrib4f(14, a[4], a[5], a[6], a[7]); gl.vertexAttrib4f(15, a[8], a[9], a[10], a[11]);
