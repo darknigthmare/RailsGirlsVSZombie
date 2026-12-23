@@ -14,6 +14,8 @@ const count = (list, f) => list.filter(f).length;
 
 // --- Garage ----------------------------------------------------------------------------------
 const KINDS = { weapon: 'weapons', platform: 'platforms', armor: 'armors', superweapon: 'supers' };
+// Grand texte sur écran bas : la fiche passe sous la liste, on y descend.
+const showDetail = () => { const el = globalThis.document?.querySelector?.('.screen.sides > .right'); if (document.documentElement.dataset.big !== undefined && el?.offsetTop > innerHeight * 0.8) el.scrollIntoView({ block: 'start' }); };
 export const garage = {
   id: 'garage', title: 'menu.garage', cls: 'sides',
   stage(ui, p) { const o = ui.app.options, weapon = p.tab === 'weapon' || p.tab === 'paint' ? p.id?.weapon ?? o.weapon : o.weapon, own = ui.app.profile.data.weapons[weapon], close = ['weapon', 'paint'].includes(p.tab ?? 'weapon'); return { kind: 'turret', set: 'garage', margin: side(), viewKey: 'garage' + close, view: close ? { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 } : { yaw: 2.5, pitch: 0.2, dist: 5.6, y: 1.1, fov: 36 }, platform: (p.tab === 'platform' && p.id?.platform) || o.platform, weapon, evolution: weapon === o.weapon ? o.evolution : null, paint: p.id?.paint ?? own?.paint, livery: p.id?.livery ?? ui.app.profile.data.livery }; },
@@ -48,14 +50,15 @@ function refresh(ui, p, screen) { ui.app.scene3d(screen.stage(ui, p)); ui.draw()
 
 // --- Codex -------------------------------------------------------------------------------------
 const archives = () => { const m = meta('archives'), l = m.ARCHIVES ?? m.archives ?? []; return Array.isArray(l) ? l : Object.values(l); };
+const met = (d, id) => !!(d.codex.bosses[id] || d.codex.lost[id]);
 const PAGES = ['infected', 'bosses', 'weapons', 'heroes', 'factions', 'archives', 'reactions'];
 export const codex = {
   id: 'codex', title: 'menu.codex', cls: 'sides',
   stage(ui, p) {
-    const tab = p.tab ?? 'infected', id = p.id?.[tab], m = side(), known = ui.app.profile.data.codex; if (tab === 'infected' || tab === 'bosses') { const k = id ?? this.first(ui, tab); return !k || !known[tab][k] || phobia(k, ui.app.options) ? { kind: 'none', set: 'lab', margin: m } : { kind: 'creature', set: 'lab', margin: m, id: k, viewKey: k }; }
+    const tab = p.tab ?? 'infected', id = p.id?.[tab], m = side(), known = ui.app.profile.data.codex; if (tab === 'infected' || tab === 'bosses') { const k = id ?? this.first(ui, tab); return !k || !(known[tab][k] || known.lost[k]) || phobia(k, ui.app.options) ? { kind: 'none', set: 'lab', margin: m } : { kind: 'creature', set: 'lab', margin: m, id: k, viewKey: k }; }
     if (tab === 'weapons') return { kind: 'turret', set: 'garage', margin: m, viewKey: 'codexw', view: { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 }, platform: 'T001', weapon: id ?? 'W001' }; if (tab === 'heroes') { const n = id ?? 'Ashley'; return { kind: 'pilot', set: 'dock', margin: m, viewKey: 'codexh', view: { yaw: 0.3, pitch: 0.03, dist: 4.2, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; } return { kind: 'none', set: 'library', margin: m };
   },
-  first: (ui, tab) => Object.keys(bible[tab]).find(k => ui.app.profile.data.codex[tab][k]),
+  first: (ui, tab) => Object.keys(bible[tab]).find(k => ui.app.profile.data.codex[tab][k] || (tab === 'bosses' && ui.app.profile.data.codex.lost[k])),
   view(ui, p) {
     const tab = p.tab ??= 'infected', d = ui.app.profile.data, seen = { infected: Object.keys(d.codex.infected).length + ' / 80', bosses: Object.keys(d.codex.bosses).length + ' / 30', archives: `${d.campaign.archives.length} / 120` };
     return h`${head(ui, t('menu.codex'))}<div class="left">${tabs(t('menu.codex'), PAGES.map(k => [k, t('codex.' + k), seen[k]]), tab)}<div class="picks" data-scroll="${'c' + tab}">${this.list(ui, p, tab)}</div></div><aside class="right"><div class="panel" data-scroll="cd">${this[tab](ui, p.id?.[tab] ?? (['infected', 'bosses'].includes(tab) ? this.first(ui, tab) : null), p)}</div></aside>`;
@@ -63,7 +66,7 @@ export const codex = {
   list(ui, p, tab) {
     const d = ui.app.profile.data, tile = (id, name, sub, locked) => h`<button class="tile ${locked ? 'locked' : ''}" data-act="see" data-arg="${id}" aria-pressed="${String(p.id?.[tab] === id)}"><b>${name}</b><small>${sub}</small></button>`, group = (all, key, f) => { const by = {}; for (const x of all) (by[x[key]] ??= []).push(x); return Object.entries(by).map(([k, l]) => h`<h3>${k}</h3><div class="grid tight">${l.map(f)}</div>`); };
     if (tab === 'infected') return group(Object.values(bible.infected), 'family', x => tile(x.id, d.codex.infected[x.id] ? x.name : t('codex.unknown'), d.codex.infected[x.id] ? t('codex.killed', { n: num(d.codex.infected[x.id]) }) : x.id, !d.codex.infected[x.id]));
-    if (tab === 'bosses') return h`<div class="grid tight">${Object.values(bible.bosses).map(x => tile(x.id, d.codex.bosses[x.id] ? x.name : t('codex.unknown'), d.codex.bosses[x.id] ? t('codex.beaten', { n: d.codex.bosses[x.id] }) : bible.maps[x.arena]?.name ?? x.arena, !d.codex.bosses[x.id]))}</div>`;
+    if (tab === 'bosses') return h`<div class="grid tight">${Object.values(bible.bosses).map(x => tile(x.id, met(d, x.id) ? x.name : t('codex.unknown'), d.codex.bosses[x.id] ? t('codex.beaten', { n: d.codex.bosses[x.id] }) : met(d, x.id) ? t('train.open') : bible.maps[x.arena]?.name ?? x.arena, !met(d, x.id)))}</div>`;
     if (tab === 'weapons') return group(armsOf(ui), 'family', x => tile(x.id, x.name, x.text, !has(ui, 'weapons', x.id)));
     if (tab === 'heroes') return h`<div class="grid tight">${Object.values(bible.heroes).map(x => tile(x.name, x.name, x.job, !has(ui, 'heroes', x.name)))}</div>`;
     if (tab === 'factions') return h`<div class="grid tight">${Object.values(bible.factions).map(x => tile(x.id, x.name, x.leader))}</div>`;
@@ -71,7 +74,7 @@ export const codex = {
     const all = archives(); if (!all.length) return h`<p class="note">${t('codex.noarchives')}</p>`; const map = x => x.map ?? `M${String(Math.ceil((all.indexOf(x) + 1) / 6)).padStart(3, '0')}`; return Object.values(bible.maps).map(m => { const l = all.filter(x => map(x) === m.id); return l.length > 0 && h`<h3>${m.name}</h3><div class="grid tight">${l.map(x => { const own = d.campaign.archives.includes(x.id); return tile(x.id, own ? x.title ?? x.name : t('codex.missing'), x.kind ?? x.type ?? '', !own); })}</div>`; });
   },
   infected(ui, id) { const x = bible.infected[id], n = ui.app.profile.data.codex.infected[id]; return !x || !n ? h`<h2>${t('codex.unknown')}</h2><p>${t('codex.meet')}</p>` : h`<h2>${x.name}</h2><p class="note">${say(x.family)}</p><p>${x.text}.</p><dl class="facts"><div><dt>${t('codex.hp')}</dt><dd>${num(x.hp)}</dd></div><div><dt>${t('codex.speed')}</dt><dd>${String(x.speed).replace('.', ',')} m/s</dd></div><div><dt>${t('codex.threat')}</dt><dd>${x.cost}</dd></div><div><dt>${t('codex.kills')}</dt><dd>${num(n)}</dd></div></dl><h3>${t('codex.counter')}</h3><p>${x.counter}.</p>${phobia(id, ui.app.options) && h`<p class="note">${t('codex.phobia')}</p>`}`; },
-  bosses(ui, id) { const x = bible.bosses[id], n = ui.app.profile.data.codex.bosses[id]; return !x || !n ? h`<h2>${t('codex.unknown')}</h2><p>${x ? t('codex.where', { map: bible.maps[x.arena]?.name ?? x.arena }) : t('codex.meet')}</p>` : h`<h2>${x.name}</h2><p>${x.ask}.</p><h3>${t('codex.phases')}</h3><ol class="plain num">${x.phases.map(f => h`<li>${f}</li>`)}</ol><dl class="facts"><div><dt>${t('codex.arena')}</dt><dd>${bible.maps[x.arena]?.name ?? x.arena}</dd></div><div><dt>${t('codex.wins')}</dt><dd>${n}</dd></div></dl>`; },
+  bosses(ui, id) { const x = bible.bosses[id], n = ui.app.profile.data.codex.bosses[id] ?? 0, open = x && meta('practice').canPractice?.(ui.app.profile, id); return !x || !(n || open) ? h`<h2>${t('codex.unknown')}</h2><p>${x ? t('codex.where', { map: bible.maps[x.arena]?.name ?? x.arena }) : t('codex.meet')}</p>` : h`<h2>${x.name}</h2><p>${x.ask}.</p>${!open && h`<h3>${t('codex.phases')}</h3><ol class="plain num">${x.phases.map(f => h`<li>${f}</li>`)}</ol>`}<dl class="facts"><div><dt>${t('codex.arena')}</dt><dd>${bible.maps[x.arena]?.name ?? x.arena}</dd></div><div><dt>${t('codex.wins')}</dt><dd>${n}</dd></div></dl>${open && h`<h3>${t('train.title')}</h3><p class="note">${t('train.x')}</p><div class="stack">${meta('practice').phasesOf(id).map((f, i) => h`<button class="item" data-act="train" data-arg="${id}:${i + 1}"><span><b>${t('train.phase', { n: i + 1 })}</b>${f && h`<small>${f}</small>`}</span></button>`)}</div>`}`; },
   weapons(ui, id = 'W001') { const x = ARMS[id ?? 'W001']; return h`<h2>${x.name}</h2><p class="note">${say(x.family)}</p><p>${x.text}.</p>${bars([[t('stat.power'), x.power], [t('stat.rate'), x.rate], [t('stat.control'), x.control]])}<h3>${t('load.evolution')}</h3><ul class="plain">${(x.evolutions ?? []).map(e => h`<li><b>${e.name}</b>, ${e.text}</li>`)}</ul>`; },
   heroes(ui, n) {
     const x = Object.values(bible.heroes).find(z => z.name === (n ?? 'Ashley')), own = ui.app.profile.data.heroes[x.name], need = 100 + 20 * own.level, V = meta('economy').VARIANTS;
@@ -82,7 +85,8 @@ export const codex = {
   reactions(ui, id) { const x = Object.values(bible.synergies).find(o => o.id === id) ?? Object.values(bible.synergies)[0]; return h`<h2>${x.name}</h2><p class="pair">${x.pair.map(e => h`<span>${icon(e)} ${say(e)}</span>`)}</p><p>${x.text}.</p><p class="note">${t('codex.reaction')}</p>`; },
   archives(ui, id) { const x = archives().find(o => o.id === id), own = ui.app.profile.data.campaign.archives.includes(id); return !x ? h`<h2>${t('codex.archives')}</h2><p>${t('codex.archives.x')}</p>` : !own ? h`<h2>${t('codex.missing')}</h2><p>${t('codex.where', { map: bible.maps[x.map]?.name ?? '' })}</p>` : h`<h2>${x.title ?? x.name}</h2><p class="note">${[x.kind ?? x.type, x.author ?? x.from, x.date].filter(Boolean).join(', ')}</p><div class="read">${String(x.text ?? '').split('\n').map(l => h`<p>${l}</p>`)}</div>`; },
   on: {
-    tab(ui, k, el, p) { p.tab = k; refresh(ui, p, codex); }, see(ui, id, el, p) { (p.id ??= {})[p.tab] = id; refresh(ui, p, codex); },
+    tab(ui, k, el, p) { p.tab = k; refresh(ui, p, codex); }, see(ui, id, el, p) { (p.id ??= {})[p.tab] = id; refresh(ui, p, codex); showDetail(); },
+    train(ui, arg) { const [id, n] = arg.split(':'); ui.go('loadout', { config: meta('practice').practice(id, Number(n)), title: t('train.of', { name: bible.bosses[id].name, n }) }); },
     donate(ui, id) { if (meta('factions').donate(ui.app.profile, id) !== null) ui.toast(t('codex.donated', { name: bible.factions[id].name }), 'good'); ui.draw(); }, variant(ui, arg) { const [n, s, id] = arg.split(':'); meta('economy').setVariant(ui.app.profile, n, s, id); ui.draw(); }
   }
 };

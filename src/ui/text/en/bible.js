@@ -594,9 +594,9 @@ export const WEATHER = `
 MET01|Clear sky|Crisp shadows, dust in the light|None. Activates Solar Reserve
 MET02|Overcast|Low ceiling, soft light|None
 MET03|Drizzle|Gleaming tarmac, haloes around the neon|None
-MET04|Rain|Sheets of rain, runoff, growing puddles|Same as EVH05: electricity +25%, fire −25%
+MET04|Rain|Sheets of rain, runoff, growing puddles|Electricity +25%, fire −25%
 MET05|Thunderstorm|Rain, gusts, lightning in the clouds|Rain, plus a lightning strike announced 2 s ahead that damages everyone
-MET06|Fog|Banks of fog punched through by gunfire|Same as EVH01: visibility 20 m, backlit silhouettes
+MET06|Fog|Banks of fog punched through by gunfire|Visibility 20 m, backlit silhouettes
 MET07|Snow|Settling snow, tracks, visible breath|Cold +15%, weapon cooling +10%
 MET08|Blizzard|Sideways white, frost on the screen|Snow, plus visibility 25 m and a rail to thaw
 MET09|Sandstorm|An ochre wall, visible a minute ahead|Visibility 25 m, weapons +10% heat
