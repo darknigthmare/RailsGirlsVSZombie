@@ -152,7 +152,7 @@ export function species(id, def) {
     pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); this.stage(e, dt, t, f); e.settle(dt); e.lights(); },
     // Entrée en scène : l'entrée choisit le geste, puis déplace le corps déjà posé.
     stage(e, dt, t, f) {
-      const E = def.entrance, on = E && f.state === 'enter' && f.lasts > 0, k = on ? clamp(f.t / f.lasts) : 1; if (on) { const g = E.g?.(k); if (g) { e.g = def.map?.[g] ?? g; e.q = clamp(k * 3); } }
+      const E = def.entrance, last = f.lasts || 2.6, on = E && f.state === 'enter' && f.t < last, k = on ? clamp(f.t / last) : 1; if (on) { const g = E.g?.(k); if (g) { e.g = def.map?.[g] ?? g; e.q = clamp(k * 3); } }
       def.pose(e, dt, t, f); if (!on) { if (e.cue) { E.end?.(e); e.cue = null; e.uni.uFx.value.w = e.cloak = 0; } return; }
       e.cue ??= {}; e.lift = e.turn = e.tilt = e.tip = 0; e.grow = null; E.run(e, k, dt, t, f); const H = e.holder; H.position.y += e.lift; H.rotation.set(e.tip, f.heading + e.turn, e.tilt, 'YXZ'); if (e.grow) { const s = (f.h ?? def.h) / def.h; H.scale.set(s * e.grow[0], s * e.grow[1], s * e.grow[0]); e.grown = true; }
     },

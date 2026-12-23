@@ -2,17 +2,17 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createServer } from 'vite';
+import { serve } from './serve.mjs';
 import { slot } from './studio.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2] ?? 'shots', mode = process.argv[3] ?? 'clavier', mobile = mode === 'mobile'; mkdirSync(out, { recursive: true });
-await slot(); const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen(); const url = server.resolvedUrls.local[0];
+await slot(); const server = await serve(), url = server.url;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage(mobile ? { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true } : { viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', e => errors.push(e.stack ?? String(e))); page.setDefaultTimeout(900000);
+const page = await browser.newPage(mobile ? { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true } : { viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', e => errors.push(e.stack ?? String(e))); page.on('console', m => { if (m.type() === 'error') { errors.push(m.text().slice(0, 900)); if (/s’est arrêté|TypeError|ReferenceError|Shader/.test(m.text())) console.log('console :', m.text().slice(0, 900)); } }); page.setDefaultTimeout(900000);
 const t0 = Date.now(), step = n => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', n), state = f => page.evaluate(f), until = f => page.waitForFunction(f, null, { polling: 200 }), key = k => page.keyboard.press(k), screen = id => until(`window.siege?.ui.now?.id === '${id}'`);
 process.on('uncaughtException', async e => { console.error(String(e).slice(0, 700), errors.slice(0, 2)); console.error(await state(() => { const a = window.siege, g = a.game; return JSON.stringify({ mode: a.mode, screen: a.ui.now?.id, focus: document.activeElement?.outerHTML.slice(0, 160), paused: a.paused, phase: g.phase, x: g.pilot.x, left: g.left, shots: g.stats.shots, fps: 1 / a.avg }); }).catch(String)); await page.screenshot({ path: `${out}/echec-${mode}.png` }).catch(() => {}); process.exit(1); });
 const focus = () => state(() => document.activeElement?.dataset?.act ?? ''), open = () => page.goto(`${url}?q=0&ratio=${mobile ? 0.6 : 0.3}&${mode === 'clavier' ? 'inspect&' : 'debug&'}seed=5`);
 if (mode === 'memoire') await page.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.stringify({ hero: 'Raven', gore: 0, level: 'Glamour', motion: 0, seen: true, text: 150, theme: 'gothic', lang: 'en' })));
-await open(); await until(() => window.siege?.mode === 'title' && window.siege.ui.now); step('chargé');
+await open(); await until(() => window.siege?.failed || window.siege?.mode === 'title' && window.siege.ui.now); assert.ok(!(await state(() => window.siege.failed)), 'le jeu ne démarre pas'); step('chargé');
 if (mode === 'memoire') {
   assert.deepEqual(await state(() => { const a = window.siege; return [a.options.hero, a.horde.gore, a.fx.gore, a.pilot.motion, document.documentElement.dataset.theme, document.documentElement.lang]; }), ['Raven', false, false, 0, 'gothic', 'en']);
 } else if (mobile) {

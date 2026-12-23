@@ -31,7 +31,9 @@ export function boulder({ r = 0.3, cuts = 11, flat = 0.75, rough = 0.05, detail 
 
 // Le vent de tous : une rafale lente qui traverse la rue, puis le frémissement de chaque feuille. En mètres au bout d'une tige.
 const WIND = /* glsl */`
-#ifdef USE_INSTANCING
+#ifdef USE_BATCHING
+  mat3 wm=mat3(modelMatrix)*mat3(batchingMatrix);vec3 wo=(modelMatrix*batchingMatrix*vec4(transformed,1.)).xyz;
+#elif defined(USE_INSTANCING)
   mat3 wm=mat3(modelMatrix)*mat3(instanceMatrix);vec3 wo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
 #else
   mat3 wm=mat3(modelMatrix);vec3 wo=(modelMatrix*vec4(transformed,1.)).xyz;

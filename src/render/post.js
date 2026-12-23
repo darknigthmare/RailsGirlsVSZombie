@@ -26,8 +26,8 @@ export class Post {
     this.screen = c.mrt ? new Screen(r, c) : null; this.volume = c.volume ? new Volume(r, c, G) : null; if (this.meter) this.light = [0, 1].map(() => rt(1, 1, near)); this.lit = false;
     const u = this.grade.uniforms; u.uEdge.value = c.edge ? 1 : 0; u.uSharp.value = c.sharpen; u.uGrain.value = c.grain; u.uVignette.value = c.vignette; u.uAuto.value = c.exposure ? 1 : 0; const s = r.getDrawingBufferSize(new T.Vector2()); this.resize(s.x, s.y);
   }
-  // Résolution adaptative, de 0 à 1 par rapport au niveau : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
-  setScale(v) { this.wish = v; if (!this.cfg.taa) return false; v = Math.round(Math.max(0.5, Math.min(1, v * this.cfg.scale)) * 20) / 20; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
+  // Résolution adaptative, définition interne finale de 0,5 à 1 (palier du niveau × réduction, calculés par stream) : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
+  setScale(v) { this.wish = v / this.cfg.scale; if (!this.cfg.taa) return false; v = Math.round(Math.max(0.5, Math.min(1, v)) * 100) / 100; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
   // Autre scène, autre caméra (portrait, studio photo) avec la même chaîne.
   view(scene, camera) { this.scene = scene; this.camera = camera; }
   // Coupe franche : l'image d'avant ne sert plus.
@@ -48,7 +48,7 @@ export class Post {
     if (c.taa) { J.set((halton(k, 2) - 0.5) / this.iw, (halton(k, 3) - 0.5) / this.ih); e[8] -= J.x * 2; e[9] -= J.y * 2; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); } else J.set(0, 0);
     U.uGiView.value.set(this.iw, this.ih, J.x, J.y); U.uGiPrev.value.copy(this.old); U.uGiInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uGiReproj.value.multiplyMatrices(this.old, U.uGiInv.value); const on = U.uGiOn.value, ok = this.screen?.ready && !this.fresh; on.y = ok && c.ssgi ? 1 : 0; on.z = ok && c.ssr ? 1 : 0; on.w = ok && c.contact ? 1 : 0;
     // La brume est éclairée par la grille : la lueur unique de la version simple s'efface.
-    if (fog) G.uGlowCol.value.setRGB(0, 0, 0); const focus = this.dof && this.focus?.amount > 0.01 ? this.focus : null; target.resolveDepthBuffer = c.mrt || !!focus;
+    G.uAirCut.value.set(fog ? 0.9 : 0.5, 14, 0.25); if (fog) G.uGlowCol.value.setRGB(0, 0, 0); const focus = this.dof && this.focus?.amount > 0.01 ? this.focus : null; target.resolveDepthBuffer = c.mrt || !!focus;
     const auto = r.autoClear; r.autoClear = true; state.main = c.mrt; r.setRenderTarget(target); r.render(scene, camera); state.main = false; r.autoClear = auto; on.y = on.z = on.w = 0; this.calls = r.info.render.calls;
     e[8] = e8; e[9] = e9; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); this.old.copy(P);
     let image = tex; const depth = target.depthTexture, [, g0, g1] = target.textures; if (this.screen) this.screen.render({ color: tex, depth, g0, g1 }, camera, gi.sunDir);
@@ -57,7 +57,7 @@ export class Post {
     if (fog) this.volume.render(depth, camera, gi.sunE);
     if (this.compose) { const u = this.compose.uniforms; u.tColor.value = tex; u.tBeam.value = fog ? this.volume.beam.texture : null; u.tRays.value = this.half?.texture ?? null; u.tDepth.value = depth; u.uClip.value.set(camera.near, camera.far); u.uBeam.value = fog ? 1 : 0; u.uRays.value = shine; draw(r, this.compose, this.mixed); image = this.mixed.texture; shine = 0; }
     if (this.meter) { const u = this.meter.uniforms; u.tHalf.value = this.screen.half[0].texture; u.tPast.value = this.light[0].texture; u.uStep.value = this.lit ? 1 - Math.exp(-dt / 1.6) : 1; u.uGiFrame.value = state.frame % 64; draw(r, this.meter, this.light[1]); this.light.reverse(); this.lit = true; g.tExposure.value = this.light[0].texture; }
-    if (this.taa) { const u = this.taa.uniforms; u.tColor.value = image; u.tPast.value = this.past[0].texture; u.tG1.value = g1; u.tDepth.value = depth; u.uJit.value.copy(J); u.uKeep.value = this.fresh ? 0 : 0.91; draw(r, this.taa, this.past[1]); this.past.reverse(); image = this.past[0].texture; }
+    if (this.taa) { const u = this.taa.uniforms; u.tColor.value = image; u.tPast.value = this.past[0].texture; u.tG1.value = g1; u.tDepth.value = depth; u.uJit.value.copy(J); this.age = this.fresh ? 0 : Math.min(60, this.age + 1); u.uKeep.value = Math.min(0.91, this.age / (this.age + 1)); /* moyenne vraie sur les premières images : l'escalier disparaît plus vite */ draw(r, this.taa, this.past[1]); this.past.reverse(); image = this.past[0].texture; }
     if (this.blur && !this.fresh && !gi.still) { const u = this.blur.uniforms; u.tColor.value = image; u.tG1.value = g1; u.uAmt.value = 0.45 * Math.min(1.5, (1 / 60) / Math.max(dt, 1 / 240)); u.uGiFrame.value = U.uGiFrame.value; draw(r, this.blur, this.extra[0]); image = this.extra[0].texture; }
     if (focus) { const u = this.dof.uniforms; u.tColor.value = image; u.tDepth.value = depth; u.uClip.value.set(camera.near, camera.far); u.uAt.value = focus.at; u.uAmt.value = focus.amount; draw(r, this.dof, this.extra[1]); image = this.extra[1].texture; }
     if (this.down) {
