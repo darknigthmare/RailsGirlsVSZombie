@@ -141,3 +141,10 @@ test('Twin Reaper : l’évolution de la deuxième arme se choisit, part en jeu,
   const g = new Siege(live(profile, prepare(profile, { seed: 3, hero: 'Ashley', weapon: 'W001', platform: 'T005', map: 'M001', mode: 'MODE001', ...sent }))); assert.equal(g.config.secondEvolution, first.id); g.startDay(); assert.equal(g.stowed.evolution, first.id);
   options.secondWeapon = null; assert.equal(SCREENS.loadout.view(ui, p).raw.includes('aria-pressed="true" ><span><b>' + first.name), false); options.platform = 'T001'; assert.doesNotMatch(show(), /evolve2/); SCREENS.loadout.on.launch(ui, '', null, p); assert.equal(sent.secondEvolution, undefined);
 });
+
+test('Boss Rush : la boutique annonce le boss suivant, sans charge ni jour ; les alertes du boss mort s’effacent', () => {
+  setLang('fr'); const g = new Siege({ seed: 7, mode: 'MODE005', map: 'M001', weapon: 'W001' }), ui = { app: { game: g, options: defaults(), profile: new Profile() }, p: {} }, page = () => SCREENS.shop.view(ui, {}).raw;
+  assert.match(page(), /Avant le premier boss/); assert.match(page(), /Affronter le boss 1/); assert.doesNotMatch(page(), /Lancer le jour|class="forecast"/);
+  g.startDay(); g.rush.index = 3; g.bossesDown = 3; g.mode.bossDead(g); assert.equal(g.phase, 'shop'); assert.match(page(), /Affronter le boss 4/); assert.match(page(), /Boss 4 sur 5/); assert.doesNotMatch(page(), /Lancer le jour|Demain|class="forecast"/); assert.match(SCREENS.report.view(ui, {}).raw, /Boss abattus : 3 sur 5/);
+  const c = new Siege({ seed: 7, mode: 'MODE001', map: 'M001', weapon: 'W001' }); ui.app.game = c; assert.match(page(), /Lancer le jour 1/); assert.match(page(), /class="forecast"/);
+});

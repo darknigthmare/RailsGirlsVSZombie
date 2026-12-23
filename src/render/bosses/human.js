@@ -54,6 +54,7 @@ export function skirt(b, name, paint, { parent = 'hips', y = 0.99, z = 0, r = 0.
 }
 
 // Tête décharnée : orbites creuses, pommettes, nez rongé, mâchoire articulée, dents.
+const BALL = p(0x6f5f4c, 'gland', { r: 0.12 }), PUPIL = p(0x070404, 'gland', { r: 0.1 });
 export function skull(b, H, { skin, eye = 0xff5a20, eyes = 1, gape = 1, brow = 1, teethPaint = TOOTH, nose = true, fangs = 1, ears = true, lips = true } = {}) {
   const { y, z, r } = H; b.ball('head', skin, [0, y + r * 0.25, z - r * 0.1], r * 0.98, { e: [0.86, 0.98, 1.08] }).f('head', skin, [-r * 0.4, y + r * 0.16, z + r * 0.78], [r * 0.4, y + r * 0.16, z + r * 0.78], r * 0.2 * brow, undefined, { k: 0.02 }).f('head', skin, [0, y - r * 0.35, z + r * 0.55], [0, y - r * 0.1, z + r * 0.5], r * 0.42, r * 0.5);
   b.sym(k => { b.f('head', skin, [k * r * 0.62, y - r * 0.2, z + r * 0.45], [k * r * 0.35, y - r * 0.3, z + r * 0.78], r * 0.19, r * 0.14, { k: 0.018 }).cut(DARK, [k * r * 0.36, y - r * 0.02, z + r * 0.98], [k * r * 0.36, y - r * 0.02, z + r * 0.7], r * 0.2, r * 0.16, { k: 0.012 }); if (ears) b.ball('head', skin, [k * r * 0.86, y - r * 0.05, z - r * 0.05], r * 0.2, { e: [0.4, 1.2, 0.8] }); });
@@ -61,7 +62,8 @@ export function skull(b, H, { skin, eye = 0xff5a20, eyes = 1, gape = 1, brow = 1
   b.cut(MOUTH, [0, y - r * 0.68, z + r * 0.85], [0, y - r * 0.62, z + r * 0.3], r * 0.36, r * 0.26, { k: 0.012 });
   b.layer(r * 0.055, { k: 0.014 }); b.sym(k => b.f('jaw', skin, [k * r * 0.62, y - r * 0.18, z - r * 0.02], [k * r * 0.5, y - r * 0.72, z + r * 0.2], r * 0.17, r * 0.16).f('jaw', skin, [k * r * 0.5, y - r * 0.72, z + r * 0.2], [k * r * 0.16, y - r * 0.95, z + r * 0.72], r * 0.16, r * 0.17)); b.f('jaw', skin, [-r * 0.12, y - r * 0.96, z + r * 0.74], [r * 0.12, y - r * 0.96, z + r * 0.74], r * 0.17); b.ball('jaw', MOUTH, [0, y - r * 0.8, z + r * 0.36], r * 0.26, { e: [1, 0.4, 1.2] });
   b.add(teeth(11, r * 0.5, r * 0.27 * fangs, { arc: 2.6, dir: -1, seed: 3, depth: 1 }), 'head', teethPaint, 0, y - r * 0.46, z + r * 0.36).add(teeth(10, r * 0.44, r * 0.25 * fangs, { arc: 2.5, dir: 1, seed: 8 }), 'jaw', teethPaint, 0, y - r * 0.84, z + r * 0.36);
-  if (eyes) b.sym(k => b.add(sphere(r * 0.105, 10), 'head', p(eye, 'eye', { g: eyes }), k * r * 0.36, y - r * 0.02, z + r * 0.79));
+  // Globe terne et veiné, iris qui luit, pupille : le regard a un sens. La paupière lourde en cache le haut.
+  if (eyes) b.sym(k => { const x = k * r * 0.36, Y = y - r * 0.02, Z = z + r * 0.76; b.add(sphere(r * 0.128, 14), 'head', BALL, x, Y, Z).add(sphere(r * 0.082, 12), 'head', p(eye, 'eye', { g: eyes * 0.4 }), x, Y, Z + r * 0.058).add(sphere(r * 0.03, 10), 'head', PUPIL, x, Y, Z + r * 0.12, 0, 0, 0, 0.7, 1.25, 1).f('head', skin, [x - r * 0.13, Y + r * (k > 0 ? 0.075 : 0.105), Z + r * 0.09], [x + r * 0.13, Y + r * (k > 0 ? 0.105 : 0.075), Z + r * 0.09], r * 0.06, r * 0.06, { k: r * 0.03 }).f('head', skin, [x - r * 0.12, Y - r * 0.11, Z + r * 0.07], [x + r * 0.12, Y - r * 0.11, Z + r * 0.06], r * 0.045, r * 0.045, { k: r * 0.03 }); });
 }
 
 // Jeu d'acteur, écrit comme vu par le personnage : x > 0 = sa droite (solve() inverse vers le repère du modèle). style : { w masse ressentie, stride, lean, run, arms : 'low' | 'wide' | 'claw' | 'front', idle(…) }. post(T, c) ajuste avant la résolution.
@@ -114,6 +116,6 @@ export { DARK, MOUTH, TOOTH };
 export function visage(b, bone, x, y, z, r, { ry = 0, rx = 0, rz = 0, skin, eye = 0, open = 1, teethed = true, g = 0.9 } = {}) {
   const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), cz = Math.cos(rz), sz = Math.sin(rz), P = (a, c, d) => { const X = a * cz - c * sz, Y0 = a * sz + c * cz, Y = Y0 * cx - d * sx, Z = Y0 * sx + d * cx; return [x + (X * cy + Z * sy) * r, y + Y * r, z + (-X * sy + Z * cy) * r]; }, k = r * 0.25, o = { k };
   b.ball(bone, skin, P(0, 0.15, 0), r * 0.95, o).f(bone, skin, P(-0.4, 0.28, 0.72), P(0.4, 0.28, 0.72), r * 0.2, r * 0.2, o).f(bone, skin, P(0, 0.05, 0.9), P(0, -0.12, 1.0), r * 0.1, r * 0.14, o).f(bone, skin, P(-0.25, -0.75 - open * 0.25, 0.5), P(0.25, -0.75 - open * 0.25, 0.5), r * 0.26, r * 0.26, o);
-  for (const s of [-1, 1]) { b.f(bone, skin, P(s * 0.6, -0.1, 0.5), P(s * 0.45, -0.7, 0.45), r * 0.2, r * 0.18, o).cut(DARK, P(s * 0.36, 0.06, 1.05), P(s * 0.36, 0.06, 0.65), r * 0.2, r * 0.15, { k: r * 0.08 }); if (eye) b.add(sphere(r * 0.12, 10), bone, p(eye, 'eye', { g }), ...P(s * 0.36, 0.06, 0.72)); }
+  for (const s of [-1, 1]) { b.f(bone, skin, P(s * 0.6, -0.1, 0.5), P(s * 0.45, -0.7, 0.45), r * 0.2, r * 0.18, o).cut(DARK, P(s * 0.36, 0.06, 1.05), P(s * 0.36, 0.06, 0.65), r * 0.2, r * 0.15, { k: r * 0.08 }); if (eye) b.add(sphere(r * 0.135, 12), bone, BALL, ...P(s * 0.36, 0.06, 0.69)).add(sphere(r * 0.085, 10), bone, p(eye, 'eye', { g: g * 0.45 }), ...P(s * 0.36, 0.06, 0.755)).add(sphere(r * 0.036, 8), bone, PUPIL, ...P(s * 0.36, 0.06, 0.82)); }
   b.cut(MOUTH, P(0, -0.42 - open * 0.12, 1.1), P(0, -0.42 - open * 0.12, 0.45), r * (0.2 + open * 0.13), r * (0.16 + open * 0.1), { k: r * 0.06 }); if (teethed) b.add(teeth(9, r * 0.34, r * 0.2, { arc: 2.2 }), bone, TOOTH, ...P(0, -0.24, 0.42), rx, ry, rz, 1);
 }

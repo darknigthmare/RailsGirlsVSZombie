@@ -1,5 +1,6 @@
 // Precinct 13 : le commissariat fortifié, au croisement de trois rues. Repère : l'horloge et l'enseigne bleue PRECINCT 13 sur le beffroi du poste, face aux rails.
 // Zones : place des rails, poste au fond de la rue nord (beffroi), rue ouest, rue est, cour des fourgons, arrière.
+import { touch } from './touches.js';
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
 import { glow, pbr } from '../env.js';
@@ -68,7 +69,7 @@ export default class extends Decor {
     this.many(q => q.add(new T.PlaneGeometry(0.21, 0.3), M.lampOff, 0, 0, 0, -Math.PI / 2), Array.from({ length: 180 }, () => [(R() - 0.5) * 60, 0.02, 14 - R() * 50, R() * 6, 0.7 + R() * 0.6]), { cast: false }); crowd(this.root, [120, 260, 480][this.quality], (i, r) => { const c = i % 3, d = r() * 16, w = (r() - 0.5) * 12; return c === 0 ? [w, 0, -36 - d * 0.7] : [(c === 1 ? -1 : 1) * (47 + d), 0, 7 + w]; });
     
     grow(this, 'herbe', [...hedge(R, [[-12.2, -12, -12.2, -46, 0.5], [12.2, -12, 12.2, -46, 0.5], [-58, -5.2, -20, -5.2, 0.5], [20, -5.2, 58, -5.2, 0.5], [-8.3, -15, -8.3, -45, 0.2], [8.3, -15, 8.3, -45, 0.2], [-50, 14.4, -10, 14.4, 0.3], [10, 14.4, 50, 14.4, 0.3]], 2)]); grow(this, 'seche', hedge(R, [[-14, 17, 14, 17, 1], [-40, 18.6, -22, 18.6, 0.6], [22, 18.6, 40, 18.6, 0.6]], 1.2)); ivy(this, [[-16, 0, -51.9, 0, 5, 10], [14.6, 0, -51.9, 0, 4, 8], [-12.5, 3.4, -34, Math.PI / 2, 5, 9]], R);
-    this.finish();
+    touch('M004', this, k); this.finish();
   }
   zoneOf(x, z) { return z < -44 ? 'poste' : z > 17 ? 'arrière' : x < -20 ? 'ouest' : x > 20 ? 'est' : z < -11 ? 'nord' : 'place'; }
   tick(t, calm, dt, game) {

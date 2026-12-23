@@ -28,13 +28,13 @@ export function gaps(id, c) {
 }
 export { horde };
 
-// Nappe de rats : pour chaque rat dessiné, distance de son milieu à la sphère la plus proche, en rayons (milieu du corps, queue non comptée) ; et sphères sans aucun rat.
+// Nappe de rats : pour chaque rat dessiné, distance de son milieu à la sphère la plus proche, en rayons (milieu du corps, queue non comptée) ; et sphères actives sans aucun rat (la simulation ferme celles que la nappe a quittées).
 export function swarm(more = {}) {
-  const f = foe('Z033', { heading: 0.4, count: 20, ...more }), e = horde.spawn(f), m = new T.Matrix4(), p = new T.Vector3(), c = Math.cos(f.heading), s = Math.sin(f.heading), mid = new T.Vector3(0, 0.07, 0.03), out = { max: 0, inside: 0, n: 0, empty: 0 };
+  const f = foe('Z033', { heading: 0.4, count: 20, ...more }), e = (f.hp = f.max * f.count / 20, SPECIES.Z033.tick(null, f), horde.spawn(f)), m = new T.Matrix4(), p = new T.Vector3(), c = Math.cos(f.heading), s = Math.sin(f.heading), mid = new T.Vector3(0, 0.07, 0.03), out = { max: 0, inside: 0, n: 0, empty: 0 };
   for (let i = 0; i < 40; i++) {
     f.x += s * 0.05; f.z += c * 0.05; horde.update(1 / 30, i / 30); e.holder.updateMatrixWorld(true); const full = new Set();
-    for (let k = 0; k < e.rats.count; k++) { e.rats.getMatrixAt(k, m); p.copy(mid).applyMatrix4(m).applyMatrix4(e.rats.matrixWorld); let best = 9; f.parts.forEach((o, j) => { const d = Math.hypot(p.x - f.x - o.x * c - o.z * s, p.y - o.y, p.z - f.z + o.x * s - o.z * c) / o.r; if (d < 1) full.add(j); best = Math.min(best, d); }); out.max = Math.max(out.max, best); if (best < 1) out.inside++; out.n++; }
-    out.empty += f.parts.length - full.size;
+    for (let k = 0; k < e.rats.count; k++) { e.rats.getMatrixAt(k, m); p.copy(mid).applyMatrix4(m).applyMatrix4(e.rats.matrixWorld); let best = 9; f.parts.forEach((o, j) => { if (o.off) return; const d = Math.hypot(p.x - f.x - o.x * c - o.z * s, p.y - o.y, p.z - f.z + o.x * s - o.z * c) / o.r; if (d < 1) full.add(j); best = Math.min(best, d); }); out.max = Math.max(out.max, best); if (best < 1) out.inside++; out.n++; }
+    out.empty += f.parts.filter(o => !o.off).length - full.size;
   }
   horde.clear(); out.inside /= out.n; out.empty /= 40; return out;
 }

@@ -25,12 +25,24 @@ L'option « Contenu adulte » ([D65](17-decisions.md)) est coupée au départ. L
 |---|---|---|
 | Niveaux proposés | Tactical, Glamour | Les quatre |
 | Bikini Squad, Monokini, Glamour Lingerie, Bunny Squadron, Nightwear | Version couverte, signalée sur la fiche | Selon le niveau choisi |
-| Les quatorze autres collections | Tactical ou Glamour | Selon le niveau choisi |
+| 35 tenues d'autres collections, coupées comme un body, un maillot ou un bandeau (liste ci-dessous) | Version couverte, signalée sur la fiche | Selon le niveau choisi |
+| Le reste des quatorze autres collections | Tactical ou Glamour | Selon le niveau choisi |
 | Romances | Jusqu'à la complicité | Complètes, tendres, consenties, fondu au noir |
 
 Une tenue couverte s'obtient, s'essaie et se porte comme les autres. L'option ne change ni les règles, ni le score, ni le gore, et n'autorise ni nudité, ni acte sexuel, ni transparence.
 
-Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)` de `src/ui/look.js` ; `mature(costumeId)` dit si une tenue fait partie des cinq collections. Aucun écran ne lit `options.level` pour habiller quelqu'un.
+Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)` de `src/ui/look.js` ; `mature(costumeId)` dit si une tenue fait partie des cinq collections ou de la liste `MATURE_ONLY`. Aucun écran ne lit `options.level` pour habiller quelqu'un.
+
+**Les 35 tenues de la liste.** Au niveau Glamour, soit rien ne couvre les jambes en dehors d'un body ou d'une culotte, soit le torse ne porte qu'un soutien-gorge ou un haut qui s'arrête sous la poitrine. Bas, collants et accessoires ne comptent pas ; une veste, une chemise ou un corset couvre le torse. `tests/ui-adulte.test.mjs` relit les 300 recettes et refuse un oubli comme une entrée en trop.
+
+- Military Pin-up : C021, C024, C025, C029, C030, C031, C033, C038, C042, C044
+- Special Forces : C056
+- Wasteland Survivor : C062, C063, C066, C067, C075, C078
+- Cyber Dolls : C082, C083, C086, C091, C093, C095, C098
+- Gothic Nightmare et Punk Apocalypse : C108, C117
+- Combat Maid et Bodysuit : C211, C212, C229
+- Fitness Girls : C257, C259, C260, C262, C265
+- Seasonal : C300
 
 ## 300 costumes, 19 collections
 

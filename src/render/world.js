@@ -69,7 +69,7 @@ export class World extends Decor {
     }
     small.rod(M.dark, 0.12, 6.4, -13.4, 3.2, -29, 0, 0, 0, 0.09); small.rod(M.dark, 0.07, 12, -7.4, 6.2, -29, 0, 0, Math.PI / 2);
     for (const x of [-7, -2.4]) { small.box(M.yellow, 0.42, 1.15, 0.34, x, 5.5, -29); for (let i = 0; i < 3; i++) small.add(new T.CircleGeometry(0.12, 16), i === 0 ? M.tail : M.rubber, x, 5.86 - i * 0.36, -28.82); }
-    for (const [x, z, r] of [[-11.6, -9.4, 0.1], [11.8, -9.6, -0.12], [-13, -12, 0.5], [13, -7, -0.4]]) {
+    for (const [x, z, r] of [[-14.2, -9.6, 0.1], [11.8, -9.6, -0.12], [-13, -12, 0.5], [13, -7, -0.4]]) {
       const p = new T.Shape(); p.moveTo(-0.3, 0); p.lineTo(-0.3, 0.12); p.lineTo(-0.12, 0.35); p.lineTo(-0.08, 0.85); p.lineTo(0.08, 0.85); p.lineTo(0.12, 0.35); p.lineTo(0.3, 0.12); p.lineTo(0.3, 0);
       small.add(new T.ExtrudeGeometry(p, { depth: 2.2, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 }), M.concrete, x, 0.01, z, 0, Math.PI / 2 + r, 0);
     }

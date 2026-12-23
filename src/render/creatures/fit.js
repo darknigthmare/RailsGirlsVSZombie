@@ -21,7 +21,7 @@ export function correct(e, f, w = 1) {
   r('spine', f.a * 0.5); r('chest', f.a * 0.5); r('head', -f.a * 0.55); for (const n of ['armL', 'armR', 'lowL', 'lowR']) r(n, -f.a * (e.S.gait[n] === 'hold' ? 1.15 : 0.6)); b.hips.position.z += f.z * w; b.hips.position.y += f.q * 0.34 * w; r('hips', -f.q * 0.35); for (const s of 'LR') { r('leg' + s, f.q * 1.04); r('shin' + s, -f.q * 1.5); }
 }
 export function fitPose(e) {
-  const all = e.s.fit; if (!all) return; const f = e.foe, crawl = f.crawl || e.S.gait.always === 'crawl'; correct(e, crawl ? all.crawl : all.up, crawl ? (f.state === 'sleep' ? 0 : 1) : UP[f.state ?? 'walk'] ?? 0);
+  const all = e.s.fit; if (!all) return; const f = e.foe, crawl = f.crawl || e.S.gait.always === 'crawl'; correct(e, crawl ? all.crawl : all.up, crawl ? (f.state === 'sleep' ? 0 : 1) : f.state === 'burrow' ? (f.act ? 0.65 : 1) : UP[f.state ?? 'walk'] ?? 0);
 }
 // Marcheur à reculons : debout seulement ; à terre ou accroché, il fait face comme les autres.
 export const turned = e => !!e.S.gait.backward && e.foe.backward !== false && !e.foe.crawl && !/^(sleep|rise|cling)$/.test(e.foe.state);

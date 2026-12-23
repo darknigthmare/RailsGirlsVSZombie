@@ -1,4 +1,5 @@
 // Last Train (M007) : on regarde vers l'arrière du convoi. Tunnels, forêt, viaduc et ville fuient vers l'horizon ; la bouche du tunnel recule dans la neige.
+import { touch } from './touches.js';
 import { DECK, LINE, regionAt } from '../../sim/maps/M007.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock,
   cable, hose, suitcase, bundle } from './partsB.js';
@@ -54,7 +55,7 @@ export default class LastTrain extends Place {
     // --- Wagons ------------------------------------------------------------------------------------
     this.floor(DECKING, { dirt: 0.25, size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: {
       uTail: this.uTail }, metal: 'metalnessFactor=gIron;' }); this.rails(k, M, { sleeper: 0.9 });
-    this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
+    this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); touch('M007', this, s); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
 
     // --- Paysage ------------------------------------------------------------------------------------
     const land = pbr({ color: 0xffffff, roughness: 0.9 }, { key: 'M007 terrain', color: LAND, bump: 0.05, vary: 0, grime: 0, pars: 'uniform float uS;uniform vec2 uVia;', uniforms: {

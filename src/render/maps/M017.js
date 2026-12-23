@@ -1,4 +1,5 @@
 // Graveyard Rising (M017) : rond-point de rails au centre du cimetière, quatre mausolées qui s'ouvrent, roses noires, abbaye en ruine, lune posée derrière le mausolée.
+import { touch } from './touches.js';
 import { Decor, rgb, PEBBLE, G, T, NOISE, FOG, GLSL, pbr, glow, hex, rock, tree, tuft, chain, wall, skyline } from './partsC.js';
 import { MAPS } from '../../sim/maps/index.js';
 import { RING, TOMBS } from '../../sim/maps/M017.js';
@@ -72,7 +73,7 @@ export default class GraveyardRising extends Decor {
 
     // --- États ----------------------------------------------------------------------------------------------------------------------------------------------
     this.stage(0.35, 9, g => { for (let i = 0; i < 40; i++) { const [x, z] = at(R() * 360, this.rnd(13, 32)); g.box(M.plain, this.rnd(0.2, 0.7), 0.13, this.rnd(0.2, 0.6), x, 0.06, z, R() * 0.4, R() * 3, R() * 0.4); } for (const [a, r] of [[28, 23.5], [-60, 21.5], [118, 24]]) { const [x, z] = at(a, r); for (let j = 0; j < 12; j++) g.add(rock(R, this.rnd(0.2, 0.45), 1), M.dead, x + Math.cos(j * 0.52) * 1.3, 0.05, z + Math.sin(j * 0.52) * 0.9, R() * 3, R() * 3); g.add(new T.CircleGeometry(1.2, 18).rotateX(-1.57), M.black, x, 0.03, z, 0, 0, 0, 1, 1, 0.7); } }); this.stage(0.65, 9, g => { for (let i = 0; i < 26; i++) g.box(M.marble, this.rnd(0.6, 2), this.rnd(0.5, 1.2), this.rnd(0.6, 1.6), this.rnd(2, 15), this.rnd(0.2, 1), az + this.rnd(4, 12), R(), R() * 3, R()); }); const blaze = [[-5, az - 6], [4, az - 9], [9, az - 3]].map(([x, z], i) => this.flame(x, 0, z, 7 + i * 2)); this.tick(() => { const on = G.uDamage.value > 0.6; blaze.forEach(b => { b.visible = on; }); });
-    this.bake();
+    touch('M017', this, small, { amber: M.warm, at }); this.bake();
 
     // --- Ambiance --------------------------------------------------------------------------------------------------------------------------------------------------
     const [mx, mz] = at(45, 95); const moon = this.backlight(mx, 26, mz, 120, 84, 0x8fb0f0, 0.36); moon.lookAt(0, 6, 0); const sheets = []; for (let i = 0; i < 16; i++) { const [x, z] = at(i * 22.5 + 8, i % 2 ? 24 : 33); sheets.push([x, 0.7 + (i % 2 ? 0 : 0.7), z, 20, i % 2 ? 2.2 : 4, 0xc3cfee, i % 2 ? 0.42 : 0.6]); } sheets.push([0, 0.22, 0, 60, 60, 0xc3cfee, 0.2, 0]); this.low = this.mist(sheets); this.flock({ count: 24, center: [-8, 21, -46], radius: 17, size: 0.6, speed: 0.38, flap: 9, height: 9 }); this.flock({ count: 12, center: [19, 14, -19], radius: 9, size: 0.45, speed: 0.6, flap: 13, height: 5 }); this.motes({ box: [0, 4, 0, 50, 9, 50], count: 260, color: 0xd6def5, size: 0.02, vel: [0.1, -0.04, 0.06], sway: 0.4, power: 0.6 });
