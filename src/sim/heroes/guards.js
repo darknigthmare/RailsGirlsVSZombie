@@ -44,8 +44,8 @@ export default {
   },
   Freya: {
     passive: { stats: { damage: (s, c) => (c?.foe?.slow > 0 || (c?.foe?.frozenUntil ?? 0) > s.time ? 0.15 : 0) } },
-    active: { start: (s, input) => { const p = aimPoint(s, input); burst(s, p, 5, 40 * skillPower(s), { element: 'Glace', source: 'skill', kind: 'frost', each: f => freeze(s, f, 1.2 * skillPower(s)) }); } },
-    signature: { seconds: 8, start: s => s.emit('rain', { seconds: s.signature, element: 'Glace' }), step: (s, dt) => { if (every(s, 'storm', 0.5, dt)) for (const f of targetable(s)) { chill(s, f, 0.6, 0.8); s.hurt(f, 4 * signaturePower(s), { source: 'tick', element: 'Glace' }); } } },
+    active: { start: (s, input) => { const p = aimPoint(s, input); burst(s, p, 5, 25 * skillPower(s), { element: 'Glace', source: 'skill', kind: 'frost', each: f => freeze(s, f, 1.2 * skillPower(s)) }); } },
+    signature: { seconds: 8, start: s => s.emit('rain', { seconds: s.signature, element: 'Glace' }), step: (s, dt) => { if (every(s, 'storm', 0.5, dt)) for (const f of targetable(s)) { chill(s, f, 0.6, 0.8); s.hurt(f, 3 * signaturePower(s), { source: 'tick', element: 'Glace' }); } } },
     defense: { damage: 800, text: 'hache qui fend et givre', use: (s, f, p) => burst(s, f, 3, 60 * p, { element: 'Glace', source: 'defend', each: o => freeze(s, o, 1.5) }) }
   }
 };
