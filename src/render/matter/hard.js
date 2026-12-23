@@ -21,15 +21,15 @@ const place = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => g.apply
 export { place };
 
 // Boîte biseautée : 92 triangles, contre 108 pour une boîte arrondie, avec de vraies faces planes.
-export function bevelBox(w, h, d, bevel = 0.01, spread = 2.2) {
-  const W = new Weave(), H = [w / 2, h / 2, d / 2], m = Math.min(...H), b = Math.min(bevel, m * 0.66), r = Math.min(b * spread, (m - b) * 0.8), at = {};
+export function bevelBox(w, h, d, bevel = 0.01, spread = 0.9) {
+  const W = new Weave(), H = [w / 2, h / 2, d / 2], m = Math.min(...H), b = Math.min(bevel, m * 0.66), r = Math.min(b * spread, 0.014, (m - b) * 0.8), at = {};
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
     const u = (a + 1) % 3, v = (a + 2) % 3, ring = []; for (const inset of [b, b + r]) for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[a] = s * H[a]; p[u] = su * (H[u] - inset); p[v] = sv * (H[v] - inset); n[a] = s; const i = W.v(...p, ...n, p[u], p[v], inset === b ? 1 : 0); ring.push(i); if (inset === b) { const c = [0, 0, 0]; c[a] = s; c[u] = su; c[v] = sv; at[a + ':' + c] = i; } }
     const q = (i, j, k, l) => (s > 0 ? W.quad(i, j, k, l) : W.quad(l, k, j, i)); q(ring[4], ring[5], ring[6], ring[7]); for (let i = 0; i < 4; i++) q(ring[i], ring[(i + 1) % 4], ring[4 + (i + 1) % 4], ring[4 + i]);
   }
   for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const s of [-1, 1]) for (const t of [-1, 1]) { const c = k => { const e = [0, 0, 0]; e[a] = k; e[u] = s; e[v] = t; return e; }, i = [at[u + ':' + c(-1)], at[v + ':' + c(-1)], at[v + ':' + c(1)], at[u + ':' + c(1)]]; if (s * t > 0) W.quad(i[3], i[2], i[1], i[0]); else W.quad(...i); } }
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const c = [x, y, z], i = [0, 1, 2].map(a => at[a + ':' + c]); if (x * y * z > 0) W.tri(...i); else W.tri(i[0], i[2], i[1]); }
-  return fix(W.geometry());
+  const g = fix(W.geometry()); g.type = 'BevelBoxGeometry'; g.parameters = { width: w, height: h, depth: d }; return g;
 }
 // Remet chaque triangle dans le sens de ses normales : plus sûr que de compter les cas.
 function fix(g) { const p = g.attributes.position.array, n = g.attributes.normal.array, I = g.index.array; for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; const d = (uy * vz - uz * vy) * (n[a] + n[b] + n[c]) + (uz * vx - ux * vz) * (n[a + 1] + n[b + 1] + n[c + 1]) + (ux * vy - uy * vx) * (n[a + 2] + n[b + 2] + n[c + 2]); if (d < 0) { const k = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = k; } } return g; }
@@ -42,7 +42,7 @@ export function bevelProfile(points, bevel = 0.005, closed = true, limit = 0.42)
     const P = points[i], a = closed || i > 0 ? side((i + N - 1) % N) : null, b = closed || i < N - 1 ? side(i) : null; if (!a || !b) { put(P[0], P[1], a ?? b, 0); continue; }
     const turn = a.x * b.y - a.y * b.x, dot = a.x * b.x + a.y * b.y, ang = Math.atan2(turn, dot);
     if (Math.abs(ang) < limit) { const n = { x: a.x + b.x, y: a.y + b.y }, l = Math.hypot(n.x, n.y) || 1; put(P[0], P[1], { x: n.x / l, y: n.y / l }, 0); continue; }
-    const c = Math.min(bevel, a.l * 0.3, b.l * 0.3), f = Math.min(c * 2.2, a.l * 0.19, b.l * 0.19), e = ang > 0 ? 1 : -0.8;
+    const c = Math.min(bevel, a.l * 0.3, b.l * 0.3), f = Math.min(c * 0.9, 0.014, a.l * 0.19, b.l * 0.19), e = ang > 0 ? 1 : -0.8;
     put(P[0] - a.x * (c + f), P[1] - a.y * (c + f), a, 0); put(P[0] - a.x * c, P[1] - a.y * c, a, e); put(P[0] + b.x * c, P[1] + b.y * c, b, e); put(P[0] + b.x * (c + f), P[1] + b.y * (c + f), b, 0);
   }
   return out;
@@ -156,7 +156,7 @@ export function brokenConcrete(w, h, d, { bite = ['+y'], cell = Math.max(w, h, d
   for (const f of bite) {
     const a = 'xyz'.indexOf(f[1]), s = f[0] === '+' ? 1 : -1, u = (a + 1) % 3, v = (a + 2) % 3, L = H[a] * 2 * depth, n = 7 + Math.round(Math.max(H[u], H[v]) / Math.min(H[u], H[v]) * 2);
     for (let i = 0; i < n; i++) { const p = [0, 0, 0], q = Math.min(H[u], H[v]) * (0.35 + 0.5 * R()); p[a] = s * (H[a] - L * R() * 0.6 + q * 0.35); p[u] = (R() * 2 - 1) * H[u]; p[v] = (R() * 2 - 1) * H[v]; parts.push({ a: p, b: p, box: [q, q * (0.6 + R() * 0.6), q * (0.6 + R() * 0.6)], rot: [R() * 6, R() * 6, R() * 6], ra: cell * 0.3, rb: cell * 0.3, cut: true, k: cell * 0.5 }); }
-    const c = [0, 0, 0]; c[a] = s * H[a]; parts.push({ a: c, b: c, ra: Math.max(H[u], H[v]) * 1.6, rb: Math.max(H[u], H[v]) * 1.6, rough: cell * 1.6, freq: 0.32 / cell, ridge: true });
+    const c = [0, 0, 0]; c[a] = s * H[a]; parts.push({ a: c, b: c, ra: Math.max(H[u], H[v]) * 1.6, rb: Math.max(H[u], H[v]) * 1.6, rough: cell * 0.75, freq: 0.5 / cell, ridge: true });
     for (let i = 0; i < bars; i++) { const x = ((i + 0.5) / bars * 2 - 1) * H[u] * 0.8, z = (i % 2 ? 1 : -1) * H[v] * 0.55, l = L * (0.8 + 1.3 * R()), k = (R() - 0.5) * 1.6, m = (R() - 0.5) * 1.6, pt = (t, bend) => { const p = [0, 0, 0]; p[a] = s * (H[a] - L * 1.3 + t * (L * 1.3 + l)) * (1 - 0.12 * bend * Math.abs(k)); p[u] = x + k * l * bend; p[v] = z + m * l * bend; return p; }; list.push(tube([pt(0, 0), pt(0.4, 0), pt(0.7, 0.22), pt(1, 0.8)], r, { seg: 14, sides: 7, scale: t => (Math.round(t * 14) % 2 ? 1.12 : 0.92) })); }
   }
   const raw = carve(parts, ['bloc'], { cell, sharp: true, curve: cell * 0.8, ao: cell * 5 }), g = toGeometry(raw), uv = new Float32Array(raw.pos.length / 3 * 2); for (const k of ['color', 'aMat', 'aBlend', 'aJoint', 'skinIndex', 'skinWeight']) g.deleteAttribute(k); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return { concrete: g, rebar: list.length ? join(list) : null };
@@ -172,10 +172,13 @@ export function drape({ w = 1, h = 1, nx = 26, ny = 26, at, pin = () => null, so
   for (let s = 0; s < steps; s++) {
     for (let k = 0; k < n; k++) { if (held[k]) continue; for (let c = 0; c < 3; c++) { const i = k * 3 + c, v = (P[i] - O[i]) * 0.975; O[i] = P[i]; P[i] += v + ((c === 1 ? -gravity : 0) + wind[c] * (0.7 + 0.6 * R())) * dt * dt; } }
     for (let q = 0; q < stiff; q++) for (let k = 0; k < A.length; k++) { const i = A[k], j = B[k], x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, e = (d - LL[k]) / d, a = e * KA[k], b = e * KB[k]; P[i] += x * a; P[i + 1] += y * a; P[i + 2] += z * a; P[j] -= x * b; P[j + 1] -= y * b; P[j + 2] -= z * b; }
+    for (const o of solids) if (o.box) for (let k = 0; k < A.length; k++) { // le milieu des fils aussi reste dehors : une arête de caisse ne perce plus la toile
+      if (links[k][3] < 1) continue; const i = A[k], j = B[k], [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m - Math.abs((P[i + a] + P[j + a]) / 2 - c[a])); if (e[0] <= 0 || e[1] <= 0 || e[2] <= 0) continue; const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2, v = ((P[i + a] + P[j + a]) / 2 > c[a] ? 1 : -1) * e[a]; if (KA[k]) P[i + a] += v; if (KB[k]) P[j + a] += v;
+    }
     for (let k = 0; k < n; k++) {
       if (held[k]) continue; const i = k * 3; let hit = 0;
       for (const o of solids) {
-        if (o.box) { const [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m - Math.abs(P[i + a] - c[a])); if (e[0] > 0 && e[1] > 0 && e[2] > 0) { const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2; P[i + a] += (P[i + a] > c[a] ? 1 : -1) * e[a]; hit = 1; } continue; }
+        if (o.box) { const [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m + w / nx * 0.3 - Math.abs(P[i + a] - c[a])); if (e[0] > 0 && e[1] > 0 && e[2] > 0) { const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2; P[i + a] += (P[i + a] > c[a] ? 1 : -1) * e[a]; hit = 1; } continue; }
         let c = o.ball, r = o.ball?.[3]; if (o.cap) { const [a, b, q] = o.cap; const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.min(1, Math.max(0, ((P[i] - a[0]) * d[0] + (P[i + 1] - a[1]) * d[1] + (P[i + 2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); c = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; r = q; }
         const x = P[i] - c[0], y = P[i + 1] - c[1], z = P[i + 2] - c[2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (d < r + m) { const f = (r + m) / d; P[i] = c[0] + x * f; P[i + 1] = c[1] + y * f; P[i + 2] = c[2] + z * f; hit = 1; }
       }
