@@ -54,7 +54,7 @@ export function signs(e, dt, t, h) {
   const f = e.foe, u = e.u, S = e.S, k = Math.min(1, dt * 6), m = f.mutation, fx = S.fx ?? {}, burn = f.burn ? 1 : 0, sg = u.uSign.value, st = u.uState.value, mo = u.uMore.value;
   st.x = near(st.x, Math.max(f.slow > 0 ? 1 : 0, m === 'MUT03' ? 0.72 : 0, fx.frost ?? 0), k); st.y = near(st.y, e.flare ?? 1, Math.min(1, dt * 14));
   sg.x = near(sg.x, Math.max(burn * 0.85, m === 'MUT04' ? 0.75 : 0, fx.embers ?? 0), k); sg.y = near(sg.y, Math.max(m === 'MUT08' ? 1 : 0, fx.genesis ?? 0, f.raised ? 0.5 : 0), k); sg.z = near(sg.z, Math.max(m === 'MUT06' ? 0.8 : 0, fx.arcs ?? 0), k); sg.w = near(sg.w, Math.max(m === 'MUT05' ? 0.9 : 0, fx.toxic ?? 0), k);
-  const cloak = f.fade ?? (S.cloak && f.hidden ? 1 : 0); mo.x = near(mo.x, Math.min(0.97, cloak), Math.min(1, dt * 5)); mo.w = Math.max(0, e.flinch - 0.35) * 0.5; e.mesh.castShadow = mo.x < 0.5 && !S.noShadow;
+  const cloak = f.fade ?? (S.cloak && f.hidden ? 1 : 0); mo.x = near(mo.x, Math.min(0.97, cloak), Math.min(1, dt * 5)); mo.w = Math.max(0, e.flinch - 0.35) * 0.5; e.mesh.castShadow = mo.x < 0.5 && !(S.noShadow && f.state === 'disguise');
   if (f.blink !== undefined) st.y = f.blink * 4;
   if (f.state === 'sand') { st.z = Math.min(0.62, st.z + dt * 1.6); u.uEdge.value.setRGB(0.6, 0.45, 0.24); } else if (st.z > 0) { st.z = Math.max(0, st.z - dt * 1.6); }
   // Greffon de mutation.

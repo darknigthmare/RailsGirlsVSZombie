@@ -112,7 +112,7 @@ export class Horde {
     for (const l of [f.parts, f.weak]) if (l) for (const p of l) if (p.off) { const name = this.boneOf(e, p.id, p.x); for (const n of [name].flat()) if (n) gone(n, true); }
   }
   // Os d'une partie nommée par la simulation.
-  boneOf(e, id, x = 0) { const S = e.S; if (S.partBones && id in S.partBones) return S.partBones[id]; const n = /^(.*)([LR])$/.exec(id), m = n ? n[1] + SWAP[n[2]] : id; return /^(arm|leg|wing|head)/.test(m) && e.b[m] ? m : null; }
+  boneOf(e, id, x = 0) { const S = e.S; if (S.partBones && id in S.partBones) return S.partBones[id]; const m = id.replace(/[LR](?=\d*$)/, c => SWAP[c]); return /^(arm|leg|wing|head)/.test(m) && e.b[m] ? m : null; }
 
   flinch(foe, d) { const e = this.live.get(foe.uid); if (!e) return; if (e.own?.flinch) { e.own.flinch(e, d); return; } e.flinch = Math.min(1, (e.flinch ?? 0) + (foe.max > 500 ? 0.14 : 0.65)); e.flinchSide = Math.sign(d?.x || foe.seed - 0.5); }
 

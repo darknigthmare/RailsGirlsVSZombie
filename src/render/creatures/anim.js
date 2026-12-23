@@ -30,6 +30,8 @@ export function human(e, dt, t) {
   if (g.armR === 'axe' || g.armR === 'tool' || g.armR === 'baton') { armB[0] = -0.2 + s * 0.18; foreB = -0.85; hand = 0.1; }
   if (g.armR === 'hold') { armB[0] = -0.75 + s * 0.05; foreB = -1.05; ny -= 0.25; } if (g.armL === 'hold') { armA[0] = -0.55 + s * 0.05; foreA = -0.75; ny *= 0.4; }
   if (g.shield) { armA[0] = -0.95; armA[2] = -0.12; foreA = -0.75; sy *= 0.3; nz *= 0.2; }
+  if (g.squat) { ly -= g.squat * 0.34; lx -= g.squat * 0.85; rx -= g.squat * 0.85; lk += g.squat * 1.5; rk += g.squat * 1.5; hx += g.squat * 0.35; }
+  if (g.raised) { armB[0] = -2.7 + sin(t * 1.5) * 0.12; armB[2] = 0.12; foreB = -0.15; }
   if (g.drag) { rx *= 0.35; rk *= 0.3; armB[0] = 0.12; foreB = -0.1; hz += 0.09; }
   if (g.dangle) { armA[0] = -0.15 - s * 0.2; armB[0] = -0.15 + s * 0.2; foreA = foreB = -0.15; }
   if (g.tall) { armA[2] = 0.3; armB[2] = -0.3; }
@@ -83,6 +85,9 @@ export function human(e, dt, t) {
   b.hips.position.set(rest.x + hz * -0.25, ly, rest.z); R('hips', hx, hy, hz + hz2); R('spine', sx, sy, 0); R('chest', cx, sy * 0.8, cz); R('head', nx - hx * 0.35, ny, nz); R('jaw', jaw);
   R('armL', ...armA); R('armR', ...armB); R('foreL', foreA, 0, g.shield ? -0.7 : 0); R('foreR', foreB); R('handL', hand, 0, 0); R('handR', g.armR && g.armR !== 'hold' ? 0.15 : hand, 0, 0);
   R('legL', lx - hx * 0.55, 0, -spread); R('legR', rx - hx * 0.55, 0, spread); R('shinL', lk, 0, spread * 0.6); R('shinR', rk, 0, -spread * 0.6);
+  // Têtes jumelles et bras greffés : chacun vit sa vie.
+  if (b.headL && b.headR) { const q = f.attack ? 0.5 : 0.22; R('headL', nx - hx * 0.35 + sin(t * 2.3 + sd) * q * 0.6, 0.25 + sin(t * 1.1) * q, -0.12 + sin(t * 1.7) * 0.12); R('headR', nx - hx * 0.35 + sin(t * 2.9 + 2) * q * 0.6, -0.25 + sin(t * 1.4 + 1) * q, 0.12 + sin(t * 1.3 + 2) * 0.12); R('jawL', jaw + 0.15 * sin(t * 5)); R('jawR', jaw + 0.15 * sin(t * 4.1 + 1)); }
+  if (b.lowL) { const a = t * (f.attack ? 6.3 : 1.6) + sd + 1.2, q = f.attack ? 0.75 : 0.15, up = sig ? -0.9 * k : 0; R('lowL', armA[0] * 0.5 - 0.25 + sin(a) * q + up, 0, -0.15 - (sig ? 0.45 * k : 0)); R('lowR', armB[0] * 0.5 - 0.25 + sin(a + 2.1) * q + up, 0, 0.15 + (sig ? 0.45 * k : 0)); R('underL', -0.75 - sin(a + 1) * q * 0.7); R('underR', -0.75 - sin(a + 3) * q * 0.7); }
   if (live !== 'crawl' && st !== 'sleep') { R('footL', -(lx + lk + hx * 0.45) * 0.75 + max(0, s) * amp * 0.3); R('footR', -(rx + rk + hx * 0.45) * 0.75 + max(0, -s) * amp * 0.3); } else { R('footL', 0.9); R('footR', 0.8); }
   waver(e, t, moving || sig ? 1.3 : 1);
 }

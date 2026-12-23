@@ -39,7 +39,7 @@ export function faceParts(m, f, o) {
   parts.push(P('head', DARK, H(-0.022, -0.078 - open * 0.5, 0.072), H(0.022, -0.078 - open * 0.5, 0.072), r(0.012 + open * 0.42), r(0.012 + open * 0.42), 0.008, { cut: true, m: M.WET }));
   if (!blind) for (const s of eyes === 1 ? [1] : [-1, 1]) parts.push(Q('head', DARK, H(s * 0.034, -0.006, 0.087), r(0.0225), 0.012, { cut: true }));
   // Cou décharné : tendons et trachée.
-  parts.push(P('chest', S, [0, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.052 + fat * 0.02, r(0.045 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.043 + fat * 0.02), r(0.045), 0.03), mirror(s => P('head', S, H(s * 0.05, -0.07, -0.01), [s * 0.028, f.ay + 0.01, f.cz + 0.045], 0.0095, 0.0085, 0.018)));
+  parts.push(P('chest', S, [f.nx ?? 0, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.052 + fat * 0.02, r(0.045 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.043 + fat * 0.02), r(0.045), 0.03), mirror(s => P('head', S, H(s * 0.05, -0.07, -0.01), [(f.nx ?? 0) + s * 0.028, f.ay + 0.01, f.cz + 0.045], 0.0095, 0.0085, 0.018)));
   for (const e of o.headParts ?? []) parts.push(e(f, H, r));
   m.flesh(0.0088 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => o.rough * 0.5 * Math.sin(x * 95 + 1) * Math.sin(y * 88) * Math.sin(z * 91) : undefined });
   if (!blind) for (const s of eyes === 1 ? [1] : [-1, 1]) m.hard('head', 'bead', eye, H(s * 0.034, -0.007, 0.07), 0, r(0.0108), M.GLOW);
@@ -50,13 +50,30 @@ export function faceParts(m, f, o) {
   if (jaw === 'split') for (const [i, a] of [0.6, -0.6, 2.5, -2.5].entries()) { const sx = Math.sin(a), sy = Math.cos(a) * 0.6 - 0.25; m.tube(i % 2 ? 'jaw' : 'head', skin, [H(sx * 0.03, -0.06 + sy * 0.02, 0.05), H(sx * 0.085, -0.065 + sy * 0.07, 0.085), H(sx * 0.075, -0.07 + sy * 0.12, 0.135)], u => 0.021 * (1 - u * 0.75), { sides: 6, tip: 0x5b1418 }); m.hard(i % 2 ? 'jaw' : 'head', 'tooth', TOOTH, H(sx * 0.062, -0.07 + sy * 0.125, 0.152), [1.2, 0, sx], [0.007, 0.035, 0.007], M.BONE); }
 }
 
-export function hands(m, f, o) {
-  const { skin, claws = 0, hand: q = 1, gloves } = o, C = gloves ?? skin, mt = gloves ? M.RUBBER : M.SKIN;
-  for (const [n, s] of [['L', -1], ['R', 1]]) {
-    if ((o.noHand ?? '').includes(n)) continue; const [x, y, z] = f.side(f.wr, s), b = 'hand' + n, p = (dx, dy, dz) => [x + s * dx * q, y + dy * q, z + dz * q], parts = [P('fore' + n, C, p(0, 0.05, -0.008), p(0, 0, 0), 0.023 * q, 0.02 * q, 0.02, { m: mt }), P(b, C, p(0, -0.03, 0.004), p(0, -0.072, 0.012), 0.024 * q, 0.03 * q, 0.02, { w: 0.55, m: mt })];
-    for (let i = 0; i < 4; i++) { const dz = (i - 1.5) * 0.0165, l = [0.075, 0.088, 0.083, 0.062][i], k = 0.4 + 0.25 * i; parts.push(P(b, C, p(0, -0.09, 0.012 + dz), p(-0.004, -0.09 - l * 0.52, 0.02 + dz * 1.35), 0.0092 * q, 0.0082 * q, 0.006, { m: mt }), P(b, C, p(-0.004, -0.09 - l * 0.52, 0.02 + dz * 1.35), p(-0.02 * k - 0.006, -0.09 - l, 0.026 + dz * 1.4), 0.0088 * q, 0.006 * q, 0.004, { m: mt })); if (claws) m.hard(b, 'cone', 0x2b241c, p(-0.02 * k - 0.012, -0.09 - l - claws * 0.45, 0.028 + dz * 1.4), [Math.PI, 0, s * 0.25], [0.0075 * q, claws * q, 0.0075 * q], M.BONE); }
-    parts.push(P(b, C, p(-0.004, -0.045, 0.032), p(-0.012, -0.085, 0.062), 0.011 * q, 0.0085 * q, 0.012, { m: mt }), P(b, C, p(-0.012, -0.085, 0.062), p(-0.016, -0.115, 0.066), 0.0085 * q, 0.0062 * q, 0.004, { m: mt })); m.flesh(0.0088 * q, parts, { soft: 90 });
+// Une main : paume, quatre doigts à deux phalanges, pouce, articulations et ongles. s : côté, W : poignet.
+export function handAt(m, bone, fore, [x, y, z], s, { color, mat = M.SKIN, q = 1, claws = 0, nail = 0x5a4a3a }) {
+  const p = (dx, dy, dz) => [x + s * dx * q, y + dy * q, z + dz * q], C = color, mt = mat, parts = [P(fore, C, p(0, 0.05, -0.008), p(0, 0, 0), 0.023 * q, 0.02 * q, 0.02, { m: mt }), P(bone, C, p(0, -0.03, 0.004), p(0, -0.072, 0.012), 0.024 * q, 0.03 * q, 0.02, { w: 0.55, m: mt })];
+  for (let i = 0; i < 4; i++) {
+    const dz = (i - 1.5) * 0.0165, l = [0.075, 0.088, 0.083, 0.062][3 - i], k = 0.4 + 0.25 * i, A = p(0.002, -0.09, 0.012 + dz), B = p(-0.004, -0.09 - l * 0.52, 0.02 + dz * 1.35), E = p(-0.02 * k - 0.006, -0.09 - l, 0.026 + dz * 1.4);
+    parts.push(P(bone, C, p(0.008, -0.045, 0.006 + dz * 0.8), A, 0.006 * q, 0.0098 * q, 0.008, { m: mt }), P(bone, C, A, B, 0.0092 * q, 0.0078 * q, 0.006, { m: mt }), Q(bone, C, B, 0.0092 * q, 0.004, { m: mt }), P(bone, C, B, E, 0.0082 * q, 0.006 * q, 0.004, { m: mt }));
+    if (claws) m.hard(bone, 'cone', 0x2b241c, p(-0.02 * k - 0.012, -0.09 - l - claws * 0.45, 0.028 + dz * 1.4), [Math.PI, 0, s * 0.25], [0.0075 * q, claws * q, 0.0075 * q], M.BONE); else if (mat === M.SKIN) m.hard(bone, 'bead', nail, p(-0.02 * k + 0.0005, -0.092 - l, 0.026 + dz * 1.4), 0, [0.003 * q, 0.0085 * q, 0.005 * q], M.BONE, true);
   }
+  parts.push(P(bone, C, p(-0.004, -0.045, 0.032), p(-0.012, -0.085, 0.062), 0.0125 * q, 0.0085 * q, 0.012, { m: mt }), P(bone, C, p(-0.012, -0.085, 0.062), p(-0.016, -0.115, 0.066), 0.0085 * q, 0.0062 * q, 0.004, { m: mt })); m.flesh(0.0088 * q, parts, { soft: 90 });
+}
+export function hands(m, f, o) { for (const [n, s] of [['L', -1], ['R', 1]]) if (!(o.noHand ?? '').includes(n)) handAt(m, 'hand' + n, 'fore' + n, f.side(f.wr, s), s, { color: o.gloves ?? o.skin, mat: o.gloves ? M.RUBBER : M.SKIN, q: o.hand ?? 1, claws: o.claws ?? 0 }); }
+
+// Bras supplémentaire complet (os arm / fore / hand au choix), greffé à l'épaule A, coude E, poignet W.
+export function limb(m, parent, [arm, fore, hand], A, E, W, { color, r = 0.05, claws = 0, q = 1, seam } = {}) {
+  const s = Math.sign(A[0] || E[0]) || 1, mid = (p, w, t) => p.map((v, j) => v + (w[j] - v) * t); m.bone(arm, parent, ...A).bone(fore, arm, ...E).bone(hand, fore, ...W);
+  m.flesh(0.019, [Q(arm, color, A, r * 1.35, 0.05), P(arm, color, A, E, r, r * 0.72, 0.03), P(arm, color, mid(A, E, 0.3), mid(A, E, 0.65), r * 1.12, r * 0.98, 0.03), P(fore, color, mid(E, W, 0.1), mid(E, W, 0.45), r * 0.88, r * 0.74, 0.03), P(fore, color, E, W, r * 0.7, r * 0.44, 0.03)], { soft: 50 }); handAt(m, hand, fore, W, s, { color, claws, q });
+  if (seam) for (let i = 0; i < 6; i++) { const a = i * 1.047; m.hard(arm, [0.008, 0.05, 0.008, 0], seam, [A[0] + s * 0.035, A[1] - 0.01 + Math.sin(a) * r * 1.35, A[2] + Math.cos(a) * r * 1.35], [0, 0, 1.57], 1, M.METAL); }
+}
+// Tête entière posée ailleurs : même visage, autre os, autre orientation.
+export function headAt(m, { bone = 'head', jaw = 'jaw', parent = 'chest', at, yaw = 0, pitch = 0, scale = 1, neck, skin, face, headParts, rough }) {
+  const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)], H = (x, y, z) => { const y1 = y * cp - z * sp, z1 = y * sp + z * cp; return [at[0] + x * cy + z1 * sy, at[1] + y1, at[2] - x * sy + z1 * cy]; }, map = b => (b === 'head' ? bone : b === 'jaw' ? jaw : b === 'chest' ? parent : b), n = neck ?? [at[0], at[1] - 0.2, at[2] - 0.04];
+  if (!m.J[bone]) m.bone(bone, parent, ...H(0, -0.14 * scale, -0.045)); if (!m.J[jaw]) m.bone(jaw, bone, ...H(0, -0.04 * scale, -0.005));
+  const proxy = { flesh: (c, parts, opts) => m.flesh(c, parts.flat(3).map(p => ({ ...p, bone: map(p.bone) })), opts), hard: (b, g, c, p, r, ...a) => m.hard(map(b), g, c, p, r ? [r[0] + pitch, r[1] + yaw, r[2]] : [pitch, yaw, 0], ...a), tube: (b, ...a) => m.tube([b].flat().map(map), ...a), sheet: (...a) => m.sheet(...a) };
+  const f = { H, head: at, ay: n[1], cz: n[2], nx: n[0] }; faceParts(proxy, f, { skin, face, headScale: scale, headParts, rough }); return { f, m: Object.assign(proxy, { J: m.J, bone: (...a) => m.bone(...a) }) };
 }
 
 // Corps complet. Voir les fiches de roster*.js pour les options.

@@ -8,7 +8,7 @@ export const shared = { uHorde: { value: new T.Vector4(1, 1, 0, 0) } };
 export function uniforms() {
   return {
     uState: { value: new T.Vector4(0, 1, 0, 0) },   // givre, force des yeux, dissolution, graine
-    uSign: { value: new T.Vector4() },              // braises, veines Genesis, électricité, poison
+    uSign: { value: new T.Vector4(0, 0, 0, 0) },            // braises, veines Genesis, électricité, poison
     uMore: { value: new T.Vector4(0, 1, 1, 0) },    // camouflage, déchirures, plaies, coup reçu
     uCloth: { value: new T.Color(1, 1, 1) }, uEdge: { value: new T.Color(3, 0.5, 0.08) }, uEye: { value: new T.Vector4(0, 0, 0, 0) }, uEyeC: { value: new T.Color(1, 0.4, 0.1) }
   };

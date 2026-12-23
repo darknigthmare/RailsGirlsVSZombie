@@ -13,7 +13,7 @@ export const Q = (bone, color, a, r, k = 0.04, more) => ({ bone, color, a, b: a,
 export const mirror = f => [-1, 1].flatMap(s => f(s, s < 0 ? 'L' : 'R'));
 export const seeded = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-const flat = g => { const n = g.toNonIndexed(); n.computeVertexNormals(); return n; }, prims = {
+const flat = g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; }, prims = {
   ball: () => new T.SphereGeometry(1, 12, 9), bead: () => new T.SphereGeometry(1, 7, 5), dome: () => new T.SphereGeometry(1, 18, 9, 0, 6.2832, 0, 1.75), cyl: () => new T.CylinderGeometry(1, 1, 1, 12), pipe: () => new T.CylinderGeometry(1, 1, 1, 14, 1, true),
   cone: () => new T.ConeGeometry(1, 1, 9), tooth: () => flat(new T.ConeGeometry(1, 1, 4)), shard: () => flat(new T.CylinderGeometry(0.28, 1, 1, 6)), gem: () => flat(new T.OctahedronGeometry(1)), rock: () => flat(new T.DodecahedronGeometry(1)), cap: () => new T.SphereGeometry(1, 12, 6, 0, 6.2832, 0, 1.4)
 }, made = {};
