@@ -4,8 +4,8 @@ import { addDrone } from '../drones.js';
 export default {
   Ashley: {
     passive: { on: { reload: (s, c) => { if (s.streak >= 10) c.seconds *= 0.6; } } },
-    active: { seconds: 2, effect: { stats: { noHeat: 1, fireRate: s => 0.5 * skillPower(s) } } },
-    signature: { seconds: 6, effect: { stats: { fireRate: s => 0.6 * signaturePower(s), damage: 0.4, ricochet: 1 } } },
+    active: { seconds: 2, effect: { stats: { noHeat: 1, fireRate: s => 0.7 * skillPower(s) } } },
+    signature: { seconds: 6, effect: { stats: { fireRate: s => 0.6 * signaturePower(s), damage: 0.7, ricochet: 1 } } },
     defense: { damage: 420, use: (s, f, p) => burst(s, s.pilot, 3.5, 90 * p, { source: 'defend', push: 1.5, kind: 'sweep' }) }
   },
   Akira: {
@@ -34,20 +34,20 @@ export default {
   },
   Yuki: {
     // Les trois tirs de Shadow Focus pèsent assez lourd pour compter avec n'importe quelle arme.
-    passive: { stats: { execute: 0.12, pierce: s => (K(s).piercing ? 8 : 0), fullPierce: s => (K(s).piercing ? 1 : 0), ignorePlates: s => (K(s).piercing ? 1 : 0) }, on: { shot: (s, c) => { const k = K(s); k.piercing = k.focusShots > 0; if (k.piercing) { k.focusShots--; c.power *= Math.max(1.5, 150 / s.base.damage) * skillPower(s); } } } },
+    passive: { stats: { execute: 0.12, pierce: s => (K(s).piercing ? 8 : 0), fullPierce: s => (K(s).piercing ? 1 : 0), ignorePlates: s => (K(s).piercing ? 1 : 0) }, on: { shot: (s, c) => { const k = K(s); k.piercing = k.focusShots > 0; if (k.piercing) { k.focusShots--; c.power *= Math.max(1.5, 120 / s.base.damage) * skillPower(s); } } } },
     active: { start: s => { K(s).focusShots = 3; } },
     signature: { seconds: 3, start: s => { K(s).petals = { wait: 0 }; }, step: (s, dt) => {
       const k = K(s).petals; if (!k || (k.wait -= dt) > 0) return; const weak = targetable(s).filter(f => !f.boss && f.hp < f.max * 0.35 * signaturePower(s)).sort((a, b) => a.hp - b.hp)[0]; k.wait = 0.12;
       if (weak) { s.emit('mark', { foe: weak, kind: 'petal', seconds: 0.1 }); s.hurt(weak, weak.hp + 1, { source: 'signature' }); return; }
       // Personne à faucher : la lame entame les plus solides.
-      const f = aimFoe(s, null, 40); if (f) strike(s, f, 50 * signaturePower(s), { source: 'signature' });
+      const f = aimFoe(s, null, 40); if (f) strike(s, f, 40 * signaturePower(s), { source: 'signature' });
     } },
     defense: { damage: 450, text: 'coupe un envahisseur affaibli en deux', use: (s, f) => { if (!f.boss && f.hp < f.max * 0.5) s.hurt(f, f.hp + 1, { source: 'defend' }); } }
   },
   Roxanne: {
     passive: { stats: { recoil: -0.3, damage: (s, c) => (s.gun.firing > 3 && (!c || isMain(c)) ? 0.1 : 0) } },
-    active: { start: (s, input) => burst(s, aimPoint(s, input), 6, 90 * skillPower(s), { element: 'Sonique', source: 'skill', push: 5, stun: 0.9, kind: 'sonic' }) },
-    signature: { seconds: 8, start: s => { K(s).tenth = 0; }, effect: { on: { shot: s => { K(s).tenth++; }, hit: (s, c) => { const k = K(s); if (isMain(c) && k.tenth >= 10) { k.tenth = 0; proc(s, () => burst(s, c.foe, 3.5, 110 * signaturePower(s), { element: 'Sonique', source: 'signature', push: 2, stun: 0.5, kind: 'sonic' })); } } } } },
+    active: { start: (s, input) => burst(s, aimPoint(s, input), 6, 70 * skillPower(s), { element: 'Sonique', source: 'skill', push: 5, stun: 0.9, kind: 'sonic' }) },
+    signature: { seconds: 8, start: s => { K(s).tenth = 0; }, effect: { on: { shot: s => { K(s).tenth++; }, hit: (s, c) => { const k = K(s); if (isMain(c) && k.tenth >= 10) { k.tenth = 0; proc(s, () => burst(s, c.foe, 3.5, 85 * signaturePower(s), { element: 'Sonique', source: 'signature', push: 2, stun: 0.5, kind: 'sonic' })); } } } } },
     defense: { damage: 380, text: 'accord qui balaie toute la plateforme', use: (s, f, p) => burst(s, s.pilot, 6, 80 * p, { element: 'Sonique', source: 'defend', push: 4, stun: 1 }) }
   }
 };
