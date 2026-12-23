@@ -76,3 +76,8 @@ test('même graine, même horde ; journée pleine rapide à calculer', () => {
     for (let i = 0; i < 2400; i++) { s.step(STEP, {}); s.drain(); } return JSON.stringify(s.foes.map(f => [f.id, f.x, f.z, f.hp])); };
   const t = performance.now(); assert.equal(play(), play()); const each = (performance.now() - t) / 4800; assert.ok(each < 4, `${each.toFixed(2)} ms par pas`); assert.ok(SLOTS.length);
 });
+
+test('les bonus de la horde se lisent sans contexte (fiche de statistiques du magasin)', () => {
+  const s = new Siege({ seed: 3 }); s.rules.fullRoster = true; s.startDay(); s.spawn('Z002', 0, -30);
+  for (const k of ['genDamage', 'foeSpeed', 'foeDamage', 'lure', 'railBrake']) assert.ok(Number.isFinite(s.sum(k)), k);
+});

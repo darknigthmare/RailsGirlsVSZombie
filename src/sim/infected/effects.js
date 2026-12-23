@@ -10,11 +10,11 @@ export function foeEffects(species, director) {
   return [{
     id: 'foes',
     stats: {
-      foeSpeed: (s, c) => { const f = c.foe; let k = 0; if (f.rally > s.time && !(f.desync > 0)) k += 0.2; if (f.haste > s.time) k += f.hasteBy;
+      foeSpeed: (s, c) => { const f = c?.foe; let k = 0; if (!f) return 0; if (f.rally > s.time && !(f.desync > 0)) k += 0.2; if (f.haste > s.time) k += f.hasteBy;
         if (s.slime && s.slime.some(o => Math.hypot(f.x - o.x, f.z - o.z) < o.r)) k += 0.2; return k; },
-      foeDamage: (s, c) => (c.foe?.fury > s.time ? 0.3 : 0),
-      genDamage: (s, c) => (c.gen?.acidUntil > s.time ? 0.25 : 0),
-      lure: (s, c) => (s.order && s.order.gen === c.gen && !(c.foe?.desync > 0) ? -0.8 : 0),
+      foeDamage: (s, c) => (c?.foe?.fury > s.time ? 0.3 : 0),
+      genDamage: (s, c) => (c?.gen?.acidUntil > s.time ? 0.25 : 0),
+      lure: (s, c) => (s.order && s.order.gen === c?.gen && !(c.foe?.desync > 0) ? -0.8 : 0),
       railBrake: s => (s.slime?.some(o => gap(o, s.pilot) < o.r + 3.5) ? -0.6 : 0)
     },
     on: {

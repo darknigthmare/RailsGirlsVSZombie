@@ -12,7 +12,7 @@
 //   'limb' { foe, limb: id, p, d }. `off` posé d'avance = point faible fermé au départ, ouvert pendant une attaque (gueule, ventre).
 // Chaque infecté reçoit sa copie de parts et weak ; ce fichier n'est jamais modifié en jeu.
 import { bible } from './core.js';
-import { BOSS_SHAPES } from './bosses/shapes.js';
+import * as bosses from './bosses/shapes.js';
 
 const man = (h, r, head, more) => ({ h, r, head, kind: 'humanoid', ...more });
 const weak = (id, x, y, z, r, more) => ({ id, zone: 'weak', x, y, z, r, ...more });
@@ -90,7 +90,10 @@ const S = {
   Z080: man(3.3, 0.62, 0.24, { weak: [weak('crown', 0, 3.38, 0, 0.38, { hp: 0.2 })] })
 };
 // Un identifiant inconnu reçoit un corps générique au lieu de faire planter le rendu.
-export const SHAPES = new Proxy(S, { get: (o, id) => BOSS_SHAPES[id] ?? o[id] ?? (id[0] === 'B' ? { h: id === 'B001' ? 3.6 : 3.4, r: 0.8, head: 0.3 } : man(1.78, 0.27, 0.15)), has: () => true });
+// Boss (Butcher garde son gabarit de référence) et annexes de boss, sous l'identifiant 'X_' + nom.
+for (const [id, b] of Object.entries(bosses.BOSS_SHAPES ?? {})) if (id !== 'B001') S[id] = b;
+for (const [id, a] of Object.entries(bosses.ANNEXES ?? {})) S['X_' + id] = a;
+export const SHAPES = new Proxy(S, { get: (o, id) => o[id] ?? (id[0] === 'B' ? { h: id === 'B001' ? 3.6 : 3.4, r: 0.8, head: 0.3 } : man(1.78, 0.27, 0.15)), has: () => true });
 export const FOE_IDS = Object.keys(bible.infected);
 
 // États que la simulation écrit sur un infecté pour l'animation : f.state, f.t (secondes dans l'état), f.act { kind, left, seconds } pendant un signal.
