@@ -2,7 +2,7 @@
 // On règle une fois par modèle le redressement du dos, l'avancée du bassin, la flexion et une légère mise à l'échelle, sur un cycle de marche complet.
 import * as T from 'three';
 import { SHAPES } from '../../sim/shapes.js';
-const HUMAN = { human: 1, heavy: 1, mimic: 1 }, UP = { walk: 1, windup: 1, bind: 1, drink: 1, sway: 1, charge: 0.6, stuck: 0.5, gape: 1, bite: 1, gallop: 0.5, still: 1, spin: 1, disguise: 0 };
+const HUMAN = { human: 1, heavy: 1, mimic: 1 }, UP = { walk: 1, windup: 1, bind: 1, drink: 1, sway: 1, charge: 0.6, stuck: 0.5, gape: 1, bite: 1, gallop: 0.5, still: 1, spin: 1, burrow: 0.65, disguise: 0 };
 const LIMIT = { a: [-0.6, 0.3], z: [-0.16, 0.26], q: [0, 0.5], k: [0.96, 1.15] }, GAIN = { a: 0.02, z: 0.02, q: 0.05, k: 0.01 };
 
 // Centre géométrique de chaque tête, dans le repère de son os : milieu du crâne sans tenir compte des cheveux, cornes ou casques qui dépassent.

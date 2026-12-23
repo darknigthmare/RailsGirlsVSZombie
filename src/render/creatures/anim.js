@@ -1,4 +1,5 @@
 // Poses procédurales des humanoïdes, par état de la simulation. Rotation x négative d'un bras ou d'une cuisse : vers l'avant.
+import * as T from 'three';
 import { KIND } from '../../sim/posture.js';
 const { sin, cos, max, min, abs, PI } = Math;
 export const ease = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); };
@@ -102,8 +103,9 @@ export function blend(e, dt) {
 // --- Chutes -------------------------------------------------------------------------------------
 // Chaque famille a plusieurs morts ; start = pose au moment du coup.
 export const DEATHS = {
-  human: ['back', 'front', 'knees', 'spin'], quad: ['side', 'plow', 'roll'], fly: ['drop', 'spiral', 'stoop'], bug: ['curl', 'flip', 'splat'], blob: ['deflate', 'topple', 'melt'], heavy: ['knees', 'front', 'back']
+  human: ['back', 'front', 'knees', 'spin', 'sit', 'stagger', 'crumple'], quad: ['side', 'plow', 'roll'], fly: ['drop', 'spiral', 'stoop'], bug: ['curl', 'flip', 'splat'], blob: ['deflate', 'topple', 'melt'], heavy: ['knees', 'front', 'back', 'sit', 'crumple']
 };
+const slideH = new T.Vector3();
 export function fall(e, dt) {
   const b = e.b, k0 = e.kindOfDeath, u = e.t, S = (n, x, y, z, q) => { const r = b[n]?.rotation, s = e.start[n]; if (r) r.set(s.x + (x - s.x) * q, s.y + (y - s.y) * q, s.z + (z - s.z) * q); }, F = e.flop, slow = e.S?.gait.heavy > 0.7 ? 1.7 : 1, root = e.list[0], rock = (d, a = 0.05) => (u > d ? Math.exp(-(u - d) * 7) * sin((u - d) * 22) * a : 0);
   const limbs = (q, back) => { for (const n in b) { if (n === e.rootName) continue; const f = F[n], leg = n.startsWith('leg'), arm = n.startsWith('arm'), foot = n.startsWith('foot'), a = foot ? 0.7 : leg ? -back * 0.1 + f[0] * 0.3 : arm ? back * 0.5 + f[0] * 0.8 : n.startsWith('shin') ? 0.25 + abs(f[0]) * 0.7 : n.startsWith('fore') ? -abs(f[0]) * 1.4 : f[0] * 0.45; S(n, a, f[1] * 0.6, leg ? f[2] * 0.3 : arm ? f[2] * 1.1 + (n.endsWith('L') ? -0.5 : 0.5) : f[2] * 0.35, q); } };
@@ -111,6 +113,14 @@ export function fall(e, dt) {
   if (k0 === 'knees') {
     const a = ease(u / 0.42 / slow), c = min(1, max(0, (u - 0.5 * slow) / 0.55 / slow)) ** 2, y1 = 0.5; root.position.y = e.y0 + (y1 - e.y0) * a + (low - y1) * c + rock(1.05 * slow); root.rotation.set(e.start[e.rootName].x * (1 - a) + 1.5 * c, e.start[e.rootName].y * (1 - a), F.hips?.[2] * 0.2 * c || 0); limbs(max(a * 0.35, c), 1);
     for (const n of ['L', 'R']) { S('leg' + n, -0.05 * (1 - c), 0, n === 'L' ? -0.12 : 0.12, a); S('shin' + n, 1.6 - c * 1.35, 0, 0, a); } S('spine', 0.5 * (1 - c), 0, 0, a); S('head', 0.4, F.head?.[1] ?? 0, 0.2, a);
+  } else if (k0 === 'sit' || k0 === 'crumple') {
+    // Assis d'un coup, puis renversé en arrière ; ou jambes coupées, puis couché sur le flanc.
+    const side = k0 === 'crumple', sg = e.turn >= 0 ? 1 : -1, a = ease(u / 0.4 / slow), c = min(1, max(0, (u - (side ? 0.32 : 0.75) * slow) / 0.6 / slow)) ** 2, y1 = side ? 0.42 : 0.2, r0 = e.start[e.rootName]; root.position.y = e.y0 + (y1 - e.y0) * a + (low - y1) * c + rock((side ? 0.92 : 1.35) * slow); root.rotation.set(r0.x * (1 - a) + (side ? 0.25 * a * (1 - c) : -0.12 * a - 1.36 * c), r0.y * (1 - a) + (side ? sg * 0.7 * a : 0), side ? sg * 1.45 * c : 0); limbs(max(a * 0.3, c), side ? 0 : -1);
+    for (const n of ['L', 'R']) { const o = n === 'L' ? -1 : 1; if (side) { S('leg' + n, -0.9 + (o === sg ? 0.25 : 0), 0, o * 0.1, a); S('shin' + n, 1.7 - (o === sg ? 0.5 * c : 0), 0, 0, a); } else { S('leg' + n, -1.45 + 1.35 * c, 0, o * 0.22, a); S('shin' + n, 0.25 + 0.3 * (1 - a) + (o === sg ? 0.5 * c : 0), 0, 0, a); } } S('spine', (side ? 0.45 : 0.35) * (1 - c), 0, 0, a); S('head', (side ? 0.35 : 0.65) * (1 - c * 0.7), 0, sg * 0.3, a);
+  } else if (k0 === 'stagger') {
+    // Deux pas en arrière, les bras cherchent l'air, puis tout tombe.
+    const T0 = 0.75 * slow, w = min(1, u / T0), q = min(1, max(0, (u - T0) / 0.6 / slow)), k = q * q, s2 = sin(w * PI * 2), r0 = e.start[e.rootName]; root.position.y = e.y0 - abs(s2) * 0.05 * (1 - k) + (low - e.y0) * k + rock(T0 + 0.6 * slow); root.rotation.set(-0.22 * w * (1 - k) - 1.5 * k + r0.x * (1 - w), r0.y * (1 - w) + e.turn * 0.4 * k, s2 * 0.12 * (1 - k)); limbs(max(k, 0.15 * w), -1); const m = 1 - k;
+    S('legL', 0.45 * max(0, s2) * m - 0.1, 0, -0.08, min(1, u / 0.12)); S('legR', 0.45 * max(0, -s2) * m - 0.1, 0, 0.08, min(1, u / 0.12)); S('shinL', 0.15 + 0.5 * max(0, s2) * m, 0, 0, 1); S('shinR', 0.15 + 0.5 * max(0, -s2) * m, 0, 0, 1); S('armL', -0.7 * m - 0.4 * k, 0, -0.9 - s2 * 0.4, min(1, u / 0.25)); S('armR', -0.7 * m - 0.4 * k, 0, 0.9 - s2 * 0.4, min(1, u / 0.25)); S('head', -0.35 * m + 0.2 * k, 0, 0.2 * s2, min(1, u / 0.2)); if (w < 1) e.holder.position.addScaledVector(slideH.set(-sin(e.holder.rotation.y), 0, -cos(e.holder.rotation.y)), dt * 0.75);
   } else if (k0 === 'spin') { const q = min(1, u / 0.85 / slow), k = q * q; root.position.y = e.y0 + (low - e.y0) * k + rock(0.85 * slow); root.rotation.set(1.5 * k, e.start[e.rootName].y + e.turn * 3.4 * (1 - (1 - q) ** 2), 0); limbs(min(1, u / 0.3), 1); S('armL', -0.3, 0, -1.5 * (1 - k) - 0.6, min(1, u / 0.2)); S('armR', -0.3, 0, 1.5 * (1 - k) + 0.6, min(1, u / 0.2)); }
   else { const back = k0 === 'front' ? 1 : -1, q = min(1, u / 0.72 / slow), k = q * q; root.position.y = e.y0 + (low - e.y0) * k + rock(0.72 * slow); root.rotation.set(e.start[e.rootName].x * (1 - k) + back * 1.5 * k, e.start[e.rootName].y * (1 - k) + e.turn * k * 0.4, e.start[e.rootName].z * (1 - k)); limbs(min(1, u / 0.3), back); if (q < 1) { e.holder.position.x += e.dir.x * dt * 1.9; e.holder.position.z += min(0, e.dir.z) * dt * 1.9 * (back < 0 ? 1 : -0.4); } }
 }
