@@ -37,6 +37,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
 | D32 | Cadence et dispersion des armes | Indices sur 100, sans formule | L'intervalle suit une courbe qui passe exactement par W001, W009 et W017. L'angle de contrôle (6° à 0,3°) est l'ouverture totale du cône de tir. Les trois armes de référence la suivent aussi | Une seule règle pour les 60 armes, sans toucher aux chiffres du Classic Siege | Tranché |
 | D33 | Super-arme en assaut final | Durées de 4 à 15 s | Toutes jouent 4 s, puis le boss entre | Attendre 15 s devant un terrain vide casse le rythme | Tranché |
+| D32 | Enrage d'Omega | 180 s pour tous les boss | L'horloge s'arrête pendant la phase IV | Last Hope est déjà un compte à rebours, et on y perd en laissant tomber le réseau | À confirmer |
 
 ## Ce que cette édition a inventé
 

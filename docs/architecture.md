@@ -47,6 +47,14 @@ On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une l
 
 **Voies.** Une carte a des `tracks` avec `at(u) → { x, y, z, yaw }`. yaw 0 regarde vers −z, positif tourne à gauche. `pilot.x/y/z/yaw` suivent. `input.climb` ±1 emprunte un lien.
 
+## Boss
+
+Un fichier par famille dans `src/sim/bosses/`, écrit avec `make()` de `kit.js` : `limits` (part de PV où finit chaque phase), `cycle` (états enchaînés, par phase), `states` (`time`, `open`, `in`, `step`, `out`, `to`). `shapes.js` décrit les corps, les états, les annexes (`X_…`), les objets et les dangers annoncés : le rendu et le son s'y fient.
+
+Toute attaque passe par `strike`, `strikeGen`, `menace`, `rush` ou `hazard`, qui annoncent au moins une seconde. `place(s, b, k, d)` et `segment(s, u, demi)` valent sur toutes les voies ; pas de coordonnées en dur. `BOSSES[id].aim(s, b)` dit quoi viser, `inDanger(s, u)` si une place du rail est menacée.
+
+Options de partie : `bossPhase` (1 à 3, 4 pour Omega) commence à une phase, `bossMemory` (liste d'identifiants) donne à Omega les boss à rejouer. `bossHp(id, { chapter, players })` donne les PV ; un mode les impose par `rules.bossHp`.
+
 ## Règles non négociables
 
 Toutes les pages de `docs/bible`, et surtout : héroïnes adultes et ça se voit ; suggestif, jamais explicite ; aucun dégât ne déshabille ; aucun cadrage glamour pendant une attaque, une blessure ou une mort ; aucune tenue ne devient transparente ; aucun enfant infecté ; violet réservé à Genesis (Nyx exceptée) ; tenue et gore réglés séparément ; danger signalé par le son *et* l'image au moins 0,6 s avant (1 s pour un boss) ; jamais d'argent réel.
