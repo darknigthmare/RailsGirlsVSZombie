@@ -8,7 +8,7 @@
 import { clamp, sunAt, moonAt, moonAge } from '../render/sky/model.js';
 
 export const PLAN = [
-  [16.9, 17.5, 20.1], // 1  crépuscule, les lampadaires s'allument
+  [17.2, 17.8, 20.2], // 1  crépuscule, les lampadaires s'allument
   [5.0, 5.7, 10.2],   // 2  aube froide, matin
   [18.5, 19.2, 23.2], // 3  heure bleue, la nuit tombe
   [10.0, 10.6, 16.4], // 4  plein jour
