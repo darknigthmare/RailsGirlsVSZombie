@@ -16,7 +16,7 @@ export const U = {
   uGiOn: { value: new T.Vector4(0, 0, 0, 0) }, uGiKeep: { value: new T.Vector4(1, 1, 1, 0) }, uGiEnvPos: { value: new T.Vector4(0, 0, 0, 0) }, uGiEnvBox: { value: new T.Vector4(1, 1, 1, 1) }
 };
 // uGiOn : force des sondes, rebond et occlusion écran, reflets écran, ombre de contact. uGiKeep : part gardée de l'ambiance uniforme et de la lumière d'appoint quand les sondes prennent le relais, force des ombres (le ciel les efface quand le soleil cède la place à la lune).
-export const state = { version: 0, mrt: false, main: false, frame: 0, gl: null, lamps: new Set() };
+export const state = { mrt: false, main: false, frame: 0, gl: null, lamps: new Set() };
 
 const PARS = /* glsl */`
 #define GI 1
@@ -128,7 +128,7 @@ function install() {
   if (Object.getOwnPropertyDescriptor(M, 'onBeforeCompile')?.get) return;
   Object.defineProperty(M, 'onBeforeCompile', { configurable: true, get() { return this._giHook ??= hook(this, null); }, set(fn) { this._giHook = hook(this, fn?.giOf ?? fn); } });
   function hook(m, fn) { const h = (s, r) => { deep++; try { fn?.call(m, s, r); } finally { deep--; } if (!deep) patch(s, m); }; h.giOf = fn; h.toString = () => String(fn ?? ''); return h; }
-  Object.defineProperty(M, 'customProgramCacheKey', { configurable: true, get() { return () => `${this._giKey ? this._giKey() : baseKey.call(this)}|gi${state.version}${this.transparent ? 't' : ''}${this.userData.giOff ? 'x' : ''}`; }, set(fn) { this._giKey = fn; } });
+  Object.defineProperty(M, 'customProgramCacheKey', { configurable: true, get() { return () => `${this._giKey ? this._giKey() : baseKey.call(this)}|gi${state.mrt ? 1 : 0}${this.transparent ? 't' : ''}${this.userData.giOff ? 'x' : ''}`; }, set(fn) { this._giKey = fn; } });
   // Les lampes ponctuelles sortent des calques visibles : three.js ne les compte plus, la grille les prend.
   for (const L of [T.PointLight, T.SpotLight]) Object.defineProperty(L.prototype, 'layers', { configurable: true, get() { return NONE; }, set() { state.lamps.add(new WeakRef(this)); } });
   // Squelettes : la texture d'os garde aussi la pose précédente, dans sa moitié basse.
