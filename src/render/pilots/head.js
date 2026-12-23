@@ -93,12 +93,12 @@ void drawEye(inout vec3 c,inout float lit,vec2 p,float side,vec3 skinC){
   float th=mix(.75,uEye[1].w,smoothstep(-1.,.55,t))*smoothstep(-1.12,-.8,t)*mix(1.,.8,arc);
   float wing=smoothstep(.55,1.2,t);float ly=q.y-up-wing*wing*1.7;float lash=max(abs(ly-th*.35)-th*.75*(1.-smoothstep(1.02,1.32,t)),abs(t-.1)-1.2);
   lash=min(lash,seg(q,vec2(W*.86,up*.0+uEye[1].x*.18*open+.9),vec2(W*1.22,uEye[1].x*.42*max(open,.35)+2.6),1.15,.15));
-  lash=min(lash,seg(q,vec2(W*.62,mix(closeY,uEye[1].x*.72,open)+.6),vec2(W*.92,uEye[1].x*mix(.5,1.02,open)+2.4),1.,.12));lash=min(lash,seg(q,vec2(W*.98,.8*open),vec2(W*1.24,uEye[1].x*.08+.9),.8,.12));
+  float px=fwidth(q.x);lash-=px*.3;lash=min(lash,seg(q,vec2(W*.62,mix(closeY,uEye[1].x*.72,open)+.6),vec2(W*.92,uEye[1].x*mix(.5,1.02,open)+2.4),1.,.12));lash=min(lash,seg(q,vec2(W*.98,.8*open),vec2(W*1.24,uEye[1].x*.08+.9),.8,.12));
   c=mix(c,uLash,aa(lash));lit=mix(lit,1.,aa(lash)*.5);
   float low=max(abs(q.y-lo)-mix(.12,.42,smoothstep(-.2,.9,t)),max(-t-.15,t-1.02));c=mix(c,mix(uLash,skinC*.5,.35),aa(low)*.85*step(.06,open));
   // Sourcil.
   vec4 B=uE[3+k];float bx=(p.x*side-uEye[3].x)/uEye[3].y;float by=uEye[0].y+uEye[3].z+B.x*3.4+uEye[3].w*bx+B.y*bx*-3.2+(1.-bx*bx)*(1.5+B.z*2.2)-B.w*1.6*smoothstep(.1,-1.,bx);
-  float bt=uMake.w*mix(1.25,.18,smoothstep(-.7,1.05,bx))*smoothstep(-1.12,-.9,bx+B.w*.06);float brow=max(abs(p.y-by)-bt,abs(bx)-1.05);c=mix(c,uBrow,aa(brow)*.92);
+  float bt=uMake.w*mix(1.25,.18,smoothstep(-.7,1.05,bx))*smoothstep(-1.12,-.9,bx+B.w*.06);float brow=max(abs(p.y-by)-bt-fwidth(p.y)*.25,abs(bx)-1.05);c=mix(c,uBrow,aa(brow)*.92);
 }
 vec3 face(vec3 o,vec3 skinC,inout float lit){
   vec3 c=skinC;vec2 p=vec2(o.x,o.y-1.5)*1000.;float ax=abs(p.x);
