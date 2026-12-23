@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { LEVELS, resolve, cost } from '../src/render/gi/quality.js';
-import { patch, state, U } from '../src/render/gi/inject.js';
+import { patch, before, state, U } from '../src/render/gi/inject.js';
 import { assign, LightGrid, SIDE, FLOORS, PER, CELL } from '../src/render/lights/grid.js';
 import { sliceSphere, Shadows } from '../src/render/lights/shadows.js';
 import { Voxels, surface } from '../src/render/gi/voxels.js';
-import { toneCurve } from '../src/render/gi/image.js';
+import { toneCurve, gradePass, raysPass, HEATS } from '../src/render/gi/image.js';
+import { attachScreen, drawScreen } from '../src/render/fx/screen.js';
 
 const inside = (data, x, y, z) => { const b = new Uint8Array(data.buffer), at = (x + SIDE * (z + SIDE * y)) * PER; return [...b.subarray(at, at + PER)].filter(Boolean); };
 const lin = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; }, srgb = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -63,4 +64,23 @@ test('menu : un palier par système, et la définition adaptative part du niveau
   const g = { tier: 2, gi: 2, reflections: 2, shadows: 2, volumes: 2, aa: 'taa' }, base = resolve(2, g); assert.deepEqual(base, { ...resolve(2), edge: false }); const low = resolve(2, { ...g, gi: 1, reflections: 1, shadows: 0, volumes: 0, aa: 'fxaa' });
   assert.deepEqual(low.probes, LEVELS[1].probes); assert.deepEqual(low.ssgi, LEVELS[1].ssgi); assert.equal(low.ssr, 0); assert.equal(low.env, 1); assert.equal(low.cascades, 1); assert.equal(low.locals, 0); assert.equal(low.volume, null); assert.equal(low.taa, false); assert.equal(low.edge, true); assert.equal(resolve(2, { ...g, aa: 'off' }).edge, false);
   const tiny = resolve(0, { tier: 0, gi: 0, reflections: 0, shadows: 0, volumes: 0, aa: 'fxaa', scale: 67 }); assert.equal(tiny.mrt, false); assert.equal(tiny.probes, null); assert.equal(tiny.volume, null); assert.equal(tiny.scale, 1); const mixed = resolve(0, { tier: 0, gi: 2, reflections: 3, shadows: 2, volumes: 3, aa: 'taa' }); assert.ok(mixed.probes); assert.equal(mixed.ssgi, null); assert.equal(mixed.ssr, 0); assert.equal(mixed.volume, null);
+});
+test('image finale : aucun décalage de couleur hors blessure, la netteté ne porte que sur la clarté', () => {
+  const f = gradePass().material?.fragmentShader ?? gradePass().fragmentShader; const shifts = f.split('\n').filter(l => /at\(uv-o\)\)\.r/.test(l)); assert.equal(shifts.length, 1); assert.match(shifts[0], /if\(uHurt>\.02\)/); assert.match(f, /m2=clamp\(M\+/);
+});
+test('chaleur et humeur : réglages propres de l’image finale, sans retouche du texte du shader', () => {
+  const g = gradePass(), src = (g.material ?? g).fragmentShader, u = (g.material ?? g).uniforms, c = new T.PerspectiveCamera(60, 16 / 9, 0.1, 300); c.position.set(0, 2, 5); c.updateMatrixWorld(); assert.ok(attachScreen(g)); assert.ok(!attachScreen(new T.ShaderMaterial())); assert.ok(!attachScreen(null)); assert.equal(u.uFxHeat.value.length, HEATS);
+  const heat = { x: 0, y: 2, z: -5, r: 1, k: 1, t: 0.5, seconds: 1 }; drawScreen(g, c, [heat], { sat: 0.4, tint: [0.8, 0.9, 1.1] }, 1, 1); const h = u.uFxHeat.value[0]; assert.ok(Math.abs(h.x - 0.5) < 1e-6 && Math.abs(h.y - 0.5) < 1e-6 && h.z > 0 && h.w > 0); assert.ok(Math.abs(u.uFxTint.value.w - 0.4) < 1e-6);
+  drawScreen(g, c, [heat], null, 0, 1); assert.equal(u.uFxHeat.value[0].w, 0); assert.equal(u.uFxTint.value.w, 1); assert.equal((g.material ?? g).fragmentShader, src); drawScreen(new T.ShaderMaterial(), c, [heat], null, 1, 1);
+});
+test('rayons du ciel : la trame de départ disparaît à la relecture', () => {
+  const p = raysPass(12), f = (p.material ?? p).fragmentShader; assert.match(f, /float\(4\*p\+\(\(c\+p\)&3\)\)/); const v = (x, y) => { const p = ((x >> 1) & 1) + 2 * ((y >> 1) & 1), c = (x & 1) + 2 * (y & 1); return (4 * p + ((c + p) & 3) + 0.5) / 16; }, seen = new Set(); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) seen.add(v(x, y)); assert.equal(seen.size, 16);
+  // Quatre prises bilinéaires à un point d'écart, où qu'elles tombent.
+  const tap = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; return (v(i, j) * (1 - a) + v(i + 1, j) * a) * (1 - b) + (v(i, j + 1) * (1 - a) + v(i + 1, j + 1) * a) * b; }; for (const [x, y] of [[4, 4], [5.25, 6.75], [7.5, 4.5], [6.1, 9.9]]) assert.ok(Math.abs((tap(x + 1, y + 1) + tap(x - 1, y - 1) + tap(x + 1, y - 1) + tap(x - 1, y + 1)) / 4 - 0.5) < 1e-9);
+});
+test('pose sautée : le corps qui avance garde sa vraie vitesse, celui qui attend n’en a plus', () => {
+  const b = new T.Bone(), sk = new T.Skeleton([b]), m = new T.SkinnedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial()); m.add(b); m.bind(sk); sk.computeBoneTexture(); const half = sk.boneMatrices.length / 2, sent = {}, old = [state.gl, state.main, state.frame]; state.gl = { vertexAttrib4f: (i, ...v) => { sent[i] = v; } }; state.main = true;
+  const show = (f, x) => { state.frame = f; m.position.x = x; m.updateMatrix(); m.matrixWorld.copy(m.matrix); before.call(m); };
+  state.frame = 100; m.updateMatrixWorld(true); sk.update(); before.call(m); b.position.x = 2; state.frame = 101; m.updateMatrixWorld(true); sk.update(); before.call(m); assert.equal(sk.boneMatrices[12], 2); assert.equal(sk.boneMatrices[half + 12], 0); assert.deepEqual(sent[13].map(v => v + 0), [1, 0, 0, 0]);
+  sk.settle(); assert.equal(sk.boneMatrices[half + 12], 0, 'l’image de la pose garde sa vitesse'); show(102, 0.5); sk.settle(); assert.equal(sk.boneMatrices[half + 12], 2, 'puis elle retombe'); assert.equal(sent[13][3], 0); show(103, 0.75); assert.equal(sent[13][3], 0.5, 'écart de l’image d’avant'); [state.gl, state.main, state.frame] = old;
 });

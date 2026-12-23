@@ -46,7 +46,8 @@ export class Sky {
       vertexShader: 'varying vec3 vD;varying vec4 vC;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);vC=p;gl_Position=p.xyww;}',
       // Dernière mise à l'échelle : quatre lectures décalées d'un demi-point, le bord des nuages reste souple sans marches d'escalier. Un grain d'un demi-niveau casse les bandes.
       fragmentShader: `varying vec3 vD;varying vec4 vC;uniform sampler2D tPano,tView;uniform float uWide;${HEAVENS}
-        vec4 soft(sampler2D t,vec2 uv){vec2 s=vec2(textureSize(t,0)),p=uv*s-.5,i=floor(p),f=p-i,a=f*f*(3.-2.*f)*.5+f*.5;return texture2D(t,(i+.5+a)/s);}
+        // Spline cubique en quatre lectures : aucun carreau visible, même quand un texel du ciel couvre plusieurs pixels.
+        vec4 soft(sampler2D t,vec2 uv){vec2 s=vec2(textureSize(t,0)),p=uv*s-.5,i=floor(p),f=p-i,g=1.-f,a=g*g*g/6.,d=f*f*f/6.,b=2./3.-.5*f*f*(2.-f),c=1.-a-b-d,u=a+b,v=c+d;vec4 q=vec4(i-.5+b/u,i+1.5+d/v)/s.xyxy;return (texture2D(t,q.xy)*u.x+texture2D(t,q.zy)*v.x)*u.y+(texture2D(t,q.xw)*u.x+texture2D(t,q.zw)*v.x)*v.y;}
         void main(){vec3 d=normalize(vD);vec4 p=uWide>.5?soft(tPano,skyUv(d)):soft(tView,vC.xy/vC.w*.5+.5);p.rgb=UNPACK(p.rgb);vec3 c=dome(d,p);float g=h21(gl_FragCoord.xy+fract(uTime)*61.)-.5;c+=g*(.004*c+.0006);gl_FragColor=vec4(max(c,0.),0.);}`
     }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -10;
