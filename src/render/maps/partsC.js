@@ -8,6 +8,9 @@ import { railKit } from './rail.js';
 
 const TAU = Math.PI * 2;
 export const hex = (c, k = 1) => new T.Color(c).multiplyScalar(k);
+// Gravier : cellules irrégulières (x : bombé 0-1, y : teinte propre au caillou). À passer dans `pars`.
+export const PEBBLE = 'vec2 pebble(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.,e=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=i+g;vec2 o=vec2(h21(c),h21(c+17.3));float q=length(g+.15+.7*o-f);if(q<d){e=d;d=q;id=h21(c+5.1);}else e=min(e,q);}return vec2(smoothstep(.02,.42,e-d),id);}';
+export const rgb = c => new T.Color(c).toArray();
 // Briques, moellons et tôle nervurée, en coordonnées du monde.
 const UV = 'vec3 an=abs(normalize(vWN));vec2 u=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;';
 const BRICK = `{${UV}vec2 b=vec2(u.x/.5,u.y/.17);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float m=max(smoothstep(.38,.48,e.y),smoothstep(.45,.49,e.x)),r=h21(floor(b)),aa=smoothstep(.7,.15,max(fwidth(u.x)*2.,fwidth(u.y)*5.9));m*=aa;r=mix(.5,r,aa);diffuseColor.rgb*=.6+.75*r;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.08),m*.8);gDetail=mix(gDetail+r*.35*aa,-.05,m*aa);diffuseColor.rgb*=1.-.45*smoothstep(.3,.65,n2(vec2(u.x*3.,u.y*.16))*n2(vec2(u.x*9.,u.y*.35))*2.);}`;
