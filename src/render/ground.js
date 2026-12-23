@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { G, pbr } from './env.js';
 import { LENS, due } from './stream/layers.js';
+import { SOIL, SPOT_PARS, SPOT_COLOR, TREAD, TREAD_PARS, TREAD_COLOR } from './soil.js';
 
 // Asphalte usé, fissures, marquage et ballast de M001. Variables à remplir : diffuseColor, gDetail, ballast (0..1 : pas de flaque), big.
 export const STREET = /* glsl */`
@@ -24,14 +25,14 @@ const BLANK = new T.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = tr
 export class Ground {
   // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
   constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
-    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [320, 576, 1024][q];
+    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; this.room = puddles; const q = quality, size = [320, 576, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
     this.sharers = [];
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
-      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
-      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;
+      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, ...SOIL, ...TREAD, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
+      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;${SPOT_PARS}${TREAD_PARS}
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
         float ballast=0.,big=fbm2(vW.xz*.11+2.);
@@ -42,12 +43,12 @@ export class Ground {
         // Flaques : elles grandissent avec la pluie.
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
         gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW))*smoothstep(.08,.02,max(fwidth(vW.x),fwidth(vW.z)));
-        gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;
+        gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;${SPOT_COLOR}
         gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
-      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;',
-      emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35);',
+      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;' + TREAD_COLOR,
+      emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35)+gArc*(1.-.8*gCov);',
       patch: s => {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
           {vec4 mp=uMirror*vec4(vW,1.);vec2 uv=mp.xy/mp.w;vec3 v=normalize(cameraPosition-vW);

@@ -8,6 +8,7 @@ import * as T from 'three';
 import { G } from '../render/env.js';
 import { skyFor } from '../render/sky.js';
 import { Precipitation } from '../render/weather.js';
+import { lit } from '../render/soil.js';
 import { gi } from '../render/gi/index.js';
 import { Bolts } from '../render/sky/bolts.js';
 import { clamp, lum, mix, mix3, smooth, nightOf, lampsOf, horizonLight } from '../render/sky/model.js';
@@ -103,8 +104,9 @@ function share(app, k) { const { sh, ring } = app.sky; if (!sh) return; for (let
 const V = new T.Vector3();
 
 // Lampadaires et enseignes blanches : éteints le jour, allumés au crépuscule. Une carte qui règle elle-même ses lampes garde la main.
+const near = o => { const e = o.matrixWorld.elements; return lit(e[12], e[13], e[14]); };
 function lamps(app) {
-  const w = app.world, k = 0.1 + 0.9 * G.uLamps.value; if (!w || w.lampLevel === k) return; w.lampLevel = k; if (app.climate.map.indoor) return; for (const n of ['warm', 'cold']) { const m = w.M?.[n]; if (m?.color) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(k); } } for (const l of Array.isArray(w.points) ? w.points : []) if (l.userData?.full) l.intensity = l.userData.full * k; for (const c of Array.isArray(w.cones) ? w.cones : []) if (c.userData?.on) c.userData.on.value = k;
+  const w = app.world, k = 0.1 + 0.9 * G.uLamps.value; if (!w || w.lampLevel === k) return; w.lampLevel = k; if (app.climate.map.indoor) return; for (const n of ['warm', 'cold']) { const m = w.M?.[n]; if (m?.color) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(k); } } for (const l of Array.isArray(w.points) ? w.points : []) if (l.userData?.full) l.intensity = l.userData.full * k * near(l); for (const c of Array.isArray(w.cones) ? w.cones : []) if (c.userData?.on) c.userData.on.value = k * near(c);
 }
 
 // Un éclair : distance vraie de 0,25 à 3 km, lumière immédiate, son retardé de 340 m par seconde.
@@ -134,7 +136,7 @@ export function stepAtmosphere(app, dt, step) {
   // Éclairs : jamais plus de deux coups par seconde. Un sur trois reste dans le nuage.
   if (W.bolts > 0.5 && (app.bolt -= step) < 0) { app.bolt = 4.5 + Math.random() * 9; const km = 0.25 + Math.random() ** 1.6 * 2.6, a = (Math.random() - 0.5) * 1.25, r = 120 + Math.min(1, km / 2.2) * 230, c = app.carrier?.position ?? { x: 0, z: 0 }; if (app.scene) flashAt(app, c.x + Math.sin(a) * r, c.z - Math.cos(a) * r, km, { cloud: Math.random() < 0.34 }); }
   if (S.again > 0 && (S.again -= step) <= 0) app.flash = Math.max(app.flash, 0.5); if (S.thunder?.length) { for (const o of S.thunder) if ((o.t -= step) <= 0) app.sound?.play('thunder', o.x, o.far); S.thunder = S.thunder.filter(o => o.t > 0); }
-  app.flash *= Math.exp(-step * (app.flash > 0.4 ? 9 : 3.5)); const fl = app.flash * (options.calm ? 0.6 : 1); G.uFlashLight.value = fl; u.uFlash.value = fl; S.bolts?.update(step, fl, options.calm);
+  app.flash *= Math.exp(-step * (app.flash > 0.4 ? 9 : 3.5)); const fl = app.flash * (options.calm ? 0.6 : 1); G.uFlashLight.value = fl; S.belly = Math.max(0, (S.belly ?? 0) - step * 2.2); if (app.cloudGlow) { const o = app.cloudGlow; app.cloudGlow = null; S.belly = (options.calm ? 0.3 : 0.8) * o.k; const d = Math.hypot(o.x, o.z) || 1; u.uBolt.value.set(o.x / d * 1500, 1300, o.z / d * 1500); } u.uFlash.value = Math.max(fl, S.belly * S.belly); S.bolts?.update(step, fl, options.calm);
   // Arc-en-ciel : une averse sur trois, si le soleil perce, à moins de 42° de haut. Il se tient à l'opposé du soleil : dans le dos de la caméra sur une rue droite, en face sur les voies circulaires.
   if (rainBefore > 0.3 && W.rain <= 0.3 && !S.bow) S.bow = Math.random() < 0.34 ? 80 : -1; if (W.rain > 0.6) S.bow = 0; if (S.bow > 0) S.bow = Math.max(-1, S.bow - step); const arc = options.rainbow ?? (S.bow > 0 ? smooth(0, 12, S.bow) * smooth(80, 70, S.bow) : 0); u.uRainbow.value = arc * smooth(1, 6, S.sunUp) * smooth(44, 36, S.sunUp) * 1.1;
   // Étoile filante : rare, une demi-seconde.

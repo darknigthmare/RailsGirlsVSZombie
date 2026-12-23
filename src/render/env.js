@@ -25,6 +25,8 @@ export const G = {
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
   uSunCol: { value: new T.Color(1, 1, 1) }, uSunTrue: { value: new T.Vector3(0, 0.2, -1) }, uMoonDir: { value: new T.Vector3(0, 0.4, -1) }, uHour: { value: 18 }, uNight: { value: 0.5 }, uLamps: { value: 1 }, uCover: { value: 0.4 }, uExposure: { value: 1.12 },
   uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 },
+  // uBeat : temps de la musique (x, en temps) et force du battement (y) : racines Genesis et veines des infectés.
+  uBeat: { value: new T.Vector2(0, 0.7) },
   // uAirCut : part de la lueur du soleil déjà rendue par les volumes, mètres d'air limpide devant la caméra, part du lointain qui perce toujours. Réglé par post.js.
   uAirCut: { value: new T.Vector3(0, 0, 0) }
 };

@@ -1,6 +1,7 @@
 // Outils des décors C : base commune, matières, foules d'objets, brume, halos, particules d'ambiance, arbres, pierres, conteneurs.
 import * as T from 'three';
 import { G, FOG, pbr, glow } from '../env.js';
+import { dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -55,7 +56,7 @@ const RECIPES = {
   ice: () => pbr({ color: 0x7fb4c8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86 }, { scale: 1.6, bump: 0.03, vary: 0.5, grime: 0, color: 'diffuseColor.rgb+=.25*smoothstep(.06,.0,abs(fbm3(vW*1.7)-.5));', key: 'glace' }),
   sand: () => pbr({ color: 0xb98a52, roughness: 0.96 }, { scale: 0.6, bump: 0.05, vary: 0.25, grime: 0.15 }),
   sandstone: () => pbr({ color: 0xa87a4c, roughness: 0.95 }, { scale: 0.9, bump: 0.045, grime: 0.3, color: '{float s=n2(vec2(vW.y*3.2+n2(vW.xz*.4)*1.6,.5));diffuseColor.rgb*=.65+.6*s;gDetail=gDetail*.6+s*.7;}' }),
-  warm: () => glow(0xffb469, 7), cold: () => glow(0xbfd8ff, 6), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
+  warm: () => dims(glow(0xffb469, 7)), cold: () => dims(glow(0xbfd8ff, 6)), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
 };
 
 function quarters(kit) {
