@@ -69,10 +69,10 @@ export function makeRock() {
     side: T.DoubleSide, uniforms: { uTime: SHARED.uTime },
     vertexShader: 'attribute float aK;varying vec3 vP;varying float vK;void main(){vP=position;vK=aK;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 vP;varying float vK;uniform float uTime;${NOISE}
-    float hgt(vec2 p){float s=fbm2(vec2(p.x*.22,p.y*.9+fbm2(p*.16)*3.)),st=n2(p*1.9+4.);return s+smoothstep(.70,.76,st)*.6;}
+    float hgt(vec2 p){float s=fbm2(vec2(p.x*.22,p.y*.9+fbm2(p*.16)*3.)),st=n2(p*1.25+4.);return s+smoothstep(.74,.95,st)*.32;}
     void main(){vec2 p=vP.xy;float d=max(abs(p.x)-23.,0.),dep=clamp(-p.y/38.,0.,1.);vec3 c;
       if(vK>.5){float g=n2(p*vec2(9.,11.));c=vec3(.17,.15,.14)*(.75+.5*g);float seam=smoothstep(.02,.0,abs(fract(p.x*.5)-.5));c*=(1.-.35*seam)*(.42+.6*fbm2(p*.7));if(vK>1.5)c*=.75;}
-      else{float s=hgt(p),hx=hgt(p+vec2(.06,0.)),hy=hgt(p+vec2(0.,.06));vec3 n=normalize(vec3(s-hx,s-hy,.10)),l=normalize(vec3(-sign(p.x),.35,.75));float li=max(dot(n,l),0.);
+      else{float s=hgt(p),hx=hgt(p+vec2(.06,0.)),hy=hgt(p+vec2(0.,.06));vec3 n=normalize(vec3(s-hx,s-hy,.17)),l=normalize(vec3(-sign(p.x),.35,.75));float li=max(dot(n,l),0.);
         vec3 base=mix(vec3(.17,.115,.080),vec3(.085,.080,.10),dep);float band=n2(vec2(p.x*.05,p.y*.55));base=mix(base,base*vec3(1.5,1.1,.75),smoothstep(.55,.75,band));c=base*(.25+1.1*s)*(.35+li*1.1);
         float root=smoothstep(.035,.0,abs(n2(vec2(p.x*.9+n2(p*.8)*1.5,p.y*.22))-.5))*smoothstep(-7.,-.2,p.y);c=mix(c,vec3(.16,.10,.06)*(.5+li),root*.8);
         float turf=smoothstep(-.55,-.05,p.y+.25*n2(vec2(p.x*3.,1.)));c=mix(c,vec3(.05,.075,.045)*(1.+li),turf);
@@ -104,7 +104,7 @@ export const EXTRAS = {
     for (const a of [-0.7, 0.7]) for (const b of [-0.7, 0.7]) m.rod(0.06, 1.1, 19.5 + a, 0.85, -1.2 + b, '#4a4448', iron);
     m.rod(0.07, 7, -20.5, 3.8, -1.5, '#7a7c82', metal); for (let i = 0; i < 6; i++) m.box(1.5 - i * 0.2, 0.035, 0.035, -20.5, 3.6 + i * 0.6, -1.5, '#7a7c82', metal);
     m.ball(0.09, -20.5, 7.35, -1.5, '#ff4038', glow); m.lathe([[0.001, 0], [0.5, 0.1], [0.85, 0.34]], 12.4, 1.3, -0.8, '#b8bcc0', metal, { rx: 1.0, rz: -0.5 }); m.rod(0.05, 1, 12.4, 0.8, -0.9, '#7a7c82', metal);
-    let x = -5.9; for (const c of 'ELYSIUM') { for (const l of LETTERS[c]) { m.tube(l.map(q => [x + q[0] * 1.5, 0.75 + q[1] * 1.7, 0.3]), 0.055, '#ff8fb0', glow, { sides: 7 }); m.tube(l.map(q => [x + q[0] * 1.5, 0.75 + q[1] * 1.7, 0.2]), 0.1, '#3a2a34', metal, { sides: 6 }); } x += (c === 'I' ? 0.75 : 1.15) * 1.45; }
+    let x = -5.9; for (const c of 'ELYSIUM') { for (const l of LETTERS[c]) { m.tube(l.map(q => [x + q[0] * 1.5, 0.75 + q[1] * 1.7, 0.3]), 0.075, '#ff6fa0', glow, { sides: 7, glow: 5 }); m.tube(l.map(q => [x + q[0] * 1.5, 0.75 + q[1] * 1.7, 0.2]), 0.1, '#3a2a34', metal, { sides: 6 }); } x += (c === 'I' ? 0.75 : 1.15) * 1.45; }
     for (const y of [0.62, 2.6]) m.box(12.6, 0.07, 0.07, 0, y, 0.12, '#4a4448', iron); for (let i = 0; i < 9; i++) m.rod(0.035, 2.4, -6 + i * 1.5, 1.4, 0.08, '#4a4448', iron);
     for (let i = 0; i < 26; i++) m.ball(0.3 + 0.3 * m.rnd(), -22 + 44 * m.rnd(), 0.3, -2.4 + 4 * m.rnd(), '#3f5a38', leaf, { sy: 0.5, seg: 7 });
     m.lamp(0, 1.7, 1.4, '#ff8fb0', 16, 2.5); m.lamp(-15, 4, 3, '#ff9a90', 14, 1); m.lamp(16, 4.5, 3, '#a8a0e0', 16, 1);

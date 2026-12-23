@@ -23,7 +23,7 @@ export class Depot {
     this.camera = new T.PerspectiveCamera(26, innerWidth / innerHeight, 0.3, 700); this.time = 0; this.foundry = new Foundry();
     this.saved = ['uWet', 'uFog', 'uRain'].filter(k => G[k]).map(k => [G[k], G[k].value]); this.tints = ['uFogTint', 'uFogSun', 'uSunDir'].filter(k => G[k]?.value.clone).map(k => [G[k], G[k].value.clone()]);
     G.uWet.value = 0; if (G.uRain) G.uRain.value = 0; G.uFog.value = 0.0004; G.uFogTint.value.set(0.06, 0.04, 0.05); G.uFogSun?.value.set(0, 0, 0);
-    this.post = new Post(app.renderer, s, this.camera, q); this.post.grade.uniforms.uExposure.value = 1.15; if (this.post.grade.uniforms.uHurt) this.post.grade.uniforms.uHurt.value = 0;
+    this.post = new Post(app.renderer, s, this.camera, q); this.post.grade.uniforms.uExposure.value = 1.4; if (this.post.grade.uniforms.uHurt) this.post.grade.uniforms.uHurt.value = 0;
     this.sky = makeSky(); this.rock = makeRock(); this.frames = makeFrames(); s.add(this.sky.mesh, this.rock.mesh, this.frames.mesh); this.sky.set(0, 1);
     this.key = new T.SpotLight(0xffffff, 0, 12, 0.6, 0.7, 1.4); this.back = new T.SpotLight(0xffffff, 0, 12, 0.8, 0.8, 1.4); this.fill = new T.HemisphereLight(0xffffff, 0x554444, 0); s.add(this.key, this.key.target, this.back, this.back.target, this.fill);
     if (q) { this.key.castShadow = true; this.key.shadow.mapSize.setScalar(1024); this.key.shadow.bias = -0.0006; this.key.shadow.radius = 5; }
@@ -75,7 +75,7 @@ export class Depot {
 
   // --- Caméra ---------------------------------------------------------------------------------------------
   view(x, y, h, snap) { this.aim = { x, y, h, z: 0 }; if (snap) this.cam = { ...this.aim }; }
-  overview(snap) { this.view(0, -14.2, this.full, snap); }
+  overview(snap) { this.view(0, -15.4, this.full, snap); }
   // side : part de l'écran prise par un panneau, à droite.
   room(id, side = 0) { const p = PLAN[id], a = this.camera.aspect, h = Math.max(4.9, (p.w + 0.6) / (a * (1 - side))); this.view(p.x + h * a * side / 2, p.y + 1.72, h); }
   pan(dx, dy) { const k = this.cam.h / innerHeight; this.aim.x = clamp(this.aim.x - dx * k, -24, 24); this.aim.y = clamp(this.aim.y + dy * k, -35, 5); }
@@ -148,7 +148,7 @@ export class Depot {
     this.trainX += dt * 17; if (this.trainX > 190) this.trainX = -130; this.train.forEach((v, j) => { v.group.position.x = this.trainX - j * 8.4; });
   }
   render(dt) { this.post.render(dt, this.time, G.uSunDir.value, 0); }
-  resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.post.resize(size2.x, size2.y); this.full = Math.max(48, 50 / a); }
+  resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.post.resize(size2.x, size2.y); this.full = Math.max(51, 50 / a); }
 
   // Portrait d'une figurine, rendu une fois puis gardé en image.
   portrait(name, px = 144) {
