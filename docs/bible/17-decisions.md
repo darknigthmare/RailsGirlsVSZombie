@@ -49,6 +49,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D53 | Défense personnelle | Outil et recharge | L'outil sert aussi contre un infecté à moins de 7 m. Déchargé, la pilote repousse à mains nues pour 150 dégâts | Un envahisseur doit toujours pouvoir être repoussé | Tranché |
 | D54 | Technologies et ravitaillement | Catégories et prix, sans liste | Huit articles de chaque, chiffrés dans `src/sim/cards/goods.js` | La boutique en avait besoin | À valider |
 | D55 | Signature d'Elena sans générateur détruit | Rien ne se passait | Elle répare alors 12 % de tout le réseau | Une signature ne doit jamais être perdue | Tranché |
+| D56 | Cycle du jour | Crépuscule au jour 1, aube au jour 10 | L'heure avance pendant le combat : chaque jour du siège a sa tranche d'heures (crépuscule au jour 1, vraies nuits, aube au jour 10). Réglage `clock` : `siege` par défaut, `full` pour dix journées complètes de l'aube au soir, `fixed` pour figer l'heure. | La page 19 fixe le crépuscule du jour 1 et l'aube du jour 10 ; une journée complète chaque jour les effacerait. | À confirmer |
 
 ## Ce que cette édition a inventé
 

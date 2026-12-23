@@ -1,5 +1,6 @@
 // Atelier des cartes : le vrai ciel, la vraie caméra et la vraie simulation, sans charger l'interface. Appelé par studio.js pour kind=map.
 // ids=M001 weather=MET04 day=1 u=0 track=0 t=2 | from=MET03&k=0.6 : à mi-transition | wear=0..1 : usure | foes=14 (0 : personne) | sim=8 : secondes simulées avant l'image
+// hour=18.5 : heure imposée (config.hour)
 // cam=CAM001 mode=fight|title|shop|end | cx cy cz lx ly lz fov : cadrage libre dans le repère de la plateforme | state='{"dark":1}' : copié dans game.decor | flash=1 : éclair
 // window.pose('weather=MET04&u=3') recompose la vue sans reconstruire la carte (tools/qa/maps.mjs s'en sert).
 import * as T from 'three';
@@ -28,6 +29,7 @@ export default async function shoot(q0) {
   // Chaque appel recompose la scène pour d'autres paramètres, sans reconstruire la carte.
   window.pose = search => {
     const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ map: id, seed: num('seed', 11) });
+    if (q.has('hour')) (game.config ??= {}).hour = num('hour', 12);
     horde?.clear(); fx.clear(); app.climate = null; Object.assign(app, { mode, title: mode === 'title' || mode === 'end', time: 5, flash: 0, zoom: num('zoom', 0), precise: num('zoom', 0) > 0, cut: null, pointer: { x: innerWidth / 2 + num('px', 0) * innerWidth / 2, y: innerHeight * 0.45 } }); options.camera = q.get('cam') ?? 'CAM001';
     // Partie réelle, avancée jusqu'au moment voulu ; la voie et la position demandées restent imposées.
     if (day > 1) { game.phase = 'shop'; game.day = day - 1; game.nextWeather = weather; }
