@@ -212,10 +212,10 @@ export class Water {
   }
   // Copie de l'image et de la profondeur déjà dessinées, sans refaire la scène. Sans cible hors écran, l'eau garde le fond calculé.
   grab(r, scene, camera) {
-    const u = this.u, src = r.getRenderTarget(); u.uSeen.value = 0; this.material.uniformsNeedUpdate = true; if (!src || scene.overrideMaterial || this.noGrab || src.width < 200 || src.stencilBuffer) return;
+    const u = this.u, src = r.getRenderTarget(); u.uSeen.value = 0; this.material.uniformsNeedUpdate = true; if (!src || scene.overrideMaterial || this.noGrab || src.width < 200 || src.stencilBuffer || src.isWebGLCubeRenderTarget || src.depth > 1) return;
     const depthType = src.depthTexture?.type ?? T.UnsignedIntType, type = src.texture.type; if (this.copy && (this.copy.width !== src.width || this.copy.height !== src.height || this.copy.texture.type !== type || this.copy.depthTexture.type !== depthType)) { this.copy.dispose(); this.copy.depthTexture.dispose(); this.copy = null; }
     if (!this.copy) { const depthTexture = new T.DepthTexture(src.width, src.height, depthType); this.copy = new T.WebGLRenderTarget(src.width, src.height, { type, depthTexture }); r.initRenderTarget(this.copy); this.fresh = true; }
-    const gl = r.getContext(), P = r.properties, a = P.get(src), from = a.__webglMultisampledFramebuffer ?? a.__webglFramebuffer, to = P.get(this.copy).__webglFramebuffer; if (this.fresh) while (gl.getError());
+    const gl = r.getContext(), P = r.properties, a = P.get(src), from = a.__webglMultisampledFramebuffer ?? a.__webglFramebuffer, to = P.get(this.copy).__webglFramebuffer; if (!(from instanceof WebGLFramebuffer) || !(to instanceof WebGLFramebuffer)) return; if (this.fresh) while (gl.getError());
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to); gl.blitFramebuffer(0, 0, src.width, src.height, 0, 0, src.width, src.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, from);
     if (this.fresh) { this.fresh = false; if (gl.getError()) { this.noGrab = true; return; } }
     u.tScene.value = this.copy.texture; u.tDepth.value = this.copy.depthTexture; u.uSeen.value = 1; u.uView.value.set(src.width, src.height); u.uInvVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);

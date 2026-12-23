@@ -115,7 +115,7 @@ export class Decor {
     m.frustumCulled = false; m.renderOrder = 6; this.root.add(m); m.userData.b = g.attributes.aB; return m;
   }
   // Cônes de lumière dans la brume : [x, y, z, longueur, rayon, couleur, force, inclinaison x, inclinaison z].
-  cones(list) {
+  beams(list) {
     const g = new T.InstancedBufferGeometry().copy(new T.CylinderGeometry(0.06, 1, 1, 28, 1, true).translate(0, -0.5, 0)), n = list.length, mat = new Float32Array(n * 16), col = new Float32Array(n * 3), o = new T.Object3D(), c = new T.Color();
     list.forEach(([x, y, z, l, r, color, k = 1, rx = 0, rz = 0], i) => { o.position.set(x, y, z); o.scale.set(r, l, r); o.rotation.set(rx, 0, rz); o.updateMatrix(); o.matrix.toArray(mat, i * 16); c.set(color); col.set([c.r * k, c.g * k, c.b * k], i * 3); });
     const im = new T.InstancedBufferAttribute(mat, 16); g.setAttribute('aC', new T.InstancedBufferAttribute(col, 3));
