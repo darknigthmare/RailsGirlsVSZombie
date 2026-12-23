@@ -35,6 +35,8 @@ src/audio/    synthèse Web Audio
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
 
+`config.perks` est une liste d'effets permanents (groupe `perks`), préparée par `siegeConfig(profile, config)` de `src/meta/economy.js`. `s.slain` liste les boss abattus.
+
 On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une ligne ici.
 
 **Outils du moteur** : `spawn` `slow` `stun` `push` `element` `hurt` (dégâts nets) `damage` (dégâts calculés) `hitscan` `launch` (projectile) `explode` `zone` (sol) `shoot` (tir ennemi) `telegraph` (danger annoncé) `board` (agrippe) `hurtGen` `healGen` `disableGen` `hurtPilot` `healPilot` `addProp` `dropChest` `earn` `walk` `inRadius` `startBoss` `win` `lose`.

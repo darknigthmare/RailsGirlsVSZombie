@@ -24,14 +24,14 @@ import { DAY_EVENTS, rollDayEvent } from './dayevents.js';
 export { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, SHAPES, HEROES, rng };
 
 export class Siege {
-  // config : { seed, hero, partner, weapon, evolution, secondaries, platform, armor, superweapon, crisis, map, mode, boss, ...options du mode }
+  // config : { seed, hero, partner, weapon, evolution, secondaries, platform, armor, superweapon, crisis, map, mode, boss, perks (effets permanents), ...options du mode }
   constructor(config = {}) {
     const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config };
     this.mode = MODES[c.mode] ?? MODES.MODE001; this.mode.prepare?.(c, config); const seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
     this.crisis = c.crisis; this.map = MAPS[c.map] ?? MAPS.M001;
     this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', bossHp: data.boss.hp, enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
-    this.fx = new Effects(this);
+    this.fx = new Effects(this); this.fx.set('perks', c.perks ?? []); // progression permanente, voir src/meta/economy.js
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
     this.modules = { power: 0, cooling: 0 }; this.cards = {}; this.offers = []; this.stalls = []; this.rerolls = 0;
     this.foes = []; this.allies = []; this.props = []; this.shotsInFlight = []; this.projectiles = []; this.zones = []; this.telegraphs = []; this.drones = []; this.invaders = []; this.timed = []; this.found = []; this.events = []; this.waves = []; this.queue = [];
@@ -302,7 +302,7 @@ export class Siege {
     if (!this.foes.includes(f)) return; f.hp = Math.min(0, f.hp); const c = { foe: f, zone, p, d, source, element: Object.keys(f.marks)[0], burn: !!f.burn };
     BEHAVIOURS[f.id]?.death?.(this, f, c); if (f.mutation) MUTATIONS[f.mutation].death?.(this, f, c); if (c.cancel) return;
     this.foes = this.foes.filter(o => o !== f);
-    if (f.boss) { BOSSES[f.id].death?.(this, f); this.emit('death', { foe: f, zone, p, dir: d }); this.fx.run('bossKill', c); this.bossesDown = (this.bossesDown ?? 0) + 1; if (this.boss === f && !this.mode.bossDead?.(this, f)) this.win(); return; }
+    if (f.boss) { BOSSES[f.id].death?.(this, f); this.emit('death', { foe: f, zone, p, dir: d }); this.fx.run('bossKill', c); this.bossesDown = (this.bossesDown ?? 0) + 1; (this.slain ??= []).push(f.id); if (this.boss === f && !this.mode.bossDead?.(this, f)) this.win(); return; }
     this.stats.kills++; this.stats.killsBy[f.id] = (this.stats.killsBy[f.id] ?? 0) + 1; this.dayKills = (this.dayKills ?? 0) + 1; this.combo++; this.stats.bestCombo = Math.max(this.stats.bestCombo, this.combo); this.streak++; this.comboTime = 2.5 + this.sum('comboTime');
     this.energy = Math.min(100, this.energy + f.cost * 1.1 * (1 + this.sum('energy', c))); this.duo = Math.min(100, this.duo + f.cost * 0.4 * (1 + this.sum('duoGain')));
     const elite = f.tags.includes('Élites'); if (elite) { this.stats.elites++; if (this.lootRandom() < (f.id === 'Z078' ? 0.15 : 0.04)) this.dropChest(f.x, f.z, f.id === 'Z078' ? 'mini-boss' : 'élite'); }
