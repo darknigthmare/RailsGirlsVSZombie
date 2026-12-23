@@ -25,13 +25,17 @@ src/audio/    synthèse Web Audio
 | `fireRate` `reload` `magazine` `heat` `noHeat` (0/1) `cooling` `perfectWindow` `comboTime` (s) `energy` `duoGain` `skillCooldown` `skillDuration` `signatureDuration` |
 | `railSpeed` `railAccel` `railBrake` `evade` `pilotDamage` `boardTime` (s) `noGrip` (0/1) `genHp` `genDamage` `charge` `outage` `lure` `launchEarly` (points) |
 | `credits` `shopPrice` `repairPrice` `rerollPrice` `cardChoices` (nombre) `foeSpeed` `foeDamage` `caps` (0,1 = +10 points) |
+| `burn` (dégâts des brûlures) `foeTime` (−0,6 = ennemis à 40 % de leur vitesse) `warning` (s ajoutées aux dangers annoncés) `rarity` `stalls` (nombre) `supplyPrice` |
+| `skillPower` `signaturePower` `secondaryPower` (3 = pleine puissance) `drones` `supportTime` `shield` `install` `arcJumps` (nombre) `recoil` `moveSpread` `chill` |
+| lues à la fin de la partie ou par un autre module : `scrap` `samples` `craft` `bossReward` `superPower` `reactionCooldown` (s) `shock` `moduleHp` `secondaryEnergy` `moduleRepair` |
 
 | Crochets | Contexte modifiable |
 |---|---|
 | `setup` `dayStart` `dayEnd` `step` {dt, input} `switch` `cooled` `overheat` `cardTaken` `build` `skill` `signature` | |
 | `shot` | `power` `extra` `ammo` `heat` `last` |
 | `hit` (avant dégâts) | `value` `foe` `zone` `part` `critical` `element` `source` `distance` `area` |
-| `kill` `spawn` `limb` `bossStart` `bossKill` `defend` `allyDown` | |
+| `kill` `spawn` `limb` `bossStart` `bossKill` `allyDown` | |
+| `stun` {foe, seconds} `interrupt` {foe} `arc` {foe} `defend` {foe, damage} `swap` {weapon} `dash` | `defend` : `damage` |
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
 | `reaction` {id, foe, elements} `plateBreak` {foe} `swap` {weapon} `module` {module, state} | |
@@ -75,6 +79,16 @@ Toute attaque passe par `strike`, `strikeGen`, `menace`, `rush` ou `hazard`, qui
 
 Options de partie : `bossPhase` (1 à 3, 4 pour Omega) commence à une phase, `bossMemory` (liste d'identifiants) donne à Omega les boss à rejouer. `bossHp(id, { chapter, players })` donne les PV ; un mode les impose par `rules.bossHp`.
 
+## Interface
+
+Un écran est un objet exporté par un fichier de `src/ui/screens/` : `{ id, title, cls, view(ui, p), on, enter?, leave?, stage?, back?, key? }`. Il est trouvé tout seul. `ui.go('garage', params)` l'ouvre, `ui.back()` revient. `stage` renvoie ce que le plateau 3D doit montrer (`kind` : pilot, turret, gen, creature ou none).
+
+- Textes : `src/ui/text/*.js`, une clé donne `[français, anglais]`. Aucun texte d'interface ailleurs.
+- Partie : `prepare(profile, config)` donne une configuration faite de valeurs simples ; `live(profile, config)` y remet les effets permanents. Toute action de menu qui change la partie passe par `app.act(nom, ...valeurs)`, sinon la reprise la refuse. Une action qui n'est pas une méthode de `Siege` s'ajoute à `COMMANDS` dans `main.js`.
+- Reprise : `journal.js` garde la configuration et les entrées, puis rejoue tout. Si l'état final diffère, la reprise est refusée et le jeu le dit.
+- Image : `options.graphics` garde les choix, `app.graphics` les valeurs résolues (`tier`, `gi`, `reflections`, `clouds`, `shadows`, `water`, `volumes`, `aa`, `scale`, `fps`). Un module de rendu peut offrir `setGraphics(app.graphics)`.
+- Captures : `node tools/qa/screens.mjs <dossier> tout 1280x720`. Parcours : `node tools/qa/play.mjs <dossier> clavier`.
+
 ## Règles non négociables
 
 Toutes les pages de `docs/bible`, et surtout : héroïnes adultes et ça se voit ; suggestif, jamais explicite ; aucun dégât ne déshabille ; aucun cadrage glamour pendant une attaque, une blessure ou une mort ; aucune tenue ne devient transparente ; aucun enfant infecté ; violet réservé à Genesis (Nyx exceptée) ; tenue et gore réglés séparément ; danger signalé par le son *et* l'image au moins 0,6 s avant (1 s pour un boss) ; jamais d'argent réel.
@@ -86,6 +100,7 @@ npm test                                                   règles et données
 node tools/qa/studio.mjs sortie.png "kind=foe&ids=Z001"    un modèle seul (foe, pilot, weapon, platform, gen, map)
 node tools/qa/shots.mjs dossier 1 titre,jour1,boss         le jeu réel, scène par scène
 node tools/qa/play.mjs dossier clavier                     un vrai parcours au clavier
+node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss, la pluie, puis dix changements de carte ; sort 1 au-delà des seuils
 ```
 
 ## Décors et corps communs
@@ -93,3 +108,14 @@ node tools/qa/play.mjs dossier clavier                     un vrai parcours au c
 `Ground` (`src/render/ground.js`) : sol mouillable avec vrais reflets ; `surface` est le morceau de GLSL propre à la carte. `railKit` (`src/render/maps/rail.js`) : voie qui suit `track.at(u)`. `ring()` (`src/sim/maps/common.js`) : voie circulaire tournée vers l'extérieur. Chaque carte a deux fichiers du même nom, `src/sim/maps/M0xx.js` (règles) et `src/render/maps/M0xx.js` (image), qui lisent les mêmes positions.
 
 `app.carrier` est le repère de la plateforme : tourelle, pilote et caméra y vivent. `app.start(config)` lance une partie, `app.loadMap(id)` change le décor.
+
+## Streaming, niveaux de détail et qualité
+
+`app.stream` (`src/render/stream/index.js`, mode d'emploi en tête du fichier) s'occupe du décor, de la horde, de la mémoire et de la qualité. Une équipe qui n'appelle rien en profite déjà.
+
+- Décor : les maillages fixes sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste maître : le cacher, le déplacer ou changer sa matière suffit. `mesh.userData.keep = true` le laisse à part.
+- Longues lignes et cercles : `new ChunkStream(root, { plan, describe, build, kind, capacity })`, avec `linePlan`, `gridPlan` ou `ringPlan`. Chaque bloc est un groupe `userData.chunk = true` ; un bloc visible mais pas prêt est tenu par un volume simplifié. `build` peut être un générateur.
+- Horde : trois niveaux par corps, imposteurs au loin, poses espacées pour les petites silhouettes. Jamais pour un boss, ni pour un infecté proche qui attaque.
+- Caches : `const models = shelf('infectés', { bytes })` remplace une Map et reste borné. Au changement de partie, ce qui ne sert plus est rendu.
+- Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
+- F8 affiche les mesures. Les seuils sont dans `src/render/stream/limits.js`. Aucune mesure n'a encore été faite sur une vraie carte graphique.
