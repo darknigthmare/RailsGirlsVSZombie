@@ -11,12 +11,12 @@ const m4 = n => Array.from({ length: n }, () => new T.Matrix4()), v4 = n => Arra
 export const U = {
   tGiLights: { value: null }, uGiGrid: { value: new T.Vector4(0, 0, 2.5, 48) }, uGiLevels: { value: new T.Vector4(3, 7, 14, 0) },
   tGiSH: { value: null }, uGiVol: { value: new T.Vector3() }, uGiStep: { value: new T.Vector3(1, 1, 1) }, uGiNum: { value: new T.Vector3(1, 1, 1) },
-  tGiShadow: { value: null }, uGiCsm: { value: m4(4) }, uGiCsmRect: { value: v4(4) }, uGiCsmInfo: { value: v4(4) }, uGiSpot: { value: m4(3) }, uGiSpotRect: { value: v4(3) }, uGiSpotInfo: { value: v4(3) }, uGiShadows: { value: new T.Vector2(0, 0) }, uGiSoft: { value: 0.02 },
+  tGiShadow: { value: null }, uGiCsm: { value: m4(4) }, uGiCsmRect: { value: v4(4) }, uGiCsmInfo: { value: v4(4) }, uGiSpot: { value: m4(3) }, uGiSpotRect: { value: v4(3) }, uGiSpotInfo: { value: v4(3) }, uGiShadows: { value: new T.Vector4(0, 0, 5, 0) }, uGiSoft: { value: 0.02 },
   tGiScreen: { value: null }, uGiPrev: { value: new T.Matrix4() }, uGiReproj: { value: new T.Matrix4() }, uGiInv: { value: new T.Matrix4() }, uGiView: { value: new T.Vector4(1, 1, 0, 0) }, uGiFrame: { value: 0 },
   uGiOn: { value: new T.Vector4(0, 0, 0, 0) }, uGiKeep: { value: new T.Vector4(1, 1, 1, 0) }, uGiEnvPos: { value: new T.Vector4(0, 0, 0, 0) }, uGiEnvBox: { value: new T.Vector4(1, 1, 1, 1) }
 };
 // uGiOn : force des sondes, rebond et occlusion écran, reflets écran, ombre de contact. uGiKeep : part gardée de l'ambiance uniforme et de la lumière d'appoint quand les sondes prennent le relais, force des ombres (le ciel les efface quand le soleil cède la place à la lune).
-export const state = { version: 0, mrt: false, pcf: 5, block: 0, main: false, frame: 0, gl: null, lamps: new Set() };
+export const state = { version: 0, mrt: false, main: false, frame: 0, gl: null, lamps: new Set() };
 
 const PARS = /* glsl */`
 #define GI 1
@@ -101,7 +101,7 @@ function patchLights(f) {
 export function patch(s, material) {
   if (material.userData.giOff || material.isRawShaderMaterial || PMREM.test(material.name) || material.isMeshDepthMaterial || material.isMeshDistanceMaterial) return;
   const v = material.isShaderMaterial ? null : patchVertex(s.vertexShader), clear = material.transparent === true, own = !v;
-  let f = s.fragmentShader; const defs = `#define GI_MRT ${state.mrt ? 1 : 0}\n#define GI_PCF ${state.pcf}\n#define GI_BLOCK ${state.block}\n`;
+  let f = s.fragmentShader; const defs = `#define GI_MRT ${state.mrt ? 1 : 0}\n`;
   if (!MAIN.test(f)) return;
   if (own) {
     // Matière écrite à la main : on n'y ajoute que les tampons. La vitesse vient de la caméra, la normale de la profondeur.

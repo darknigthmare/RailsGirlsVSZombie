@@ -20,17 +20,15 @@ const V = new T.Vector3(), F = new T.Vector3();
 export const gi = {
   uniforms: U, state, track, cfg: resolve(1), grid: null, shadows: null, probes: null, reflection: null, sunE: new T.Color(), sunDir: new T.Vector3(0, 1, 0), ticked: false, sunGain: 1,
   chunk: /* glsl */`
-#define GI_PCF 4
-#define GI_BLOCK 0
 ${NOISE1}${LIGHTS}${PROBES}${SHADOWS}uniform vec4 uGiOn;
 vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(w,n,e)*uGiOn.x;e*=k;}uvec4 ids=giCell(w);for(int i=0;i<16;i++){uint id=giId(ids,i);if(id==0u)break;vec3 d;float l;int s;vec3 c=giLamp(id,w,d,l,s);e+=c*max(dot(n,d)*.8+.2,0.);}return e*.31831;}
 `,
-  // À appeler avant la première compilation, puis à chaque changement de qualité. Renvoie true si les matières doivent être recompilées.
-  configure(level, graphics) { const c = resolve(level, graphics), key = [c.mrt, c.pcf, c.block].join(), changed = this.key !== undefined && this.key !== key; this.key = key; this.cfg = c; state.mrt = c.mrt; state.pcf = c.pcf; state.block = c.block; if (changed) state.version++; this.dirty = true; return changed; },
+  // À appeler avant la première compilation, puis à chaque changement de qualité. Renvoie true si les matières doivent être recompilées : seulement entre Basse et les autres niveaux.
+  configure(level, graphics) { const c = resolve(level, graphics), key = String(c.mrt), changed = this.key !== undefined && this.key !== key; this.key = key; this.cfg = c; state.mrt = c.mrt; if (changed) state.version++; this.dirty = true; return changed; },
   // Reconstruit ce qui dépend du niveau.
   build(renderer) {
     this.dirty = false; this.probes?.dispose(); this.reflection?.dispose(); this.shadows?.dispose(); this.probes = this.reflection = this.shadows = null; this.root = null; this.renderer = renderer; this.grid ??= new LightGrid(); const c = this.cfg;
-    if (c.probes) this.probes = new Probes(renderer, c); if (c.env) this.reflection = new Reflection(renderer, c.env);
+    if (c.probes) this.probes = new Probes(renderer, c); if (c.env) this.reflection = new Reflection(renderer);
   },
   add(l) { this.grid?.extra.push({ x: l.x, y: l.y, z: l.z, r: l.color[0], g: l.color[1], b: l.color[2], range: l.range ?? 12, radius: l.radius ?? 0.15 }); },
   // Point regardé : l'action se passe devant la plateforme.

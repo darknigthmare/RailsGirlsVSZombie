@@ -40,6 +40,7 @@ export default async function shoot(q0) {
     for (let i = 0; i < many && mode === 'fight'; i++) { const m = game.map.mouth(game.hordeRandom, Math.max(day, 3)), a = 0.15 + 0.6 * i / many, goal = game.gens[i % game.gens.length]; if (goal) game.spawn(['Z001', 'Z001', 'Z002', 'Z021', 'Z022'][i % 11 === 10 ? 3 : i % 7 === 6 ? 4 : i % 3 ? 0 : 2], m.x + (goal.x - m.x) * a, m.z + (goal.z - m.z) * a, { y: a < 0.35 ? m.y ?? 0 : 0 }); }
     for (let i = 0; i < 20 && many; i++) game.step(STEP, {}); hold(); if (q.has('state')) Object.assign(game.decor ??= {}, JSON.parse(q.get('state'))); if (q.has('wear')) (game.decor ??= {}).wear = num('wear', 0);
     for (const e of game.drain()) if (e.type === 'spawn') horde?.spawn(e.foe); else if (e.type === 'death') horde?.die(e.foe, e.dir ?? { x: 0, z: -1 }, 'torso');
+    const tier = `${q.get('q') ?? q0.get('q') ?? 0}|${q.get('off') ?? q0.get('off') ?? ''}`; if (tier !== app.tier) { app.post.setQuality(Number(tier.split('|')[0]), Object.fromEntries(tier.split('|')[1].split(',').filter(Boolean).map(k => [k, false]))); app.tier = tier; } app.post.cut();
     setSky(app, day, q.get('from') ?? weather, true); if (q.has('from')) { setSky(app, day, weather); app.climate.k = num('k', 0.5); app.climate.cap = app.climate.k; } G.uDamage.value = q.has('wear') ? num('wear', 0) : wearOf(game);
     for (const k of ['uWet', 'uSnow', 'uAsh', 'uSand', 'uFog']) if (q.has(k)) G[k].value = num(k, 0);
     carrier.position.set(p.x, p.y, p.z); carrier.rotation.y = p.yaw; carrier.updateMatrixWorld(true);
@@ -58,5 +59,5 @@ export default async function shoot(q0) {
     let parts = 0, tris = 0; world.root.traverseVisible(o => { if (o.isMesh) { parts++; const g = o.geometry; tris += (g.index?.count ?? g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); } });
     window.png = renderer.domElement.toDataURL('image/jpeg', 0.92); return window.info = [`appels ${info.render.calls} (reflet ${mirror})`, `triangles ${Math.round(info.render.triangles / 1000)}k`, `carte seule ${parts} pièces ${Math.round(tris / 1000)}k`, `construction ${built} ms`, `programmes ${info.programs.length}`];
   };
-  window.app = app; if (q0.get('hold') !== '1') window.pose(q0.toString()); window.done = true;
+  window.app = app; app.gi = gi; if (q0.get('hold') !== '1') window.pose(q0.toString()); window.done = true;
 }

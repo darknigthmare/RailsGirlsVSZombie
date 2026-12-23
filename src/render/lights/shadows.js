@@ -36,10 +36,10 @@ function place(s, light, i) {
 }
 
 export class Shadows {
-  constructor(sun, cfg) { this.sun = sun; this.cfg = cfg; this.old = sun.shadow; if (cfg.cascades) { this.shadow = make(cfg); sun.shadow = this.shadow; } sun.castShadow = cfg.cascades > 0; this.kept = []; this.wait = 0; U.uGiShadows.value.set(cfg.cascades, 0); }
+  constructor(sun, cfg) { this.sun = sun; this.cfg = cfg; this.old = sun.shadow; if (cfg.cascades) { this.shadow = make(cfg); sun.shadow = this.shadow; } sun.castShadow = cfg.cascades > 0; this.kept = []; this.wait = 0; U.uGiShadows.value.set(cfg.cascades, 0, cfg.pcf, cfg.block); }
   // Choisit les lampes qui portent ombre : les plus fortes près de l'action, avec de l'inertie pour ne pas changer sans raison.
   pick(list, focus, dt) {
-    const s = this.shadow; if (!s) return; s.focus.copy(focus); const n = this.cfg.locals; if (!n) { U.uGiShadows.value.set(this.cfg.cascades, 0); return; }
+    const s = this.shadow; if (!s) return; s.focus.copy(focus); const n = this.cfg.locals; if (!n) { U.uGiShadows.value.y = 0; return; }
     this.wait -= dt; const alive = this.kept.filter(o => list.some(e => e.source === o)); if (this.wait <= 0 || alive.length < this.kept.length) {
       this.wait = 0.6; const score = e => (e.shadow === false ? 0 : (e.r + e.g + e.b) / (6 + (e.x - focus.x) ** 2 + (e.z - focus.z) ** 2) * (alive.includes(e.source) ? 1.4 : 1)); this.kept = list.map(e => [score(e), e.source]).filter(a => a[0] > 0.02).sort((a, b) => b[0] - a[0]).slice(0, n).map(a => a[1]);
     }
@@ -48,7 +48,7 @@ export class Shadows {
       e.slot = i; if (e.cos > -1.5) { e.sx = e.dx; e.sy = e.dy; e.sz = e.dz; e.half = Math.min(1.25, e.angle * 1.12); return e; }
       // Lampe ronde : un cône très ouvert tourné vers le sol et l'action ; hors du cône, pas d'ombre, avec un fondu.
       const x = focus.x - e.x, y = Math.min(-2.5, focus.y - e.y), z = focus.z - e.z, l = Math.hypot(x, z) || 1, k = Math.min(1, 5 / l), v = Math.hypot(x * k, y, z * k); e.sx = x * k / v; e.sy = y / v; e.sz = z * k / v; e.half = 1.12; return e;
-    }); U.uGiShadows.value.set(this.cfg.cascades, s.spots.length);
+    }); U.uGiShadows.value.y = s.spots.length;
   }
   dispose() { this.shadow?.dispose(); this.sun.shadow = this.old; }
 }

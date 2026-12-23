@@ -29,7 +29,7 @@ uniform float uGiFrame;float giIgn(vec2 p){return fract(52.9829189*fract(dot(p+5
 
 // Ombres : une seule texture de profondeur, découpée en tuiles (cascades puis lampes proches). Pénombre : on cherche l'obstacle, puis on élargit le filtre avec sa distance.
 export const SHADOWS = /* glsl */`
-uniform highp sampler2D tGiShadow;uniform mat4 uGiCsm[4],uGiSpot[3];uniform vec4 uGiCsmRect[4],uGiCsmInfo[4],uGiSpotRect[3],uGiSpotInfo[3];uniform ivec2 uGiShadows;uniform float uGiSoft;
+uniform highp sampler2D tGiShadow;uniform mat4 uGiCsm[4],uGiSpot[3];uniform vec4 uGiCsmRect[4],uGiCsmInfo[4],uGiSpotRect[3],uGiSpotInfo[3];uniform ivec4 uGiShadows;uniform float uGiSoft;
 vec2 giDisk(int i,float n,float r){float a=2.39996323*float(i)+r*6.2831853,d=sqrt((float(i)+.5)/n);return vec2(cos(a),sin(a))*d;}
 float giLit(vec2 p,vec4 rect,float z){vec2 m=vec2(.6)/vec2(textureSize(tGiShadow,0));return step(z,textureLod(tGiShadow,clamp(rect.xy+p*rect.zw,rect.xy+m,rect.xy+rect.zw-m),0.).r);}
 float giDepth(vec2 p,vec4 rect){vec2 m=vec2(.6)/vec2(textureSize(tGiShadow,0));return textureLod(tGiShadow,clamp(rect.xy+p*rect.zw,rect.xy+m,rect.xy+rect.zw-m),0.).r;}
@@ -37,11 +37,9 @@ float giDepth(vec2 p,vec4 rect){vec2 m=vec2(.6)/vec2(textureSize(tGiShadow,0));r
 float giSun(vec3 w,vec3 n,vec2 fc){float r=giIgn(fc);
   for(int i=0;i<4;i++){if(i>=uGiShadows.x)break;vec4 f=uGiCsmInfo[i];vec3 p=(uGiCsm[i]*vec4(w+n*f.x*1.6,1.)).xyz;vec2 a=abs(p.xy-.5);float m=max(a.x,a.y);
     if(m>.49-.05*r||p.z>=1.||p.z<=0.)continue;float z=p.z-(.012+f.x*.6)/f.y,pen=f.x*1.3;
-    #if GI_BLOCK > 0
-    float s=max(uGiSoft*7.,f.x*2.)/f.z,q=0.,c=0.;for(int j=0;j<GI_BLOCK;j++){float d=giDepth(p.xy+giDisk(j,float(GI_BLOCK),r)*s,uGiCsmRect[i]);if(d<z){q+=d;c+=1.;}}
-    if(c<.5)return 1.;pen=clamp((z-q/c)*f.y*uGiSoft,f.x*1.3,uGiSoft*9.);
-    #endif
-    float o=0.;for(int j=0;j<GI_PCF;j++)o+=giLit(p.xy+giDisk(j,float(GI_PCF),r+.37)*pen/f.z,uGiCsmRect[i],z);return o/float(GI_PCF);}
+    if(uGiShadows.w>0){float s=max(uGiSoft*7.,f.x*2.)/f.z,q=0.,c=0.;for(int j=0;j<uGiShadows.w;j++){float d=giDepth(p.xy+giDisk(j,float(uGiShadows.w),r)*s,uGiCsmRect[i]);if(d<z){q+=d;c+=1.;}}
+    if(c<.5)return 1.;pen=clamp((z-q/c)*f.y*uGiSoft,f.x*1.3,uGiSoft*9.);}
+    float o=0.;for(int j=0;j<uGiShadows.z;j++)o+=giLit(p.xy+giDisk(j,float(uGiShadows.z),r+.37)*pen/f.z,uGiCsmRect[i],z);return o/float(uGiShadows.z);}
   return 1.;}
 // info : profondeurs proche et lointaine, tangente du demi-angle, rayon de la source.
 float giNear(int i,vec3 w,vec3 n,vec2 fc){vec4 q=uGiSpot[i]*vec4(w+n*.05,1.);if(q.w<=.05)return 1.;vec3 p=q.xyz/q.w;vec2 a=abs(p.xy-.5);float m=max(a.x,a.y);if(m>.5)return 1.;

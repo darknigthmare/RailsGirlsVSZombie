@@ -2,12 +2,12 @@
 //   cascades, locals : ombres de la lumière principale et des lampes proches ; map : côté d'une tuile d'ombre ; pcf, block : prises pour l'ombre et pour la recherche d'obstacle.
 //   probes : grille de sondes [x, y, z] ; rays : rayons par sonde ; slices : tranches remises à jour par image. voxel : maille de la scène simplifiée, en mètres.
 //   ssgi : [plans, pas] ; ssr : pas ; contact : pas ; volume : grille de brume [x, y, z] ; march : pas de l'intégration de la brume.
-//   scale : rendu interne quand la mise à l'échelle temporelle est active. env : côté d'une face de la sonde de reflets.
+//   scale : rendu interne quand la mise à l'échelle temporelle est active. env : sonde de reflets de la rue.
 export const LEVELS = [
   { name: 'Basse', msaa: 2, taa: false, scale: 1, cascades: 1, locals: 0, map: 1024, pcf: 5, block: 0, probes: null, rays: 0, slices: 0, voxel: 0, ssgi: null, ssr: 0, contact: 0, volume: null, march: 0, godrays: 12, bloom: 4, motionBlur: 0, exposure: false, env: 0 },
-  { name: 'Moyenne', msaa: 0, taa: true, scale: 0.77, cascades: 3, locals: 1, map: 1024, pcf: 8, block: 5, probes: [20, 6, 20], rays: 32, slices: 2, voxel: 0.75, ssgi: [1, 5], ssr: 0, contact: 6, volume: [96, 54, 32], march: 20, godrays: 14, bloom: 5, motionBlur: 0, exposure: true, env: 256 },
-  { name: 'Haute', msaa: 0, taa: true, scale: 0.85, cascades: 3, locals: 3, map: 2048, pcf: 12, block: 8, probes: [24, 7, 24], rays: 48, slices: 3, voxel: 0.6, ssgi: [2, 6], ssr: 28, contact: 9, volume: [128, 72, 48], march: 28, godrays: 18, bloom: 6, motionBlur: 6, exposure: true, env: 256 },
-  { name: 'Cinéma', msaa: 0, taa: true, scale: 1, cascades: 4, locals: 3, map: 2048, pcf: 18, block: 12, probes: [28, 8, 28], rays: 64, slices: 4, voxel: 0.6, ssgi: [3, 8], ssr: 44, contact: 14, volume: [160, 90, 64], march: 40, godrays: 28, bloom: 6, motionBlur: 10, exposure: true, env: 256 }
+  { name: 'Moyenne', msaa: 0, taa: true, scale: 0.77, cascades: 3, locals: 1, map: 1024, pcf: 8, block: 5, probes: [20, 6, 20], rays: 32, slices: 2, voxel: 0.75, ssgi: [1, 5], ssr: 0, contact: 6, volume: [96, 54, 32], march: 20, godrays: 14, bloom: 5, motionBlur: 0, exposure: true, env: 1 },
+  { name: 'Haute', msaa: 0, taa: true, scale: 0.85, cascades: 3, locals: 3, map: 2048, pcf: 12, block: 8, probes: [24, 7, 24], rays: 48, slices: 3, voxel: 0.6, ssgi: [2, 6], ssr: 28, contact: 9, volume: [128, 72, 48], march: 28, godrays: 18, bloom: 6, motionBlur: 6, exposure: true, env: 1 },
+  { name: 'Cinéma', msaa: 0, taa: true, scale: 1, cascades: 4, locals: 3, map: 2048, pcf: 18, block: 12, probes: [28, 8, 28], rays: 64, slices: 4, voxel: 0.6, ssgi: [3, 8], ssr: 44, contact: 14, volume: [160, 90, 64], march: 40, godrays: 28, bloom: 6, motionBlur: 10, exposure: true, env: 1 }
 ];
 
 // options.graphics : chaque clé absente suit le niveau ; false éteint l'élément ; un nombre règle la force (grain, vignette, sharpen, bloomPower) ou l'échelle (scale).
