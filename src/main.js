@@ -3,8 +3,8 @@ import { gi } from './render/gi/index.js'; // en premier : branche la lumière g
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
-import { setOrder, ORDERS } from './sim/secondaries.js';
-import { setProfile } from './sim/platforms.js';
+import { ORDERS } from './sim/secondaries.js';
+import { COMMANDS } from './ui/commands.js';
 import { schedule } from './sim/director.js';
 import { G } from './render/env.js';
 import { matterInit, matterUpdate, matterGore, wipe } from './render/matter/index.js';
@@ -46,7 +46,6 @@ const progress = (n, text) => { curtain.hidden = false; curtain.classList.remove
 const pack = v => (v?.gen && v.uid !== undefined ? { $gen: v.uid } : v), unpack = (g, v) => (v?.$gen !== undefined ? g.gens.find(o => o.uid === v.$gen) : v);
 
 // Ordres qui ne sont pas des méthodes de la partie, mais que le journal doit aussi rejouer.
-const COMMANDS = { setOrder, setProfile, chooseCell: (g, i) => g.mode?.choose?.(g, i) ?? false };
 
 class App {
   constructor() {
@@ -77,7 +76,7 @@ class App {
     this.game = this.newGame({ map: this.mapId }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
     this.home(); reveal(); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
   }
-  fail(e) { if (e) console.error(e?.stack ?? e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
+  fail(e) { this.failed = true; if (e) console.error(e?.stack ?? e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
 
   // --- Réglages ------------------------------------------------------------------
   choose(k, v) { options[k] = v; this.save(); if (!this.pilot) return; if (k === 'hero' || k === 'level' || k === 'outfit') this.dress(); if (k === 'weapon' || k === 'platform') this.arm(options); }
@@ -104,7 +103,7 @@ class App {
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, copy: o.hero === 'Aurora' ? o.copy : null, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
