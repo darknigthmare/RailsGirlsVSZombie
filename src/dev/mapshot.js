@@ -3,6 +3,7 @@
 // hour=18.5 : heure imposée (config.hour)
 // cam=CAM001 mode=fight|title|shop|end | cx cy cz lx ly lz fov : cadrage libre dans le repère de la plateforme | state='{"dark":1}' : copié dans game.decor | flash=1 : éclair
 // scale=grand : la version Grand Siège de la carte ; py=0..1 : hauteur du réticule.
+// play=MODE015 : mode joué | boss=B001&stage=2&rage=1 : arène de boss | game='{"superCharge":60}' : copié dans la partie
 // q=0..3 : niveau ; off=ssgi,ssr,volumes : éléments éteints ; frames=24 : images de suite, pour poser les accumulations temporelles.
 // window.pose('weather=MET04&u=3') recompose la vue sans reconstruire la carte (tools/qa/maps.mjs s'en sert).
 import { gi } from '../render/gi/index.js';
@@ -33,7 +34,7 @@ export default async function shoot(q0) {
   window.load = async next => { id = next; t0 = performance.now(); const old = world; world = app.world = await createMap(id, { scene, renderer, quality: Q, scale }); old.dispose(); built = Math.round(performance.now() - t0); app.mapId = id; app.warm = false; };
   // Chaque appel recompose la scène pour d'autres paramètres, sans reconstruire la carte.
   window.pose = search => {
-    const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ map: id, seed: num('seed', 11), scale });
+    const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ ...(q.has('play') ? { mode: q.get('play') } : {}), map: id, seed: num('seed', 11), scale });
     if (q.has('hour')) (game.config ??= {}).hour = num('hour', 12);
     horde?.clear(); fx.clear(); app.climate = null; Object.assign(app, { mode, title: mode === 'title' || mode === 'end', time: 5, flash: 0, zoom: num('zoom', 0), precise: num('zoom', 0) > 0, cut: null, pointer: { x: innerWidth / 2 + num('px', 0) * innerWidth / 2, y: innerHeight * num('py', 0.45) } }); options.camera = q.get('cam') ?? 'CAM001';
     // Partie réelle, avancée jusqu'au moment voulu ; la voie et la position demandées restent imposées.
@@ -42,6 +43,7 @@ export default async function shoot(q0) {
     for (let t = 0; t < num('sim', 0); t += STEP) { game.step(STEP, {}); hold(); }
     for (let i = 0; i < many && mode === 'fight'; i++) { const m = game.map.mouth(game.hordeRandom, Math.max(day, 3)), a = 0.15 + 0.6 * i / many, goal = game.gens[i % game.gens.length]; if (goal) game.spawn(['Z001', 'Z001', 'Z002', 'Z021', 'Z022'][i % 11 === 10 ? 3 : i % 7 === 6 ? 4 : i % 3 ? 0 : 2], m.x + (goal.x - m.x) * a, m.z + (goal.z - m.z) * a, { y: a < 0.35 ? m.y ?? 0 : 0 }); }
     for (let i = 0; i < 20 && many; i++) game.step(STEP, {}); hold(); if (q.has('state')) Object.assign(game.decor ??= {}, JSON.parse(q.get('state'))); if (q.has('wear')) (game.decor ??= {}).wear = num('wear', 0);
+    if (q.has('boss')) { game.clearField(); const b = game.startBoss(q.get('boss')); b.stage = num('stage', 0); b.enrage = num('rage', 0); } if (q.has('game')) Object.assign(game, JSON.parse(q.get('game')));
     for (const e of game.drain()) if (e.type === 'spawn') horde?.spawn(e.foe); else if (e.type === 'death') horde?.die(e.foe, e.dir ?? { x: 0, z: -1 }, 'torso');
     const tier = `${q.get('q') ?? q0.get('q') ?? 0}|${q.get('off') ?? q0.get('off') ?? ''}`; if (tier !== app.tier) { app.post.setQuality(Number(tier.split('|')[0]), Object.fromEntries(tier.split('|')[1].split(',').filter(Boolean).map(k => [k, false]))); app.tier = tier; } app.post.cut();
     setSky(app, day, q.get('from') ?? weather, true); if (q.has('from')) { setSky(app, day, weather); app.climate.k = num('k', 0.5); app.climate.cap = app.climate.k; } G.uDamage.value = q.has('wear') ? num('wear', 0) : wearOf(game);
