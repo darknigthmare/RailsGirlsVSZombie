@@ -9,4 +9,4 @@ const SETS = {
   },
   drones({ scene, fx }) { const kinds = Object.keys(DRONE_MODELS), d = new Drones(scene, fx), list = kinds.map((kind, i) => ({ uid: i, kind, x: (i % 5 - 2) * 0.95, y: 1.7 - Math.floor(i / 5) * 0.8, z: 0, target: { x: 3, z: 4 } })); return { width: 5, high: 2.3, tick: (dt, t) => d.update(list, dt, t) }; }
 };
-export async function lab(ctx) { const set = ctx.q.get('set') ?? 'guns'; return (SETS[set] ?? (await import('./fxsets.js')).SETS[set])(ctx); }
+export async function lab(ctx) { const set = ctx.q.get('set') ?? 'guns'; return (SETS[set] ?? SETS.guns)(ctx); }

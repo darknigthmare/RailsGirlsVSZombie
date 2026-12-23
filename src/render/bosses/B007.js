@@ -22,6 +22,7 @@ function serpentHead(b, i, x) {
   for (let j = 0; j < 6; j++) b.add(cone(0.05, 0.3 - j * 0.03, 5), H, i === 2 ? FIN : BONE, ...P(0, 0.42 - j * 0.045, -0.35 + j * 0.15), -0.7); b.add(sphere(0.13, 12), J, GLOW, ...P(0, -0.38, -0.28));
 }
 export const B007 = species('B007', {
+  fitOn: ['throat1', 'throat2', 'throat3'],
   h: 4.9, rage: 0xff5a18, open: 0xffa030, map: { sway: 'idle', rear: 'raise', bitten: 'stuck', writhe: 'down', rearAll: 'raise', spent: 'kneel' },
   build(b) {
     b.s = 1; b.bone('root', null, 0, 0, 0).bone('body', 'root', 0, 1.3, -0.4).chain('tail', 'body', 14, [0, 1.0, -1.4], [0, 0, -3.4]); b.layer(0.045, { k: 0.3, noise: lumps(0.04, 2.2) });

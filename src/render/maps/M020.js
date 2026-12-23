@@ -21,6 +21,7 @@ const GROUND = /* glsl */`{vec2 p=vW.xz;float r=length(p),near=smoothstep(.12,.0
 export default class DeadSiege extends Decor {
   constructor(ctx) {
     super(ctx, 20); const { M, R } = this, q = this.quality, map = MAPS.M020; this.pal = PAL.map(([d, sun, sunColor, zenith, horizon, night]) => ({ d, base: { sunColor, zenith, horizon }, p: { sun, sunColor: [...sunColor], zenith: [...zenith], horizon: [...horizon], night } }));
+    this.view = { free: true, shop: { pos: [3.6, 2.5, -5.4], look: [0.3, 2.1, 1.5] } }; // la tour et l'anneau haut occupent la place de l'orbite par défaut
     this.sky = { hours: this.pal.map(o => [o.d, o.p]), city: 0.7, genesis: 1, fog: 0.8, fogTop: 13, light: 1.5, fill: 0.6, fillColor: rgb(0xa9a0e8), ambient: 1.15, shadow: 36, wind: 1.1, floor: [0.008, 0.007, 0.012], look: { shadow: [0.95, 0.94, 1.14], light: [1.04, 1, 1], sat: 1.12, exposure: 1.2 } };
     const water = this.water = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'sewer', y: -0.4, size: [34, 58], x: 30.5, z: 0, seg: [36, 60, 90][q], depth: '(min(min(p.x-13.4,p.x*1.02-abs(p.y)),4.)*.22-.02)', soft: true, area: 40, flow: [-0.5, 0.1] }); this.waters.push(water);
     const floor = new T.Mesh(new T.CircleGeometry(170, 72).rotateX(-Math.PI / 2), pbr({ color: 0xffffff, roughness: 0.86 }, water.wet({ scale: 1, bump: 0.025, vary: 0, grime: 0.2, crack: 0.8, key: 'quatre', color: GROUND }, { algae: 0.25, caustics: 0.5 }))); floor.receiveShadow = true; this.root.add(floor);
