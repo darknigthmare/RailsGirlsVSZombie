@@ -52,7 +52,8 @@ function relief(q, o, d, x, y, z) {
   const w = (1 - t * t) * (1 - t * t), f = q[o + 16];
   if (role === ROUGH) return amp * w * fbm3(x * f, y * f, z * f, 3, q[o + 20] === 1);
   const u = (x * q[o + 17] + y * q[o + 18] + z * q[o + 19]) * f + q[o + 21]; if (!q[o + 20]) return amp * w * Math.sin(u);
-  const s = 1 - Math.abs(Math.sin(u * 0.5 + 0.35 * Math.sin(u * 0.37 + x * 9))); return amp * w * (s * s * 2 - 0.7);
+  // Plis de tissu : ils serpentent, se rejoignent et meurent, au lieu de faire des anneaux réguliers.
+  const m = noise3(x * 11 + 3, y * 11, z * 11), v = noise3(x * 7, y * 7 + 9, z * 7), s = 1 - Math.abs(Math.sin(u * 0.5 + 0.35 * Math.sin(u * 0.37 + x * 9) + (m - 0.5) * 2.6)); return amp * w * (s * s * 2 - 0.7) * (0.25 + 1.25 * v);
 }
 function field(S, list, n, x, y, z, noise) {
   const q = S.q; let d = 1e3, bump = 0;

@@ -46,7 +46,7 @@ void stamps(vec3 w,vec3 wn,inout vec3 col,inout float rough,inout float metal,in
     vec4 A=texelFetch(tDec,ivec2(0,id),0),B=texelFetch(tDec,ivec2(1,id),0),C=texelFetch(tDec,ivec2(2,id),0);vec3 d=w-A.xyz;vec2 u=vec2(dot(d,B.xyz),dot(d,C.xyz));if(abs(u.x)>1.||abs(u.y)>1.)continue;
     vec3 n=normalize(cross(B.xyz,C.xyz));if(abs(dot(d,n))>A.w||dot(wn,n)<.3)continue;
     vec4 D=texelFetch(tDec,ivec2(3,id),0),E=texelFetch(tDec,ivec2(4,id),0);vec2 ux=vec2(dot(dx,B.xyz),dot(dx,C.xyz))*.5,uy=vec2(dot(dy,B.xyz),dot(dy,C.xyz))*.5;vec4 s=textureGrad(tMark,vec3(u*.5+.5,D.x),ux,uy);float a=s.x*D.y;int mode=int(D.w+.5);
-    if(mode==2){a*=uGore;float dry=smoothstep(12.,80.,uTime-E.w);col=mix(col,mix(E.rgb*(.55+.9*s.z),E.rgb*vec3(.34,.5,.6),dry),a);rough=mix(rough,mix(.12,.62,dry),a);metal*=1.-a;}
+    if(mode==2){a*=uGore;float dry=smoothstep(12.,80.,uTime-E.w);col=mix(col,mix(E.rgb*(.55+.9*s.z),E.rgb*vec3(.34,.5,.6),dry),a);rough=mix(rough,mix(.24,.66,dry),a);metal*=1.-a;}
     else if(mode==1){col=mix(col,mix(vec3(.46,.43,.36)*(.55+.7*s.z),E.rgb*(.5+.7*s.z),s.w),a);rough=mix(rough,.82,a);metal*=1.-a;}
     else if(mode==3){col=mix(col,mix(col*(.35+1.1*s.z),vec3(.56,.55,.53),s.w),a);rough=mix(rough,mix(rough,.34,s.w),a);metal=mix(metal,max(metal,s.w),a);}
     else{col=mix(col,E.rgb*(.2+1.6*s.z),a);rough=mix(rough,D.z,a);metal*=1.-a;}
