@@ -227,11 +227,20 @@ V: C'est la procédure.
 * Vous avancez. Vous vous arrêtez. L'eau s'apaise. Une minute, deux, quatre. Puis elle vient, d'un seul mouvement, comme une débâcle.
 - J'étais lente.
 V: Tu étais à l'heure.
+> non~ | J'ai bien reçu, Freya. Je ne peux pas répondre la même chose. | Vous avez répondu non à Freya, clairement, sans quitter la fréquence. Elle dit qu'un canal ouvert suffit.
+- Reçu.
+* La vapeur passe. Elle ne se ferme pas. Elle respire, deux fois, comme on laisse filer un cordage.
+- J'ai attendu dix-sept hivers une réponse. N'importe laquelle. Toi, tu réponds dans la minute. C'est… bien. Ça fait mal, et c'est bien.
+V: Tu veux que je sorte de l'eau ?
+- Non. L'eau n'y est pour rien. Reste. Elle est à quarante degrés, c'est trop chaud, on souffre ensemble.
+V: On garde les règles ? On dit quand on part, on dit quand on rentre ?
+- On les garde. C'étaient des règles d'équipage, avant. Je les avais juste mises au mauvais endroit.
 =
 - Mes règles. On dit quand on part. On dit quand on rentre. On ne promet pas l'heure. Et si l'un des deux gèle, l'autre ne crie pas. Il vient, il s'assoit.
 V: Et on ramène du pain ?
 - Et on ramène du pain. Tu apprends vite.
-* Son front contre le vôtre est brûlant. Elle vous embrasse sans hâte, avec la certitude tranquille des marées. Au bout du couloir, un vieux marin annonce à la radio, d'une voix de fausset, que tout va très bien pour elle.
+[adulte] * Son front contre le vôtre est brûlant. Elle vous embrasse sans hâte, avec la certitude tranquille des marées. Au bout du couloir, un vieux marin annonce à la radio, d'une voix de fausset, que tout va très bien pour elle.
+[sobre] * Son front contre le vôtre est brûlant. Vous restez ainsi sans hâte, avec la certitude tranquille des marées. Au bout du couloir, un vieux marin annonce à la radio, d'une voix de fausset, que tout va très bien pour elle.
 
 # EVT140 Q05
 * Le conseil a voté : Elysium aura une balise. La Balise du Nord, tenue jour et nuit, pour tous ceux qui appellent. On a demandé à Freya d'en être la gardienne.
@@ -271,7 +280,8 @@ Morgan: MOI JE LE DIS ! ZÉRO !
 - J'ai rangé la vieille radio. Celle à manivelle. Elle est sur l'étagère, près du bol. Elle a mérité.
 V: Et si quelqu'un appelle dessus ?
 - Il t'aura, toi. Tu as le sommeil léger. Moi, je compte dormir.
-* La lampe brûle devant le fjord. Elle ferme la porte, pour la première fois depuis des mois, et ajoute une bûche. L'hiver ne se presse pas. Vous non plus.
+[adulte] * La lampe brûle devant le fjord. Elle ferme la porte, pour la première fois depuis des mois, et ajoute une bûche. L'hiver ne se presse pas. Vous non plus.
+[sobre] * La lampe brûle devant le fjord. Elle ajoute une bûche, vous donne le deuxième bol, et tricote en face de vous jusqu'à ce que la soupe soit froide. L'hiver ne se presse pas. Vous non plus. Quand vous partez, elle dit l'heure, et vous dites la vôtre.
 `,
   talks: `
 Bon vent, aujourd'hui. | On est sous terre. => Oui. C'est pour ça qu'il est bon. | Tu l'entends ? => Dans la gaine C. Il dit « ouest ».

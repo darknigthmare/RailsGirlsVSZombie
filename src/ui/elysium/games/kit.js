@@ -1,4 +1,5 @@
 // Boîte commune des mini-jeux : hasard répétable, entrées, dessin de figures et de décors. Toile virtuelle de 1280 × 720.
+import { see } from '../../text.js';
 export const W = 1280, H = 720, TAU = Math.PI * 2;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 export function random(seed = 1) { let s = seed >>> 0 || 1; const r = () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0; let t = s; t = Math.imul(t ^ (t >>> 13), 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; }; r.pick = l => l[Math.floor(r() * l.length)]; r.mix = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; r.span = (a, b) => a + (b - a) * r(); return r; }
@@ -17,8 +18,8 @@ export class Game {
   end() {}
 }
 export const UI_FONT = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif', HEAD_FONT = '"Bodoni 72", Didot, Charter, Georgia, serif';
-export function txt(g, s, x, y, size = 24, color = '#f6eff2', align = 'left', head = false, max) { g.font = `${head ? 500 : 400} ${size}px ${head ? HEAD_FONT : UI_FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, max); }
-export function wrap(g, s, x, y, size, width, color = '#f6eff2', align = 'left', head = false, gap = 1.3) { g.font = `${head ? 500 : 400} ${size}px ${head ? HEAD_FONT : UI_FONT}`; const out = []; let l = ''; for (const w of s.split(' ')) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > width && l) { out.push(l); l = w; } else l = t; } out.push(l); out.forEach((q, i) => txt(g, q, x, y + i * size * gap, size, color, align, head)); return y + out.length * size * gap; }
+export function txt(g, s, x, y, size = 24, color = '#f6eff2', align = 'left', head = false, max) { g.font = `${head ? 500 : 400} ${size}px ${head ? HEAD_FONT : UI_FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(see(s), x, y, max); }
+export function wrap(g, s, x, y, size, width, color = '#f6eff2', align = 'left', head = false, gap = 1.3) { g.font = `${head ? 500 : 400} ${size}px ${head ? HEAD_FONT : UI_FONT}`; const out = []; let l = ''; for (const w of see(s).split(' ')) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > width && l) { out.push(l); l = w; } else l = t; } out.push(l); out.forEach((q, i) => txt(g, q, x, y + i * size * gap, size, color, align, head)); return y + out.length * size * gap; }
 export function box(g, x, y, w, h, fill, line, lw = 2) { if (fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.strokeRect(x, y, w, h); } }
 export function disc(g, x, y, r, fill, line, lw = 2, sy = 1) { g.beginPath(); g.ellipse(x, y, Math.max(0, r), Math.max(0, r * sy), 0, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } }
 export function poly(g, pts, fill, line, lw = 2, open = false) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (!open) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); } }

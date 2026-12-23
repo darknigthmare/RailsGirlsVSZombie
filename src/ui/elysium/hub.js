@@ -9,7 +9,9 @@ import { SERVICES } from './services.js';
 import * as life from './life.js';
 import { FESTIVALS } from '../../meta/economy.js';
 import { CAST, room, ROOMS } from '../../data/elysium/index.js';
-import { PLAN } from './plans.js';
+import { PLAN, roomAt } from './plans.js';
+import { ageOf } from './growth.js';
+import { L } from '../text.js';
 
 export const hubs = { now: null };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -24,23 +26,23 @@ export class Hub {
   }
   hide(q) { const n = document.querySelector(q); if (!n) return null; const old = n.hidden; n.hidden = true; return [n, old]; }
   close(quiet) {
-    if (this.closed) return; this.closed = true; for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
+    if (this.closed) return; this.hush(); this.closed = true; for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
   }
   // Quitter pour lancer un siège : la sortie d'abord, la partie ensuite.
   async launch(config) { this.close(); await this.app.start?.(config); }
 
   // --- État ---------------------------------------------------------------------------------------------------
   refresh() {
-    const { p } = this; this.depot.populate({ open: id => life.isOpen(p, id), slot: life.HOURS.indexOf(life.hour(p)), heroes: life.recruited(p).map(name => ({ name, room: life.whereIs(p, name) })), people: life.people(p), crowd: life.crowd(p) });
-    const e = p.data.evening, r = p.data.resources; this.top.replaceChildren(el('div', {}, el('h2', {}, 'Elysium'), el('div.when', {}, `Soirée ${e.count + 1}, ${life.hour(p)}`, el('span.dots', { title: `${e.moments} moment${e.moments > 1 ? 's' : ''} ce soir`, role: 'img', 'aria-label': `${e.moments} moments restants` }, [0, 1, 2].map(i => el(i < e.moments ? 'i.on' : 'i'))))), el('div.purse', {}, cost(r)));
+    const { p } = this; this.depot.populate({ age: ageOf(life.chapter(p)), open: id => life.isOpen(p, id), slot: life.HOURS.indexOf(life.hour(p)), heroes: life.recruited(p).map(name => ({ name, room: life.whereIs(p, name) })), people: life.people(p), crowd: life.crowd(p) });
+    const e = p.data.evening, r = p.data.resources; this.top.replaceChildren(el('div', {}, el('h2', {}, 'Elysium'), el('div.when', {}, L`Soirée ${e.count + 1}, ${life.hour(p)}`, el('span.dots', { title: L`${e.moments} moment${e.moments > 1 ? 's' : ''} ce soir`, role: 'img', 'aria-label': L`${e.moments} moments restants` }, [0, 1, 2].map(i => el(i < e.moments ? 'i.on' : 'i'))))), el('div.purse', {}, cost(r)));
     const go = (label, ic, view, ...a) => button(label, () => this.show(view, ...a), { icon: ic }); this.quick.replaceChildren(button('Partir', () => this.close(), { icon: 'back' }), go('Pilotes', 'heart', 'roster'), go('Conversations', 'duo', 'duos'), go('Boutiques', 'shop', 'shops'), go('Atelier', 'craft', 'craft'), go('Recherche', 'lab', 'research'), go('Infirmerie', 'cross', 'clinic'), go('Garde-robe', 'hanger', 'wardrobe'), go('Mini-jeux', 'play', 'arcade'), go('Festivals', 'film', 'festivals'), go('Trophées', 'cup', 'trophies'), go('Dossiers', 'fold', 'files'), el('span.gap'), button(e.moments ? 'Laisser passer la nuit' : 'La nuit passe', () => this.night(), { icon: 'moon', cls: e.moments ? null : 'main' }));
   }
   async night() {
     if (this.busy) return; this.busy = true; await this.veil(true); const r = life.nextNight(this.p); this.map(); this.refresh(); await wait(350); await this.veil(false); this.busy = false;
-    const news = [...r.research.map(x => `Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => `Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else this.toast(`Soirée ${r.evening + 1}. Trois moments devant vous.`);
+    const news = [...r.research.map(x => L`Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => L`Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else this.toast(L`Soirée ${r.evening + 1}. Trois moments devant vous.`);
   }
   // Annonce le résultat d'un geste d'affinité.
-  gain(name, r) { if (!r) return; this.toast(`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
+  gain(name, r) { if (!r) return; this.toast(L`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(L`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
   voice(name, text) { const n = Math.max(2, Math.min(12, Math.round(text.length / 9))); try { this.app.sound?.voice?.(name, 'talk' + n); } catch { /* voix absente : le texte suffit */ } }
@@ -55,7 +57,7 @@ export class Hub {
   draw(fresh) {
     const now = this.stack.at(-1); if (!now) return; const c = this.cards[now.view], scroll = this.panel.querySelector('.escroll,.eside')?.scrollTop ?? 0, key = document.activeElement?.dataset?.k; if (fresh) c.enter?.(this, ...now.args);
     const body = c.view(this, ...now.args), side = c.side; const close = el('button.eclose', { onclick: () => this.back(), 'aria-label': 'Retour' }, icon('back')); const root = side ? el(`aside.eside${side === 'wide' ? '.wide' : ''}`, {}, body) : el('section.efull', {}, body); const head = root.querySelector('.ehead'); if (head) head.append(close); else root.prepend(close);
-    if (!fresh) root.style.animation = 'none'; this.panel.replaceChildren(root); this.quick.hidden = true; this.top.hidden = !side; this.top.classList.toggle('short', !!side); const sc = this.panel.querySelector('.escroll,.eside'); if (!fresh && sc) sc.scrollTop = scroll; (key && root.querySelector(`[data-k="${CSS_escape(key)}"]`) || root.querySelector('[data-first]') || focusables(root)[0])?.focus({ preventScroll: true });
+    if (!fresh) root.style.animation = 'none'; this.panel.replaceChildren(root); this.quick.hidden = true; this.top.hidden = !side; this.top.classList.toggle('short', !!side); const sc = this.panel.querySelector('.escroll,.eside'); if (!fresh && sc) sc.scrollTop = scroll; (key && root.querySelector(`[data-k="${CSS_escape(key)}"]`) || root.querySelector('[data-first]') || focusables(root).find(b => !b.matches('.eclose')) || focusables(root)[0])?.focus({ preventScroll: true });
   }
   layer(node, owner) { this.over.replaceChildren(...(node ? [node] : [])); this.owner = node ? owner : null; this.panel.hidden = this.pins.hidden = !!node; this.top.hidden = !!node || (this.stack.length && !this.cards[this.stack.at(-1).view].side); this.quick.hidden = !!node || !!this.stack.length; }
   async scene(kind, ...args) { if (this.busy) return; this.busy = true; try { const r = await SCENES[kind](this, new Play(this), ...args); this.busy = false; this.refresh(); if (this.stack.length) this.draw(true); else this.map(); return r; } finally { this.busy = false; } }
@@ -65,8 +67,8 @@ export class Hub {
 
   // --- Entrées --------------------------------------------------------------------------------------------------------
   bind() {
-    this.ears = []; const on = (t, n, f, o) => { t.addEventListener(n, f, o); this.ears.push([t, n, f, o]); }, cv = this.app.renderer.domElement, touches = new Map(); let drag = null, pinch = 0; const ground = e => e.target === this.root || e.target === this.pins || e.target === this.panel || e.target === this.over;
-    on(this.root, 'pointerdown', e => { this.app.sound?.start?.(); if (this.owner || !ground(e)) return; touches.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, far: 0 }; pinch = 0; });
+    this.ears = []; this.hint = null; const on = (t, n, f, o) => { t.addEventListener(n, f, o); this.ears.push([t, n, f, o]); }, cv = this.app.renderer.domElement, touches = new Map(); let drag = null, pinch = 0; const ground = e => e.target === this.root || e.target === this.pins || e.target === this.panel || e.target === this.over;
+    on(this.root, 'pointerdown', e => { this.hold(e.pointerType === 'mouse' ? 'key' : 'touch'); this.app.sound?.start?.(); if (this.owner || !ground(e)) return; touches.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, far: 0 }; pinch = 0; });
     on(this.root, 'pointermove', e => { this.depot.drift = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; if (this.owner) return; const was = touches.get(e.pointerId); if (was) { touches.set(e.pointerId, e); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) this.depot.zoom(pinch / d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); pinch = d; drag = null; } else if (drag) { drag.far += Math.hypot(e.clientX - was.clientX, e.clientY - was.clientY); if (drag.far > 9 && !this.stack.length) this.depot.pan(e.clientX - was.clientX, e.clientY - was.clientY); } } if (!touches.size && ground(e)) this.point(e.clientX, e.clientY); else if (!touches.size) this.depot.hover = null; });
     const up = e => { touches.delete(e.pointerId); if (drag && drag.far < 9 && e.type === 'pointerup') this.tap(e.clientX, e.clientY); drag = null; }; on(this.root, 'pointerup', up); on(this.root, 'pointercancel', up); on(this.root, 'wheel', e => { if (this.owner || !ground(e) || this.stack.length) return; e.preventDefault(); this.depot.zoom(Math.exp(e.deltaY * 0.0012), e.clientX, e.clientY); }, { passive: false });
     on(window, 'keydown', e => this.keydown(e), true); on(window, 'keyup', e => { if (this.gameNow) this.gameNow.keyup?.(e); e.stopImmediatePropagation(); }, true); cv.style.cursor = '';
@@ -83,26 +85,39 @@ export class Hub {
     if (k === 'ok') { const a = document.activeElement; if (a && a !== this.root && this.root.contains(a)) { a.click(); return true; } if (this.depot.hover) { this.home = false; this.show('room', this.depot.hover); } return true; }
     if (k === 'menu') { focusables(this.quick)[0]?.focus(); return true; } return false;
   }
+  // Dernier appareil utilisé : l'aide de la manette n'apparaît que pour qui la tient.
+  hold(d) { if (this.device === d) return; this.device = d; if (d === 'pad') { if (!this.hint) this.root.append(this.hint = el('div.ehint', {}, [['A', 'Ouvrir'], ['B', 'Retour'], ['Start', 'Services'], ['LT RT', 'Zoom']].map(([k, n]) => el('span', {}, el('kbd', {}, k), ' ', el('span', {}, n))))); } else if (this.hint) { this.hint.remove(); this.hint = null; } }
   keydown(e) {
-    e.stopImmediatePropagation(); if (this.gameNow?.keydown?.(e)) return; const typing = e.target.matches?.('input,select'); if (typing && e.code !== 'Escape') return; if (e.ctrlKey || e.metaKey || e.altKey) return;
+    e.stopImmediatePropagation(); this.hold('key'); if (this.gameNow?.keydown?.(e)) return; const typing = e.target.matches?.('input,select'); if (typing && e.code !== 'Escape') return; if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Escape: 'back', Backspace: 'back', Enter: 'ok', Space: 'ok', KeyM: 'menu' }[e.code]; if (!k) return; if (e.repeat && !['left', 'right', 'up', 'down'].includes(k)) { e.preventDefault(); return; } if (this.act(k)) e.preventDefault();
   }
   pad(dt) {
     const g = navigator.getGamepads?.().find(q => q?.connected); if (!g) return; const b = i => !!g.buttons[i]?.pressed, x = g.axes[0] ?? 0, y = g.axes[1] ?? 0; if (this.gameNow?.pad) { this.gameNow.pad(g); }
     const now = { left: b(14) || x < -0.55, right: b(15) || x > 0.55, up: b(12) || y < -0.55, down: b(13) || y > 0.55, ok: b(0), back: b(1), menu: b(9) };
+    if (Object.values(now).some(Boolean)) this.hold('pad'); if (this.hint) this.hint.hidden = !!this.stack.length || !!this.owner;
     for (const [k, v] of Object.entries(now)) { const h = this.held[k] ?? 0; this.held[k] = v ? h + dt : 0; if (v && (h === 0 || (h > 0.38 && ['left', 'right', 'up', 'down'].includes(k)))) { if (h > 0.38) this.held[k] = 0.26; if (!this.gameNow || !this.gameNow.running) this.act(k); } } const z = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0); if (Math.abs(z) > 0.1 && !this.stack.length && !this.owner) this.depot.zoom(1 - z * dt * 1.4);
   }
 
   // --- Image -------------------------------------------------------------------------------------------------------------
   frame(dt) {
-    if (this.closed) return; this.pad(dt); if (this.gameNow) { this.gameNow.frame(dt); } else { this.depot.update(dt); this.depot.render(dt); this.labels(); }
+    if (this.closed) return; this.pad(dt); if (this.closed) return; if (this.gameNow) { this.gameNow.frame(dt); } else { this.depot.update(dt); this.depot.render(dt); this.labels(); this.murmur(dt); }
     this.app.sound?.update?.({ mode: 'hub', playing: true, room: this.place ?? this.stack.find(s => s.view === 'room')?.args[0] ?? 'Q15', quality: this.app.quality });
   }
   labels() {
     const d = this.depot, list = []; if (d.away || d.scenery || this.owner) { if (this.pins.childNodes.length) this.pins.replaceChildren(); this.pinned = null; return; }
-    if (d.hover && !this.stack.length) { const r = room(d.hover), q = PLAN[d.hover], n = life.present(this.p, r.id), who = [...n.heroes, ...n.people.map(x => x.name)]; list.push({ k: r.id, cls: '.room', at: () => d.project(v3(q.x, q.y + 3.72, 3)), make: () => [r.name, el('small', {}, life.isOpen(this.p, r.id) ? who.slice(0, 3).join(', ') + (who.length > 3 ? ` et ${who.length - 3} autres` : '') : `chapitre ${r.open}`)] }); }
-    const inside = this.stack[0]?.view === 'room' ? this.stack[0].args[0] : null; if (inside || d.cam.h < 13) for (const [name, a] of d.actors) { if (name.startsWith('civil') || (inside && a.room !== inside)) continue; const at = d.pin(name); if (at && at.x > 0 && at.x < innerWidth && at.y > 30 && at.y < innerHeight) list.push({ k: name, cls: '', c: CAST[name]?.home.accent, at: () => at, make: () => [name, CAST[name] && life.nextEvent(this.p, name) && icon('star')] }); }
+    if (d.hover && !this.stack.length) { const r = room(d.hover), q = PLAN[d.hover], n = life.present(this.p, r.id), who = [...n.heroes, ...n.people.map(x => x.name)]; list.push({ k: r.id, cls: '.room', at: () => d.project(v3(q.x, q.y + 3.72, 3)), make: () => [r.name, el('small', {}, life.isOpen(this.p, r.id) ? who.slice(0, 3).join(', ') + (who.length > 3 ? L` et ${who.length - 3} autres` : '') : L`chapitre ${r.open}`)] }); }
+    const inside = this.stack[0]?.view === 'room' ? this.stack[0].args[0] : null; if (inside || d.cam.h < 13) for (const [name, a] of d.actors) { if (name.startsWith('civil') || (inside && a.room !== inside)) continue; const at = d.pin(name); if (at && at.x > 0 && at.x < innerWidth && at.y > 30 && at.y < innerHeight) list.push({ k: name, cls: '', c: CAST[name]?.home.accent, at: () => at, make: () => [name, CAST[name] && life.nextMoment(this.p, name) && icon('star')] }); }
     const key = list.map(l => l.k).join() + this.p.data.evening.moments; if (key !== this.pinned) { this.pinned = key; this.pins.replaceChildren(...list.map(l => el('div.pin' + l.cls, { css: l.c ? `--c:${l.c}` : '' }, l.make()))); } list.forEach((l, i) => { const a = l.at(), n = this.pins.children[i]; n.style.left = a.x.toFixed(1) + 'px'; n.style.top = Math.max(34, a.y).toFixed(1) + 'px'; });
+  }
+  // Bavardages : quand on regarde une salle, on finit par entendre ce qui s'y dit. Une bulle au-dessus de la personne, jamais de fenêtre.
+  hush() { if (this.bubble) { this.bubble.node.remove(); this.bubble = null; } if (this.lines) { this.lines = null; this.depot.chat(null); } }
+  murmur(dt) {
+    const d = this.depot, view = this.stack.at(-1), id = view?.view === 'room' ? view.args[0] : !view && d.cam.h < 13 ? roomAt(d.cam.x, d.cam.y) : null;
+    if (id !== this.near || this.owner || d.away || d.scenery || this.gameNow) { this.hush(); this.near = id; this.pause = 2.2; if (this.owner || d.away || d.scenery || this.gameNow) return; } if (!id || !life.isOpen(this.p, id)) return;
+    if (this.bubble) { const b = this.bubble, at = d.pin(b.name); b.left -= dt; if (!at || b.left <= 0) { b.node.remove(); this.bubble = null; this.pause = this.lines?.length ? 0.35 : 6; if (!this.lines?.length) { this.lines = null; d.chat(null); } } else { const w = b.w ??= b.node.offsetWidth / 2 + 8, side = this.panel.querySelector('.eside')?.getBoundingClientRect(), right = side && side.left > 200 ? side.left : innerWidth; b.node.hidden = at.y < 60 || at.x < 0 || at.x > right; b.node.style.left = Math.max(w, Math.min(right - w, at.x)).toFixed(1) + 'px'; b.node.style.top = Math.max(96, at.y - 38).toFixed(1) + 'px'; } return; }
+    if ((this.pause -= dt) > 0) return; if (!this.lines?.length) { this.said = (this.said ?? 0) + 1; this.lines = [...life.chatter(this.p, id, this.said)]; if (!this.lines.length) { this.pause = 8; return; } this.lines.cast = [...new Set(this.lines.map(l => l.who))]; }
+    const l = this.lines.shift(), name = l.who ?? d.someone(id, this.said); if (!name || !d.pin(name)) { this.lines = null; this.pause = 4; return; } const to = this.lines?.cast?.find(w => w && w !== l.who) ?? null;
+    d.chat(name, to, /[!]/.test(l.text) ? (l.text.length % 2 ? 'laugh' : 'wave') : /^…|[?]/.test(l.text) ? 'think' : l.text.length % 3 ? 'talk' : 'shrug'); const node = el('div.ebulle', { css: CAST[l.who] ? `--c:${CAST[l.who].home.accent}` : '', 'aria-hidden': 'true' }, l.text); this.pins.after(node); this.bubble = { node, name, left: 1.7 + l.text.length * 0.052 };
   }
   get free() { return ROOMS.filter(r => life.isOpen(this.p, r.id)); }
 }

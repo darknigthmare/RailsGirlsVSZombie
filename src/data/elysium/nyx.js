@@ -212,14 +212,27 @@ V: Avec anniversaires et tout.
 > avant | Moi aussi. Et je le dis avant, moi aussi. | Vous avez dit à Nyx que vous l'aimiez avant d'ouvrir le carnet. L'ordre comptait.
 - Avant. T'as dit avant. … Répète un peu pour voir ?
 V: Moi aussi. Page douze ou pas.
-> embrasser | Je peux t'embrasser, avant la page douze ? | Vous avez demandé un baiser à Nyx avant la page douze. Il avait un goût de réglisse.
+> embrasser+ | Je peux t'embrasser, avant la page douze ? | Vous avez demandé un baiser à Nyx avant la page douze. Il avait un goût de réglisse.
 - … Ouais. Ouais, j'crois que c'est médicalement recommandé.
 * C'est doux, presque prudent. Une fille qui défonce les portes, et qui frappe avant d'entrer.
+> serrer- | Lui prendre les deux mains, carnet compris. | Vous avez pris les mains de Nyx par-dessus la page douze. Elle a serré la première, et le plus fort.
+- T'as les mains moites.
+V: C'est les tiennes.
+- … Ouais. C'est les miennes. Lâche pas, hein.
+> non~ | T'es une des personnes que je préfère au monde. Mais pas de cette manière. | Vous avez dit non à Nyx avant la page douze. Elle a dit que l'ordre était bon.
+- Outch. … Attends, je vérifie. Non, ça va. J'ai encore toutes mes dents.
+V: Tu voulais qu'on te ménage pas.
+- Ouais, ben c'est réussi ! T'as pas fait les yeux, au moins. C'est le principal. J'supporte tout sauf les yeux.
+V: Et pour la page douze ?
+- Pour la page douze, tu bouges pas d'ici. C'était pas une condition, le reste. Un pote, ça tient aussi le carnet.
+- Allez. On ouvre. Un, deux… Attends. Ça descend, ça ?
+* Ça descend. Elle regarde la courbe, puis vous. Elle vous met un coup de poing dans l'épaule, assez fort, et ne retire pas sa main.
 =
 - Conditions ! Pas de pitié. Jamais. Et si j'fais une blague sur ma mort, tu ris ou tu m'engueules, mais tu fais pas les yeux.
 V: Pas les yeux. Promis.
 - Bon. On ouvre. Un, deux… Attends. Ça descend, ça ?
-* Ça descend. Elle regarde la courbe, puis vous, puis la courbe. Elle éteint la lampe du labo : ses bras brillent à peine. « Viens, dit-elle. J'ai du temps à perdre, maintenant. Avec toi. »
+[adulte] * Ça descend. Elle regarde la courbe, puis vous, puis la courbe. Elle éteint la lampe du labo : ses bras brillent à peine. « Viens, dit-elle. J'ai du temps à perdre, maintenant. Avec toi. »
+[sobre] * Ça descend. Elle regarde la courbe, puis vous, puis la courbe. Elle éteint la lampe du labo : ses bras brillent à peine. « Viens, dit-elle. On monte sur le toit. J'ai du temps à perdre, maintenant. » Elle ne lâche pas votre manche de toute la nuit.
 
 # EVT070 Q01
 * Le grand mur nord, trente mètres de béton gris. Nyx a demandé des échelles, quarante seaux et tout le monde.
@@ -253,9 +266,11 @@ V: Heureusement.
 - J'ai répondu au conseil. S'il faut couper le lien, on coupe. Et si j'm'éteins un peu, ben… tu m'as en couleur.
 V: Et si tu ne t'éteins pas ?
 - Alors t'es dans de beaux draps. J'ai commencé un calendrier. J'ai mis des trucs dessus. Des trucs en OCTOBRE.
-* Au Terrier, le hamac est fait pour une personne. Il en porte très bien deux. Au plafond, la plante a fait une quatrième fleur.
+[adulte] * Au Terrier, le hamac est fait pour une personne. Il en porte très bien deux. Au plafond, la plante a fait une quatrième fleur.
+[sobre] * Au Terrier, le hamac est fait pour une personne. Vous prenez le fauteuil crevé. Au plafond, la plante a fait une quatrième fleur.
 - J'veux rester. Voilà. C'est mon truc le plus punk.
-* Elle souffle sur la lampe. On ne voit plus que ses bras, à peine, comme une ville au loin. Puis elle tire le rideau.
+[adulte] * Elle souffle sur la lampe. On ne voit plus que ses bras, à peine, comme une ville au loin. Puis elle tire le rideau.
+[sobre] * Vous parlez jusqu'à ce que la lampe s'épuise. On ne voit plus que ses bras, à peine, comme une ville au loin. Elle s'endort au milieu d'une insulte. Vous tirez le rideau en partant.
 `,
   talks: `
 Tu sais que si tu lèches le mur du collecteur, t'as la langue qui picote ? | Tu as LÉCHÉ le mur ? => Deux ans sans télé. On s'occupe. | Quel goût ? => Citron. Un citron qui t'en veut.

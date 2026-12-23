@@ -209,11 +209,19 @@ V: Promis.
 > main | Prendre sa main, terre comprise. | Vous avez répondu en lui prenant la main. Elle avait de la terre partout.
 - C'est oui ? C'est un oui avec de la terre dessus ? Dis-le quand même, une fois, que je l'aie avec le son.
 V: C'est oui.
+> non~ | Pas comme ça, Ashley. Mais je suis là, et je reste. | Vous avez dit non à Ashley, sans blague. Elle a remonté la porte, et elle est revenue s'asseoir.
+- Ah. D'accord. Attends. J'avais trois pages pour ce cas-là, justement. … Je n'en ai plus besoin d'aucune, en fait.
+V: Tu veux que je sorte par la porte démontée ?
+- Surtout pas ! C'est moi qui l'ai démontée, c'est moi qui m'enfuis. Et je ne m'enfuis pas. Tu as vu ? Je suis toujours là. Record personnel.
+V: Ça ne change rien aux deux tasses du matin.
+- Ça ne change rien aux deux tasses. Ça pique un peu. Demain ça piquera moins. Passe-moi le tournevis, on a un gond à remettre.
+* Vous remettez la porte à deux. Elle est droite, pour une fois. Ashley la regarde, la penche exprès d'un centimètre, et déclare que maintenant, oui.
 =
 - Conditions ! J'ai des conditions. On se le dit si ça ne va plus. On ne fait pas semblant. Et tu ne ris à mes blagues que si elles sont bonnes.
 V: Ça va faire beaucoup de silences.
 - Je sais. C'est bien, maintenant, les silences.
-* Elle vous embrasse au milieu d'un mot. Plus tard, en remontant, elle remet la porte du jardin sur ses gonds. De travers. Vous fermez derrière vous.
+[adulte] * Elle vous embrasse au milieu d'un mot. Plus tard, en remontant, elle remet la porte du jardin sur ses gonds. De travers. Vous fermez derrière vous.
+[sobre] * Elle pose son front contre votre épaule, une seconde, deux, et ne dit rien de drôle. Plus tard, en remontant, elle remet la porte du jardin sur ses gonds. De travers. Vous vous dites bonne nuit trois fois, dans trois couloirs différents.
 
 # EVT010 Q17
 * Un sac postal est arrivé avec le convoi du matin. Martha l'a posé sur le canapé, au milieu des mascottes, sans un mot de plus.
@@ -250,8 +258,10 @@ V: Et ils ont couru avec toi.
 - Pendant longtemps j'ai cru qu'on m'aimait bien parce que j'étais drôle. Que si je m'arrêtais, la salle se viderait.
 V: La salle est toujours là.
 - Je vois ça. Elle a même enlevé ses chaussures.
-- Reste ce soir. Pas pour rire. Juste reste.
-* Trente et une mascottes montent la garde devant la porte. Elle éteint la lampe elle-même. De l'autre côté, on n'entend rien, et c'est exactement ce qu'elle voulait.
+[adulte] - Reste ce soir. Pas pour rire. Juste reste.
+[adulte] * Trente et une mascottes montent la garde devant la porte. Elle éteint la lampe elle-même. De l'autre côté, on n'entend rien, et c'est exactement ce qu'elle voulait.
+[sobre] - Reste encore un peu. Pas pour rire. Juste un peu.
+[sobre] * Trente et une mascottes montent la garde. Vous restez jusqu'à ce qu'elle s'endorme assise, une lettre à la main. Vous posez la couverture rose, côté rose, et vous sortez sans faire de bruit. Le lendemain, il y a deux tasses devant votre porte.
 `,
   talks: `
 Si tu étais une mascotte, tu serais quoi ? Attention, c'est noté. | Un hérisson. => Piquant dehors, moelleux dedans. Classique. Approuvé. | Je refuse d'être rembourré. => Trop tard. Je t'ai déjà trouvé un chapeau.
