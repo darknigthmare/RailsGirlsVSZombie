@@ -2,28 +2,32 @@
 
 ## Où en est le jeu
 
-Version 0.70, le 22 décembre 2026. Vérifié par `npm test` (parties complètes simulées), par une partie jouée au clavier, à la souris et au tactile dans Chromium, et par captures des scènes clés. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique.**
+Version 0.80, le 23 décembre 2026. Toute la bible tourne dans le navigateur, entièrement faite par le code. Vérifié par `npm test` (parties, missions et duels de boss simulés jusqu'au bout), par des parties jouées dans Chromium au clavier, au tactile et à la manette simulée, et par des captures. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique, ni écoutée.**
 
 | Système | Dans le jeu | Statut |
 |---|---|---|
-| Rail, visée, tir, chaleur, recharge | Complet, zones de dégâts et membres | tested |
-| Trois armes | M60, Minigun, Cryo, chiffres de la bible | tested |
-| Quatre infectés | Corps organiques, démarches, blindage, crachat | tested |
-| Générateurs | 5 types ; l'emplacement est choisi par le jeu | prototype partiel |
-| Charge et prévision | Règles de la bible, phrase affichée en boutique | tested |
-| Horde | Budget, formations, graine | tested |
-| Boutique | 15 cartes sur 40, 2 modules, renouvellement, réparation. Pas de verrou | prototype partiel |
-| Judgment | Tir guidé, nuages percés, sol vitrifié | prototype |
-| Executioner | Trois phases, attaques annoncées | tested |
-| Pilotes | Kits d'Ashley et Raven actifs ; modèles faits par le code, sans expressions ni voix | placeholder |
-| Tenues | 6 styles, portables en combat ; pas encore à trouver en jeu | placeholder |
-| Météo | MET01 à MET06, visuelle : sans effet sur les règles | prototype |
-| Gore, mouvements, flashs, météo réduits | Réglages séparés et mémorisés | prototype |
-| Audio | Armes, horde, tonnerre, musique en couches, tous synthétisés | prototype |
-| Tactile, manette | Tactile vérifié ; manette codée, jamais essayée | prototype |
-| Sauvegarde | Réglages et dernier résultat. Pas de reprise de partie | à faire |
+| Rail, visée, tir, chaleur, recharge | Complet, zones de dégâts, membres, postures | tested |
+| Arsenal | 60 armes et 4 secrètes, 180 évolutions, armes secondaires, 20 plateformes | tested |
+| Bestiaire | 80 infectés, mutations, élites, comportements propres | tested |
+| Boss | 30 boss et Omega, phases, points faibles, arènes | tested |
+| Générateurs | 12 types, placement libre, énergie, réparation | tested |
+| Boutique et cartes | 200 cartes, fusions, armures, drones, modules, verrou, vente | tested |
+| Super-armes | 10 super-armes et leurs variantes | tested |
+| Pilotes | 20 kits, compétences, signatures, défenses, duos | tested |
+| Modèles des pilotes | Corps, visages, 80 coiffures, expressions. Faits par le code, sans sculpture ni voix enregistrée | placeholder |
+| Tenues | 300 costumes, trois niveaux et version Tactical, à trouver en combat ou au QG | prototype |
+| Lieux | 20 cartes avec pièges, dégradation et météo propre | prototype |
+| Météo et heure | MET01 à MET10, effets sur les règles, cycle du jour | tested |
+| Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. La coopération est locale seulement (D43) | tested |
+| Elysium | QG visitable, affinité, romances facultatives, mini-jeux, photo | prototype |
+| Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie | tested |
+| Audio | Armes, horde, boss, météo, musique en couches, toutes synthétisées. Jamais écouté par une personne | prototype |
+| Options et accessibilité | Français et anglais, commandes à redéfinir, trois palettes de couleurs, gore, tenue, mouvement, texte | prototype |
+| Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |
 
-Les huit défauts relevés sur l'ancien prototype (tirs perdus, boss trop court, charge gagnée d'avance, etc.) ont disparu avec sa réécriture.
+### Équilibre des héroïnes
+
+Mesuré par `tools/balance/heroes.mjs force`, avec un tireur automatique et l'arme W001. Les vingt tiennent entre −6 % et +6 % de la force moyenne, à quelques points d'erreur près. La cible du [chapitre 4](04-heroines.md), ±5 points de victoires, se jugera avec de vrais joueurs. Pour Morgan, Raven, Elena, Bianca et Yuki, la mesure date de leur dernier réglage ; pour les autres, elle date de la passe précédente.
 
 ## La slice
 
@@ -40,7 +44,7 @@ Chaque lot se termine par quelque chose qui tourne dans le navigateur.
 | Lot | Livrable | Terminé quand |
 |---|---|---|
 | L0 Assainir | Règles séparées, tests, vérification automatique | Fait en 0.70 |
-| L1 Preuve visuelle | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Première version en 0.70. Reste à juger par vous et à mesurer sur un vrai PC |
+| L1 Preuve visuelle | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Deuxième version en 0.80. Reste à juger par vous et à mesurer sur un vrai PC |
 | L2 Tension | Équilibrage confronté à de vrais joueurs | Taux de victoire à ±15 points de la simulation |
 | L3 Ressenti | Impacts, recul, sons, corps qui tombent | Dix minutes de tir plaisent *sans* objectif |
 | L4 Décisions | Placement libre, 40 cartes, verrou | Deux joueurs font des parties visiblement différentes |
@@ -50,6 +54,8 @@ Chaque lot se termine par quelque chose qui tourne dans le navigateur.
 | L8 Confort | Reprise de partie, options, accessibilité, manette | Reprise sans perte ni doublon |
 | L9 Test public | Dix testeurs, corrections | Critère de réussite atteint |
 | LU Unreal | Portage, quand le web aura prouvé le jeu | Une partie rejouée à l'identique dans les deux versions |
+
+En 0.80, le contenu des lots L4 à L8 et des vagues V1 à V4 existe dans une première version jouable. Ce qui manque est leur critère de fin : des joueurs, une vraie carte graphique, des modèles sculptés et des voix. Le chapitre dit donc « existe », pas « terminé ».
 
 **Porte.** L9 règle l'*ordre*, pas le contenu : la première partie complète doit être excellente avant qu'on en produise vingt. Rien n'est retiré de la 1.0.
 

@@ -1,2 +1,2 @@
 import { slice } from './pilots-tenues.mjs';
-slice(1, 5);
+slice(1, 19);

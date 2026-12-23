@@ -1,6 +1,6 @@
 # 19 — Rendu next-gen : lumière, ciel, météo, eau, effets
 
-**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. Une première partie tourne dans la version web 0.70 (tableau ci-dessous) ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
+**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. L'essentiel tourne dans la version web 0.80 (tableau ci-dessous), au statut `prototype` ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
 
 ## Ce que « AAA » veut dire ici
 
@@ -12,17 +12,18 @@
 
 ## Ce qui tourne sur le web
 
-| Besoin | Dans le navigateur, version 0.70 | Pas encore | Avec Unreal, plus tard |
+| Besoin | Dans le navigateur, version 0.80 | Pas encore | Avec Unreal, plus tard |
 |---|---|---|---|
-| Lumière indirecte | Ciel du moment capturé en lumière ambiante, occlusion ambiante en Ultra | Rebonds de lumière entre objets | Lumen |
-| Lumières | Tirs, néons, générateurs et explosions éclairent la rue ; ombres du soleil | Ombres des autres lampes | MegaLights |
-| Ciel et nuages | Nuages en volume, dix heures du jour, éclairs dans la masse, trou de Judgment | Ombres de nuages au sol | Volumetric Cloud |
-| Brume | Brume en hauteur, rayons venus du ciel | Volumes éclairés par les tirs | Brouillard volumétrique |
-| Eau | Flaques qui grandissent, vrais reflets, ondes de pluie, gouttes sur l'écran | Mer, eau qui monte, rivières | Water |
-| Matières | Usure, saleté et humidité calculées partout, intérieurs derrière les vitres | Textures sculptées | Nanite |
-| Personnages | Trois tons, contour, coutures nettes, cheveux et tissus au vent | Visages animés, modèles sculptés | Groom, Chaos Cloth |
-| Effets | Étincelles, fumée, sang, feu, givre, douilles, traces au sol, air chaud | Destruction des façades | Niagara, Chaos |
-| Image finale | HDR, halo, étalonnage, netteté, grain | Reconstruction temporelle | TSR |
+| Lumière indirecte | Rebonds de lumière dans tout le décor, reflets d'ambiance, occlusion | Rebonds précis sur les petits objets | Lumen |
+| Lumières | Tirs, néons, générateurs et explosions éclairent la scène ; ombres du soleil et des lampes proches | Des centaines de lampes à ombres | MegaLights |
+| Ciel et nuages | Nuages en volume, ombres au sol, étoiles, lune, éclairs dans la masse, trou de Judgment, cycle du jour | Nuages fins en qualité basse | Volumetric Cloud |
+| Brume | Nappes, rayons, volumes éclairés par les tirs | | Brouillard volumétrique |
+| Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques | Simulation complète de fluide | Water |
+| Matières | Matières gravées par le code : usure, saleté, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
+| Personnages | Peau, cheveux et tissus réalistes ou stylisés, visages animés, vêtements au vent | Modèles sculptés | Groom, Chaos Cloth |
+| Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes | Destruction libre | Niagara, Chaos |
+| Image finale | HDR, reconstruction temporelle, flou réglable, étalonnage | | TSR |
+| Fluidité | Qualité choisie au premier lancement puis adaptée, détail selon la distance, préparation en tâche de fond | Mesure sur de vraies cartes graphiques | |
 
 ## Lumière
 
@@ -64,7 +65,7 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 - **Mémoire** : l'eau, la neige et la cendre s'accumulent puis s'en vont. Les flaques du jour 5 sont encore là au jour 6.
 - **Un seul chef d'orchestre** : un seul réglage de météo pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
 - **Un état à la fois.** EVH01 et EVH05 *imposent* MET06 et MET04 ; leurs effets ne s'additionnent pas.
-- **Équilibrage** : ces effets ne sont pas encore dans la simulation. Ils restent désactivés dans le Classic Siege de référence, hors événements déjà prévus, tant qu'ils n'y sont pas testés.
+- **Équilibrage** : ces effets sont dans les règles et testés. Le Classic Siege de référence sur M001 n'a qu'un ciel sans effet, hors événements prévus ([D42](17-decisions.md)).
 
 ### Météo par carte
 
