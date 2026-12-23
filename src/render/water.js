@@ -233,7 +233,7 @@ export class Water {
         vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float s=aC.w*(k>.5?1.+l*3.2:1.-l*.35);if(k<.5){vec3 d=normalize(vel+1e-4);r=normalize(cross(d,cameraPosition-p)+1e-5);u=d*(1.+length(vel)*.22);}
         c.a=aD.w*(k>.5?smoothstep(0.,.15,l)*(1.-l):1.-l*l);w=p+(r*position.x+u*position.y)*s;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       fragmentShader: `varying vec2 q;varying vec4 c;varying vec3 w;varying float k;${NOISE}${FOG}void main(){float r=length(q),a;vec3 col=c.rgb*(uFogTint*2.6+uFogSun*.4+.03+uFlashLight*.6);if(k<.5){a=smoothstep(1.,.2,r);col*=1.+1.5*smoothstep(.4,.0,length(q-vec2(-.2,.3)));}else a=smoothstep(1.,.1,r+fbm2(q*1.6+w.xz)*.7-.3);a*=c.a;if(a<.004)discard;gl_FragColor=vec4(airFog(col,w,cameraPosition),a);}`
-    })); this.spray.frustumCulled = false; this.spray.renderOrder = 8; this.root.add(this.spray);
+    })); this.spray.frustumCulled = false; this.spray.renderOrder = 8; this.root.add(this.spray); if (this.share) (this.share.sharers ??= []).push(this.mesh, this.spray);
   }
   drop(x, y, z, vx, vy, vz, { life = 0.8, size = 0.06, color = [0.8, 0.9, 0.95], mist = 0, g = 9.8, drag = 0.4, a = 0.85 } = {}) {
     const i = this.sprayN++ % this.max, s = this.attr; s.aA.setXYZW(i, x, y, z, G.uTime.value); s.aB.setXYZW(i, vx, vy, vz, life); s.aC.setXYZW(i, ...color, size); s.aD.setXYZW(i, mist, g, drag, a);
