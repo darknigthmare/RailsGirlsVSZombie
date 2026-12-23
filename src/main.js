@@ -2,6 +2,7 @@ import { gi } from './render/gi/index.js'; // en premier : branche la lumière g
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { G } from './render/env.js';
+import { matterInit, matterUpdate, matterGore, wipe } from './render/matter/index.js';
 import { Sky } from './render/sky.js';
 import { createMap } from './render/maps/index.js';
 import { Turret, Generators } from './render/machines.js';
@@ -31,7 +32,7 @@ class App {
   async init() {
     const level = this.level = query.has('q') ? Number(query.get('q')) : options.quality === 'auto' ? (touch ? 0 : 1) : options.quality, q = this.quality = Math.min(2, level); // Cinéma ne change que la chaîne d'image et la lumière
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
-    this.ratio = Number(query.get('ratio')) || Math.min(devicePixelRatio, [1, 1.25, 1.75][q]); renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
+    this.ratio = Number(query.get('ratio')) || Math.min(devicePixelRatio, [1, 1.25, 1.75][q]); renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement); matterInit(renderer, q);
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
     await progress(12, 'Les nuages se lèvent…'); this.sky = new Sky(renderer, q); scene.add(this.sky.dome);
     this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; const c = this.sun.shadow.camera; c.left = -26; c.right = 26; c.top = 26; c.bottom = -20; c.near = 1; c.far = 130; this.sun.shadow.mapSize.setScalar([1024, 2048, 4096][q]); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; scene.add(this.sun, this.sun.target);
@@ -49,7 +50,7 @@ class App {
   }
   newGame(config = {}) { return new Siege({ seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: options.hero, weapon: options.weapon, crisis: options.crisis, map: this.mapId, ...config }); }
   choose(k, v) { options[k] = v; this.save(); if (k === 'hero' || k === 'outfit') this.pilot.dress(options.hero, options.outfit); if (k === 'weapon') this.turret.weapon(v); }
-  option(k, v, quiet) { options[k] = v; if (k === 'motion') this.pilot.motion = v; if (k === 'gore') { this.fx.gore = this.horde.gore = v; this.fx.decals.visible = v; } if (k in this.sound.volume) { this.sound.volume[k] = v; this.sound.apply(); } if (!quiet) this.save(); }
+  option(k, v, quiet) { options[k] = v; if (k === 'motion') this.pilot.motion = v; if (k === 'gore') { this.fx.gore = this.horde.gore = v; this.fx.decals.visible = v; matterGore(v); } if (k in this.sound.volume) { this.sound.volume[k] = v; this.sound.apply(); } if (!quiet) this.save(); }
   save() { try { localStorage.setItem(store, JSON.stringify(options)); } catch { /* stockage indisponible */ } }
 
   setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; document.querySelector('#touch').classList.toggle('on', touch); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
@@ -62,7 +63,7 @@ class App {
   consume() { consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor. Le précédent est libéré avant de construire le suivant.
-  async loadMap(id) { if (id === this.mapId) return; this.stream.leave(); this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
+  async loadMap(id) { if (id === this.mapId) return; this.stream.leave(); this.world.dispose(); wipe(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { this.config = { hero: options.hero, weapon: options.weapon, crisis: options.crisis, map: 'M001', mode: 'MODE001', ...config }; this.sound.start(); this.horde.clear(); this.fx.clear(); this.hole = 0; if (this.config.map !== this.mapId) await this.loadMap(this.config.map); this.turret.weapon(this.config.weapon); this.game = this.newGame(this.config); this.setSky(1, this.game.weather); this.setMode('shop'); this.ui.shop(); this.consume(); await this.prepare(); }
 
@@ -111,7 +112,7 @@ class App {
     this.key.intensity += ((this.title ? 7 : 0) - this.key.intensity) * Math.min(1, dt * 6); if (this.title) { r.position.set(1.15, 0, 1.95); r.rotation.y = Math.PI - 0.28; } else { r.position.set(Math.sin(ry) * 0.86, 0.725, -0.1 + Math.cos(ry) * 0.86); r.rotation.y = ry; }
     this.gens.update(g.gens, step, t, g.phase !== 'boss'); this.horde.update(step, t); fx.update(step, t, this.air.storm + (this.air.rain > 0.9 ? 0.4 : 0)); this.world.update(t, options.calm, step, g); updateCamera(this, dt, step);
     const gr = this.post.grade.uniforms; this.hurt *= Math.exp(-step * 2.4); this.white *= Math.exp(-step * 2.2); gr.uHurt.value = Math.max(this.hurt, this.mode === 'fight' && p.hp < p.max * 0.35 ? 0.35 + 0.1 * Math.sin(t * 5) : 0); gr.uWhite.value = this.white; gr.uHeat.value = this.mode === 'fight' ? Math.max(0, g.gun.heat / 100 - 0.45) * options.motion : 0;
-    this.stream.before(step); this.sky.render(); gi.update(this, dt); if (this.stream.mirror()) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, t, G.uSunDir.value, this.rays); this.stream.after(dt);
+    matterUpdate(t); this.stream.before(step); this.sky.render(); gi.update(this, dt); if (this.stream.mirror()) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, t, G.uSunDir.value, this.rays); this.stream.after(dt);
     if (this.mode === 'fight') this.ui.frame(g); const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 || g.combo >= 25 ? 3 : near > 5 || g.combo >= 10 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g });
   }
 }

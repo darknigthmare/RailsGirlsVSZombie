@@ -1,6 +1,10 @@
 // Uniformes partagés par tout le décor et fabrique de matériaux : grain, usure, humidité, brume en hauteur.
 import * as T from 'three';
 import { NOISE } from './glsl.js';
+import { TEX, bakery, bakePending, layerOf } from './matter/bake.js';
+import { PATTERNS } from './matter/patterns.js';
+import { MARK } from './matter/decals.js';
+import { READ, PARAMS, COLOR, MICRO, LOBES, LIGHT, AFTER, DECALS, keepVolume } from './matter/shade.js';
 
 // Tout ce qui dépend du temps qu'il fait passe par ici. Seul src/game/atmosphere.js écrit ces valeurs ; les décors et les effets les lisent.
 //   uWet uSnow uAsh uSand   mémoire des surfaces, de 0 (sec, propre) à 1 (détrempé, enseveli). pbr() les applique à toutes les matières.
@@ -9,12 +13,13 @@ import { NOISE } from './glsl.js';
 //   uFront  mur de sable, de neige ou de pluie : xy direction d'où il vient, z distance à l'origine du monde, w densité. uFrontTint sa couleur.
 //   uRoof / uRoofY   trois abris au plus : rectangle [x0, z0, x1, z1] et hauteur. Dessous, ni pluie, ni neige, ni cendre.
 //   uDamage   usure du décor, 0 intact, 0,5 fissuré, 1 détruit : utilisée par les matières qui demandent `crack`.
+//   uFrost  givre, 0 à 1.   uGore  réglage de gore, de 0 (aucun sang) à 1 : seul matterGore() l'écrit.
 //   uGlowPos / uGlowCol   tir ou explosion la plus vive : elle éclaire la brume autour d'elle.
 //   uSunCol uSunTrue uMoonDir uHour uNight uLamps uCover uExposure uCloudMap uCloudXf uSH uAirRing uAirMix   lumière, heure et ciel : voir l'en-tête de src/render/sky/index.js.
 export const G = {
   uTime: { value: 0 }, uWet: { value: 0.35 }, uRain: { value: 0 }, uFogTint: { value: new T.Color(0.2, 0.12, 0.16) }, uFogSun: { value: new T.Color(1, 0.5, 0.4) },
   uSunDir: { value: new T.Vector3(0, 0.2, -1) }, uFog: { value: 0.012 }, uFogTop: { value: 16 }, uFlashLight: { value: 0 }, uScorch: { value: new T.Vector4(0, 0, 0, 0) },
-  uSnow: { value: 0 }, uAsh: { value: 0 }, uSand: { value: 0 }, uSnowFall: { value: 0 }, uAshFall: { value: 0 }, uSandFall: { value: 0 }, uEmber: { value: 0 },
+  uSnow: { value: 0 }, uAsh: { value: 0 }, uSand: { value: 0 }, uSnowFall: { value: 0 }, uAshFall: { value: 0 }, uSandFall: { value: 0 }, uEmber: { value: 0 }, uFrost: { value: 0 }, uGore: { value: 1 },
   uWind: { value: new T.Vector3(0.5, 0.15, 0) }, uCloud: { value: 0 }, uCloudOff: { value: new T.Vector2() }, uBank: { value: 0 }, uDamage: { value: 0 },
   uFront: { value: new T.Vector4(0, -1, 900, 0) }, uFrontTint: { value: new T.Color(0.4, 0.25, 0.12) }, uGlowPos: { value: new T.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new T.Color(0, 0, 0) },
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
@@ -54,59 +59,84 @@ uniform float uSnow,uAsh,uSand,uCloud,uDamage;uniform vec4 uRoof[3];uniform vec3
 float shelter(vec3 w){float s=0.;for(int i=0;i<3;i++){vec4 r=uRoof[i];s=max(s,step(r.x,w.x)*step(w.x,r.z)*step(r.y,w.z)*step(w.z,r.w)*step(w.y,uRoofY[i]));}return s;}
 ${SKYLIGHT}`;
 const DIR = 'getDirectionalLightInfo( directionalLight, directLight );';
-const LIGHTS = T.ShaderChunk.lights_fragment_begin.replace(DIR, `${DIR}\n#if ( UNROLLED_LOOP_INDEX == 0 )\ndirectLight.color*=gShade;\n#endif`);
+const lights = () => T.ShaderChunk.lights_fragment_begin.replace(DIR, `${DIR}\n#if ( UNROLLED_LOOP_INDEX == 0 )\ndirectLight.color*=gShade;\n#endif`);
+const f4 = (...v) => new T.Vector4(...v);
 
 // opts : paramètres de MeshStandardMaterial. detail : { space, scale, bump, vary, grime, wet, pars, color, rough, metal, emissive, uniforms, patch, key }.
 // cover (0 à 1) : ce que la surface garde de neige, de cendre et de sable. crack (0 à 1) : fissures et éclats qui viennent avec uDamage.
+// micro : motif de grain fin ajouté au-dessus de Basse (false pour l'éviter) ; wear : arêtes éclaircies ou mises à nu (0 à 1), si la géométrie porte aWear.
+// Tous les nombres passent par des uniformes : deux matières qui ne diffèrent que par eux partagent le même programme.
+// Une matière du catalogue (matter/surface.js) passe ses paramètres par `matter` ; lobes et relief n'activent que ce dont elle se sert.
 export function pbr(opts = {}, detail = {}) {
-  const { space = 'world', scale = 1.4, bump = 0.012, vary = 0.35, grime = 0.4, wet = 1, pars = '', color = '', emissive = '', rough = '', cover = space === 'world' ? 1 : 0.3, crack = 0 } = detail;
-  const m = new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0, ...opts });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, detail.uniforms);
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW,vO,vWN;')
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvO=position;')
+  const { space = 'world', scale = 1.4, bump = 0.012, vary = 0.35, grime = 0.4, wet = 1, pars = '', color = '', emissive = '', rough = '', cover = space === 'world' ? 1 : 0.3, crack = 0, matter = null, lobes = false, relief = false, count = 1, decals = space === 'world' } = detail;
+  const m = new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0, ...opts }), world = space === 'world', metal = m.metalness > 0.4, own = { uP: { value: f4(scale, bump, vary, grime) }, uP2: { value: f4(wet, cover, crack, 0) }, uUvS: { value: new T.Vector2(1, 1) } };
+  const micro = matter ? null : detail.micro ?? (metal ? 'scratch' : 'grain'), wear = detail.wear ?? (metal ? 0.75 : 0.25);
+  if (matter) layerOf('grime'); else if (micro) { const p = PATTERNS[micro]; own.uTx = { value: [f4(layerOf(micro), 1 / p.size, p.amp, p.g)] }; own.uTy = { value: [f4(micro === 'grain' ? 0.3 : 0.16, wear, metal ? 1 : 0, Math.min(1, grime + 0.15))] }; }
+  if (cover || wet) layerOf('drops');
+  const plan = () => { const Q = bakery.quality, fine = matter || (micro && Q > 0); return { Q, fine, stamps: decals && Q > 0, relief: relief && Q > 1, rain: Q > 0 && wet > 0 }; };
+  m.onBeforeCompile = (s, renderer) => {
+    const { Q, fine, stamps, relief, rain } = plan(); if (fine || rain) bakePending(bakery.renderer ?? renderer); m.userData.program = m.customProgramCacheKey();
+    Object.assign(s.uniforms, G, TEX, MARK, own, matter, detail.uniforms);
+    const def = `#define MQ ${Q}\n#define MN ${count}\n#define LGRIME ${matter ? layerOf('grime').toFixed(1) : '0.'}\n${lobes ? '#define MLOBES\n' : ''}${relief ? '#define RELIEF\n' : ''}`;
+    keepVolume(s); s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN,vON;varying vec2 vWear,vUvM;${count > 1 ? 'attribute vec3 aBlend;varying vec3 vBlend;' : ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvO=position;vON=normal;vWear=aWear.xy;vUvM=uv;${count > 1 ? 'vBlend=aBlend;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
         #endif
         vW=(modelMatrix*wp).xyz;vWN=mat3(modelMatrix)*wn;`);
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;uniform float uTime,uWet,uRain;${NOISE}${FOG}${COVER}
+    s.fragmentShader = def + s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2;${NOISE}${FOG}${COVER}
+        #define vSN ${world ? 'vWN' : 'vON'}
         vec3 bumpN(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p);float f=gl_FrontFacing?1.:-1.;vec3 r1=cross(b,n),r2=cross(n,a);float det=dot(a,r1)*f;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.;${pars}`)
+        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${lobes ? LIGHT : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        {vec3 q=${space === 'world' ? 'vW' : 'vO'}*${scale.toFixed(3)};
-        float a=fbm3(q),b=n3(q*9.);gDetail=a*.7+b*.3;
-        diffuseColor.rgb*=mix(1.,.45+a*1.15,${vary.toFixed(3)});
-        float dirt=smoothstep(.42,.75,fbm3(q*.45+3.))*${grime.toFixed(3)};
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.28,.24),dirt);
-        vec3 wn=normalize(vWN);float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
-        gWet=mix(min(uWet,.14),uWet,gOut)*${wet.toFixed(2)}*(.45+.55*upN);
+        {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
+        ${matter ? `vec3 q=q0;${COLOR}` : `vec3 q=q0*uP.x;a=fbm3(q);b=n3(q*9.);gDetail=a*.7+b*.3;
+        diffuseColor.rgb*=mix(1.,.45+a*1.15,uP.z);
+        float dirt=smoothstep(.42,.75,fbm3(q*.45+3.))*uP.w;
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.28,.24),dirt);`}
+        float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
+        gWet=mix(min(uWet,.14),uWet,gOut)*uP2.x*(.45+.55*upN);
         ${color}
-        ${crack ? `if(uDamage>.01){float ck=abs(fbm3(vW*.62+fbm3(vW*1.7)*.8)-.47),zone=smoothstep(.82-uDamage*.5,.9-uDamage*.42,n3(vW*.33+5.));float line=smoothstep(.02,.004,ck)*zone*${crack.toFixed(2)};float chip=smoothstep(.97-uDamage*.3,1.-uDamage*.28,n3(vW*1.15+2.)*.7+n3(vW*4.7)*.3)*${crack.toFixed(2)};
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.15)*(.5+b),chip);diffuseColor.rgb*=1.-.85*line;gDetail-=line*1.6+chip*1.2;diffuseColor.rgb*=1.-.45*uDamage*smoothstep(.45,.8,fbm3(vW*.21+11.))*${crack.toFixed(2)};}` : ''}
-        diffuseColor.rgb*=1.-.42*gWet;
-        ${cover ? `float load=max(uSnow,max(uAsh,uSand));if(load>.005){float lie=${cover.toFixed(2)}*gOut,rag=(gDetail-.5)*.5+(n3(vW*.8)-.5)*.5;
+        ${fine && !matter ? MICRO : ''}
+        ${crack ? `if(uDamage>.01){float ck=abs(fbm3(vW*.62+fbm3(vW*1.7)*.8)-.47),zone=smoothstep(.82-uDamage*.5,.9-uDamage*.42,n3(vW*.33+5.));float line=smoothstep(.02,.004,ck)*zone*uP2.z;float chip=smoothstep(.97-uDamage*.3,1.-uDamage*.28,n3(vW*1.15+2.)*.7+n3(vW*4.7)*.3)*uP2.z;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.15)*(.5+b),chip);diffuseColor.rgb*=1.-.85*line;gDetail-=line*1.6+chip*1.2;diffuseColor.rgb*=1.-.45*uDamage*smoothstep(.45,.8,fbm3(vW*.21+11.))*uP2.z;}` : ''}
+        ${stamps ? `{float dr=gMicro,dm=0.,dw=gWet;${matter ? 'stamps(vW,wn,diffuseColor.rgb,gRough,gMetal,dw);' : 'float r0=.5,r1=.5;stamps(vW,wn,diffuseColor.rgb,r1,dm,dw);gMicro+=(r1-r0)*1.1;gEdge=max(gEdge,dm);'}}` : ''}
+        ${fine && world ? `{float ft=vW.y-uP2.w;gOcc*=mix(1.,.52+.48*smoothstep(-.02,.55,ft),(1.-smoothstep(.2,.6,abs(wn.y)))*step(-.05,ft));}` : ''}
+        ${rain ? `{float run=smoothstep(.08,.6,max(uRain,uWet*.7-.25))*gOut*uP2.x*(1.-smoothstep(16.,34.,distance(cameraPosition,vW)));if(run>.01){int i=axis(wn);vec2 uv=axUv(vW,i,-1.)*3.1,ux=axUv(dFdx(vW),i,-1.)*3.1,uy=axUv(dFdy(vW),i,-1.)*3.1;float side=1.-smoothstep(.3,.75,upN);vec4 h=textureGrad(tHgt,vec3(uv,LDROPS),ux,uy);float rv=textureGrad(tMsk,vec3(uv+vec2(0.,uTime*.11),LDROPS),ux,uy).z*side;
+          float dp=h.z*(1.-.6*side);vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,smoothstep(.03,.12,dp)));}
+          float mud=smoothstep(.62,.0,vW.y-uP2.w)*(1.-upN)*smoothstep(.1,.7,uWet)*gOut;mud*=smoothstep(.35,.7,n3(vW*vec3(9.,6.,9.))+mud*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.042,.03),mud*.55*uP2.x);}` : ''}
+        diffuseColor.rgb*=1.-.42*gWet${matter ? '*(1.-gMetal)' : ''};
+        if(uFrost>.01){float fr=uFrost*gOut*smoothstep(.62,.3,n3(vW*7.)*.6+n3(vW*31.)*.4-uFrost*.3-.15*upN)*uP2.y;fr*=.55+.45*n3(vW*90.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.72,.82),fr*.75);gCov=fr*.6;}
+        ${cover ? `float load=max(uSnow,max(uAsh,uSand));if(load>.005){float lie=uP2.y*gOut,rag=(gDetail-.5)*.5+(n3(vW*.8)-.5)*.5;
           float sn=smoothstep(.62,.9,upN*.8+uSnow*.55+rag*.7)*smoothstep(0.,.25,uSnow)*lie;sn=max(sn,uSnow*lie*.35*smoothstep(.55,.75,n3(vW*2.2)+uSnow*.12)*step(.02,1.-upN));
           float as=smoothstep(.55,1.,upN*.75+uAsh*.5+rag)*smoothstep(0.,.3,uAsh)*.85*lie;float sa=smoothstep(.45,1.,upN*.7+uSand*.55+rag)*smoothstep(0.,.3,uSand)*.8*lie;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.8,.9)*(.86+.2*a),sn);
-          gCov=max(sn,max(as,sa));gWet*=1.-gCov;gDetail=mix(gDetail,.5+(b-.5)*.35,gCov);}` : ''}}`)
+          gCov=max(gCov,max(sn,max(as,sa)));gWet*=1.-gCov;gDetail=mix(gDetail,.5+(b-.5)*.35,gCov);gD*=1.-.85*gCov;gOcc=mix(gOcc,1.,gCov*.6);}` : ''}}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor+(gDetail-.5)*.45,.06,1.);${rough}
-        roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.2),gWet*.85);roughnessFactor=mix(roughnessFactor,.92,gCov);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${detail.metal ?? ''}metalnessFactor*=1.-gCov;`)
-      .replace('#include <lights_fragment_begin>', LIGHTS)
+        ${matter ? 'roughnessFactor*=1.4286*gRough;' : 'roughnessFactor=roughnessFactor+(gDetail-.5)*.45+gMicro;'}roughnessFactor=clamp(roughnessFactor,.045,1.);${rough}
+        roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.2),gWet*.85);roughnessFactor=mix(roughnessFactor,.92,gCov);
+        roughnessFactor=pow(pow(roughnessFactor,4.)+min(gV*(1.-gCov),.35),.25);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${matter ? 'metalnessFactor=gMetal;' : 'metalnessFactor=max(metalnessFactor,gEdge);'}${detail.metal ?? ''}metalnessFactor*=1.-gCov;gGloss=1.-gCov;`)
+      .replace('#include <lights_fragment_begin>', lights())
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal=bumpN(normal,-vViewPosition,gDetail*${bump.toFixed(4)}/(1.+vViewPosition.z*.07));`)
+        gSmooth=normal;
+        ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
+        ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
+        ${lobes ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
       .replace('#include <fog_fragment>', '')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=airFog(min(gl_FragColor.rgb,vec3(6.)),vW,cameraPosition);');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=airFog(min(gl_FragColor.rgb,vec3(6.)),vW,cameraPosition);')
+      .replaceAll('LDROPS', rain ? layerOf('drops').toFixed(1) : '0.');
     detail.patch?.(s);
   };
-  m.customProgramCacheKey = () => JSON.stringify([space, scale, bump, vary, grime, wet, pars, color, emissive, rough, detail.metal, detail.key, cover, crack]);
-  return m;
+  m.customProgramCacheKey = () => { const { Q, fine, stamps, relief, rain } = plan(); return JSON.stringify([space, Q, !!matter, count, lobes, relief, !!fine, stamps, rain, !!cover, !!crack, rain && layerOf('drops'), matter && layerOf('grime'), pars, color, emissive, rough, detail.metal, detail.key]); };
+  m.userData.own = own; return m;
 }
 
 export function glow(color, power = 4) {

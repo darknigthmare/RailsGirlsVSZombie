@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { bevelBox, bevelRod, bakeOcclusion } from './matter/hard.js';
+import { bakery } from './matter/bake.js';
 
 export function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 
@@ -14,8 +16,9 @@ export class Kit {
   constructor() { this.sets = new Map(); this.solids = new Map(); }
   add(geometry, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aWear'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (!g.attributes.aWear) g.setAttribute('aWear', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
     if (material.userData.metres) metres(g, x, z);
     g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)));
     this.solid(geometry, material, x, y, z, rx, ry, rz, sx, sy, sz);
@@ -30,11 +33,14 @@ export class Kit {
   }
   box(m, w, h, d, x, y, z, rx, ry, rz, bevel = 0.02) {
     const b = Math.min(bevel, w / 3, h / 3, d / 3);
+    if (b > 0.004 && bakery.quality > 0) return this.add(bevelBox(w, h, d, b), m, x, y, z, rx, ry, rz); // arêtes usées et vraies faces planes, avec moins de triangles
     return this.add(b > 0.004 ? new RoundedBoxGeometry(w, h, d, 1, b) : new T.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz);
   }
-  rod(m, r, l, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, seg = 12) { return this.add(new T.CylinderGeometry(r2, r, l, seg), m, x, y, z, rx, ry, rz); }
+  rod(m, r, l, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, seg = 12) { return this.add(bakery.quality > 0 && Math.min(r, r2, l) > 0.035 ? bevelRod(r, l, { r2, seg }) : new T.CylinderGeometry(r2, r, l, seg), m, x, y, z, rx, ry, rz); }
   tube(m, points, r = 0.02, seg = 24) { return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p))), seg, r, 6), m); }
-  build(group = new T.Group(), { cast = true, receive = true } = {}) {
+  // ao : portée en mètres de l'ombre que les pièces se font entre elles, cuite dans les sommets (machines, meubles). 0 : aucune.
+  build(group = new T.Group(), { cast = true, receive = true, ao = 0 } = {}) {
+    if (ao && bakery.quality > 0) bakeOcclusion([...this.sets.values()].flat(), { reach: ao });
     for (const [m, list] of this.sets) {
       const mesh = new T.Mesh(mergeGeometries(list), m);
       const lit = !m.isMeshBasicMaterial; mesh.castShadow = cast && lit; mesh.receiveShadow = receive && lit;
