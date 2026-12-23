@@ -37,9 +37,20 @@ const GOLD = 2.39996, KINDS = {
 export function grow(decor, kind, places) { const K = KINDS[kind], M = decor.greens ??= {}; M[kind] ??= K.mat(); return decor.many(k => K.fill(k, M[kind]), places, { cast: false }); }
 // Touffes semées le long de segments [x0, z0, x1, z1, écart] : le pied d'un mur, une bordure, une fissure.
 export function hedge(R, lines, perMetre = 2.2) { const out = []; for (const [x0, z0, x1, z1, spread = 0.4] of lines) { const l = Math.hypot(x1 - x0, z1 - z0); for (let i = 0; i < l * perMetre; i++) { const t = R(), clump = Math.sin(t * l * 0.9 + x0) * 0.5 + 0.5; if (R() > 0.25 + clump * 0.9) continue; out.push([x0 + (x1 - x0) * t + (R() - 0.5) * spread, 0, z0 + (z1 - z0) * t + (R() - 0.5) * spread, R() * 6.3, 0.6 + R() * 0.8]); } } return out; }
+// Une feuille de lierre ou d'arbre, pointe en bas.
+const leafShape = m => k => { const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-0.13, 0.02, -0.1, -0.09); s.lineTo(0, -0.2); s.lineTo(0.1, -0.09); s.quadraticCurveTo(0.13, 0.02, 0, 0); const g = new T.ShapeGeometry(s, 3), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0, Math.min(1, -p.getY(i) * 5)); k.add(g, m); };
 // Lierre sur un mur : patches [x, y, z, ry, largeur, hauteur], feuilles plaquées qui frémissent.
 export function ivy(decor, patches, R) {
   const M = decor.greens ??= {}; M.lierre ??= leafy(0x4c6a30, 0.03, 0x8a9444); const list = [];
-  for (const [x, y, z, ry, w, h] of patches) { const n = Math.round(w * h * 22); for (let i = 0; i < n; i++) { const v = Math.pow(R(), 1.3), s = (R() - 0.5) * w * (1 - v * 0.55) + Math.sin(v * 7 + x) * w * 0.12, o = 0.04 + R() * 0.12; list.push([x + Math.cos(ry) * s + Math.sin(ry) * o, y + v * h, z - Math.sin(ry) * s + Math.cos(ry) * o, ry + (R() - 0.5) * 1.1, 0.7 + R() * 0.7, 1 + R() * 0.9, (R() - 0.5) * 1.4]); } }
-  return decor.many(k => { const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(-0.13, 0.02, -0.1, -0.09); s.lineTo(0, -0.2); s.lineTo(0.1, -0.09); s.quadraticCurveTo(0.13, 0.02, 0, 0); const g = new T.ShapeGeometry(s, 3), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, 0, Math.min(1, -p.getY(i) * 5)); k.add(g, M.lierre); }, list, { cast: false });
+  for (const [x, y, z, ry, w, h] of patches) { const n = Math.round(w * h * 22); for (let i = 0; i < n; i++) { const v = Math.pow(R(), 1.3), s = (R() - 0.5) * w * (1 - v * 0.55) + Math.sin(v * 7 + x) * w * 0.12, o = 0.04 + R() * 0.12; list.push([x + Math.cos(ry) * s + Math.sin(ry) * o, y + v * h, z - Math.sin(ry) * s + Math.cos(ry) * o, ry + (R() - 0.5) * 1.1, 0.7 + R() * 0.7, -0.1 - R() * 0.6, (R() - 0.5) * 1.4]); } }
+  return decor.many(leafShape(M.lierre), list, { cast: false });
+}
+// Feuillage d'arbre : couronnes [x, y, z, rayon], feuilles réparties en bouquets sur l'enveloppe. Le cœur sombre et l'ombre sont à la charge du décor.
+export function canopy(decor, crowns, R, density = 150) {
+  const M = decor.greens ??= {}, list = []; M.feuille ??= leafy(0x5a6b30, 0.05, 0x9aa04c);
+  for (const [x, y, z, r] of crowns) for (let i = 0, n = Math.round(density * r * r); i < n; i++) {
+    const a = R() * 6.283, h = R() * 2 - 1, q = Math.sqrt(1 - h * h), d = r * (0.86 + R() * 0.3 + Math.sin(a * 5 + h * 7) * 0.08);
+    list.push([x + Math.sin(a) * q * d, y + h * d * 0.8, z + Math.cos(a) * q * d, a + (R() - 0.5) * 1.6, 1.3 + R(), -0.2 - R() * 0.9, (R() - 0.5) * 1.6]);
+  }
+  return decor.many(leafShape(M.feuille), list, { cast: false });
 }
