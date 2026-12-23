@@ -3,7 +3,7 @@ export default {
   love: ['G22', 'G06', 'G16'], like: ['G24', 'G10', 'G11', 'G17'],
   thanks: { love: "C'est pour moi ? Sans contrat ? Sans photo ? Attends, je veux m'en souvenir exactement.", like: "Oh, c'est doux ! Tu veux que je le signe ? Pardon. Réflexe.", meh: "Merci, je suis très touchée ! … C'est ma voix de scène, ça. La vraie dit : « c'est quoi ? »" },
   haunts: ['Q29', 'Q30', 'Q23', 'Q17', 'Q19', 'Q21'],
-  home: { style: 'scène', text: "Une petite estrade, un rideau lilas, un miroir sans ampoules. Sur le mur, douze affiches retournées. Au dos, elle écrit des paroles.", wall: '#7a6a92', floor: '#5c4a5c', accent: '#ff7fc0' },
+  home: { style: 'scène', text: "Une petite estrade, un rideau rose, un miroir sans ampoules. Sur le mur, douze affiches retournées. Au dos, elle écrit des paroles.", wall: '#94707c', floor: '#6e4c48', accent: '#ff7fc0' },
   decor: [["Piano de poche", 900, "Vingt-cinq touches, dont une muette. Elle la joue quand même."], ["Rideau d'étoiles", 700, "Cousu avec Hana, à partir de trois robes de scène qu'elle ne remettra pas."], ["Micro débranché", 400, "Pour dire les choses importantes."], ["Canapé de coulisses", 1100, "On y attend ensemble. C'est mieux que la scène, parfois."], ["Affiche à l'endroit", 300, "La seule. C'est elle qui l'a dessinée."]],
   events: `
 # EVT101 Q01
@@ -146,7 +146,7 @@ Yuki: Oui.
 * Elle serre la boîte à biscuits. Elle rit, elle pleure, et sa voix se casse exactement là où Monsieur Faure avait écrit « triste ».
 
 # EVT107 Q14
-* Un rideau lilas, une petite estrade, et au mur, douze affiches retournées. Sur l'envers, tout blanc, des paroles, des ratures, des taches de thé.
+* Un rideau rose, une petite estrade, et au mur, douze affiches retournées. Sur l'envers, tout blanc, des paroles, des ratures, des taches de thé.
 - C'est du très beau papier. Ils ne regardaient pas à la dépense. Fais attention, la septième n'est pas sèche.
 V: Tu écris au dos de toi-même.
 - … Oh. Je vais te la voler, celle-là. Je peux ? Je la mets sur la huit.
