@@ -35,6 +35,10 @@ src/audio/    synthèse Web Audio
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
 
+| `reaction` {id, foe, elements} `plateBreak` {foe} `swap` {weapon} `module` {module, state} | |
+
+Statistiques de l'arsenal : `secondaryPower` `secondaryRate` `secondaryEnergy` `reactionCooldown` (s) `reactionPower` `shock` `arcJumps` `shotSpeed` `moduleHp` `moduleRepair` `superPower` `samples` `scrap` ; drapeaux lus ailleurs : `quiet` (Sleepers), `reveal` (brume, cachés), `scan` (fiche complète), `landing`.
+
 On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une ligne ici.
 
 **Outils du moteur** : `spawn` `slow` `stun` `push` `element` `hurt` (dégâts nets) `damage` (dégâts calculés) `hitscan` `launch` (projectile) `explode` `zone` (sol) `shoot` (tir ennemi) `telegraph` (danger annoncé) `board` (agrippe) `hurtGen` `healGen` `disableGen` `hurtPilot` `healPilot` `addProp` `dropChest` `earn` `walk` `inRadius` `startBoss` `win` `lose`.
