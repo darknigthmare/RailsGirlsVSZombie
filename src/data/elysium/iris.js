@@ -226,12 +226,21 @@ V: Alors je sais où me ranger.
 - Le ficus ? Mais je n'avais rien dit d'intéressant. J'avais dit qu'il mourait.
 V: Vous l'aviez changé de place.
 - … Oui. Pour la lumière.
+> non~ | Je lis votre résultat avec respect. Le mien est différent. | Vous avez dit non à Iris. Elle a classé la boîte, avec son étiquette, et l'a laissée ouverte.
+- Je vous remercie de l'avoir dit clairement. Je redoutais davantage une réponse… bienveillante.
+V: Vous n'avez pas à vous excuser d'avoir mesuré ça.
+- Non. C'est ce qui m'étonne. Je cherche la faute, et je ne la trouve pas. J'ai ressenti quelque chose, je l'ai déclaré, personne n'est mort.
+* Elle ajuste ses lunettes. Il n'y avait rien à ajuster.
+V: Vous continuerez à lever la tête, quand j'entre ?
+- Je le crains. C'est un réflexe acquis. Il deviendra amical, avec le temps. La littérature est assez encourageante.
+- Le citron est mûr. Voulez-vous le partager ? C'est très acide. C'est de circonstance.
 =
 - Posons les conditions du protocole. Consentement éclairé, renouvelable, retirable à tout moment, par l'un ou par l'autre. J'y tiens. Vous comprenez pourquoi j'y tiens.
 V: J'ai compris. Et je signe après avoir lu.
 - Lu, vraiment ?
 V: Les trois colonnes.
-* Elle retire ses lunettes. Sans elles, elle a l'air d'avoir oublié une langue et d'en retrouver une autre. C'est vous qu'elle embrasse, et c'est elle qui s'étonne. Le soleil du dôme s'allume. Il est six heures. Elle est toujours là.
+[adulte] * Elle retire ses lunettes. Sans elles, elle a l'air d'avoir oublié une langue et d'en retrouver une autre. C'est vous qu'elle embrasse, et c'est elle qui s'étonne. Le soleil du dôme s'allume. Il est six heures. Elle est toujours là.
+[sobre] * Elle retire ses lunettes. Sans elles, elle a l'air d'avoir oublié une langue et d'en retrouver une autre. Elle pose sa main sur la vôtre, et c'est elle qui s'étonne. Le soleil du dôme s'allume. Il est six heures. Elle est toujours là.
 
 # EVT160 Q09
 * On a enlevé les vitres. Les trois. Le laboratoire est ouvert, il y a des bancs, des enfants de réfugiés le nez sur les fougères. Sur la porte : « Recherche ouverte. Entrez. Posez des questions. »
@@ -273,7 +282,8 @@ Nyx: Hé, doc ! J'ai changé d'avis ! J'veux bien guérir ! Mais mardi, là, j'a
 - J'ai signé quelque chose, aujourd'hui. La fiche de recherche ouverte. C'est la première fois depuis 2043 que ma main ne m'a pas fait horreur.
 V: Et ce lit ? Tu y dors ?
 - Je ne sais pas encore. Je n'ai pas assez de données. Il me faudrait un second observateur.
-* Elle ôte ses lunettes, les pose sur la boîte marquée « Et après », et laisse la lampe allumée un moment. Elle a dit qu'elle voulait bien être vue. Puis elle tend la main vers l'interrupteur, et ce n'est pas pour disparaître.
+[adulte] * Elle ôte ses lunettes, les pose sur la boîte marquée « Et après », et laisse la lampe allumée un moment. Elle a dit qu'elle voulait bien être vue. Puis elle tend la main vers l'interrupteur, et ce n'est pas pour disparaître.
+[sobre] * Elle ôte ses lunettes, les pose sur la boîte marquée « Et après », et s'endort dans le fauteuil de lecture au milieu d'une phrase. Vous laissez la lampe allumée. Elle a dit qu'elle voulait bien être vue. Au matin, il y a une grenouille dessinée sur votre badge.
 `,
   talks: `
 Le ficus a fait une feuille. Je n'y suis pour rien. | Félicitations. => Je lui transmettrai. | Vous y êtes pour quelque chose. => … J'ai tourné le pot de dix degrés. Mardi. C'est peu.

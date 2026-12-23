@@ -210,11 +210,19 @@ V: Moi si.
 > version | J'aurais bien lu les quatorze autres. | Vous avez demandé à Akira ses quatorze brouillons. Le neuvième était un haïku.
 - Jamais. La neuf rimait. Attends, c'est un oui ? Tu réponds à côté exprès ? C'est un oui à côté ?
 V: C'est un oui.
+> non~ | Le tien est magnifique. Le mien ne dit pas la même chose. | Vous avez dit non à Akira, en une ligne. Elle a trouvé la syntaxe impeccable.
+- Réponse reçue. Pas de code d'erreur. Juste… une autre valeur. D'accord. D'accord, d'accord, d'accord.
+V: Tu calcules, là ?
+- Oui. Je cherche combien de temps on doit rester sans se parler. Résultat : zéro minute. C'est bizarre. Je vérifie. Toujours zéro.
+V: Tu as dit la version quinze à voix haute. Sans chiffre.
+- Et rien n'a brûlé. La quinze restera la meilleure, même sans suite. Tu voulais une recette, je crois ? J'en ai une de brownie. Elle a été piratée par Bruno.
+* Le réseau revient. Tous les voyants passent au vert, sauf un, orange, tout petit. Elle dit de le laisser, qu'il se recharge.
 =
 - Conditions d'utilisation. Un : tu me dis quand je calcule au lieu de parler. Deux : je garde un écran allumé la nuit. Trois : tu peux te désabonner.
 V: J'accepte la une et la deux.
 - Tu dois accepter les tr… Oh.
-* Elle vous embrasse avec un léger retard, comme si la nouvelle avait dû traverser le pays. Puis elle rouvre le réseau. Tous les voyants de l'étage passent au vert. Elle jure que ce n'est pas elle.
+[adulte] * Elle vous embrasse avec un léger retard, comme si la nouvelle avait dû traverser le pays. Puis elle rouvre le réseau. Tous les voyants de l'étage passent au vert. Elle jure que ce n'est pas elle.
+[sobre] * Elle pose sa main sur la vôtre avec un léger retard, comme si la nouvelle avait dû traverser le pays. Puis elle rouvre le réseau. Tous les voyants de l'étage passent au vert. Elle jure que ce n'est pas elle.
 
 # EVT030 Q05
 * Le commandement est plein. Akira a demandé cinq minutes. Au mur, un seul mot : PUBLIER, et un gros bouton qu'elle a dessiné elle-même.
@@ -251,8 +259,10 @@ Martha: Il faudra du temps, petite.
 * Chez elle, tous les écrans sont noirs. Pas en veille : noirs. Seule la lampe-nuage éclaire le plafond.
 V: Tu avais dit : un écran allumé la nuit.
 - J'ai testé sans. Ça va. Il y a une autre source de lumière dans la pièce. C'est toi. Pardon. C'est sirupeux. Je laisse.
-- Liberté numérique, définition : plus rien à cacher et personne à fuir. Viens là.
-* L'enseigne du couloir, éteinte depuis des mois, s'allume : FERMÉ. Elle avait donc aussi cette lettre-là.
+[adulte] - Liberté numérique, définition : plus rien à cacher et personne à fuir. Viens là.
+[adulte] * L'enseigne du couloir, éteinte depuis des mois, s'allume : FERMÉ. Elle avait donc aussi cette lettre-là.
+[sobre] - Liberté numérique, définition : plus rien à cacher et personne à fuir. Reste encore onze minutes. Douze. Je n'arrondis plus.
+[sobre] * Vous regardez le plafond, côte à côte, sous la lampe-nuage, et elle vous apprend le nom de constellations qu'elle a inventées. Quand vous partez, l'enseigne du couloir s'allume : OUVERT. Elle la laisse ainsi toute la nuit.
 `,
   talks: `
 J'ai renommé tous les fichiers de Marcus. Il croit à un fantôme. | Remets-les en ordre. => Ils SONT en ordre. C'est ça qui l'inquiète. | Le fantôme a un nom ? => Marcus1.

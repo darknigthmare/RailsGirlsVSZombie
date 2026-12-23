@@ -238,12 +238,22 @@ V: Les miennes aussi.
 - Le vôtre aussi ?
 V: Depuis la chèvre du quai 4.
 - C'était une très bonne chèvre.
+> non~ | Je vous réponds sans l'adoucir : non. Et je voudrais garder nos silences. | Vous avez répondu à Yuki sans l'adoucir. Elle vous a resservi du thé, et il était parfait.
+- Merci.
+* Elle regarde la vapeur. Vous la laissez faire. Il y a une quatrième sorte de silence, et vous la découvrez ensemble.
+- C'est net. J'ai demandé que l'on ne m'adoucisse rien, et vous l'avez fait avant même que je le demande. Vous êtes quelqu'un de très bien élevé.
+V: Vous tremblez.
+- Oui. Je ne le cache pas. C'est un progrès, je crois. Dans une minute, cela passera, et je vous proposerai un gâteau de riz.
+* Une minute. Elle vous propose un gâteau de riz.
+V: Votre fourreau est loin, derrière vous.
+- Laissez-le là. Je n'en ai pas besoin pour être votre amie non plus.
 =
 - Je vous demande trois choses. De ne jamais me croire sur parole quand je dis que je suis calme. De me laisser partir la première, le matin, sans me retenir. Et si vous cessez de m'aimer, de me le dire sans l'adoucir. J'ai l'habitude des choses nettes.
 V: Et moi, je peux demander quelque chose ?
 - S'il vous plaît.
 V: Laissez-moi tenir la porte, de temps en temps.
-* Elle ferme les yeux. Quand elle les rouvre, elle s'est penchée au-dessus de la table, et la distance n'existe plus. Elle vous embrasse comme elle verse l'eau : sans hâte, sans rien renverser. Et puis elle renverse un bol. Elle ne le ramasse pas.
+[adulte] * Elle ferme les yeux. Quand elle les rouvre, elle s'est penchée au-dessus de la table, et la distance n'existe plus. Elle vous embrasse comme elle verse l'eau : sans hâte, sans rien renverser. Et puis elle renverse un bol. Elle ne le ramasse pas.
+[sobre] * Elle ferme les yeux. Quand elle les rouvre, elle a tendu les deux mains par-dessus la table, paumes ouvertes, sans hâte, sans rien renverser. Et puis elle renverse un bol. Elle ne le ramasse pas.
 
 # EVT180 Q03
 * Dans un coin de l'atelier d'Elena, une nouvelle table, basse, avec une lampe. L'enseigne est de sa main : « Réparations. On verra où c'était cassé. » Il y a déjà la queue jusqu'au garage.
@@ -290,7 +300,8 @@ Elena: Une… charnière ?
 - Je pars la première, demain matin.
 V: Je sais. Je ne vous retiendrai pas.
 - J'ai réfléchi à cette règle. Elle me paraît un peu stricte.
-* La lampe, derrière le papier, ne montre plus que deux ombres. Puis une main d'ombre la baisse, tout doucement. Elle ne tremble pas. Ou bien si, un peu, et c'est très bien.
+[adulte] * La lampe, derrière le papier, ne montre plus que deux ombres. Puis une main d'ombre la baisse, tout doucement. Elle ne tremble pas. Ou bien si, un peu, et c'est très bien.
+[sobre] * La lampe, derrière le papier, montre deux ombres qui se saluent, très bas, un peu trop longtemps. Puis il n'y en a plus qu'une, et une main d'ombre qui baisse la flamme. Elle ne tremble pas. Ou bien si, un peu, et c'est très bien.
 `,
   talks: `
 La porte de la cantine grinçait en fa. Je l'ai réparée. Bruno est triste. | Pourquoi ? => Il s'annonçait. Je lui ai remis un petit fa. | En fa ? => Fa dièse, les jours de pluie.

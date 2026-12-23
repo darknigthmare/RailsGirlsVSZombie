@@ -226,11 +226,20 @@ V: On devrait s'asseoir.
 - Rien ? Tu veux dire, pas de… rien ?
 V: Rien. Reste là. Les pieds dans l'eau.
 - C'est le traitement le plus étrange qu'on m'ait prescrit.
+> non~ | Je tiens à toi. Pas de cette façon. Et tu as bien fait de demander. | Rebecca a demandé quelque chose pour elle, et vous avez dit non. Elle a dit que demander, déjà, faisait du bien.
+- … D'accord. Laisse-moi juste… Pouls en baisse. Mains tièdes. Je survis. C'est très surprenant.
+V: Tu m'en veux ?
+- De m'avoir répondu ? Non. J'ai passé ma vie à deviner ce que voulaient les gens. Toi, tu le dis. C'est reposant.
+* Elle remue les pieds dans l'eau. Une vague minuscule vient jusqu'aux vôtres.
+- Tu sais ce qui est étrange ? J'ai demandé, on m'a dit non, et je suis toujours là. Je vais peut-être recommencer. Pour d'autres choses. Du pain. Des vacances.
+V: Commence par le pain.
+- Avec du beurre, alors. Je DEMANDE du beurre !
 =
 - Mes conditions. Tu ne tombes pas malade pour me faire plaisir. Tu me dis quand je te soigne au lieu de t'écouter. Et le jeudi, on ne sauve personne.
 V: Et si quelqu'un a besoin de toi, un jeudi ?
 - Alice existe. J'ai appris ça cette semaine. Alice existe !
-* Elle vous embrasse, assise, les pieds dans l'eau, sans rien vérifier d'abord. Au bout du couloir, quelqu'un retourne l'écriteau du spa. « Chut. »
+[adulte] * Elle vous embrasse, assise, les pieds dans l'eau, sans rien vérifier d'abord. Au bout du couloir, quelqu'un retourne l'écriteau du spa. « Chut. »
+[sobre] * Elle pose la tête sur votre épaule, les pieds dans l'eau, sans rien vérifier d'abord. Au bout du couloir, quelqu'un retourne l'écriteau du spa. « Chut. »
 
 # EVT090 Q11
 * La nouvelle aile de l'infirmerie ouvre aujourd'hui. Quarante-trois lits. Rebecca a exigé le chiffre. Elle a aussi exigé deux ascenseurs, trois escaliers, et des volontaires dans chacun.
@@ -272,7 +281,8 @@ Alice: Un ongle incarné, lit un ! Je m'en occupe ! Partez ! Partez, tous !
 - J'ai passé ma vie à guetter une sonnette. Tu sais ce que j'écoute, maintenant, quand je m'arrête ?
 V: Quoi ?
 - Toi qui te brosses les dents en faisant du bruit. C'est affreux. J'adore ça.
-* Elle accroche un papier à la porte, de sa plus belle écriture. Pas « je reviens tout de suite ». Juste : « Nous sommes là. » Et elle ferme.
+[adulte] * Elle accroche un papier à la porte, de sa plus belle écriture. Pas « je reviens tout de suite ». Juste : « Nous sommes là. » Et elle ferme.
+[sobre] * Elle accroche un papier à la porte, de sa plus belle écriture. Pas « je reviens tout de suite ». Juste : « Je dors. » Elle vous souhaite bonne nuit sur le palier, deux fois, et la seconde, elle ferme.
 `,
   talks: `
 Ouvre la bouche. | Aaah ? => Rien. Je voulais juste voir si tu obéissais. C'est inquiétant. | Non. => Très bien. Bon réflexe. Méfie-toi toujours des gens en blanc.

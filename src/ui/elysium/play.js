@@ -1,6 +1,7 @@
 // Lecteur de scènes : événements, discussions, conversations à deux. Il lit le format de src/data/elysium/format.js.
 import { el, button, focusables } from './dom.js';
-import { CAST, residentById, RESIDENTS } from '../../data/elysium/index.js';
+import { lang } from '../text.js';
+import { CAST, residentById, RESIDENTS, shown, offered } from '../../data/elysium/index.js';
 
 const CALM = { Raven: 'Neutre', Akira: 'Assurance', Victoria: 'Neutre', Jillian: 'Concentration', Nyx: 'Malice', Morgan: 'Assurance', Scarlet: 'Dédain', Mei: 'Neutre', Freya: 'Calme', Iris: 'Doute', Bianca: 'Assurance', Yuki: 'Calme', Roxanne: 'Malice', Aurora: 'Neutre' };
 const QUIT = Symbol('quitter'), known = n => !!CAST[n] || RESIDENTS.some(r => r.name === n);
@@ -20,20 +21,21 @@ export class Play {
   constructor(hub) { this.hub = hub; }
   // steps : étapes du scénario. Renvoie { choices } ou null si la scène a été quittée.
   async run({ title, sub, steps, first, where, set, flat, route = 'ami', memories = {}, tender }) {
-    const { hub } = this, cast = castOf(steps, first), choices = []; this.over = false; this.log = []; this.tender = tender; this.root = el('div.elayer'); this.talk = el('div.etalk', { role: 'dialog', 'aria-label': title });
-    const quit = button('Quitter', () => this.leave(), { cls: 'slim', icon: 'x', title: 'Rien n’est dépensé, la scène reste à vivre' }), old = button('Relire', () => this.review(), { cls: 'slim', icon: 'book' }), fast = button('Accélérer', () => { this.quick = !this.quick; fast.classList.toggle('on', this.quick); this.skip?.(); }, { cls: 'slim', icon: 'play' });
-    this.root.append(el('div.etitle', {}, el('div', {}, el('h2', {}, title), sub && el('p.dimt', {}, sub)), old, fast, quit), this.talk); this.quick = false;
+    const { hub } = this, cast = castOf(steps, first), choices = [], adult = hub.app.options?.adult === true; this.over = false; this.stop = false; this.log = []; this.tender = tender; this.root = el('div.elayer'); this.talk = el('div.etalk', { role: 'dialog', 'aria-label': title });
+    const quit = button('Quitter', () => this.leave(), { cls: 'slim', icon: 'x', aria: 'Quitter', title: 'Rien n’est dépensé, la scène reste à vivre' }), old = button('Relire', () => this.review(), { cls: 'slim', icon: 'book', aria: 'Relire' }), fast = button('Accélérer', () => { this.quick = !this.quick; fast.classList.toggle('on', this.quick); this.skip?.(); }, { cls: 'slim', icon: 'play', aria: 'Accélérer' });
+    this.root.append(el('div.etitle', {}, el('div', {}, el('h2', {}, title), sub && el('p.dimt', {}, sub), lang() === 'en' && el('p.dimt', {}, 'Scène en français')), old, fast, quit), this.talk); this.quick = false;
     await hub.veil(true); hub.layer(this.root, this);
     try {
       if (flat) await hub.depot.visit('flat', flat.name, flat, JSON.stringify(flat)); else if (set) await hub.depot.visit('set', set); else hub.depot.leave(); await hub.depot.stage(cast, set || flat ? null : where); hub.sound(set ? null : where); await hub.veil(false);
-      await this.go(steps, { route, memories, choices });
+      await this.go(steps, { route, memories, choices, adult });
     } catch (e) { if (e !== QUIT) throw e; this.over = true; }
     await hub.veil(true); hub.depot.unstage(); hub.depot.leave(); hub.layer(null); hub.veil(false); return this.over ? null : { choices };
   }
   async go(steps, c) {
     for (const s of steps) {
+      if (this.stop) return; if (!shown(s, c.adult)) continue;
       if (s.when) { const m = c.memories[s.when.event]; if (!m || (m === s.when.key) === s.when.not) continue; }
-      if (s.route) { if (s.route === c.route) await this.go(s.steps, c); } else if (s.options) { const o = await this.ask(s); c.choices.push(o.key); await this.line('Vous', o.label); await this.go(o.steps, c); } else await this.line(s.who, s.text);
+      if (s.route) { if (s.route === c.route) await this.go(s.steps, c); } else if (s.options) { const o = await this.ask({ ...s, options: offered(s, c.adult) }); c.choices.push(o.key); await this.line('Vous', o.label); await this.go(o.steps, c); if (o.stop) this.stop = true; } else await this.line(s.who, s.text);
     }
   }
   line(who, text) {
@@ -47,7 +49,7 @@ export class Play {
   }
   ask(s) {
     if (this.over) throw QUIT; return new Promise((ok, no) => {
-      this.quick = false; this.press = () => { if (this.over) { this.press = null; no(QUIT); } }; const list = s.options.map(o => button(o.label, () => { this.press = null; this.hub.play('ui'); ok(o); }, { note: o.hurt ? 'Cela la blessera' : null })); this.talk.replaceChildren(el('div.easks', {}, s.ask && el('p', {}, s.ask), list)); list[0].focus({ preventScroll: true });
+      this.quick = false; this.press = () => { if (this.over) { this.press = null; no(QUIT); } }; const list = s.options.map(o => button(o.label, () => { this.press = null; this.hub.play('ui'); ok(o); }, { note: o.hurt ? 'Cela la blessera' : o.stop ? 'Dire non. Rien n’est perdu.' : null })); this.talk.replaceChildren(el('div.easks', {}, s.ask && el('p', {}, s.ask), list)); list[0].focus({ preventScroll: true });
     });
   }
   review() { const old = this.talk.querySelector('.elog'); if (old) { old.remove(); return; } this.talk.prepend(el('div.elog', { tabindex: 0 }, this.log.slice(0, -1).map(([w, t]) => el('p', {}, w && el('b', {}, w + ' — '), t)))); const l = this.talk.querySelector('.elog'); l.scrollTop = l.scrollHeight; }
