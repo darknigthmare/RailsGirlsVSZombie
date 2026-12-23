@@ -19,7 +19,7 @@ export class Kit {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aWear'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (!g.attributes.aWear) g.setAttribute('aWear', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
-    if (material.userData.metres) metres(g, x, z);
+    if (material.userData?.metres) metres(g, x, z);
     g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)));
     this.solid(geometry, material, x, y, z, rx, ry, rz, sx, sy, sz);
     if (!this.sets.has(material)) this.sets.set(material, []);
