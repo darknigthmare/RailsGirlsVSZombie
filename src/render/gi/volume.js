@@ -22,10 +22,10 @@ export class Volume {
       void main(){vec2 a=gl_FragCoord.xy/N.xy,t=floor(a);float sl=t.x+t.y*COLS;if(sl>=N.z){o=vec4(0.);return;}float j=giIgn(gl_FragCoord.xy+sl*7.);vec2 uv=fract(a);float k=(sl+j)/N.z,z=zOf(k);
         vec3 w=(uWorld*vec4((uv*2.-1.)*uTan*z,-z,1.)).xyz,d=normalize(w-uEye);float dens=min(uFog,.07)*exp(-max(w.y,0.)/uFogTop)*(.55+.9*n3(w*.22+vec3(uTime*.11,-uTime*.03,uTime*.07)))+uRain*.004*exp(-max(w.y,0.)*.05)+.0012;
         // Soleil ou lune : la brume des matières porte déjà la lueur moyenne ; on n'ajoute que le relief des rayons.
-        vec3 s=uSunE*hg(dot(d,uSunDir),.62)*mix(1.,giSun(w,vec3(0.),gl_FragCoord.xy),uShade)*.55;
+        vec3 s=uSunE*hg(dot(d,uSunDir),.62)*mix(1.,giSun(w,vec3(0.),gl_FragCoord.xy),uShade)*.13;
         // Même ombre de nuages que le sol : les rayons passent par les trouées du ciel.
         if(uCloudXf.w>.01){vec2 cp=w.xz-uSunDir.xz/max(uSunDir.y,.3)*w.y;s*=mix(1.,smoothstep(.05,.8,textureLod(uCloudMap,cp*uCloudXf.x+uCloudXf.yz,0.).r),uCloudXf.w);}
-        uvec4 ids=giCell(w);for(int i=0;i<12;i++){uint id=giId(ids,i);if(id==0u)break;vec3 q;float l;int sh;vec3 c=giLamp(id,w,q,l,sh);if(c==vec3(0.))continue;c*=smoothstep(.0,.6,l);if(sh>=0&&sh<uGiShadows.y)c*=giNear(sh,w,vec3(0.),gl_FragCoord.xy);s+=min(c,vec3(60.))*(.05+.6*hg(dot(d,q),.35));}
+        uvec4 ids=giCell(w);for(int i=0;i<12;i++){uint id=giId(ids,i);if(id==0u)break;vec3 q;float l;int sh;vec3 c=giLamp(id,w,q,l,sh);if(c==vec3(0.))continue;c*=smoothstep(.0,.6,l);if(sh>=0&&sh<uGiShadows.y)c*=giNear(sh,w,vec3(0.),gl_FragCoord.xy);s+=min(c,vec3(14.))*(.008+.22*hg(dot(d,q),.35));}
         vec4 now=vec4(s*dens,dens);
         // Passé de la même portion d'air.
         vec3 cw=(uWorld*vec4((uv*2.-1.)*uTan*zOf((sl+.5)/N.z),-zOf((sl+.5)/N.z),1.)).xyz;vec4 q=uOld*vec4(cw,1.);vec2 p=q.xy/q.w*.5+.5;float keep=uKeep;if(q.w<=0.||any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))keep=0.;if(keep>0.){vec4 h=froxel(tPast,p,kOf(q.w));now=mix(now,h,keep);}o=max(now,vec4(0.));}`);

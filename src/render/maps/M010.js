@@ -21,7 +21,7 @@ export default class Refinery extends Place {
   constructor(ctx) {
     super('M010', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
 this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
-  ambient: 0.6, env: 0.75, fog: 0.55, fogTop: 20, city: 0, stars: 0, moon: false, genesis: 0.12, rays: 0.55, clouds: { cover: 0.16, low: 0.3 }, look: {
+  ambient: 0.6, env: 0.75, fog: 0.4, fogTop: 20, city: 0, stars: 0, moon: false, genesis: 0.12, rays: 0.55, clouds: { cover: 0.16, low: 0.3 }, look: {
   shadow: [1.02, 0.96, 0.98], light: [1.06, 0.99, 0.9], sat: 1.12, exposure: 1.12 } };
     this.view = { shop: { pos: [-6.5, 3.7, 7.5], look: [1.5, 3.4, -18] } };
     const M = this.M = stock({ concrete: 0x6b635c, blocks: 0x5d5650, plate: 0x6f665d, silver: ['plate', 0x9a9186], steel: true, dark: true, rust: true, rubber: true, wood: true,
@@ -101,7 +101,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       k.rod(M.dark, 0.75, 1.6, fx, fh + 2.2, fz, 0, 0, 0, 1.15, 16); for (const a of [0.5, 2.6, 4.7]) bar(k, M.dark, [fx, fh - 1, fz], [fx + Math.cos(a) * 16, 0, fz + Math.sin(a) * 12], 0.04,
       4);
     const F = [[fx, fh + 2.6, fz, 9, 17], [fx + 0.8, fh + 2.4, fz + 0.4, 6, 11], [fx - 0.9, fh + 2.4, fz + 0.6, 5, 9]];
-      this.torch = this.point(0xff7a24, 5200, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
+      this.torch = this.point(0xff7a24, 1700, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
 
     // --- Vannes, bouches de fuite, mobilier -------------------------------------------------------------
     this.valves = LEAKS.map((l, i) => { const v = new Kit(), g = new T.Group(); g.position.set(l.vx, 0, l.vz); v.box(M.concrete, 1.3, 0.24, 0.9, 0, 0.12, 0);
@@ -153,7 +153,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       C.push([LEAKS[f].x + Math.cos(a) * d * FIRE_MAX, 0, LEAKS[f].z + Math.sin(a) * d * FIRE_MAX, (1.5 + R() * 1.1) * big + 0.5, (2 + R() * 2.4) * big + 0.5]);
       this.carpet.push([f, d * FIRE_MAX]); }
     this.burn = this.add(flames(C, { speed: 1.15 })); this.jets = this.add(flames(LEAKS.map(l => [l.x, 1, l.z, 1.6, 5.4]), { speed: 2.4, hot: [3, 4, 6], mid: [4.4, 2, 0.6] }));
-    this.fireLights = LEAKS.map(l => this.point(0xff6a1e, 0, 24, l.x, 2.6, l.z)); this.point(0xff7a2a, 150, 24, -18.4, 3, -6); if (q > 0) this.point(0xff8a3a, 120, 26, 8, 5.4, -30);
+    this.fireLights = LEAKS.map(l => this.point(0xff6a1e, 0, 24, l.x, 2.6, l.z)); this.point(0xff7a2a, 80, 24, -18.4, 3, -6); if (q > 0) this.point(0xff8a3a, 70, 26, 8, 5.4, -30);
     const smoke = [{ x: fx, y: fh + 13, z: fz, r: 4.5, h: 50, n: 12, dx: 34, dz: 10, dark: 0x070505, lit: 0xff5a18, power: 0.7, speed: 0.03, grow: 3.4, n: 20 }];
       for (const [x, z] of [[-20, -88], [42, -76]]) smoke.push({ x, y: 17, z, r: 8, h: 60, n: 18, dark: 0x060505, dx: 40, dz: 14, lit: 0xff4a10, power: 0.7, speed: 0.028, grow: 2.6 });
       smoke.push({ x: 14, y: 3.4, z: -27, r: 0.9, h: 16, n: 10, dx: 9, dz: -5, lit: 0xff6a20, power: 0.5, speed: 0.08 }, {
@@ -168,7 +168,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       const n = calm ? 1 : 0.86 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17.1 + 1); this.torch.intensity = this.torch.base * n; this.halo.set(0, 0.34 * n);
       LEAKS.forEach((l, i) => {
         const f = site?.fires?.[i], r = f?.r ?? (site ? 0 : [4.6, 0, 3][i]), v = this.valves[i], gas = f ? f.gas : r > 0; this.fires[i].set(l.x, l.z, r, 0);
-          this.fireLights[i].intensity = Math.min(1, r / 3) * (90 + r * 26) * n; this.fireLights[i].position.y = 2 + r * 0.16;
+          this.fireLights[i].intensity = Math.min(1, r / 3) * (55 + r * 17) * n; this.fireLights[i].position.y = 2 + r * 0.16;
         this.jets.set(i, gas ? 1 : 0); this.fireSmoke[i].material.uniforms.uO.value = Math.min(0.55, r * 0.12); const open = this.alive(game, 'valve' + i); v.b.visible = open;
           v.turn += ((open ? 0 : 4) - v.turn) * Math.min(1, dt * 4); v.wheel.rotation.z = v.turn;
       });

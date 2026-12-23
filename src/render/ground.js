@@ -1,6 +1,7 @@
 // Sol mouillable avec vrais reflets : flaques, ondes de pluie, brûlure de Judgment. La matière propre à chaque carte est un morceau de GLSL (surface).
 import * as T from 'three';
 import { G, pbr } from './env.js';
+import { LENS, due } from './stream/layers.js';
 
 // Asphalte usé, fissures, marquage et ballast de M001. Variables à remplir : diffuseColor, gDetail, ballast (0..1 : pas de flaque), big.
 export const STREET = /* glsl */`
@@ -23,7 +24,7 @@ const BLANK = new T.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = tr
 export class Ground {
   // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
   constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
-    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [384, 768, 1024][q];
+    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [320, 576, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;
@@ -71,7 +72,7 @@ export class Ground {
 
   // Seconde vue, symétrique par rapport au sol : la rue se reflète vraiment dans ses flaques.
   reflect(camera, hidden) {
-    if (G.uWet.value < 0.03 && !this.polish) return;
+    if ((G.uWet.value < 0.03 && !this.polish) || !due(this)) return;
     const c = this.mirrorCam, r = this.renderer; camera.updateMatrixWorld();
     const p = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), f = camera.getWorldDirection(new T.Vector3());
     c.position.set(p.x, 2 * this.mesh.position.y - p.y, p.z); c.up.set(0, 1, 0);
@@ -81,10 +82,10 @@ export class Ground {
     const s = new T.Vector4((Math.sign(v.x) + e[8]) / e[0], (Math.sign(v.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); v.multiplyScalar(2 / v.dot(s));
     e[2] = v.x; e[6] = v.y; e[10] = v.z + 1; e[14] = v.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.mirrorMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(c.matrixWorldInverse);
-    const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, vis = hidden.map(h => h.visible);
-    this.mesh.visible = false; hidden.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = false;
+    const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate, vis = hidden.map(h => h.visible); c.layers.mask = LENS.mirror;
+    this.mesh.visible = false; hidden.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false;
     r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c);
-    r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; this.mesh.visible = true; hidden.forEach((h, i) => { h.visible = vis[i]; });
+    r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; this.mesh.visible = true; hidden.forEach((h, i) => { h.visible = vis[i]; });
   }
   dispose() { this.mirror.dispose(); this.foot?.dispose(); }
 }

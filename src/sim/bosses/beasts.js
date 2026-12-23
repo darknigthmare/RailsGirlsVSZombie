@@ -126,17 +126,18 @@ export const B010 = make({
   depth: 18, limits: [0.68, 0.38, 0], cycle: [['loom', 'raise'], ['devour', 'raise'], ['fill', 'gag']],
   setup: (s, b) => { b.grow = 1; b.flood = 0; },
   states: {
-    loom: { time: 1.3, step: (s, b, dt) => { home(s, b, pilotK(s) * 0.4, 16, 3, dt); } },
-    raise: { time: 1.7, in(s, b) { b.missed = true; strike(s, b, { kind: 'fist', ...segment(s, s.pilot.u, 4), hurt: 32, seconds: 1.65, run: (_, t, got) => { b.missed = !got; } });
+    // La graisse absorbe la moitié des coups hors ouverture : c'est la gueule offerte qui compte.
+    loom: { time: 1.3, soak: 0.5, step: (s, b, dt) => { home(s, b, pilotK(s) * 0.4, 16, 3, dt); } },
+    raise: { time: 1.7, soak: 0.5, in(s, b) { b.missed = true; strike(s, b, { kind: 'fist', ...segment(s, s.pilot.u, 4), hurt: 32, seconds: 1.65, run: (_, t, got) => { b.missed = !got; } });
       const g = chance(s, 0.6) && closest(s, s.pilot); if (g) strikeGen(s, b, g, { kind: 'fist', r: 3, harm: 45, seconds: 1.65 }); }, to: (s, b) => (b.missed ? 'armStuck' : null) },
-    armStuck: { time: 2.8, open: true }, choke: { time: 3.6, open: true, in: (s, b) => wound(s, b, 0.03) }, gag: { time: 4.2, open: true },
+    armStuck: { time: 2.6, open: true }, choke: { time: 3.6, open: true, in: (s, b) => wound(s, b, 0.03) }, gag: { time: 3.8, open: true },
     devour: { time: 5, in(s, b) { const side = chance(s, 0.5) ? 1 : -1, from = place(s, b, side * 0.7, 12); b.meal = prop(s, b, 'ruin', from,
       { y: 0.9, r: 1.1, hp: 1050 * b.kp, label: 'Pan de décor', from }); }, step(s, b, dt) {
       home(s, b, 0, 17, 3, dt); const q = Math.min(1, b.t / 4.8), m = part(b, 'maw'), w = s.local(b, m.x, m.y, m.z + 1.2), p = b.meal; Object.assign(p,
         { x: p.from.x + (w.x - p.from.x) * q, y: 0.9 + (w.y - 0.9) * q, z: p.from.z + (w.z - p.from.z) * q }); if (every(b, dt, 2.4, 0.5)) strike(s, b,
         { kind: 'debris', lob: 'debris', ...segment(s, s.pilot.u, 2.6), hurt: 18, seconds: 1.4 }); return p.hp <= 0;
     }, to(s, b) { if (b.meal.hp <= 0) return 'choke'; clearProps(s, b); mend(s, b, 0.05); b.grow = Math.min(1.5, b.grow + 0.12); scale(b, b.grow); s.emit('devoured', { foe: b }); return null; } },
-    fill: { in: (s, b) => { b.flood = 0.42; }, step(s, b, dt) {
+    fill: { soak: 0.5, in: (s, b) => { b.flood = 0.42; }, step(s, b, dt) {
       b.flood = Math.min(1, b.flood + 0.085 * dt); home(s, b, 0, 18 - 8 * b.flood, 6, dt); if (every(b, dt, 3, 0.6)) (chance(s, 0.5) ? menace(s, b, { kind: 'fist', harm: 30,
         seconds: 1.5 }) : strike(s, b, { kind: 'fist', ...segment(s, s.pilot.u, 2.1), hurt: 24, seconds: 1.4 }));
       if (b.flood >= 1 && !b.crush) { b.crush = 3; strike(s, b, { kind: 'crush', ...zoneRail(s, -1.1, 1.1), hurt: 34, seconds: 2.6, cancel: () => b.flood < 0.9 }); } b.crush = Math.max(0,

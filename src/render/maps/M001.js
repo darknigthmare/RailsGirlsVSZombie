@@ -1,6 +1,6 @@
 // Dead Downtown : la rue de world.js, plus tout ce qui bouge avec la partie. Bus explosif, façade ouest qui se fissure puis s'ouvre, feux de voitures, foule au loin.
 import * as T from 'three';
-import { grow, hedge, ivy } from './flora.js';
+import { canopy, grow, hedge, ivy } from './flora.js';
 import { World } from '../world.js';
 import { glow } from '../env.js';
 import { carKit } from './stuff.js';
@@ -65,10 +65,10 @@ export default class extends World {
 
     // --- Trois états ------------------------------------------------------------------------
     const [neat, worn, ruin] = states;
-    const tree = (g, x, z, leaf) => {
+    const crowns = []; const tree = (g, x, z, leaf) => {
       g.box(M.concrete, 1.5, 0.5, 1.5, x, 0.42, z, 0, 0, 0, 0.05); g.rod(M.wood, 0.1, 2.6, x, 1.9, z, 0.05, 0, 0.04, 0.06, 7);
       for (let i = 0; i < 5; i++) { const a = i * 1.26; g.rod(M.wood, 0.045, 1.5, x + Math.cos(a) * 0.4, 3.3, z + Math.sin(a) * 0.4, Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6, 0.015, 5); }
-      if (leaf) for (let i = 0; i < 7; i++) { const a = i * 0.9; g.add(new T.IcosahedronGeometry(0.75, 1), M.olive, x + Math.cos(a) * 0.7, 3.7 + (i % 3) * 0.4, z + Math.sin(a) * 0.7, R(), R(), R(), 1, 0.8); }
+      if (leaf) for (let i = 0; i < 7; i++) { const a = i * 0.9, c = [x + Math.cos(a) * 0.7, 3.7 + (i % 3) * 0.4, z + Math.sin(a) * 0.7]; crowns.push([...c, 0.75]); g.add(new T.IcosahedronGeometry(0.62, 0), M.wood, ...c, R(), R(), R(), 1, 0.8); }
     };
     for (const [x, z] of [[-15.6, -8.2], [15.6, -19.4], [-15.6, -44], [15.6, -48]]) { tree(neat, x, z, true); tree(worn, x, z, false); if (R() < 0.5) tree(ruin, x, z, false); }
     const bench = (g, x, z, ry, tip) => { for (const e of [-0.7, 0.7]) g.box(M.dark, 0.06, 0.45, 0.45, x + Math.cos(ry) * e, 0.42, z - Math.sin(ry) * e, 0, ry, tip); for (let i = 0; i < 3; i++) g.box(M.wood, 1.7, 0.04, 0.12, x + Math.sin(ry) * (i - 1) * 0.15, 0.66 + tip * i * 0.1, z + Math.cos(ry) * (i - 1) * 0.15, 0, ry, tip); };
@@ -85,6 +85,7 @@ export default class extends World {
     
     // Végétation : pieds de murs, bordures, fissures ; lierre sur les façades de brique.
     grow(this, 'herbe', [...hedge(R, [[-17.6, 4, -17.6, -44, 0.5], [17.6, 4, 17.6, -44, 0.5], [-13.7, 2, -13.7, -40, 0.25], [13.7, 2, 13.7, -40, 0.25]], 3), ...hedge(R, [[-12, -30, 4, -34, 1.2], [3, -12, 12, -15, 0.8], [-11, -8, -4, -13, 0.7]], 1.2)]); grow(this, 'seche', hedge(R, [[-17.4, -20, -17.4, -50, 0.7], [17.4, -16, 17.4, -50, 0.7]], 1.4)); grow(this, 'ronce', hedge(R, [[-17.5, -24, -17.5, -40, 0.6], [17.5, -26, 17.5, -40, 0.6]], 1)); ivy(this, [[-17.9, 0, -25.5, Math.PI / 2, 4, 9], [17.9, 0, -30, -Math.PI / 2, 5, 11]], R);
+    for (const m of canopy(this, crowns, R)) this.items.push({ g: m, when: () => this.wear === 0 });
     this.finish();
   }
   tick(t, calm, dt, game) {

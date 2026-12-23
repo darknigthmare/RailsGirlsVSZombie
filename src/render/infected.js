@@ -10,8 +10,9 @@ import { skinMaterial, uniforms, shared } from './creatures/skin.js';
 import { human, blend, fall, DEATHS } from './creatures/anim.js';
 import { BEASTS } from './creatures/beasts-anim.js';
 import { weight, strike } from './creatures/weight.js';
+import { aim } from './creatures/aim.js';
 import { plant } from './creatures/feet.js';
-import { calibrate, fitPose, fitSize } from './creatures/fit.js';
+import { calibrate, fitPose, fitSize, turned } from './creatures/fit.js';
 import { signs, Links, moundGeometry, ripple, puff } from './creatures/signs.js';
 import { B001, species as simple, flesh, cellAxe, poseExecutioner } from './creatures/common.js';
 
@@ -83,7 +84,7 @@ export class Horde {
     e.reset = () => {
       r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = s.geometry; mesh.castShadow = true; const q = Math.random();
       u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
-      e.flinch = 0; e.springs = {}; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
+      e.flinch = 0; e.springs = {}; e.fix = null; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
     e.reset(); if (s.fit === undefined) { calibrate(e, (o, dt, t) => (BEASTS[S.kind] ?? human)(o, dt, t, this)); e.reset(); } return e;
   }
@@ -107,11 +108,11 @@ export class Horde {
     if (e.own?.pose) { e.own.pose(e, dt, t, this); return; }
     if (e.simple) { this.poseHuman(e, dt, t); if (e.id === 'B001') poseExecutioner(e, t); return; }
     const f = e.foe, S = e.S; this.motion(e, dt, t); if (f.scale !== undefined || f.mutation || f.crawl || f.bulk) this.resize(e);
-    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); fitPose(e); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); }
+    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); fitPose(e); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); aim(e, dt, true); }
     this.parts(e); S.pose?.(e, dt, t, this);
-    const y = f.y ?? 0; e.holder.position.set(f.x + (frozen ? Math.sin(t * 70) * 0.012 : 0), y, f.z); e.holder.rotation.y = f.heading + (S.gait.backward && f.backward !== false ? Math.PI : 0); if (f.state === 'burrow' || f.state === 'swim') this.trail(e, t, y); else for (const n in e.extras) if (n === 'mound' || n === 'ripple') e.extras[n].visible = n === 'mound' && f.state === 'rise' && f.t < 2;
+    const y = f.y ?? 0; e.holder.position.set(f.x + (frozen ? Math.sin(t * 70) * 0.012 : 0), y, f.z); e.holder.rotation.y = f.heading + (turned(e) ? Math.PI : 0); if (f.state === 'burrow' || f.state === 'swim') this.trail(e, t, y); else for (const n in e.extras) if (n === 'mound' || n === 'ripple') e.extras[n].visible = n === 'mound' && f.state === 'rise' && f.t < 2;
     if (f.state === 'rise' && S.earth) this.trail(e, t, y);
-    if (!e.plain && !still && !frozen) plant(e, dt);
+    if (!e.plain && !still && !frozen) { plant(e, dt); aim(e, dt, false); }
     e.mesh.visible = S.cloak || !f.hidden; signs(e, dt, t, this);
     e.far = this.eye.distanceTo(e.holder.position); this.detail(e);
   }

@@ -11,8 +11,10 @@ import { decide, start, guessTier, MIN_SCALE, floorOf } from '../src/render/stre
 import { pickLevel, pickSize, rateFor, levelsOf, screenSize } from '../src/render/stream/lod.js';
 import { Quad, levelFor } from '../src/render/stream/textures.js';
 import { RECIPES } from '../src/render/stream/recipes.js';
-import { Scenery } from '../src/render/stream/batch.js';
-import { LiveInstances, repeats } from '../src/render/stream/instances.js';
+import { shadeOf, Scenery } from '../src/render/stream/batch.js';
+import { Rigs, keyOf } from '../src/render/stream/rigs.js';
+import { LENS, OMBRE, REFLET, due, reflects, sort, unsort } from '../src/render/stream/layers.js';
+import { dueTiles } from '../src/render/lights/shadows.js';
 import { judge, percentile } from '../src/render/stream/limits.js';
 import { Pool } from '../src/render/workers/pool.js';
 import { Kit } from '../src/render/kit.js';
@@ -68,7 +70,7 @@ test('étagère : bornée, compte ses utilisateurs, libère', () => {
 test('occlusion : prudente derrière un mur', () => {
   const o = new Occlusion(), c = new T.PerspectiveCamera(55, 16 / 9, 0.1, 200); c.position.set(0, 2, 10); c.lookAt(0, 2, 0); c.updateMatrixWorld(); o.set([{ matrix: new T.Matrix4().makeTranslation(0, 5, 0), size: [12, 10, 1] }]); o.draw(c);
   assert.ok(o.hides(0, 2, -20, 1)); assert.ok(!o.hides(0, 2, 4, 1), 'devant'); assert.ok(!o.hides(30, 2, -20, 1), 'à côté'); assert.ok(!o.hides(12.5, 2, -10, 1.5), 'au bord'); assert.ok(!o.hides(0, 2, 0, 1), 'dedans');
-  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1);
+  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1); const twin = new T.Group(); twin.add(k.build().clone()); twin.updateMatrixWorld(true); assert.doesNotThrow(() => o.set(occludersOf(twin)), 'décor cloné'); assert.equal(o.boxes.length, 1);
 });
 test('qualité : la définition d’abord, puis les systèmes, jamais en boucle', () => {
   const run = (s, m, sec, o) => { const out = []; for (let i = 0; i < sec * 60; i++) { const r = decide(s, m, 1 / 60, o); if (r) out.push(r); } return out; };
@@ -95,8 +97,24 @@ test('décor réuni : suit les états et les déplacements, tout est rendu', asy
   const root = new T.Group(), m = new T.MeshStandardMaterial(), box = (x, n = 4) => new T.Mesh(new T.BoxGeometry(2, 2, 2, n, n, n).translate(x, 0, 0), m), a = box(0), b = box(30), state = new T.Group(), c = box(-30), moving = box(0); moving.position.y = 5; state.add(c); state.visible = false; root.add(a, b, state, moving); const s = await new Scenery(root, pool, { camera: new T.PerspectiveCamera() }).build(); assert.equal(s.batches.length, 1); const on = () => s.batches[0].parts.filter(p => !p.off).reduce((n, p) => n + p.count, 0) / 3; s.sync(); assert.equal(on(), 2 * 192); assert.equal(a.layers.mask, 0); assert.equal(moving.layers.mask, 1);
   state.visible = true; s.sync(); assert.equal(on(), 3 * 192); b.visible = false; s.sync(); assert.equal(on(), 2 * 192); a.position.x = 1; s.sync(); assert.equal(on(), 192); assert.equal(a.layers.mask, 1, 'l’objet déplacé reprend la main'); root.remove(state); s.sync(); assert.equal(on(), 0); const cam = new T.PerspectiveCamera(50, 1, 0.1, 100); cam.position.z = 20; cam.updateMatrixWorld(); s.batches[0].select(cam, true, 720); assert.equal(s.batches[0]._multiDrawCount, 0); s.dispose(); assert.equal(b.layers.mask, 1); assert.equal(root.children.filter(o => o.isBatchedMesh).length, 0);
 });
-test('répétitions réunies : un seul appel, places suivies', () => {
-  const root = new T.Group(), m = new T.MeshStandardMaterial(), l = [0, 1, 2, 3, 4].map(i => { const o = new T.Mesh(new T.BoxGeometry(1, 1, 1), m); o.position.x = i * 2; root.add(o); return o; }); root.add(new T.Mesh(new T.BoxGeometry(2, 1, 1), m)); root.updateMatrixWorld(true); assert.equal(repeats(root).length, 1); const s = new LiveInstances(root); s.scan(); s.sync(); const q = s.sets[0].m, M = new T.Matrix4(); q.getMatrixAt(3, M); assert.equal(M.elements[12], 6); l[3].position.x = 50; l[1].visible = false; root.updateMatrixWorld(true); s.sync(); q.getMatrixAt(3, M); assert.equal(M.elements[12], 50); q.getMatrixAt(1, M); assert.equal(M.elements[0], 0); s.dispose(); assert.ok(!root.children.includes(q));
+test('ombre du décor : une doublure pour toutes les matières, qui suit chaque morceau', async () => {
+  const root = new T.Group(), all = [0, 1].flatMap(k => { const m = new T.MeshStandardMaterial(); return [0, 40].map(x => { const o = new T.Mesh(new T.BoxGeometry(2, 2, 2).translate(x, k * 5, 0), m); o.castShadow = true; root.add(o); return o; }); }), s = await new Scenery(root, pool, { camera: new T.PerspectiveCamera() }).build(); assert.equal(s.batches.length, 2);
+  const [d, ...more] = shadeOf(s.batches), sun = new T.OrthographicCamera(-60, 60, 60, -60, 0.1, 200); assert.equal(more.length, 0); assert.ok(s.batches.every(b => !b.castShadow)); assert.equal(d.layers.mask, 1 << OMBRE); assert.deepEqual(Object.keys(d.geometry.attributes), ['position']); sun.position.z = 100; sun.updateMatrixWorld(); d.select(sun, false, 1024); assert.equal(d.tris, 48); all[1].visible = false; s.sync(); d.select(sun, false, 1024); assert.equal(d.tris, 36); d.dispose(); s.dispose();
+});
+test('équipages : un appel par matière, un seul pour l’ombre, places et âges suivis', () => {
+  const scene = new T.Scene(), root = new T.Group(), a = new T.MeshStandardMaterial(), b = new T.MeshStandardMaterial(), box = (m, x) => { const o = new T.Mesh(new T.BoxGeometry(1, 1, 1), m); o.position.x = x; o.castShadow = true; root.add(o); return o; }, l = [box(a, 0), box(a, 2), box(b, 4), box(b, 6)], glow = [0xff0000, 0x00ff00].map((c, i) => { const o = box(new T.MeshBasicMaterial({ color: c }), 8 + i); o.castShadow = false; return o; }), alone = box(new T.MeshStandardMaterial(), 20); alone.userData.solo = true;
+  scene.add(root); scene.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(60, 1, 0.1, 200); cam.position.set(4, 0, 30); cam.updateMatrixWorld(); assert.notEqual(keyOf(l[0]), keyOf(l[2])); assert.equal(keyOf(glow[0]), keyOf(glow[1]), 'les lueurs se réunissent malgré leur couleur');
+  const r = new Rigs(scene, cam, () => [root]); assert.equal(r.scan(), true); assert.equal(r.scan(), false, 'rien de neuf : rien à refaire'); const shade = r.lots.filter(x => x.shade); assert.equal(r.lots.length - shade.length, 3); assert.equal(shade.length, 1); assert.equal(shade[0].parts.length, 4); assert.equal(shade[0].layers.mask, 1 << OMBRE); assert.equal(l[0].layers.mask, 0); assert.equal(l[0].castShadow, false); assert.equal(alone.layers.mask, 1);
+  const lot = r.lots[0]; lot.select(cam, 720, 1, true); assert.equal(lot._multiDrawCount, 2); assert.equal(lot._multiDrawCounts[0], 36); l[0].position.x = 5; r.sync(); const at = r.parts[0].id * 32; assert.equal(r.data[at + 12], 5); assert.equal(r.data[at + 28], 0, 'place de l’image d’avant'); r.sync(); assert.equal(r.data[at + 28], 5); l[1].visible = false; r.sync(); lot.select(cam, 720, 1, true); assert.equal(lot._multiDrawCounts[1], 0); assert.equal(r.scan(), false, 'cacher une pièce ne reconstruit rien'); assert.equal(r.tint[4 * 2 * r.parts.find(p => p.o === glow[1]).id + 1], 1);
+  l[2].material = a; r.sync(); assert.equal(r.lots.filter(x => !x.shade).length, 2, 'matière changée : la composition est refaite'); r.dispose(); assert.equal(l[0].layers.mask, 1); assert.equal(l[0].castShadow, true); assert.ok(!scene.children.includes(r.group));
+});
+test('reflets : calque à part, petits objets laissés de côté, une image sur deux', () => {
+  const scene = new T.Scene(), m = new T.MeshStandardMaterial(), big = new T.Mesh(new T.BoxGeometry(4, 4, 4), m), small = new T.Mesh(new T.BoxGeometry(0.2, 0.2, 0.2), m), lamp = new T.Mesh(new T.SphereGeometry(0.4), new T.MeshBasicMaterial()), sun = new T.DirectionalLight(); scene.add(big, small, lamp, sun); assert.equal(LENS.mirror, 1, 'sans classement, le miroir voit tout'); const owner = {}; assert.ok(due(owner, 1) && due(owner, 2));
+  sort(scene); assert.ok(reflects(lamp) && !reflects(small)); assert.deepEqual([big, small, lamp, sun].map(o => !!(o.layers.mask & 1 << REFLET)), [true, false, true, true]); assert.ok(small.layers.mask & 1); assert.equal(LENS.mirror, 1 << REFLET); const other = {}, n = [owner, other].map(o => Array.from({ length: 20 }, (_, i) => due(o, 100 + i)).filter(Boolean).length); assert.ok(n.every(x => x >= 10 && x <= 11)); unsort(); assert.equal(LENS.mirror, 1);
+});
+test('ombres : cadence des tuiles', () => {
+  const n = (c, s, frames = 48) => { let k = 0; for (let f = 0; f < frames; f++) k += dueTiles(c, s, f).length; return k / frames; }; for (let f = 0; f < 8; f++) assert.ok(dueTiles(4, 0, f).includes(0) && dueTiles(4, 0, f).length <= 2, 'la première à chaque image, une autre au plus'); assert.ok(n(3, 1) < 2.2); assert.deepEqual(dueTiles(3, 1, 5, [true, true, true, true]), [0, 1, 2, 3]); assert.deepEqual(dueTiles(0, 1, 7), [0], 'scène à part : toujours à jour');
+  const seen = new Set(); for (let f = 0; f < 4; f++) for (const i of dueTiles(4, 3, f)) seen.add(i); assert.equal(seen.size, 7, 'tout est refait en quatre images');
 });
 test('tâches : repli sur le fil principal, seuils du rapport', async () => {
   const g = new T.SphereGeometry(1, 20, 12), r = await pool.run('cut', { ...data(g), cell: 5 }); assert.ok(r.parts.length > 0 && pool.local > 0); await assert.rejects(pool.run('inconnue', {}));

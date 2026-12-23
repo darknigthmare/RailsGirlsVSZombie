@@ -2,15 +2,23 @@
 // La classe se fait passer pour l'ombre de la lumière principale : three.js dessine chaque tuile comme une face d'ombre ponctuelle, sans passe à nous.
 import * as T from 'three';
 import { U } from '../gi/inject.js';
+import { OMBRE } from '../stream/layers.js';
 
-const V = new T.Vector3(), W = new T.Vector3(), X = new T.Vector3(), M = new T.Matrix4(), BIAS = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+const V = new T.Vector3(), W = new T.Vector3(), X = new T.Vector3(), X4 = new T.Vector4(), M = new T.Matrix4(), BIAS = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export const SPLITS = { 1: [40], 3: [9, 26, 85], 4: [7, 18, 46, 130] };
 
 // Sphère qui contient la tranche de vue [near, far] : son rayon ne dépend pas de la rotation, l'ombre ne tremble donc pas quand la caméra tourne.
 export function sliceSphere(near, far, tanX, tanY) { const k = tanX * tanX + tanY * tanY, c = Math.min(far, (near + far) * 0.5 * (1 + k)); return { center: c, radius: Math.sqrt((far - c) ** 2 + far * far * k) }; }
 
+// Tuiles à refaire cette image. La première cascade suit chaque image ; les suivantes, larges et lointaines, une sur deux puis une sur quatre, à tour de rôle ; les lampes se partagent une tuile sur trois.
+// Une tuile laissée garde sa matrice avec son dessin : l'ombre reste juste, elle a seulement quelques images d'âge. stale : tuiles à refaire tout de suite.
+const EVERY = [[1, 0], [2, 0], [4, 1], [4, 3]];
+export function dueTiles(cascades, spots, frame, stale = []) { const out = []; for (let i = 0; i < cascades; i++) { const [n, at] = EVERY[i]; if (stale[i] || frame % n === at) out.push(i); } const n = Math.max(3, spots); for (let i = 0; i < spots; i++) if (!cascades || stale[cascades + i] || frame % n === i) out.push(cascades + i); return out; }
+
 // Une ombre de lumière directionnelle ordinaire, dont on remplace la découpe.
-function make(cfg) { const s = new T.DirectionalLight().shadow; Object.assign(s, { cfg, focus: new T.Vector3(), eye: null, spots: [] }); setup(s); return s; }
+function make(cfg) { const s = new T.DirectionalLight().shadow; Object.assign(s, { cfg, focus: new T.Vector3(), toSun: new T.Vector3(0, 1, 0), eye: null, spots: [] });
+  // three.js remet needsUpdate à faux quand la texture est finie : la caméra cesse alors de voir les doublures d'ombre.
+  delete s.needsUpdate; Object.defineProperty(s, 'needsUpdate', { get: () => false, set: v => { if (!v && s.busy) { s.busy = false; s.view?.layers.disable(OMBRE); s.onTile?.(-1, false); } } }); setup(s); return s; }
 function setup(s) {
   const c = s.cfg, n = c.cascades, tiles = n + (c.locals ? 1 : 0), cols = tiles > 4 ? 3 : tiles > 1 ? 2 : 1, rows = tiles > cols ? 2 : 1; s.mapSize.set(c.map, c.map); s._frameExtents.set(cols, rows); s.tiles = [];
   for (let i = 0; i < n; i++) s.tiles.push(new T.Vector4(i % cols, Math.floor(i / cols), 1, 1)); const q = [n % cols, Math.floor(n / cols)]; for (let i = 0; i < c.locals; i++) s.tiles.push(new T.Vector4(q[0] + (i % 2) * 0.5, q[1] + (i >> 1) * 0.5, 0.5, 0.5));
@@ -18,8 +26,16 @@ function setup(s) {
   // Rendu réel de three.js plus texture de profondeur : c'est elle que lisent les matières, sans décodage.
   const w = c.map * cols, h = c.map * rows, depth = new T.DepthTexture(w, h, T.UnsignedIntType); depth.minFilter = depth.magFilter = T.NearestFilter; s.map = new T.WebGLRenderTarget(w, h, { depthTexture: depth, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); s.map.texture.name = 'ombres';
   s.publish = () => { U.tGiShadow.value = depth; s.tiles.forEach((t, i) => (i < n ? U.uGiCsmRect.value[i] : U.uGiSpotRect.value[i - n]).set(t.x / cols, t.y / rows, t.z / cols, t.w / rows)); };
-  s.getViewportCount = () => n + s.spots.length; s.getViewport = i => s.tiles[i]; s.updateMatrices = (light, i) => place(s, light, i); s.dispose = () => { s.map?.dispose(); depth.dispose(); s.map = null; };
+  // three.js vide toute la texture avant de dessiner : une découpe vide l'en empêche, et chaque tuile n'efface qu'elle-même.
+  s.map.scissorTest = true; s.map.scissor.set(0, 0, 0, 0); s.frame = 0; s.kept = s.tiles.map(() => null); s.due = []; s.busy = false;
+  s.getViewportCount = () => { s.due = dueTiles(n, s.spots.length, s.frame++, stale(s)); s.view?.layers.enable(OMBRE); s.busy = true; return s.due.length; }; s.getViewport = i => s.tiles[s.due[i] ?? i];
+  s.updateMatrices = (light, i) => { const k = s.due[i] ?? i, t = s.tiles[k], r = s.renderer; if (r) { r.state.setScissorTest(true); r.state.scissor(X4.copy(t).multiplyScalar(c.map)); r.clear(); r.state.setScissorTest(false); } place(s, light, k); s.kept[k] = mark(s, k); s.onTile?.(k, k < n); };
+  s.dispose = () => { s.map?.dispose(); depth.dispose(); s.map = null; };
 }
+// Ce qui oblige à refaire une tuile sans attendre : jamais dessinée, caméra qui a sauté, lumière qui a tourné, lampe remplacée.
+function centre(s, i, out) { const n = s.cfg.cascades, eye = s.eye; if (!eye) return out.copy(s.focus); const far = SPLITS[n][i], near = i ? SPLITS[n][i - 1] * 0.8 : 0.1, tan = Math.tan(eye.fov * Math.PI / 360); return out.set(0, 0, -1).transformDirection(eye.matrixWorld).multiplyScalar(sliceSphere(near, far, tan * eye.aspect, tan).center).add(X.setFromMatrixPosition(eye.matrixWorld)); }
+const mark = (s, i) => (i < s.cfg.cascades ? { at: centre(s, i, new T.Vector3()), sun: s.toSun.clone() } : { source: s.spots[i - s.cfg.cascades]?.source });
+const stale = s => s.kept.map((k, i) => { const n = s.cfg.cascades; if (!k) return true; if (i >= n) return k.source !== s.spots[i - n]?.source; return k.sun.dot(s.toSun) < 0.99995 || centre(s, i, V).distanceTo(k.at) > SPLITS[n][i] * 0.12; });
 function place(s, light, i) {
   const n = s.cfg.cascades, cam = s.camera = s.cams[i];
   if (i < n) {

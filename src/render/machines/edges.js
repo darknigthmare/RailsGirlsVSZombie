@@ -33,3 +33,4 @@ export const edgeColor = (wear, seam, bare = 'vec3(.42,.4,.38)') => `float ed=mi
 export const EDGE_ROUGH = 'roughnessFactor=clamp(mix(roughnessFactor+gSeam*.4,.3,gWear*.8),.06,1.);';
 export const EDGE_METAL = 'metalnessFactor=mix(metalnessFactor,.95,gWear);';
 export const edgePatch = s => { s.vertexShader = s.vertexShader.replace('#include <common>', 'attribute vec3 aEdge;varying vec3 vE;\n#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge;'); };
+edgePatch.rigid = true; // ne lit aucune matrice : les pièces de même matière peuvent être réunies

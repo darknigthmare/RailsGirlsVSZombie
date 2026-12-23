@@ -13,7 +13,9 @@ export const U = {
   tGiSH: { value: null }, uGiVol: { value: new T.Vector3() }, uGiStep: { value: new T.Vector3(1, 1, 1) }, uGiNum: { value: new T.Vector3(1, 1, 1) },
   tGiShadow: { value: null }, uGiCsm: { value: m4(4) }, uGiCsmRect: { value: v4(4) }, uGiCsmInfo: { value: v4(4) }, uGiSpot: { value: m4(3) }, uGiSpotRect: { value: v4(3) }, uGiSpotInfo: { value: v4(3) }, uGiShadows: { value: new T.Vector4(0, 0, 5, 0) }, uGiSoft: { value: 0.02 },
   tGiScreen: { value: null }, uGiPrev: { value: new T.Matrix4() }, uGiReproj: { value: new T.Matrix4() }, uGiInv: { value: new T.Matrix4() }, uGiView: { value: new T.Vector4(1, 1, 0, 0) }, uGiFrame: { value: 0 },
-  uGiOn: { value: new T.Vector4(0, 0, 0, 0) }, uGiKeep: { value: new T.Vector4(1, 1, 1, 0) }, uGiEnvPos: { value: new T.Vector4(0, 0, 0, 0) }, uGiEnvBox: { value: new T.Vector4(1, 1, 1, 1) }
+  uGiOn: { value: new T.Vector4(0, 0, 0, 0) }, uGiKeep: { value: new T.Vector4(1, 1, 1, 0) }, uGiEnvPos: { value: new T.Vector4(0, 0, 0, 0) }, uGiEnvBox: { value: new T.Vector4(1, 1, 1, 1) },
+  // Ombre d'ambiance de ce qui roule et de l'héroïne, que les sondes ne voient pas : [centre x, z, cosinus, sinus], [demi-largeur, demi-longueur, dessous, force], [pieds x, y, z, force].
+  uGiUnder: { value: v4(3) }
 };
 // uGiOn : force des sondes, rebond et occlusion écran, reflets écran, ombre de contact. uGiKeep : part gardée de l'ambiance uniforme et de la lumière d'appoint quand les sondes prennent le relais, force des ombres (le ciel les efface quand le soleil cède la place à la lune).
 export const state = { mrt: false, main: false, frame: 0, gl: null, lamps: new Set() };
@@ -23,6 +25,10 @@ const PARS = /* glsl */`
 varying vec3 vGiW;varying vec4 vGiP;
 uniform highp sampler2DArray tGiScreen;uniform vec4 uGiOn,uGiKeep,uGiView,uGiEnvPos,uGiEnvBox;
 ${NOISE1}${LIGHTS}${PROBES}${SHADOWS}
+uniform vec4 uGiUnder[3];
+float giUnder(vec3 w,vec3 n){float u=1.;vec4 a=uGiUnder[0],b=uGiUnder[1],c=uGiUnder[2];float gap=b.z-w.y;
+  if(b.w>0.&&gap>0.){vec2 d=w.xz-a.xy;d=abs(vec2(d.x*a.z-d.y*a.w,d.x*a.w+d.y*a.z))-b.xy;float e=length(max(d,0.))+min(max(d.x,d.y),0.);u-=b.w*(1.-smoothstep(-.5,.3+gap*1.5,e))*smoothstep(0.,.12,gap)*(.55+.45*n.y);}
+  if(c.w>0.){vec2 d=w.xz-c.xz;u*=1.-c.w*exp(-dot(d,d)*7.)*smoothstep(.12,.03,abs(w.y-c.y))*smoothstep(.3,.8,n.y);}return u;}
 vec3 giN=vec3(0.,1.,0.);vec2 giRM=vec2(1.,0.);float giContact=1.;
 // Image précédente, au même endroit de la surface : rebond, reflets et ombres de contact n'ont qu'une image de retard.
 vec4 giScreen(float layer,vec4 off){if(vGiP.w<=0.)return off;vec2 q=vGiP.xy/vGiP.w*.5+.5;vec2 e=min(q,1.-q);return e.x<.002||e.y<.002?off:texture(tGiScreen,vec3(q,layer));}
@@ -47,14 +53,14 @@ for(int giK=0;giK<16;giK++){uint id=giId(giIds,giK);if(id==0u)break;vec3 gd;floa
 `;
 const INDIRECT = /* glsl */`
 {vec3 nw=inverseTransformDirection(geometryNormal,viewMatrix),e=vec3(0.);giN=nw;float f=0.;if(uGiOn.x>0.)f=giProbe(vGiW,nw,e)*uGiOn.x;
-vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);
+vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);float under=giUnder(vGiW,nw);s.a*=under;
 #if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
 iblIrradiance=mix(iblIrradiance,e,f)*s.a;irradiance=irradiance*mix(1.,uGiKeep.x,f)*s.a+s.rgb;
 #elif defined( RE_IndirectDiffuse )
 irradiance=(irradiance*mix(1.,uGiKeep.x,f)+e*f)*s.a+s.rgb;
 #endif
 #if defined( STANDARD ) && defined( RE_IndirectSpecular )
-giRM=vec2(material.roughness,metalnessFactor);radiance*=mix(1.,computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),s.a,material.roughness),uGiOn.y);
+giRM=vec2(material.roughness,metalnessFactor);radiance*=mix(1.,computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),s.a,material.roughness),uGiOn.y)*mix(1.,under,.75);
 if(uGiOn.z>0.&&material.roughness<.6){vec4 r=giScreen(1.,vec4(0.))*uGiOn.z;radiance=radiance*(1.-r.a)+r.rgb;}
 #endif
 }
@@ -85,6 +91,9 @@ function patchVertex(v) {
       q=giBone(skinIndex.x)*skinVertex*skinWeight.x+giBone(skinIndex.y)*skinVertex*skinWeight.y+giBone(skinIndex.z)*skinVertex*skinWeight.z+giBone(skinIndex.w)*skinVertex*skinWeight.w;q/=max(q.w,1e-4);
       #else
       if(dot(giRow0.xyz,giRow0.xyz)>1e-9)q=vec4(dot(giRow0,g),dot(giRow1,g),dot(giRow2,g),1.);
+      #endif
+      #if defined( RIG ) && defined( USE_BATCHING )
+      q=modelMatrix*getBatchingMatrix(getIndirectIndex(gl_DrawID)+1.)*vec4(transformed,1.); // équipages : la place d'avant suit celle d'aujourd'hui
       #endif
     #endif
     vGiP=uGiPrev*q;}`);

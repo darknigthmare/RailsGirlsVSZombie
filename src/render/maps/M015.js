@@ -37,7 +37,7 @@ export default class ForgottenVillage extends Place {
     this.sky = {
       hours: [[1, { sun: [-0.22, 0.36, -1], sunColor: [0.85, 1.0, 1.25], zenith: [0.02, 0.035, 0.06], horizon: [0.12, 0.155, 0.20], night: 0.8 }], [10, {
         sun: [0.2, 0.14, -1], sunColor: [2.1, 1.25, 0.75], zenith: [0.06, 0.09, 0.14], horizon: [0.42, 0.32, 0.28], night: 0.15 }]],
-      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 1.1, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
+      light: 0.9, fill: 0.42, fillColor: [1, 0.8, 0.6], ambient: 0.75, env: 0.85, fog: 0.4, fogTop: 7, fogColor: [0.10, 0.115, 0.135], fogMix: 0.4, city: 0, genesis: 0, moon: true,
         stars: 0.8, wind: 0.6, rays: 0.6, shadow: 24, floor: [0.03, 0.025, 0.018],
       look: { shadow: [0.94, 1.0, 1.08], light: [1.07, 1.0, 0.92], sat: 1.12, exposure: 1.25 }
     };
@@ -176,8 +176,8 @@ export default class ForgottenVillage extends Place {
       if (i % 6 === 0) spots.push({ x: o.position.x, y: o.position.y, z: o.position.z, size: 1.9, color: 0xff9a40, power: 1.1 });
       bar(s, M.dark, [o.position.x, o.position.y + 0.3, o.position.z], [p.x, p.y, p.z], 0.012, 3); } B.frustumCulled = false; this.add(B); this.add(halos(spots));
     for (let i = 0; i < 60; i++) { const p = tips[(i * 5) % tips.length]; s.box([M.red, M.paper, M.ochre][i % 3], 0.12, 1.1 + R(), 0.01, p.x + (R() - 0.5) * 2, Math.max(3,
-      p.y - 1.6 - R() * 2), p.z + 1 + (R() - 0.5) * 2, 0, R() * 3, 0, 0); } const core = this.point(0xffa040, 1500, 46, x, 8.6, z + 7); core.userData.light = {
-      color: new T.Color(0xffa040), power: 1500, radius: 46 }; this.heart = core;
+      p.y - 1.6 - R() * 2), p.z + 1 + (R() - 0.5) * 2, 0, R() * 3, 0, 0); } const core = this.point(0xffa040, 520, 46, x, 8.6, z + 7); core.userData.light = {
+      color: new T.Color(0xffa040), power: 520, radius: 46 }; this.heart = core;
     // Portique de pierre et de bois à l'entrée du parvis, escalier bas.
     for (const e of [-1, 1]) { k.rod(M.timber, 0.42, 8, e * 6, 4, -44.5, 0, 0, e * 0.03, 0.34, 14); k.rod(M.stone, 0.7, 0.9, e * 6, 0.45, -44.5, 0, 0, 0, 0.56, 12);
       } k.box(M.timber, 15.6, 0.55, 0.7, 0, 8, -44.5, 0, 0, 0, 0.09); k.box(M.roof, 16.6, 0.24, 1.3, 0, 8.45, -44.5, 0, 0, 0, 0.07);
@@ -245,20 +245,20 @@ export default class ForgottenVillage extends Place {
   lights(M) {
     const ribs = [0.04, 0.2, 0.29, 0.33, 0.33, 0.29, 0.2, 0.04].map((a, i) => new T.Vector2(a, -0.4 + i * 0.114)), hot = lantern(), n = LANTERNS.length, m = this.lampions = new T.InstancedMesh(new T.LatheGeometry(ribs, 16), hot, n), k = new Kit(); m.frustumCulled = false; this.add(m);
       this.lampK = LANTERNS.map(() => 1); this.lampPos = LANTERNS.map((l, i) => new T.Vector3(l.x, 3.3 + (i % 3) * 0.12, l.z)); this.lampHalo = this.add(halos(this.lampPos.map(p => ({
-      x: p.x, y: p.y, z: p.z, size: 1.9, color: 0xff9238, power: 1.6 })))); this.lampMarks = this.lampPos.map(p => this.lume(0xff9a40, 60, 9, p.x, p.y, p.z));
+      x: p.x, y: p.y, z: p.z, size: 1.9, color: 0xff9238, power: 1.6 })))); this.lampMarks = this.lampPos.map(p => this.lume(0xff9a40, 32, 10, p.x, p.y, p.z));
     LANTERNS.forEach((l, i) => { const e = Math.sign(l.x), px = l.x + e * 1.1, y = this.lampPos[i].y; k.rod(M.timber, 0.08, 4.6, px, 2.3, l.z, 0, 0, 0, 0.06, 8);
       beam(k, M.timber, [px, 4.3, l.z], [l.x - e * 0.15, 4.45, l.z], 0.09); beam(k, M.timber, [px, 3.7, l.z], [px - e * 0.6, 4.36, l.z], 0.06);
       k.rod(M.dark, 0.01, 4.4 - y - 0.4, l.x, (4.4 + y + 0.4) / 2, l.z); k.box(M.stone, 0.4, 0.3, 0.4, px, 0.12, l.z, 0, 0, 0, 0.05); }); for (const z of [-13, -18, -23, -28, -33]) {
       cable(k, M.dark, [-7.3, 4.5, z], [7.3, 4.5, z], 0.75, 0.014, 26); for (let i = 1; i < 12; i++) { const x = -7.3 + i * 1.217, t = i / 12, y = 4.5 - 0.75 * 4 * t * (1 - t);
       k.box([M.red, M.paper, M.ochre, M.blue][(i + z) & 3], 0.26, 0.34, 0.012, x, y - 0.2, z, 0, 0, 0.06 * Math.sin(i), 0); } } this.build(k);
-    this.pools = [[0, -11], [-6, -20], [6, -20], [-4, -31], [5, -31]].map(([x, z]) => this.point(0xff9a42, 130, 18, x, 3.6, z)); this.tmp = new T.Object3D(); this.tint = new T.Color();
+    this.pools = [[0, -11], [-6, -20], [6, -20], [-4, -31], [5, -31]].map(([x, z]) => this.point(0xff9a42, 45, 18, x, 3.6, z)); this.tmp = new T.Object3D(); this.tint = new T.Color();
   }
   sway(t, calm, dt, site) {
     const o = this.tmp; let sum = 0; LANTERNS.forEach((l, i) => { const on = site?.lanterns?.[i]?.on ?? true;
       this.lampK[i] += ((on ? 1 : 0) - this.lampK[i]) * Math.min(1, dt * (on ? 1.5 : 7)); const v = this.lampK[i],
       f = v * (calm ? 1 : 0.92 + 0.08 * Math.sin(t * 9 + i * 2.1) * Math.sin(t * 5.3 + i)); o.position.copy(this.lampPos[i]);
       o.rotation.set(Math.sin(t * 1.3 + i) * 0.05, i, Math.sin(t * 1.1 + i * 1.7) * 0.07); o.updateMatrix(); this.lampions.setMatrixAt(i, o.matrix);
-      this.lampions.setColorAt(i, this.tint.setRGB(0.05 + 3.1 * f, 0.03 + 1.25 * f, 0.02 + 0.3 * f)); this.lampHalo.set(i, 1.15 * f); this.lampMarks[i].userData.light.power = 60 * f; sum += v;
+      this.lampions.setColorAt(i, this.tint.setRGB(0.05 + 3.1 * f, 0.03 + 1.25 * f, 0.02 + 0.3 * f)); this.lampHalo.set(i, 1.15 * f); this.lampMarks[i].userData.light.power = 32 * f; sum += v;
       }); this.lampions.instanceMatrix.needsUpdate = true; this.lampions.instanceColor.needsUpdate = true;
     this.pools.forEach(p => { let a = 0, w = 0; LANTERNS.forEach((l, i) => { const d = 1 / (1 + ((l.x - p.position.x) ** 2 + (l.z - p.position.z) ** 2) * 0.06); a += this.lampK[i] * d;
       w += d; }); p.intensity = p.base * a / w; }); this.heart.intensity = this.heart.base * (0.94 + 0.06 * Math.sin(t * 1.4)); this.heart.userData.light.power = this.heart.intensity;

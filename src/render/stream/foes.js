@@ -6,6 +6,7 @@ import { Fades } from './fade.js';
 import { Impostors } from './impostor.js';
 import { until } from './schedule.js';
 import { forging } from './foundry.js';
+import { REFLET } from './layers.js';
 
 const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // pixels de haut sous lesquels un imposteur suffit, par niveau de foule
 // Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
@@ -27,10 +28,10 @@ export class Foes {
     const release = horde.release; horde.release = function (e) { me.reset(e); return release.call(this, e); };
   }
   get on() { return this.levels; }
-  reset(e) { const s = e.st; if (!s) return; if (e.mesh) { e.mesh.layers.mask = 1; e.mesh.userData.still = false; if (s.base && e.mesh.geometry !== s.base && s.level) e.mesh.geometry = s.base; } e.st = null; }
+  reset(e) { const s = e.st; if (!s) return; if (e.mesh) { e.mesh.layers.mask = 1; e.mesh.castShadow = true; e.mesh.userData.still = false; if (s.base && e.mesh.geometry !== s.base && s.level) e.mesh.geometry = s.base; } e.st = null; }
   // Une fois par image, après horde.update et avant le rendu.
   update(camera, dt, view) {
-    const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(camera);
+    const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(); this.doubled ??= []; for (const m of this.doubled) m.castShadow = true; this.doubled.length = 0; const casters = this.casters ??= []; casters.length = 0;
     const visit = (e, dead) => {
       const m = e.mesh; if (!m?.isSkinnedMesh || e.own?.make) { S.full++; return; } const f = e.foe, size = e.s?.h ?? (e.s?.u ?? 1) * 1.78, scale = e.holder.scale.y || 1, h = scale * size, p = e.holder.position, s = e.st ??= { level: 0, rate: 1, phase: (f?.uid ?? 0) % 12, owed: 0, far: 0, base: null };
       // Un exemplaire en réserve depuis la version provisoire prend enfin la bonne chair.
@@ -40,15 +41,21 @@ export class Foes {
       const y = p.y + h * 0.5, d = Math.hypot(p.x - ex, y - ey, p.z - ez), px = h * k / Math.max(0.5, d), boss = f?.boss; s.px = px; sphere.center.set(p.x, y, p.z); sphere.radius = h * 0.8; const seen = frustum.intersectsSphere(sphere), covered = seen && !boss && occlusion.hides(p.x, y, p.z, h * 0.62);
       if (covered || !seen) S.hidden++; s.rate = boss ? 1 : !seen || covered ? 4 : f?.attack && px > 60 ? 1 : rateFor(px, this.bias ?? 1);
       if (dead) { const calm = e.t > 3 && !e.burn; m.userData.still = calm && s.calm; s.calm = calm; }
+      const double = imp && !boss && !f?.crawl && !dead && !(e.s?.J && !e.s.J.hips && !e.s.J.legL) ? imp.get(e.key) : null, near = 1 | 1 << REFLET;
       const slot = imp && !boss && !dead && !f?.hidden && !f?.crawl && !f?.attack && !(e.s?.J && !e.s.J.hips && !e.s.J.legL) ? imp.get(e.key) : null, want = slot && px < FAR[this.tier] * (s.far ? 1.12 : 0.95); s.far += ((want ? 1 : 0) - s.far) * Math.min(1, dt * 60) * 0.12; if (Math.abs((want ? 1 : 0) - s.far) < 0.03) s.far = want ? 1 : 0;
       if (s.far > 0 && slot && seen && !covered) imp.put(slot, p.x, p.y, p.z, scale, e.holder.rotation.y, e.walk ?? 0, Math.min(1, s.far * 2), e.state?.x ?? 0, e.state?.y ?? 1, 0);
       // Cachée par un immeuble, ou remplacée par son image : le maillage ne passe plus dans aucune passe.
-      m.layers.mask = covered || s.far > 0.5 ? 0 : 1; if (s.far > 0.5) { S.far++; return; }
-      if (this.levels && px < 420 && !e.s?.draft) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); } } }
+      // Sa doublure prend sa place dans les flaques, et pour les ombres au-delà de la première cascade.
+      if (double && d < 90) { if (!f?.hidden) imp.put(double, p.x, p.y, p.z, scale, e.holder.rotation.y, e.walk ?? 0, 1, e.state?.x ?? 0, e.state?.y ?? 1, 0, 1); this.doubled.push(m); } m.layers.mask = covered || s.far > 0.5 ? 0 : double ? 1 : near; if (s.far > 0.5) { S.far++; return; }
+      if (this.levels && (boss || px < 420) && !e.s?.draft) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = px >= 420 ? 0 : boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); }
+        // Porter ombre demande moins de finesse que se montrer : un centimètre d'écart de près, quatre au loin.
+        const at = cm => Math.max(n, pickLevel(L.errors, 100 * scale / cm, 0, 1)), a = at(1), b = at(4); if (b > n) casters.push({ m, now: m.geometry, near: a ? L.list[a - 1] : s.base, far: L.list[b - 1] }); } }
       if (seen && !covered) S[s.level ? 'simple' : 'full']++;
     };
     for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); Object.assign(stats, S);
   }
+  // Appelé avant chaque tuile d'ombre : les vrais corps n'entrent que dans la première cascade, les cartes dans les autres ; ceux qui portent ombre prêtent un maillage plus simple. i négatif : c'est fini.
+  tile(i, sun) { const real = i < 0 || (sun && i === 0); for (const m of this.doubled ?? []) m.castShadow = real; for (const c of this.casters ?? []) c.m.geometry = i < 0 ? c.now : sun && i === 0 ? c.near : c.far; if (this.impostors) this.impostors.shade.castShadow = !real; }
   setImpostors(renderer, scene, tier) { this.impostors?.dispose(); this.impostors = null; if (renderer) this.impostors = new Impostors(renderer, scene, { tile: [48, 64, 80, 96][tier], rows: [10, 14, 16, 18][tier] }); }
   // Photographie une espèce, à raison d'une vignette par image.
   photograph(id, variant = 0) {

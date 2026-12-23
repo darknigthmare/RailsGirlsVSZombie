@@ -74,15 +74,15 @@ export const observe = (goal, seconds, { docile = 7, tolerance = 3, perDay = 2 }
   kill(s, c) { if (!c.foe.docile || c.source === 'lightning' || c.source === 'map') return; this.killed++; notice(s, 'Infecté paisible abattu', `${this.killed} sur ${tolerance} tolérés`); if (this.killed > tolerance) s.lose('innocents'); }
 });
 
-// Nœud endormi : une sonde l'étudie tant que le bruit reste bas. Chaque tir fait du bruit ; à 100, il se réveille.
-export const study = (goal, seconds, { wakes = 3 } = {}) => ({
+// Nœud endormi : une sonde l'étudie tant que le bruit reste bas. perDay échantillons par jour au plus ; un retard se rattrape le lendemain. Chaque tir fait du bruit ; à 100, il se réveille.
+export const study = (goal, seconds, { wakes = 3, perDay = goal } = {}) => ({
   goal, done: 0, noise: 0, wakes: 0, t: 0, text: 'Étudier le nœud sans le réveiller', kind: 'study',
   start(s) { this.node ??= { ...spot(s, 0, 0.35), y: 1, label: 'Nœud' }; if (!s.props.includes(this.body)) this.body = prop(s, { id: 'noeud', kind: 'noeud', label: 'Nœud endormi : ne pas tirer', ...this.node, r: 1, hp: 1e9 }); this.shots = s.stats.shots; this.hp = this.body.hp; },
   step(s, dt) {
     const shots = s.stats.shots - this.shots, hit = this.body.hp < this.hp; this.shots = s.stats.shots; this.hp = this.body.hp;
     this.noise = Math.min(100, Math.max(0, this.noise + shots * Math.min(9, 60 * s.interval * 0.32) + (hit ? 12 : 0) - 11 * dt)); mark(s, 'épargner', this.node, `Bruit ${Math.round(this.noise)} %`);
     if (this.noise >= 100) { this.noise = 25; this.wakes++; this.t = Math.max(0, this.t - seconds * 0.4); s.emit('nodeWake', { node: this.node }); notice(s, 'Le nœud s’éveille', `${this.wakes} sur ${wakes}`); for (let i = 0; i < 5; i++) s.spawn('Z002', this.node.x + (i - 2) * 1.6, this.node.z - 14, { free: true }); if (this.wakes >= wakes) return s.lose('reveil'); }
-    if (this.done < goal && this.noise < 70) this.t += dt * (1 - this.noise / 140); this.progress = this.t / seconds; if (this.t >= seconds) { this.t = 0; this.done++; notice(s, `Échantillon · ${this.done} sur ${goal}`); }
+    if (this.done < goal && this.done < perDay * s.day && this.noise < 70) this.t += dt * (1 - this.noise / 140); this.progress = this.t / seconds; if (this.t >= seconds) { this.t = 0; this.done++; notice(s, `Échantillon · ${this.done} sur ${goal}`); }
   }, close(s) { if (this.body) dropProp(s, this.body); }
 });
 

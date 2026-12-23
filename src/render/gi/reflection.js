@@ -1,6 +1,7 @@
 // Sonde de reflets locale : la rue photographiée depuis le champ de bataille, une face par image, puis floutée par rugosité. Elle remplace le ciel nu dans les vitrines et le métal.
 import * as T from 'three';
 import { U, state } from './inject.js';
+import { LENS } from '../stream/layers.js';
 
 export class Reflection {
   constructor(renderer) {
@@ -14,7 +15,7 @@ export class Reflection {
   shoot(scene, i) {
     const r = this.renderer, cams = this.eye.children, auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate, old = r.getRenderTarget(), face = r.getActiveCubeFace(), hid = this.skip.filter(o => o?.visible); for (const o of hid) o.visible = false;
     if (this.eye.coordinateSystem !== r.coordinateSystem) { this.eye.coordinateSystem = r.coordinateSystem; this.eye.updateCoordinateSystem(); this.eye.updateMatrixWorld(true); }
-    r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; this.cube.texture.generateMipmaps = i === 5; r.setRenderTarget(this.cube, i); r.clear(); r.render(scene, cams[i]); r.setRenderTarget(old, face); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; for (const o of hid) o.visible = true;
+    r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; cams[i].layers.mask = LENS.probe; this.cube.texture.generateMipmaps = i === 5; r.setRenderTarget(this.cube, i); r.clear(); r.render(scene, cams[i]); r.setRenderTarget(old, face); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; for (const o of hid) o.visible = true;
   }
   finish(scene) { const next = this.pmrem.fromCubemap(this.cube.texture); this.env?.dispose(); this.env = next; this.mine = scene.environment = next.texture; this.age = 0; U.uGiEnvPos.value.set(this.at.x, this.at.y, this.at.z, 1); U.uGiEnvBox.value.copy(this.box); }
   // Une face par image. Relancée si le ciel change, si la plateforme avance, ou toutes les quelques secondes (un néon s'éteint, un générateur meurt).

@@ -21,8 +21,9 @@ const look = (s, k) => { if (s.gens.some(g => g.off > 0)) k.seen.add('outage'); 
 
 export const BASE = {
   id: 'base', stats: {
-    // Une arme qui disperse disperse davantage en roulant et en tir soutenu.
-    spread: s => (s.base.spread ? 0.4 * Math.min(1, Math.abs(s.pilot.v) / s.railSpeed) * Math.max(0, 1 + s.sum('moveSpread')) + 0.4 * Math.min(1, s.gun.firing / 3) * Math.max(0, 1 + s.sum('recoil')) : 0),
+    // La fiche de l'arme donne déjà l'ouverture totale du cône (décision D32) : rouler ou tirer longtemps ne l'élargit pas.
+    // moveSpread et recoil (cartes, pilotes) le resserrent dans ces deux situations.
+    spread: s => (s.base.spread ? 0.4 * (Math.min(1, Math.abs(s.pilot.v) / s.railSpeed) * Math.max(-1, s.sum('moveSpread')) + Math.min(1, s.gun.firing / 3) * Math.max(-1, s.sum('recoil'))) : 0),
     credits: harvestBonus, fireRate: s => -overload(s), cooling: s => -overload(s),
     rerollPrice: s => (s.config.shopLevel >= 4 ? -0.2 : 0), noHeat: s => (s.flight > 0 ? 1 : 0), noGrip: s => (s.flight > 0 || s.ghost > s.time ? 1 : 0)
   },

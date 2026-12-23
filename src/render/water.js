@@ -6,6 +6,7 @@
 import * as T from 'three';
 import { G, FOG } from './env.js';
 import { NOISE } from './glsl.js';
+import { LENS, due } from './stream/layers.js';
 import { KEEP, WAKE, coverFor, heightAt, openAt, rainDrops, shoreDistance, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
 
 // waves : [amplitude, longueur, raideur, angle, vitesse]. deep : couleur diffusée par la masse. absorb : extinction par mètre. rough : agitation fine.
@@ -43,7 +44,7 @@ const CELL = /* glsl */`float cellAt(vec2 p,float n){vec2 i=floor(p),q=fract(p);
 
 export class Water {
   constructor({ parent, root = parent, renderer, quality = 1, kind = 'sea', y = 0, size = [120, 120], x = 0, z = 0, seg, depth = '3.', bed = '', flow, share = null, soft = false, tint, swell = 1, damp = y, area = 56 }) {
-    const k = this.kind = KINDS[kind], ice = kind === 'ice', span = [384, 640, 1024][quality];
+    const k = this.kind = KINDS[kind], ice = kind === 'ice', span = [320, 576, 1024][quality];
     this.name = kind; this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.share = share; this.level = y; this.high = damp; this.gore = true; this.swell = swell; this.extra = []; this.time = 0; this.trains = trains(k.waves); this.weather = null; this.floating = []; this.wakes = []; this.drops = [];
     if (!share) { this.mirror = new T.WebGLRenderTarget(span, Math.round(span * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4(); }
     const v4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)), [w, d] = size, sx = seg ?? [70, 120, 180][quality], sz = Math.max(2, Math.round(sx * Math.min(1.6, d / w)));
@@ -306,14 +307,14 @@ export class Water {
   // Seconde vue, symétrique par rapport à la surface. Avec share, le sol voisin fournit déjà ce reflet.
   reflect(camera, hidden = []) {
     this.eye = (this.eye ?? new T.Vector3()).setFromMatrixPosition(camera.matrixWorld).addScaledVector(camera.getWorldDirection(new T.Vector3()), 14);
-    if (this.share || !this.mesh.visible) return;
+    if (this.share || !this.mesh.visible || !due(this)) return;
     const c = this.mirrorCam, r = this.renderer, L = this.level; camera.updateMatrixWorld(); const p = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), d = camera.getWorldDirection(new T.Vector3()); if (p.y < L) return;
     c.position.set(p.x, 2 * L - p.y, p.z); c.up.set(0, 1, 0); c.lookAt(p.x + d.x, 2 * L - p.y - d.y, p.z + d.z); c.projectionMatrix.copy(camera.projectionMatrix); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     const plane = new T.Plane(new T.Vector3(0, 1, 0), -L + 0.02).applyMatrix4(c.matrixWorldInverse), v = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = c.projectionMatrix.elements;
     const s = new T.Vector4((Math.sign(v.x) + e[8]) / e[0], (Math.sign(v.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); v.multiplyScalar(2 / v.dot(s)); e[2] = v.x; e[6] = v.y; e[10] = v.z + 1; e[14] = v.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.mirrorMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(c.matrixWorldInverse);
-    const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, off = [...hidden, ...this.extra, this.mesh, this.spray], vis = off.map(h => h.visible); off.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = false;
-    r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; off.forEach((h, i) => { h.visible = vis[i]; });
+    const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, off = [...hidden, ...this.extra, this.mesh, this.spray], need = r.shadowMap.needsUpdate, vis = off.map(h => h.visible); off.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; c.layers.mask = LENS.mirror;
+    r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; off.forEach((h, i) => { h.visible = vis[i]; });
   }
   dispose() {
     for (const o of [this.mirror, this.chop, this.shoreTex, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material, this.spray.geometry, this.spray.material]) o?.dispose(); this.root.remove(this.mesh, this.spray);
