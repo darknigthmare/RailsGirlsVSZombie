@@ -36,6 +36,10 @@ Discussion +2, activité +4, cadeau apprécié +5, mission ensemble +8. Rien ne 
 
 **À A4, le joueur choisit** : amitié ou romance. Le choix est annoncé, réversible, et l'héroïne peut poser ses conditions. Les deux chemins ont le même nombre de scènes et les mêmes récompenses. Refuser une avance ne coûte rien. Les romances sont tendres, drôles, parfois sensuelles, jamais explicites : la scène s'arrête à la porte.
 
+Sans l'option « Contenu adulte », la romance s'arrête à la complicité : une main, une épaule, un bonne nuit. Avec elle, elle va jusqu'au baiser et au fondu au noir. Dans les deux cas, chacune demande, et le joueur peut dire non : la scène se termine sans reproche, le gain est le même, l'amitié continue.
+
+Deux soirs après le dixième événement, chaque héroïne propose **« la suite »** : un onzième moment, hors des 200, en version amitié ou romance, qui se souvient des choix faits.
+
 ### Trame des dix événements
 
 Rencontre, découverte, activité, défi, confidence, mission, appartement, sortie, relation, conclusion. Les 200 titres sont en [annexe](18-annexe-catalogues.md).

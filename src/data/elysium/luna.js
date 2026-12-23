@@ -224,11 +224,20 @@ V: C'est oui. À la chanson. Et au reste.
 V: Je peux concurrencer des cornichons.
 - … C'est un oui ? C'est un oui avec des cornichons ?
 V: C'est un oui.
+> non~ | Elle est belle, ta chanson. Garde-la pour quelqu'un qui dira oui. | Luna vous a offert une chanson, et vous la lui avez rendue. Elle a changé une seule rime.
+- … D'accord. C'est la première fois qu'on me dit non sans m'envoyer d'avocat.
+V: Tu fais ta voix d'affiche ?
+- Non. Écoute bien. C'est la vraie. Elle tremble un peu, là, au milieu. Mais elle tient la note.
+V: Elle la tient très bien.
+- Je vais la garder. Les chansons tristes, ça se vend… non. Je ne la vendrai pas. Je vais la chanter le mardi, pour moi, avec des cornichons.
+* Elle sort un carnet, barre un mot, en écrit un autre au-dessus. Puis elle se pousse, pour que vous ayez de la place sur l'estrade.
+- « Toi » rimait avec « moi ». J'ai mis « toit ». C'est mieux. On habite dessous, quand même.
 =
 - J'ai des conditions. Personne ne décide pour nous. Ni toi pour moi, ni moi pour te faire plaisir. Et si je prends ma voix d'affiche, tu m'arrêtes.
 V: Comment ?
 - Fais « fromage ».
-* Elle se penche. Elle s'arrête à deux centimètres. « Je respire à quel moment ? » demande-t-elle. Vous dites : « Quand tu veux. » Elle vous embrasse, et oublie complètement de respirer.
+[adulte] * Elle se penche. Elle s'arrête à deux centimètres. « Je respire à quel moment ? » demande-t-elle. Vous dites : « Quand tu veux. » Elle vous embrasse, et oublie complètement de respirer.
+[sobre] * Elle se penche. Elle s'arrête à deux centimètres. « Je respire à quel moment ? » demande-t-elle. Vous dites : « Maintenant. » Elle respire, et pose son front contre le vôtre. Il n'y a pas de projecteur. Il y a une veilleuse.
 
 # EVT110 Q05
 * La grande antenne du commandement. Elysium émet ce soir sur toutes les fréquences encore vivantes. Il faut une voix. Marcus a proposé la sienne. Tout le monde a regardé Luna.
@@ -271,7 +280,8 @@ Roxanne: Les virgules, dans les épaules.
 - J'ai fini la septième. Je l'ai mise à l'endroit. Tu veux l'entendre ?
 V: Au micro débranché.
 - Non. À l'oreille.
-* Elle vous la chante à l'oreille, tout bas, avec les virgules. Elle ne termine pas le dernier couplet. La boîte à musique, délicate, s'arrête d'elle-même.
+[adulte] * Elle vous la chante à l'oreille, tout bas, avec les virgules. Elle ne termine pas le dernier couplet. La boîte à musique, délicate, s'arrête d'elle-même.
+[sobre] * Elle vous la chante tout bas, avec les virgules. Au dernier couplet, elle bâille. La boîte à musique, délicate, s'arrête d'elle-même. Vous éteignez la veilleuse en partant, et elle fredonne la fin à travers la porte.
 `,
   talks: `
 Je peux te poser une question idiote ? C'est quoi, ta chanson préférée ? | Celle que tu fredonnes. => Je fredonne ? Quand ? Oh non. Laquelle ? | Je n'y connais rien. => Oh, tant mieux ! Tu vas tout découvrir ! J'ai deux cents heures devant nous.

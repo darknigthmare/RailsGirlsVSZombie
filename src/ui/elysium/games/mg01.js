@@ -1,5 +1,6 @@
 // MG01 — Beach Volley Girls : deux contre deux, placement et timing. Cinq terrains, dix défis.
 import { Game, W, H, clamp, txt, box, disc, poly, fade, halo, header, person, look, crowd, LOOK } from './kit.js';
+import { L } from '../../text.js';
 const COURTS = [
   { name: 'Quai de midi', sky: ['#ffd9a0', '#ff9a78', '#c45a78'], sand: '#e6bf86', g: 9.4, wind: 0, slow: 1 }, { name: 'La citerne', sky: ['#1c4a5a', '#2a7a86', '#3aa0a0'], sand: '#cfc4a4', g: 9.4, wind: 0, slow: 1.08 },
   { name: 'Toit sous le vent', sky: ['#4a5a86', '#8a90b8', '#e0b8b0'], sand: '#b8a890', g: 9.2, wind: 1.1, slow: 1 }, { name: 'Dune de Red Desert', sky: ['#f0b860', '#e88a48', '#b8543a'], sand: '#d08a50', g: 9.4, wind: 0.4, slow: 0.8 }, { name: 'Nuit des lampions', sky: ['#12142c', '#2a2050', '#5a2f5e'], sand: '#a88a86', g: 8, wind: 0, slow: 1 }
@@ -8,7 +9,7 @@ const GOALS = [
   [0, 'Premier service', 'Première équipe à 5 points.', { to: 5 }], [0, 'Trois smashs', 'Gagner en marquant au moins trois smashs.', { to: 7, smash: 3 }], [1, 'Bain de pieds', 'Première équipe à 7 points.', { to: 7 }], [1, 'Mains propres', 'Gagner avec cinq touches parfaites.', { to: 7, perfect: 5 }], [2, 'Contre le vent', 'Il souffle, puis il change d’avis. 7 points.', { to: 7 }],
   [2, 'Remontée', 'Vous commencez avec trois points de retard.', { to: 7, late: 3 }], [3, 'Sable lourd', 'On court moins vite. 7 points.', { to: 7 }], [3, 'Long échange', 'Gagner après un échange de neuf touches.', { to: 7, rally: 9 }], [4, 'Balle de lune', 'La balle flotte. 7 points.', { to: 7 }], [4, 'Finale du festival', '11 points, avec quatre smashs.', { to: 11, smash: 4 }]
 ];
-export const variants = GOALS.map(([c, name, text]) => ({ name, text: `${COURTS[c].name}. ${text}` }));
+export const variants = GOALS.map(([c, name, text]) => ({ name, get text() { return L`${COURTS[c].name}. ${text}`; } }));
 export const rules = 'Placez-vous sous la balle avec les flèches ou le doigt, touchez au moment où l’anneau se referme. La troisième touche part en smash.';
 export const pads = [['left', '◀'], ['right', '▶'], ['ok', 'Touche']];
 const X = m => W / 2 + m * 66, Y = m => 610 - m * 66, NET = 2.35, HALF = 8;
@@ -57,7 +58,7 @@ export class Play extends Game {
     box(g, W / 2 - 4, Y(NET), 8, 640 - Y(NET), '#e8e0d4'); g.strokeStyle = '#ffffffb0'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(W / 2 - 16, Y(NET) + i * 14); g.lineTo(W / 2 + 26, Y(NET) + i * 14 + 26); g.stroke(); } box(g, W / 2 - 16, Y(NET) - 6, 42, 8, '#ff7a90');
     disc(g, X(b.x), 648, clamp(20 - b.y * 2, 6, 20), '#3a202066', null, 0, 0.28); if (this.ring !== null && this.ring !== undefined && this.wait <= 0) { disc(g, X(this.land), 648, 28, null, '#ffcc66', 3, 0.3); disc(g, X(b.x), Y(b.y), 24 + this.ring * 90, null, this.ring < 0.1 ? '#7fd1b2' : '#ffffffa0', 4); }
     g.save(); g.translate(X(b.x), Y(b.y)); g.rotate(this.t * 5); disc(g, 0, 0, 19, '#fff4dc'); g.strokeStyle = '#ff7a90'; g.lineWidth = 4; g.beginPath(); g.arc(-10, 0, 17, -0.9, 0.9); g.moveTo(10, 14); g.arc(10, 0, 17, Math.PI - 0.9, Math.PI + 0.9); g.stroke(); g.restore();
-    header(g, `${this.names[0]} et ${this.names[1]}`, `${this.us} à ${this.them}`); const o = this.goal; txt(g, [o.smash && `Smashs ${this.smash}/${o.smash}`, o.perfect && `Parfaites ${this.perfect}/${o.perfect}`, o.rally && `Plus long échange ${this.longest}/${o.rally}`, `Touche ${Math.min(3, this.touches + 1)} sur 3`].filter(Boolean).join('   '), 34, 74, 20, '#f6eff2'); if (this.court.wind) txt(g, this.wind > 0.2 ? 'Vent ▶' : this.wind < -0.2 ? '◀ Vent' : 'Vent calme', W / 2, 40, 20, '#f6eff2', 'center');
+    header(g, L`${this.names[0]} et ${this.names[1]}`, L`${this.us} à ${this.them}`); const o = this.goal; txt(g, [o.smash && L`Smashs ${this.smash}/${o.smash}`, o.perfect && L`Parfaites ${this.perfect}/${o.perfect}`, o.rally && L`Plus long échange ${this.longest}/${o.rally}`, L`Touche ${Math.min(3, this.touches + 1)} sur 3`].filter(Boolean).join('   '), 34, 74, 20, '#f6eff2'); if (this.court.wind) txt(g, this.wind > 0.2 ? 'Vent ▶' : this.wind < -0.2 ? '◀ Vent' : 'Vent calme', W / 2, 40, 20, '#f6eff2', 'center');
   }
 }
 const shadeOf = c => (c === '#ffffff' ? '#e0e0e0' : c);

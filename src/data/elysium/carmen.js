@@ -225,11 +225,20 @@ V: Moi aussi. À l'arrêt.
 V: C'était ÇA ?
 - Je voulais voir s'il tenait ! Il tient !
 V: Il tient. Et moi aussi, je t'aime.
+> non~ | Je ne serai pas ce fil-là, Carmen. Mais je serai toujours à l'arrivée. | Vous avez dit non à Carmen, moteur coupé. Elle a rattaché le deuxième fil au tunnel nord, à la lampe.
+- Ah ! … Ah. Bon. Bien. Route barrée. Ça arrive ! Ça arrive tout le temps, c'est pour ça qu'on a des cartes !
+V: Carmen. À l'arrêt.
+- Oui. À l'arrêt. Pardon. … Ça fait un trou. Un petit. J'ai roulé sur pire.
+* Elle regarde les clés. Elle pourrait démarrer. Elle les pose sur le capot, entre vous deux.
+- Tu vois ça ? J'aurais filé, avant. J'aurais fait trois cents bornes. Et là, j'ai juste envie d'un café, avec toi, et de râler sur Bianca.
+V: Mercredi, je t'attends quand même.
+- Avec l'assiette retournée ? Tu gardes l'ASSIETTE ? Alors il n'y a rien de perdu, il n'y a rien de perdu du tout !
 =
 - Conditions ! Je pars. Je partirai toujours un peu. Mais je dis où, je dis quand, et je dis avec qui. Et toi, tu as le droit de venir, et tu as le droit de ne pas venir, et tu as le droit d'en avoir marre et de le dire.
 V: Et l'assiette retournée ?
 - L'assiette retournée est OBLIGATOIRE.
-* Elle vous embrasse avec le goût du café et du sable, une main sur votre nuque, l'autre à plat sur le capot froid. Pour une fois, c'est elle qui arrive, et personne qui repart.
+[adulte] * Elle vous embrasse avec le goût du café et du sable, une main sur votre nuque, l'autre à plat sur le capot froid. Pour une fois, c'est elle qui arrive, et personne qui repart.
+[sobre] * Elle vous serre fort, avec une odeur de café et de sable, une main dans votre dos, l'autre à plat sur le capot froid. Pour une fois, c'est elle qui arrive, et personne qui repart.
 
 # EVT150 Q01
 * Mercredi. Dix-huit heures. Vous êtes sur le quai avec une assiette retournée sur une autre. Il y a du monde. Il y a, bizarrement, tout le monde. Bianca, à la radio, ne dit rien, ce qui est suspect.
@@ -258,16 +267,21 @@ Bianca: Je signale, pour l'histoire, que nous avons fait quarante vérifications
 > freiner | Elle a freiné, cette fois ? | Mateo vous a raconté que sa sœur avait freiné. Pour un coucher de soleil. Bianca a pris une photo, pour preuve.
 Mateo: Elle s'est arrêtée. Pour un COUCHER DE SOLEIL. J'ai cru qu'elle était malade.
 - J'avais quelqu'un à qui le raconter !
-> baiser | L'accueillir comme on accueille quelqu'un qu'on attendait. | Vous avez embrassé Carmen à l'arrivée, sur le quai. L'assiette a survécu.
+> baiser+ | L'accueillir comme on accueille quelqu'un qu'on attendait. | Vous avez embrassé Carmen à l'arrivée, sur le quai. L'assiette a survécu.
 - Dix-huit heures onze.
 V: Je sais. J'ai compté.
 - Onze minutes ! Et tu m'as attendue ONZE MINUTES !
+> bras- | Ouvrir les bras. Elle a encore de l'élan. | Vous avez reçu Carmen à l'arrivée, bras ouverts, à pleine vitesse. L'assiette a survécu de justesse.
+- Dix-huit heures onze.
+V: Je sais. J'ai compté chaque minute.
+- Et tu n'as pas bougé ? Onze minutes, et tu n'as pas BOUGÉ ?
 =
 * On couche Mateo dans la chambre d'amis de Martha, avec trois couvertures et un chat. Chez elle, le clou à clés est nu. Elle ôte celles du camion de sa ceinture. Elle les accroche.
 - Tu entends ? Le petit bruit. « Cling. » Je l'ai attendu toute ma vie, ce bruit-là, et je croyais que c'était un klaxon.
 V: Tu repars quand ?
 - Vendredi. Samedi. Un jour. Pas demain.
-* La valise est dans le couloir, vide, avec un écriteau : « À donner. » Elle éteint les neuf lanternes, l'une après l'autre. À la neuvième, elle cherche votre main dans le noir, et la trouve du premier coup. Elle connaît la route.
+[adulte] * La valise est dans le couloir, vide, avec un écriteau : « À donner. » Elle éteint les neuf lanternes, l'une après l'autre. À la neuvième, elle cherche votre main dans le noir, et la trouve du premier coup. Elle connaît la route.
+[sobre] * La valise est dans le couloir, vide, avec un écriteau : « À donner. » Elle éteint les neuf lanternes, l'une après l'autre, et vous raccompagne avec la dernière. Devant votre porte, elle vérifie le nœud du fil rouge. Il tient.
 `,
   talks: `
 J'ai trouvé un raccourci pour la cantine. | Il est plus court ? => Pas du tout ! Mais il y a une vue sur la chaudière ! | On passe par où ? => Par le toit. Mets des chaussures.

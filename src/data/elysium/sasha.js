@@ -224,11 +224,20 @@ V: J'ai.
 - Entre nous ? Mais ça fait un point pour personne !
 V: Ou un pour chacun.
 - … C'est pas dans le règlement. J'vais l'écrire dans le règlement.
+> non~ | Je te la renvoie, Sasha. Bien haut. Mais je joue dans ton équipe. | Sasha a fait la passe, et vous l'avez renvoyée. Elle dit que c'était un très beau geste technique.
+- Oh. … Elle est passée au-dessus du filet, celle-là.
+V: Ça va ?
+- Attends, j'encaisse. Ouais. J'ai pris un smash de Dasha dans la figure, une fois, c'était pire. Enfin, c'était à peu près pareil.
+V: Tu veux un temps mort ?
+- J'veux bien. Cinq minutes. Mais tu restes sur le banc avec moi, hein, un temps mort, ça se passe pas chacun chez soi !
+* Cinq minutes. Elle regarde l'eau. Vous regardez l'eau. À la sixième, elle vous lance le ballon sans prévenir, et vous le rattrapez.
+- T'AS VU ? T'as dit « j'ai » avec les mains ! Allez, viens. On joue. L'équipe, elle a pas bougé.
 =
 - Mes conditions : tu me laisses pas courir pour deux. Si on se dispute, on rejoue le point, à froid. Et si un jour t'as plus envie, tu demandes un temps mort. On en a toujours.
 V: Et toi, tu me dis quand tu as mal.
 - Au coude, là. Depuis le tournoi. … C'est dingue, ça va mieux rien que de le dire.
-* Elle doit se pencher pour vous embrasser, ou vous, monter sur le bac à ballons. Vous faites un peu des deux. Le bac cède. Vous finissez dans le sable, et personne ne se relève.
+[adulte] * Elle doit se pencher pour vous embrasser, ou vous, monter sur le bac à ballons. Vous faites un peu des deux. Le bac cède. Vous finissez dans le sable, et personne ne se relève.
+[sobre] * Elle vous soulève pour vous asseoir à côté d'elle sur le bac à ballons. Le bac cède. Vous finissez dans le sable, épaule contre épaule, et personne ne se relève.
 
 # EVT100 Q24
 * Finale du championnat d'Elysium. Les Tonnerres contre tout le reste. Tribune pleine. Sur le banc de Sasha, il y a cinq places vides, avec cinq gourdes.
@@ -258,9 +267,12 @@ V: Alors, capitaine ? Tu l'as méritée, celle-là ?
 > col | L'enfiler, col contre la peau. | Le maillot 6 porte deux prénoms, à l'intérieur du col. Vous avez joué la finale avec.
 - Ça gratte ? C'est moi qui ai cousu. J'ai des mains de volleyeuse.
 V: C'est parfait. Ça gratte énormément.
-> baiser | L'embrasser devant toute la tribune. Elle a dit oui des yeux. | Vous avez embrassé Sasha devant quatre cents personnes, avec son accord. Bianca a annoncé le décollage.
+> baiser+ | L'embrasser devant toute la tribune. Elle a dit oui des yeux. | Vous avez embrassé Sasha devant quatre cents personnes, avec son accord. Bianca a annoncé le décollage.
 Bianca: Tour de contrôle à tout le monde : décollage confirmé, bras gauche, premier rang.
 - J'ai les jambes en coton. C'est l'entraînement le plus dur de ma vie.
+> paume- | Lui taper dans la main, et ne pas la lâcher. | Vous avez tapé dans la main de Sasha devant quatre cents personnes, et personne n'a récupéré la sienne avant le premier set.
+Bianca: Tour de contrôle à tout le monde : arrimage confirmé, main gauche, premier rang.
+- J'ai les jambes en coton. C'est l'échauffement le plus dur de ma vie.
 =
 * Cinq sets. Une dernière balle, que Luna pose en courant. Un hurlement. Et Sasha, sur le banc, qui n'a rien fait d'autre qu'y croire.
 - On a gagné ! J'ai rien fait ! J'AI RIEN FAIT ET ON A GAGNÉ !
@@ -268,7 +280,8 @@ Bianca: Tour de contrôle à tout le monde : décollage confirmé, bras gauche, 
 - Je leur ai parlé de toi. Dasha dit que t'as un service pourri.
 V: Elle a raison.
 - Elle dit aussi que je devrais arrêter de courir, et rentrer. Alors voilà. Je rentre.
-* Elle passe sous le filet, celui qui sépare le lit du reste, et le soulève pour vous. La lampe de gymnase met deux minutes à s'éteindre. Vous n'attendez pas.
+[adulte] * Elle passe sous le filet, celui qui sépare le lit du reste, et le soulève pour vous. La lampe de gymnase met deux minutes à s'éteindre. Vous n'attendez pas.
+[sobre] * Elle passe sous le filet, celui qui sépare le lit du reste, et vous fait coucou à travers les mailles. La lampe de gymnase met deux minutes à s'éteindre. C'est juste le temps qu'il faut pour se dire bonne nuit.
 `,
   talks: `
 Tu te tiens comme un point d'interrogation ! Redresse ! | Comme ça ? => Point d'exclamation ! Voilà ! C'est tout de suite un meilleur caractère ! | J'interroge, c'est mon travail. => Alors interroge avec les épaules en arrière !

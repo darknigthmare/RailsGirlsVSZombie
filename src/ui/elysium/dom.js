@@ -1,8 +1,9 @@
 // Fabrique d'éléments, déplacement du focus à la croix, icônes dessinées.
+import { see, num } from '../text.js';
 export function el(tag, props = {}, ...kids) {
   const [name, ...cls] = tag.split('.'), n = document.createElement(name || 'div'); if (cls.length) n.className = cls.join(' '); if (name === 'button') n.type = 'button';
-  for (const [k, v] of Object.entries(props ?? {})) { if (v === undefined || v === null || v === false) continue; if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'css') n.style.cssText = v; else if (k === 'text') n.textContent = v; else if (k === 'html') n.innerHTML = v; else n.setAttribute(k, v === true ? '' : v); }
-  for (const c of kids.flat(3)) if (c !== null && c !== undefined && c !== false) n.append(c); return n;
+  for (const [k, v] of Object.entries(props ?? {})) { if (v === undefined || v === null || v === false) continue; if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'css') n.style.cssText = v; else if (k === 'text') n.textContent = v; else if (k === 'title' || k === 'aria-label' || k === 'placeholder') n.setAttribute(k, see(v)); else if (k === 'html') n.innerHTML = v; else n.setAttribute(k, v === true ? '' : v); }
+  for (const c of kids.flat(3)) if (c !== null && c !== undefined && c !== false) n.append(see(c)); return n;
 }
 const PICK = 'button:not(:disabled),input,select,[tabindex="0"]';
 export const focusables = root => [...root.querySelectorAll(PICK)].filter(e => e.offsetParent !== null || e.getClientRects().length);
@@ -20,5 +21,5 @@ const D = {
 export const icon = k => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'eico'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', D[k] ?? D.star); s.append(p); return s; };
 export const button = (label, run, o = {}) => el(`button.ebtn${o.cls ? '.' + o.cls : ''}`, { onclick: run, disabled: o.off, title: o.title, 'aria-label': o.aria, 'data-first': o.first }, o.icon && icon(o.icon), el('span.bl', {}, label), o.note && el('small', {}, o.note), o.cost && el('span.cost', {}, o.cost));
 const RES = { R01: '¢', R02: 'Fe', R03: '⚡', R04: '⚗', R05: '▣', R06: '◉', R07: '✦', R08: '✪' };
-export const cost = c => Object.entries(c ?? {}).filter(([, v]) => v).map(([k, v]) => el(`i.res.${k}`, {}, `${v.toLocaleString('fr-FR')} ${RES[k]}`));
+export const cost = c => Object.entries(c ?? {}).filter(([, v]) => v).map(([k, v]) => el(`i.res.${k}`, {}, `${num(v)} ${RES[k]}`));
 export const bar = (v, max = 1) => el('span.ebar', {}, el('i', { css: `width:${Math.max(0, Math.min(100, v / max * 100))}%` }));

@@ -219,11 +219,20 @@ V: C'est régulier. C'est rapide. Rien à réparer.
 - Oh. J'en fais tomber beaucoup.
 V: J'ai remarqué.
 - J'en faisais tomber exprès, des fois. Quand tu passais. … Voilà. C'est dit. Je n'ai plus aucun secret.
+> non~ | Je crois que ça ne cogne pas pareil chez moi. Mais ton coussin est à côté du mien. | Vous avez dit non à Elena. Elle a gardé le bruit bizarre, et vous avez gardé le coussin.
+- Ah. Bon. D'accord. C'est pas grave. Enfin si, c'est un peu grave, mais c'est grave comme une vis de trop, tu vois ? Ça roule quand même.
+V: Tu veux que je m'en aille ?
+- Non ! Non, reste là. J'ai fait des sandwichs. J'en ai fait pour deux, et ils sont pour deux amis aussi, les sandwichs. Ils s'en fichent.
+* Elle mange le sien sans rien dire pendant une minute entière. Puis elle s'essuie les yeux avec le mauvais torchon et se met de l'huile partout.
+- Je suis contente de l'avoir dit. J'avais peur que ça casse quelque chose. J'ai écouté : rien n'a cassé.
+V: Je viens pour la révision, la semaine prochaine ?
+- Avec le gâteau. C'est dans le contrat.
 =
 - Alors, conditions : si je répare tout sauf moi, tu me le dis. Et on ne jette rien. Même les disputes. On les répare.
 V: Marché conclu.
 - Et je garde le droit de dormir quand je suis fatiguée. C'est ma condition préférée. Elle est toute neuve.
-* Elle enlève un copeau de vos cheveux, l'examine, le met dans sa poche. Puis elle vous embrasse. Ça sent le savon et l'huile fine. Le wagon grince, content, et vous tirez la couverture sur vos épaules.
+[adulte] * Elle enlève un copeau de vos cheveux, l'examine, le met dans sa poche. Puis elle vous embrasse. Ça sent le savon et l'huile fine. Le wagon grince, content, et vous tirez la couverture sur vos épaules.
+[sobre] * Elle enlève un copeau de vos cheveux, l'examine, le met dans sa poche. Puis elle se cale contre vous. Ça sent le savon et l'huile fine. Le wagon grince, content, et vous tirez la couverture sur vos genoux.
 
 # EVT050 Q03
 * L'atelier au grand complet. Au milieu, sous un drap, la machine sur laquelle Elena travaille depuis des semaines. Elle en a parlé à tout le monde. Personne n'a su dire ce que c'était.
@@ -262,7 +271,8 @@ V: Tu parles du manège ?
 * Tard, le garage est vide. Le manège tourne au ralenti, tout seul, avec deux passagers. Elle a la tête sur votre épaule et ne surveille aucun cadran.
 V: Il y a une fissure dans l'axe, tu l'as vue ?
 - Demain, je la répare. Ce soir, je suis occupée.
-* Elle tend le pied et, du bout de sa chaussure propre, coupe la lumière.
+[adulte] * Elle tend le pied et, du bout de sa chaussure propre, coupe la lumière.
+[sobre] * Elle tend le pied et, du bout de sa chaussure propre, coupe le moteur. Le manège s'arrête à la porte du garage. Vous la raccompagnez jusqu'au demi-wagon. Elle dit bonne nuit à vous, puis au manège, dans cet ordre.
 `,
   talks: `
 Tu as marché sur la troisième marche. Elle a grincé en do. D'habitude, c'est en ré. | C'est grave ? => C'est humide. Ou alors tu es triste. | J'ai mangé deux fois. => Ah ! Deux kilos ! C'est exactement ça, un do !
