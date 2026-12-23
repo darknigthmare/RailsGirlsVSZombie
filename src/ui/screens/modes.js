@@ -13,17 +13,29 @@ import { PLAY_NOTHING } from '../meta.js';
 
 export const modeText = m => tr('mode.' + m.id) ?? m.text;
 export const valueOf = (o, conf) => conf[o.key] ?? o.value ?? (o.type === 'bool' ? false : o.values?.[0]);
-// Une option de mode : { key, label, type: 'bool' | 'choice' | 'range' | 'hero' | 'weapon' | 'map' | 'boss', values, value }.
-export function modeOption(ui, o, conf) {
-  const v = valueOf(o, conf), id = o.key, name = h`<span class="name">${tr('opt.' + o.key) ?? o.label ?? o.key}${o.text && h`<small>${o.text}</small>`}</span>`;
+// Une option de mode : { key, label, type, values, value, min, max, step }. type : bool, choice, range, group (values = sous-options), trial,
+// une table du catalogue (hero, weapon, map, boss, weather, dayEvent, mutations…) ; une valeur de départ en tableau donne une liste à composer.
+const TABLE = { weapon: 'weapons', map: 'maps', boss: 'bosses', weather: 'weather', platform: 'platforms', super: 'supers', dayEvent: 'dayEvents', mutations: 'mutations', foes: 'infected', generators: 'generators' };
+const named = id => ARMS[id]?.name ?? bible.platforms[id]?.name ?? id;
+const entries = o => (o.type === 'hero' ? Object.values(bible.heroes).map(x => [x.name, x.name]) : o.type === 'trial' ? o.values.map(id => [id, named(id)]) : TABLE[o.type] ? Object.entries(bible[TABLE[o.type]]).map(([id, x]) => [x.id ?? id, x.name])
+  : (o.values ?? []).map(x => (Array.isArray(x) ? x : typeof x === 'object' ? [x.value ?? x.id, x.label ?? x.name] : [x, String(x)])));
+export function modeOption(ui, o, conf, path = '') {
+  if (o.type === 'group') return h`<section class="group"><h3>${tr('opt.' + o.key) ?? o.label}</h3>${o.values.map(x => modeOption(ui, x, conf[o.key] ?? {}, o.key + '.'))}</section>`;
+  const v = valueOf(o, conf), id = path + o.key, label = tr('opt.' + id) ?? tr('opt.' + o.key) ?? o.label ?? o.key, name = h`<span class="name">${label}${o.text && h`<small>${o.text}</small>`}</span>`;
   if (o.type === 'bool') return h`<label class="field">${name}<input class="switch" type="checkbox" data-in="${id}" ${v ? raw('checked') : ''}></label>`;
-  if (o.type === 'range' || o.type === 'number') return h`<label class="field">${name}<span class="slide"><input type="range" min="${o.min ?? 0}" max="${o.max ?? 100}" step="${o.step ?? 1}" value="${v ?? o.min ?? 0}" data-in="${id}"><output>${v ?? o.min ?? 0}</output></span></label>`;
-  const table = { weapon: bible.weapons, map: bible.maps, boss: bible.bosses, weather: bible.weather, platform: bible.platforms, super: bible.supers }[o.type], list = o.type === 'hero' ? Object.values(bible.heroes).map(x => [x.name, x.name]) : table ? Object.values(table).map(x => [x.id, x.name]) : (o.values ?? []).map(x => (Array.isArray(x) ? x : typeof x === 'object' ? [x.value ?? x.id, x.label ?? x.name] : [x, String(x)]));
-  if (list.length <= 4) return h`<div class="field" role="radiogroup" aria-label="${o.label}">${name}<span class="seg">${list.map(([a, b]) => h`<button role="radio" aria-checked="${String(String(a) === String(v))}" data-act="opt" data-arg="${id}:${a}">${b}</button>`)}</span></div>`;
-  return h`<label class="field">${name}<select data-in="${id}">${list.map(([a, b]) => h`<option value="${a}" ${String(a) === String(v) ? raw('selected') : ''}>${b}</option>`)}</select></label>`;
+  if (o.type === 'range' || o.type === 'number') return h`<label class="field">${name}<span class="slide"><input type="range" min="${o.min ?? 0}" max="${o.max ?? 100}" step="${o.step ?? 1}" value="${v ?? o.min ?? 0}" data-in="${id}"><output>${dec(v ?? o.min ?? 0)}</output></span></label>`;
+  const list = entries(o), of = k => list.find(([a]) => a === k)?.[1] ?? k;
+  if (Array.isArray(o.value)) return h`<div class="field tall">${name}<span class="chips">${v.map((k, i) => h`<button class="chip" data-act="drop" data-arg="${id}:${i}" aria-label="${t('opt.drop', { name: of(k) })}">${of(k)} <span aria-hidden="true">×</span></button>`)}<select data-in="${id}" aria-label="${t('opt.add')}"><option value="">${t('opt.add')}</option>${list.map(([a, b]) => h`<option value="${a}">${b}</option>`)}</select></span></div>`;
+  if (list.length <= 4) return h`<div class="field" role="radiogroup" aria-label="${label}">${name}<span class="seg">${list.map(([a, b]) => h`<button role="radio" aria-checked="${String(String(a) === String(v))}" data-act="opt" data-arg="${id}:${a}">${b}</button>`)}</span></div>`;
+  return h`<label class="field">${name}<select data-in="${id}">${o.value === null && h`<option value="">${t('none')}</option>`}${list.map(([a, b]) => h`<option value="${a}" ${String(a) === String(v) ? raw('selected') : ''}>${b}</option>`)}</select></label>`;
 }
 // Remet la valeur d'un champ dans le type attendu par le mode.
-export function readOption(o, v) { if (o.type === 'bool') return !!v; if (o.type === 'range' || o.type === 'number') return Number(v); const hit = (o.values ?? []).map(x => (Array.isArray(x) ? x[0] : typeof x === 'object' ? x.value ?? x.id : x)).find(x => String(x) === String(v)); return hit ?? v; }
+export function readOption(o, v, old) {
+  if (o.type === 'bool') return !!v; if (o.type === 'range' || o.type === 'number') return Number(v); if (Array.isArray(o.value)) return v ? [...(old ?? o.value), v] : old ?? o.value; if (v === '' && o.value === null) return null;
+  const hit = entries(o).map(([a]) => a).find(x => String(x) === String(v)); return hit ?? v;
+}
+// Retrouve l'option désignée par « groupe.clé » et l'endroit où ranger sa valeur.
+export function place(mode, conf, id) { const [a, b] = id.split('.'), o = mode.options?.find(x => x.key === a); return b ? { o: o?.values.find(x => x.key === b), at: (conf[a] ??= {}), k: b } : { o, at: conf, k: a }; }
 
 export const modes = {
   id: 'modes', title: 'menu.modes',
@@ -37,8 +49,9 @@ export const modes = {
   },
   on: {
     pick(ui, id, el, p) { p.id = id; ui.app.choose('mode', id); ui.draw(); }, opt(ui, arg, el, p) { const [k, v] = arg.split(':'); modes.on.input(ui, k, v, null, p); },
-    input(ui, k, v, el, p) { const o = MODES[p.id].options?.find(x => x.key === k); p.conf[p.id][k] = o ? readOption(o, v) : v; if (k === 'map') ui.app.choose('map', v); if (el?.type === 'range') el.parentNode.querySelector('output').textContent = v; else ui.draw(); },
-    ready(ui, a, el, p) { const live = MODES[p.id], conf = Object.fromEntries((live.options ?? []).map(o => [o.key, valueOf(o, p.conf[p.id])])); ui.go('loadout', { config: { map: p.conf[p.id].map ?? ui.app.options.map, ...conf, mode: p.id }, title: bible.modes[p.id].name }); }
+    input(ui, k, v, el, p) { const { o, at, k: key } = place(MODES[p.id], p.conf[p.id], k); at[key] = o ? readOption(o, v, at[key]) : v; if (k === 'map') ui.app.choose('map', v); if (el?.type === 'range') el.parentNode.querySelector('output').textContent = dec(v); else ui.draw(); },
+    drop(ui, arg, el, p) { const [id, i] = arg.split(':'), { o, at, k } = place(MODES[p.id], p.conf[p.id], id); at[k] = valueOf(o, at).filter((x, n) => n !== Number(i)); ui.draw(); },
+    ready(ui, a, el, p) { const live = MODES[p.id], conf = Object.fromEntries((live.options ?? []).map(o => [o.key, o.type === 'group' ? { ...p.conf[p.id][o.key] } : valueOf(o, p.conf[p.id])])); ui.go('loadout', { config: { map: p.conf[p.id].map ?? ui.app.options.map, ...conf, mode: p.id }, title: bible.modes[p.id].name }); }
   }
 };
 

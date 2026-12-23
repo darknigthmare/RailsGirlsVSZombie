@@ -33,6 +33,8 @@ body > canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: b
 .screen.sides { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, min(540px, 40vw)) minmax(0, 1fr) minmax(0, 300px); gap: .9rem 1.2rem; }
 .screen.sides::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--ink) 0 26%, color-mix(in srgb, var(--ink) 74%, transparent) 38%, transparent 50%); }
 .sides > .head { grid-column: 1 / -1; } .sides > .left { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: .8rem; min-height: 0; } .sides > .right { grid-column: 3; grid-row: 2; min-height: 0; align-self: start; max-height: 100%; display: flex; } .sides > .launch { grid-column: 1 / -1; }
+.cells { display: grid; gap: 4px; width: min(17rem, 100%); margin-bottom: .8rem; } .cells > * { aspect-ratio: 1.25; position: relative; background: var(--deep); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; padding: 0; } .cells i { position: absolute; inset: auto 0 0; background: var(--red); opacity: .55; } .cells b { position: relative; } .cells .core { border-color: var(--mint-t); color: var(--mint-t); font-size: .72rem; } .cells [aria-pressed=true] { outline: 3px solid var(--rose); }
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; } .chip { background: var(--plum); padding: .3rem .6rem; min-height: 2rem; } .field.tall { align-items: flex-start; }
 h3::first-letter { text-transform: uppercase; }
 .right > .panel { overflow-y: auto; width: 100%; }
 .picks { overflow-y: auto; min-height: 0; flex: 1; padding: 3px 8px 1rem 3px; }

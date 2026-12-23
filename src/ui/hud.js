@@ -134,12 +134,14 @@ export class Hud {
   overlay(s) {
     const { ctx, marks: c, app } = this, w = innerWidth, k = innerHeight; if (c.width !== w || c.height !== k) { c.width = w; c.height = k; } else ctx.clearRect(0, 0, w, k); const t0 = app.time, pulse = 0.65 + 0.35 * Math.sin(t0 * 7), css = this.colors ??= getComputedStyle(document.documentElement); ctx.lineWidth = 2;
     const point = (x, y, z, draw) => { const p = app.project(x, y, z); if (!p.behind) draw(p); }, diamond = (p, r, color) => { ctx.strokeStyle = '#000a'; ctx.lineWidth = 4; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath(); ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = 2; } };
-    const amber = css.getPropertyValue('--amber').trim(), rose = css.getPropertyValue('--rose').trim(), size = (f, r) => clamp(innerHeight * r / Math.max(2, Math.hypot(f.x - app.camera.position.x, f.z - app.camera.position.z)), 6, 42);
+    const amber = css.getPropertyValue('--amber').trim(), mint = css.getPropertyValue('--mint-t').trim(), rose = css.getPropertyValue('--rose').trim(), size = (f, r) => clamp(innerHeight * r / Math.max(2, Math.hypot(f.x - app.camera.position.x, f.z - app.camera.position.z)), 6, 42);
     for (const f of s.foes) {
       const parts = f.parts ?? f.weak; if (parts && (!f.boss || f.open !== false || f.weakAlways)) for (const p of parts) if (p.zone === 'weak' && !p.off) { const q = s.local(f, p.x, p.y, p.z); point(q.x, q.y, q.z, v => { ctx.globalAlpha = pulse; diamond(v, size(f, p.r * 1.4), amber); ctx.globalAlpha = 1; }); }
       if (f.tags?.includes('Élites')) point(f.x, (f.y ?? 0) + f.h + 0.35, f.z, v => { ctx.fillStyle = rose; ctx.fillRect(v.x - 15, v.y, 30 * clamp(f.hp / f.max, 0, 1), 3); diamond({ x: v.x, y: v.y - 9 }, 5, rose); });
     }
     for (const p of s.props) if (p.kind === 'chest' || p.goal || p.kind === 'objective' || p.kind === 'beacon') point(p.x, p.y + 0.8, p.z, v => diamond({ x: v.x, y: v.y - 8 * pulse }, 7, p.kind === 'chest' ? rose : amber));
+    // Repères du mode : à abattre, à rejoindre, à garder ou à épargner. La forme et le mot disent quoi faire.
+    ctx.font = `700 ${13 * this.app.options.text / 100}px ${css.getPropertyValue('--ui')}`; ctx.textAlign = 'center'; for (const m of s.markers ?? []) point(m.x, (m.y ?? 0) + 1.6, m.z, v => { const save = m.kind === 'épargner' || m.kind === 'garder', color = save ? mint : amber; if (save) { ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v.x, v.y, 8, 0, TAU); ctx.stroke(); } else diamond(v, 8, color); if (m.text) { ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(m.text, v.x, v.y - 15); ctx.fillStyle = '#fff'; ctx.fillText(m.text, v.x, v.y - 15); } });
     if (s.super || s.phase === 'judgment') { const b = s.beam; if (b) point(b.x, 0.1, b.z, v => { ctx.strokeStyle = rose; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(v.x, v.y, 46, 16, 0, 0, TAU); ctx.stroke(); }); }
   }
 }

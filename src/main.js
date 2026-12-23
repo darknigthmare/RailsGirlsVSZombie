@@ -44,7 +44,7 @@ const progress = (n, text) => { curtain.hidden = false; curtain.classList.remove
 const pack = v => (v?.gen && v.uid !== undefined ? { $gen: v.uid } : v), unpack = (g, v) => (v?.$gen !== undefined ? g.gens.find(o => o.uid === v.$gen) : v);
 
 // Ordres qui ne sont pas des méthodes de la partie, mais que le journal doit aussi rejouer.
-const COMMANDS = { setOrder, setProfile };
+const COMMANDS = { setOrder, setProfile, chooseCell: (g, i) => g.mode?.choose?.(g, i) ?? false };
 
 class App {
   constructor() {

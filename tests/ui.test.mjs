@@ -94,3 +94,11 @@ test('campagne : les 20 chapitres et toutes les missions donnent une partie joua
 test('aucun argent réel et aucun violet dans l’interface', () => {
   const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8'); assert.doesNotMatch(css, /#8b5cf6|purple|violet/i); assert.doesNotMatch(Object.values(TEXT).flat().join(' '), /€|\$\d|carte bancaire/i);
 });
+
+test('modes : chaque option se dessine, se règle et rend une valeur du bon type', async () => {
+  const { modeOption, place, readOption } = await import('../src/ui/screens/modes.js'), { MODES } = await import('../src/sim/modes/index.js');
+  for (const m of Object.values(MODES)) for (const top of m.options ?? []) {
+    const conf = {}; assert.ok(modeOption(null, top, conf).raw.length > 40, m.id);
+    for (const o of top.type === 'group' ? top.values : [top]) { const id = top.type === 'group' ? `${top.key}.${o.key}` : o.key, p = place(m, conf, id); assert.equal(p.o, o, id); const v = readOption(o, o.type === 'range' ? String(o.max) : o.type === 'bool' ? true : ''); if (o.type === 'range') assert.equal(v, o.max); if (Array.isArray(o.value)) assert.ok(Array.isArray(v)); }
+  }
+});
