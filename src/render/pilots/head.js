@@ -134,7 +134,7 @@ void drawEye(inout vec3 c,inout float lit,vec2 p,float side,vec3 skinC){
   float low=max(abs(q.y-lo+.1)-mix(.08,.40+.25*R0.z,smoothstep(-.2,.9,t)),max(-t-.15,t-1.02));c=mix(c,mix(uLash,skinC*.5,.45-.3*R0.z),aa(low)*.85*step(.06,open));
   if(R0.z>.3)for(int i=0;i<3;i++){float u=.30+.22*float(i),b=mix(closeY,-uEye[1].y*pow(max(0.,1.-pow(abs(u-.12),2.8)),.8)*(1.-.75*sq)+u*.9,open);c=mix(c,uLash,aa(seg(q,vec2(W*u,b),vec2(W*(u+.09),b-2.1),.34,.05))*.8*fine*step(.06,open));}
   // Sourcil : masse effilée, poils couchés vers l'extérieur sur les bords.
-  vec4 B=uE[3+k],S=uTrait[3];float bx=(p.x*side-uEye[3].x)/uEye[3].y,by=uEye[0].y+uEye[3].z+B.x*3.4+uEye[3].w*bx+B.y*bx*-3.2+(1.-pow(abs(bx-.22*S.x),2.))*(1.2+S.x*1.6+B.z*2.2)-B.w*1.6*smoothstep(.1,-1.,bx)-S.y*2.6*pow(max(0.,bx-.25),2.);
+  vec4 B=uE[3+k],S=uTrait[3];float bx=(p.x*side-uEye[3].x)/uEye[3].y,by=uEye[0].y+uEye[3].z+B.x*3.9+uEye[3].w*bx+B.y*bx*-4.3+(1.-pow(abs(bx-.22*S.x),2.))*(1.2+S.x*1.6+B.z*2.2)-B.w*2.5*smoothstep(.15,-1.,bx)-S.y*2.6*pow(max(0.,bx-.25),2.);
   float bt=uMake.w*mix(1.55,.16,smoothstep(-.55,1.05,bx))*smoothstep(-1.12,-.78,bx+B.w*.06),hairs=sin((p.x*side*1.0+(p.y-by)*(1.1-.5*bx))*2.6)*.5+.5;
   float brow=max(abs(p.y-by)-bt-fwidth(p.y)*.2,abs(bx)-1.05);c=mix(c,mix(uBrow,skinC,.42*(1.-S.z)),soft(brow+hairs*.40*fine,max(.32,px*.6))*mix(.72,.95,S.z)*mix(.82,1.,smoothstep(-1.05,-.5,bx)));
 }
@@ -153,11 +153,14 @@ vec3 face(vec3 o,vec3 skinC,inout float lit){
   c=mix(c,c*vec3(.80,.60,.58),soft(max(length((p-vec2(0.,ny-.3-N.w*.4))/vec2(nw*1.32,2.5+N.w*.9))-1.,(p.y-ny-.9)*.3),.55)*.62);
   {float al=arcs(vec2(ax,p.y),vec2(nw*1.42,ny+4.6),vec2(nw*1.98,ny+1.4),vec2(nw*1.32,ny-1.2),.66);c=mix(c,c*vec3(.66,.46,.45),soft(al,.6)*.16);}
   c=mix(c,c*vec3(.52,.34,.34),soft(length((vec2(ax,p.y)-vec2(nw*.70,ny-.5-(ax-nw*.7)*.18))/vec2(nw*.43,.85+N.w*.3))-1.,.55)*.60);c+=.12*soft((length((p-vec2(-1.2,N.x+2.6))*vec2(1.,.8))-1.7),.7)*vec3(1.,.95,.9);
+  {float fr=max(0.,max(uE[3].w,uE[4].w)-.35);c=mix(c,c*vec3(.74,.55,.54),soft(abs(ax-3.2+.05*(p.y-84.))-.35,.5)*smoothstep(9.,3.,abs(p.y-86.))*fr*.9);}
   drawEye(c,lit,p,p.x<0.?-1.:1.,c);
+  // Larme : une goutte claire qui glisse sous l'œil.
+  if(uE[2].w>.5){float td=seg(vec2(ax,p.y),vec2(uEye[0].x+4.,uEye[0].y-uEye[1].y-1.),vec2(uEye[0].x+6.,30.),.9,2.1);c=mix(c,c*vec3(.90,.95,1.06)+.10,soft(td,.4)*.75);c+=.35*soft(length(vec2(ax,p.y)-vec2(uEye[0].x+5.2,31.))-.8,.4);}
   // Bouche.
-  vec4 M=uE[5],X=uE[6];float w=18.6*(1.+M.y*.26)*uMake.z,mx=p.x/w,m1=clamp(mx,-1.,1.),e=1.-m1*m1;float sm=(M.z+.27+.34*Q.z+X.x*m1*.9);
+  vec4 M=uE[5],X=uE[6];float w=18.6*(1.+M.y*.26)*uMake.z,mx=p.x/w,m1=clamp(mx,-1.,1.),e=1.-m1*m1;float sm=(M.z*(M.z<0.?1.35:1.)+(.27+.34*Q.z)*clamp(1.+2.2*M.z,0.,1.)+X.x*m1*.9);
   c*=mix(vec3(1.),vec3(.90,.80,.79),exp(-pow(p.x/2.4,2.)-pow((p.y-Q.x-11.)/3.2,2.))*.28);
-  float bow=exp(-pow(m1/.15,2.)),mid=Q.x+sm*2.7*(m1*m1-.35)+Q.z*1.5*m1*m1-.38*bow+.34*exp(-pow((abs(m1)-.34)/.2,2.))+sin(mx*22.+uTime*30.)*X.w*.25;float op=M.x*11.5;
+  float bow=exp(-pow(m1/.15,2.)),mid=Q.x+sm*2.7*(m1*m1-.35)+Q.z*1.5*m1*m1-.38*bow+.34*exp(-pow((abs(m1)-.34)/.2,2.))+sin(mx*22.+uTime*30.)*X.w*.25;float op=M.x*13.5;
   float upIn=mid+op*.24*pow(e,.6),loIn=mid-op*.80*pow(e,.55);
   float bowU=uEye[2].w*1.16*(1.+M.w*.45)*(pow(e,.80)*.68+.40*exp(-pow((abs(m1)-.24)/.23,2.))-.20*Q.y*bow)*(1.-max(0.,sm)*.18),fullL=uEye[2].w*1.68*Q.w*(1.+M.w*.45)*(pow(e,.78)*.72+.32*exp(-pow(m1/.42,2.)))*(1.-max(0.,sm)*.2);
   float uTop=upIn+bowU,lBot=loIn-fullL;
