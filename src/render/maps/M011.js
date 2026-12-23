@@ -54,7 +54,7 @@ export default class Reactor extends Place {
     const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
-    this.floor(SURFACE, { size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);',
+    this.floor(SURFACE, { dirt: 0.4, size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);',
       metal: 'metalnessFactor=gPlate;roughnessFactor=min(roughnessFactor,.62);' });
     const pool = this.pool = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'black', y: -0.62, size: [62, 62], depth: '5.',
       share: this.ground, tint: [0, 0.3, 0.8], flow: [0.05, 0.03] }); pool.u.uHeat = this.heat; pool.u.uRods = this.rodsIn; pool.u.uFoam.value = 0.12;
@@ -187,7 +187,7 @@ export default class Reactor extends Place {
         pool.splash(Math.sin(a) * r, -Math.cos(a) * r, 0.7, 'fire'); }
       const h = Math.min(1, (site?.heat ?? 34) / 100), rods = site?.rods ?? 0; this.heat.value += (h - this.heat.value) * Math.min(1, dt * 3);
         this.rodsIn.value += (rods - this.rodsIn.value) * Math.min(1, dt * 4); const e = this.heat.value, pulse = calm ? 1 : 1 + 0.12 * Math.sin(t * (1.6 + e * 6));
-      for (const l of this.pools) l.intensity = (300 + e * 620) * (1 - this.rodsIn.value * 0.65) * pulse;
+      for (const l of this.pools) l.intensity = (210 + e * 440) * (1 - this.rodsIn.value * 0.65) * pulse;
         this.blue.color.setRGB(0.25, 1.5, 4.4).multiplyScalar((0.5 + e) * (1 - this.rodsIn.value * 0.5)); crane.rotation.y = t * 0.018 + 0.6;
       const hot = e > 0.7 ? 1 : 0; this.alarm.color.setRGB(5, 0.5, 0.16).multiplyScalar(hot ? (calm ? 0.8 : 0.3 + 0.7 * Math.abs(Math.sin(t * 4))) : 0.12);
       for (let n = 0; n < 6; n++) { const p = polar(n * 60 + 4.7, WALLR - 1.2), a = t * 2.4 + n; this.spin.set(n, hot * 2.2);

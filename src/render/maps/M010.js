@@ -101,7 +101,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       k.rod(M.dark, 0.75, 1.6, fx, fh + 2.2, fz, 0, 0, 0, 1.15, 16); for (const a of [0.5, 2.6, 4.7]) bar(k, M.dark, [fx, fh - 1, fz], [fx + Math.cos(a) * 16, 0, fz + Math.sin(a) * 12], 0.04,
       4);
     const F = [[fx, fh + 2.6, fz, 9, 17], [fx + 0.8, fh + 2.4, fz + 0.4, 6, 11], [fx - 0.9, fh + 2.4, fz + 0.6, 5, 9]];
-      this.torch = this.point(0xff7a24, 5200, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
+      this.torch = this.point(0xff7a24, 3200, 120, fx + 1, fh + 9, fz + 4); this.halo = this.add(halos([{ x: fx, y: fh + 9, z: fz, size: 24, color: 0xff6a1c, power: 0.34 }]));
 
     // --- Vannes, bouches de fuite, mobilier -------------------------------------------------------------
     this.valves = LEAKS.map((l, i) => { const v = new Kit(), g = new T.Group(); g.position.set(l.vx, 0, l.vz); v.box(M.concrete, 1.3, 0.24, 0.9, 0, 0.12, 0);
@@ -168,7 +168,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       const n = calm ? 1 : 0.86 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17.1 + 1); this.torch.intensity = this.torch.base * n; this.halo.set(0, 0.34 * n);
       LEAKS.forEach((l, i) => {
         const f = site?.fires?.[i], r = f?.r ?? (site ? 0 : [4.6, 0, 3][i]), v = this.valves[i], gas = f ? f.gas : r > 0; this.fires[i].set(l.x, l.z, r, 0);
-          this.fireLights[i].intensity = Math.min(1, r / 3) * (90 + r * 26) * n; this.fireLights[i].position.y = 2 + r * 0.16;
+          this.fireLights[i].intensity = Math.min(1, r / 3) * (55 + r * 17) * n; this.fireLights[i].position.y = 2 + r * 0.16;
         this.jets.set(i, gas ? 1 : 0); this.fireSmoke[i].material.uniforms.uO.value = Math.min(0.55, r * 0.12); const open = this.alive(game, 'valve' + i); v.b.visible = open;
           v.turn += ((open ? 0 : 4) - v.turn) * Math.min(1, dt * 4); v.wheel.rotation.z = v.turn;
       });

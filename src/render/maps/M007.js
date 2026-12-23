@@ -19,7 +19,7 @@ const DECKING = /* glsl */`
   float rust=smoothstep(.5,.72,fbm2(dq*.55+13.)+seam*.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.075,.035)*(.5+.8*grain),rust*.75);gIron*=1.-rust*.7;
   if(ax>6.9&&ax<8.05){float pk=lz/.32,id=floor(pk);float gp=smoothstep(.43,.49,abs(fract(pk)-.5));float w=n2(vec2(vW.x*3.,id*9.));
     diffuseColor.rgb=mix(vec3(.12,.075,.045),vec3(.21,.14,.085),w)*(.6+.5*h11(id*3.1))*(1.-gp*.8);gDetail=.4+w*.4-gp;gIron=0.;}
-  float hz=step(8.05,ax)+step(abs(lz-${(DECK.cut + 0.35).toFixed(2)}),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
+  float hz=step(8.05,ax)+step(abs(lz-(${(DECK.cut + 0.35).toFixed(2)})),.36)+step(lz,${(DECK.back + 0.6).toFixed(1)});float worn=smoothstep(.22,.55,fbm2(dq*2.5));
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02),vec3(.66,.43,.03),step(.5,fract((vW.x+lz)*1.1))),clamp(hz,0.,1.)*worn*.9);
   float gut=step(abs(ax-4.55),.16);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.09*step(.5,fract(lz*6.)),gut);gDetail-=gut*step(fract(lz*6.),.5);
     ballast=step(abs(vW.z),1.5)*step(ax,8.05);diffuseColor.rgb*=1.-.35*ballast;`;
@@ -52,7 +52,7 @@ export default class LastTrain extends Place {
     this.uS = { value: 0 }; this.uTail = { value: 0 }; this.uVia = { value: new T.Vector2(1e9, 1e9) }; this.inside = 0;
 
     // --- Wagons ------------------------------------------------------------------------------------
-    this.floor(DECKING, { size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: {
+    this.floor(DECKING, { dirt: 0.25, size: 130, polish: 0.12, puddles: 0.55, roughness: 0.62 }, { head: 'uniform float uTail;float gIron=0.;', uniforms: {
       uTail: this.uTail }, metal: 'metalnessFactor=gIron;' }); this.rails(k, M, { sleeper: 0.9 });
     this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
 
@@ -64,7 +64,7 @@ export default class LastTrain extends Place {
 
     // --- Lumières qui passent, fumée de la locomotive, neige soulevée -----------------------------------
     this.passing = [0, 1, 2].map(() => this.point(0xffa850, 0, 24, 0, 6, 0)); this.tailLight = this.point(0xff2a14, 60, 12, 0, 2.4, DECK.cut - 1.5);
-      this.mastLight = [-1, 1].map(e => this.point(0xffc07a, 120, 18, e * 6.6, 4.6, -11.5));
+      this.mastLight = [-1, 1].map(e => this.point(0xffc07a, 45, 18, e * 6.6, 4.6, -11.5));
     this.smoke = this.add(plumes([{ x: -3, y: 8.5, z: 12, r: 1.8, h: 5, n: q ? 26 : 14, dx: 4, dz: -95, lit: 0xff7a2e, power: 0.22, dark: 0x1c2029, speed: 0.17, grow: 3.4 }], {
       opacity: 0.42 })); this.add(motes({ count: q ? 150 : 70, at: [0, 5, -24], box: [22, 9, 70], size: 0.05, color: [1, 0.42, 0.1], power: 4.5, vel: [0.3, 0.2, -22], sway: 0.5,
       twinkle: 0.6 }));
@@ -97,7 +97,7 @@ export default class LastTrain extends Place {
         this.powder.visible = i < 0.6;
       // Trois lumières courent d'une lampe à l'autre : la salle pulse au rythme du train.
       const gap = here.kind === 'tunnel' ? 10 : 30, lampAt = Math.floor((S + 6) / gap); this.passing.forEach((l, j) => {
-        const D = (lampAt - j) * gap, r = regionAt(D), z = D - S, on = r.kind === 'tunnel' ? 260 : r.kind === 'town' ? 210 : r.kind === 'viaduct' ? 110 : 0;
+        const D = (lampAt - j) * gap, r = regionAt(D), z = D - S, on = r.kind === 'tunnel' ? 120 : r.kind === 'town' ? 90 : r.kind === 'viaduct' ? 55 : 0;
         l.position.set(r.kind === 'tunnel' ? 0 : D % 60 ? 11 : -11, r.kind === 'tunnel' ? 8 : 4, z); l.intensity = on * Math.min(1, Math.max(0, (z + 42) / 14)); });
       // Le convoi vit : tangage des chaînes et des lampes, secousse aux changements de région.
       const j = calm ? 0 : (site?.jolt ?? 0), live = site ? (site.moving ? 1 : 0.15) : 1;
