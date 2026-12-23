@@ -28,7 +28,7 @@ export class Ground {
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 } };
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
       crack, key: key + surface.length + polish + puddles, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
-      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch;float gPud,gHot,gPol=0.;vec2 gRip;
+      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch;float gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
         float ballast=0.,big=fbm2(vW.xz*.11+2.);
@@ -37,7 +37,7 @@ export class Ground {
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
         gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW));
         gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;
-        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gPol=${polish.toFixed(2)}*(1.-ballast);
+        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
       rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);',
@@ -46,7 +46,7 @@ export class Ground {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
           {vec4 mp=uMirror*vec4(vW,1.);vec2 uv=mp.xy/mp.w;vec3 v=normalize(cameraPosition-vW);
           float fres=.03+.97*pow(1.-max(v.y,0.),5.);float film=gWet*(1.-gPud)*.55;
-          float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,big));uv+=gRip*.55+(gDetail-.5)*.05*max(film,wax*.35)*vec2(.4,1.);
+          float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,gBig));uv+=gRip*.55+(gDetail-.5)*.05*max(film,wax*.35)*vec2(.4,1.);
           float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
           vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);
           outgoingLight=mix(outgoingLight,r,amt);}
