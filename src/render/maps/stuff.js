@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { pbr, glow } from '../env.js';
 import { Kit } from '../kit.js';
+import { Textures } from '../stream/textures.js';
+import { matter, bakery } from '../matter/index.js';
 
 const FACADE = {
   patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFace;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvFace=uv;'); },
@@ -56,15 +58,18 @@ const FACADE = {
 
 // Enseigne au néon dessinée dans un canevas. opt : { font, power, frame }.
 export function neon(text, color, w, h, { font = 'italic 900 150px Georgia,serif', power = 5, frame = true } = {}) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
-  const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = font;
-  const fit = Math.min(1, 900 / x.measureText(text).width); x.translate(c.width / 2, c.height / 2); x.scale(fit, fit);
-  for (const [lw, a] of [[34, 0.05], [20, 0.12], [9, 1]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeText(text, 0, 0); }
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  if (frame) for (const [lw, a] of [[22, 0.1], [7, 0.9]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeRect(26, 26, c.width - 52, c.height - 52); }
-  const map = new T.CanvasTexture(c); map.anisotropy = 8;
+  const W = 1024, H = Math.round(1024 * h / w), mesh = new T.Mesh(new T.PlaneGeometry(w, h)); let map;
+  const draw = x => {
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = font;
+    const fit = Math.min(1, 900 / x.measureText(text).width); x.translate(W / 2, H / 2); x.scale(fit, fit);
+    for (const [lw, a] of [[34, 0.05], [20, 0.12], [9, 1]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeText(text, 0, 0); }
+    x.restore(); x.lineJoin = 'round';
+    if (frame) for (const [lw, a] of [[22, 0.1], [7, 0.9]]) { x.lineWidth = lw; x.strokeStyle = `rgba(255,255,255,${a})`; x.strokeRect(26, 26, W - 52, H - 52); }
+  };
+  // En jeu, l'enseigne se précise quand on s'en approche ; en atelier, elle est peinte d'un coup.
+  if (Textures.current) map = Textures.current.progressive(draw, { width: W, height: H, host: mesh, reach: Math.max(w, h) / 2 }); else { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d')); map = new T.CanvasTexture(c); } map.anisotropy = 8;
   const m = new T.MeshBasicMaterial({ map, color: new T.Color(color).multiplyScalar(power), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
-  const mesh = new T.Mesh(new T.PlaneGeometry(w, h), m); mesh.userData.power = m.color.clone(); return mesh;
+  mesh.material = m; mesh.userData.power = m.color.clone(); return mesh;
 }
 
 export function carKit(k, M, x, z, ry, paint, { roll = 0, burnt = false } = {}) {
@@ -83,7 +88,13 @@ export function carKit(k, M, x, z, ry, paint, { roll = 0, burnt = false } = {}) 
 }
 
 const metric = m => { m.userData.metres = true; return m; };
+// Palette commune. En Basse, les matières simples de pbr() ; au-dessus, celles du catalogue, aux mêmes teintes.
 export function materials() {
+  const P = palette(); if (bakery.quality < 1) return P; const w = (name, color, more) => matter(name, { space: 'world', color, ...more }), sheet = (color, more) => w('carPaint', color, { cover: 1, ...more });
+  return { ...P, concrete: w('concrete', 0x77736f), dark: w('gunmetal', 0x27282d, { cover: 1 }), steel: w('steel', 0x8d9096, { cover: 1 }), rust: w('rust', 0x6d3b22, { cover: 1 }), rubber: w('rubber', 0x101113, { cover: 1 }), glass: w('darkGlass', 0x0a0d12), burnt: w('rust', 0x211d1b, { tint: [0x3c2013, 0.5], cover: 1 }),
+    red: sheet(0x6b1718), blue: sheet(0x1d3850), cream: sheet(0x9a9284), yellow: w('painted', 0xb97b14, { cover: 1 }), wood: w('wood', 0x5a3d26), cloth: w('canvas', 0x6a6048, { cover: 1 }), plastic: w('plastic', 0x111216, { cover: 1 }), olive: matter('painted', { color: 0x4a5040 }) };
+}
+function palette() {
   return {
     facade: metric(pbr({ roughness: 0.86 }, { ...FACADE, key: 'facade', scale: 0.7, bump: 0.03, grime: 0.45, wet: 0.6, crack: 1 })),
     concrete: pbr({ color: 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 1 }),

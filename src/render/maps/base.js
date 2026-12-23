@@ -71,7 +71,7 @@ export class Decor {
     for (const [z, k] of out) k.build(z);
   }
   finish() {
-    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); k.build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true; this.root.updateMatrixWorld(true); this.ground?.contact?.(...(this.contact ?? []));
+    for (const [m, list] of this.s.sets) this.k.sets.set(m, [...(this.k.sets.get(m) ?? []), ...list]); this.sort(this.k); this.s = this.k = null; this.state = this.states.map(k => { const g = new T.Group(); k.build(g); g.visible = false; return this.add(g); }); this.state[0].visible = true; this.root.updateMatrixWorld(true); this.lighten(); this.ground?.contact?.(...(this.contact ?? []));
     for (const [x, y, z, size, smoke, later] of this.fires) if (!smoke && !later) this.glowAt(0xff7a2a, size * 9, size * 6, x, y + size * 0.5, z);
     if (this.fires.length) this.flames = new Flames(this.root, this.fires);
   }
@@ -82,6 +82,12 @@ export class Decor {
     for (const s of this.signs) { const n = Math.sin(t * 13.7 + s.rate * 90) * Math.sin(t * 5.1 + s.rate * 20) * Math.sin(t * 31); s.now = s.on * (!calm && n > 0.62 + (1 - Math.min(1, s.rate * 2)) * 0.2 ? 0.25 : 1); s.m.material.color.copy(s.m.userData.power).multiplyScalar(s.now); }
     this.tick?.(t, calm, dt, game ?? {});
   }
-  reflect(camera, hidden) { this.ground?.reflect(camera, hidden); }
+  // Reflet : sans les cônes, l'herbe, les papiers ni les pièces rasantes, qu'on n'y verrait pas.
+  reflect(camera, hidden) { this.ground?.reflect(camera, [...hidden, ...(this.flat ?? [])]); }
+  // Trie les pièces : ce qui rase le sol sort du reflet, ce qui est minuscule ou très loin ne porte pas d'ombre.
+  lighten() {
+    const box = new T.Box3(), size = new T.Vector3(); this.flat = [...this.cones]; const y = this.ground?.mesh.position.y ?? 0;
+    this.root.traverse(o => { if (!o.isMesh || o === this.ground?.mesh || this.cones.includes(o) || o.frustumCulled === false) return; if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox(); box.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(size); if (box.max.y - y < 0.75 || (o.isInstancedMesh && !o.castShadow)) this.flat.push(o); if (box.max.z < -58 || Math.max(size.x, size.y, size.z) < 0.35) o.castShadow = false; });
+  }
   dispose() { this.scene.remove(this.root); this.ground?.dispose(); this.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
 }
