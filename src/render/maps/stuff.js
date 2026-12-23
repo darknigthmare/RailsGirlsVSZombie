@@ -3,14 +3,16 @@ import * as T from 'three';
 import { pbr, glow } from '../env.js';
 import { Kit } from '../kit.js';
 import { Textures } from '../stream/textures.js';
+import { matter, bakery } from '../matter/index.js';
 
 const FACADE = {
+  patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFace;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvFace=uv;'); },
   pars: /* glsl */`
-  vec3 roomCol;float gGlass,gFrame;
+  varying vec2 vFace;vec3 roomCol;float gGlass,gFrame;
   void facade(inout vec3 col,vec3 w,vec3 n,vec3 cam,out float glass,out vec3 light,out float hgt){
     vec3 t=abs(n.x)>.5?vec3(0.,0.,sign(n.x)):vec3(-sign(n.z),0.,0.);
-    float u=dot(w,t),v=w.y;vec2 cell=vec2(2.7,3.4);glass=0.;light=vec3(0.);hgt=0.;
-    float bseed=floor(w.x/17.)*3.+floor(w.z/13.);
+    float u=vFace.x,v=w.y;vec2 cell=vec2(2.7,3.4);float tag=floor(vFace.y/1000.+.0005),half_w=vFace.y-tag*1000.,cols=floor((half_w*2.-.7)/cell.x);u+=cols*cell.x*.5;glass=0.;light=vec3(0.);hgt=0.;
+    float bseed=tag*3.;
     // Briques ou panneaux selon l'immeuble.
     float kind=h11(bseed+4.);
     vec2 bq=vec2(u/.42,v/.14);bq.x+=.5*mod(floor(bq.y),2.);vec2 bf=abs(fract(bq)-.5);
@@ -23,6 +25,8 @@ const FACADE = {
     float streak=n2(vec2(u*3.,v*.18))*n2(vec2(u*11.,v*.4));col*=1.-smoothstep(.25,.6,streak)*.55;
     col*=.55+.45*smoothstep(0.,5.,v);
     if(v<4.4||abs(n.y)>.5)return;
+    // Trumeau plein aux angles : aucune fenêtre coupée.
+    if(u<0.||u>cols*cell.x)return;
     vec2 id=floor(vec2(u,v-4.4)/cell),f=(fract(vec2(u,v-4.4)/cell)-.5)*cell;
     float r=h21(id+bseed*7.);vec2 half_=vec2(.82,1.12);vec2 a=abs(f)-half_;float in_=max(a.x,a.y);
     if(in_>0.){float fr=smoothstep(.17,.13,in_);col=mix(col,vec3(.17,.165,.17),fr);hgt+=fr*.05;return;}
@@ -49,7 +53,7 @@ const FACADE = {
   }`,
   color: 'vec3 fLight;float fH;facade(diffuseColor.rgb,vW,normalize(vWN),cameraPosition,gGlass,fLight,fH);roomCol=fLight;gDetail+=fH*26.;',
   rough: 'roughnessFactor=mix(roughnessFactor,.15,gGlass);', metal: 'metalnessFactor=mix(metalnessFactor,.55,gGlass);',
-  emissive: 'totalEmissiveRadiance+=roomCol*1.5;'
+  emissive: 'totalEmissiveRadiance+=roomCol*1.5*(.22+.78*uLamps);'
 };
 
 // Enseigne au néon dessinée dans un canevas. opt : { font, power, frame }.
@@ -83,9 +87,16 @@ export function carKit(k, M, x, z, ry, paint, { roll = 0, burnt = false } = {}) 
   for (const [m, list] of g.sets) { for (const geo of list) geo.applyMatrix4(at); k.sets.set(m, [...(k.sets.get(m) ?? []), ...list]); }
 }
 
+const metric = m => { m.userData.metres = true; return m; };
+// Palette commune. En Basse, les matières simples de pbr() ; au-dessus, celles du catalogue, aux mêmes teintes.
 export function materials() {
+  const P = palette(); if (bakery.quality < 1) return P; const w = (name, color, more) => matter(name, { space: 'world', color, ...more }), sheet = (color, more) => w('carPaint', color, { cover: 1, ...more });
+  return { ...P, concrete: w('concrete', 0x77736f), dark: w('gunmetal', 0x27282d, { cover: 1 }), steel: w('steel', 0x8d9096, { cover: 1 }), rust: w('rust', 0x6d3b22, { cover: 1 }), rubber: w('rubber', 0x101113, { cover: 1 }), glass: w('darkGlass', 0x0a0d12), burnt: w('rust', 0x211d1b, { tint: [0x3c2013, 0.5], cover: 1 }),
+    red: sheet(0x6b1718), blue: sheet(0x1d3850), cream: sheet(0x9a9284), yellow: w('painted', 0xb97b14, { cover: 1 }), wood: w('wood', 0x5a3d26), cloth: w('canvas', 0x6a6048, { cover: 1 }), plastic: w('plastic', 0x111216, { cover: 1 }), olive: matter('painted', { color: 0x4a5040 }) };
+}
+function palette() {
   return {
-    facade: pbr({ roughness: 0.86 }, { ...FACADE, key: 'facade', scale: 0.7, bump: 0.03, grime: 0.45, wet: 0.6, crack: 1 }),
+    facade: metric(pbr({ roughness: 0.86 }, { ...FACADE, key: 'facade', scale: 0.7, bump: 0.03, grime: 0.45, wet: 0.6, crack: 1 })),
     concrete: pbr({ color: 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 1 }),
     dark: pbr({ color: 0x27282d, roughness: 0.6, metalness: 0.6 }, { scale: 3, bump: 0.006 }),
     steel: pbr({ color: 0x8d9096, roughness: 0.38, metalness: 0.95 }, { scale: 4, bump: 0.004, grime: 0.6 }),

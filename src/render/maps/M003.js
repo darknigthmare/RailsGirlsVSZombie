@@ -2,7 +2,7 @@
 // Zones : kiosque et rails, anneau des escaliers, boutiques nord, est, sud et ouest, mezzanine, verrière.
 import * as T from 'three';
 import { glow, pbr } from '../env.js';
-import { Decor, crowd } from './base.js';
+import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane, shelves } from './skins.js';
 import { MAPS } from '../../sim/maps/index.js';
@@ -40,6 +40,7 @@ export default class extends Decor {
     const { M, R, k, s, states: [neat, worn, ruin] } = this, stone = tiled(0x8d8176, 1.6, 1.2, { seam: 0.018, line: 0x3b342f, ring: WALL, roughness: 0.4, vary: 0.1 }), plaster = pbr({ color: 0x8a7c74, roughness: 0.8 }, { grime: 0.7, crack: 1 }), brass = pbr({ color: 0x9a6f2c, roughness: 0.32, metalness: 0.9 }, { scale: 4, bump: 0.004, grime: 0.6 }), roseM = pbr({ color: 0x7a3f48, roughness: 0.6 }, { grime: 0.6 }), glass = pane(0xffd9e4, 0.12), dummy = pbr({ color: 0xb9ada3, roughness: 0.35 }, { space: 'object', grime: 0.6 }), leaf = [pbr({ color: 0x3b4a26, roughness: 0.8, side: T.DoubleSide }, { grime: 0.4 }), M.wood], dry = [pbr({ color: 0x54412a, roughness: 0.95, side: T.DoubleSide }, { grime: 0.6 }), M.wood];
     this.pink = glow(0xff4f9e, 6); this.gold = glow(0xffc36a, 5); this.pinkC = this.pink.color.clone(); this.goldC = this.gold.color.clone(); this.step = glow(0xff8fb8, 2.4);
     this.sky = { indoor: true, room: { up: [0.05, 0.042, 0.062], side: [0.038, 0.024, 0.032], close: 0.3 }, sun: [-0.4, 0.82, -0.42], light: 1.35, fill: 0.4, fillColor: [0.95, 0.7, 0.75], ambient: 0.55, env: 0.75, fog: 0.5, fogTop: 15, fogColor: [0.062, 0.04, 0.054], fogMix: 0.6, rays: 0.6, dust: 0.5, floor: [0.025, 0.018, 0.02], shadow: 30, frontFrom: [0, -1], look: { shadow: [0.98, 0.93, 1.1], light: [1.08, 0.99, 0.93], sat: 1.14, exposure: 1.18 } };
+    this.view = { shop: { pos: [3.5, 2, -4.7], look: [0.2, 1.35, 0.8] } }; // le toit du kiosque gêne l'orbite par défaut
     MAPS.M003.tracks.forEach(t => railKit(s, t, { rail: M.steel, rust: M.rust, wood: M.dark, hazard: M.hazard }, { random: R, sleeper: 0.75 }));
 
     // --- Kiosque : base ronde, colonnes, toit porteur du rail haut, couronne ------------------------
@@ -92,7 +93,7 @@ export default class extends Decor {
     this.wheels = STAIRS.map(e => { const m = new T.Mesh(new T.PlaneGeometry(1.2, 0.5), glow(0xffb02e, 5)); m.position.set(...spot(e.a, 14.4, 0.06)); m.rotation.set(-Math.PI / 2, 0, face(e.a)); m.visible = false; return this.add(m); });
 
     // --- Mobilier : jardinières, bancs, bornes, chariots, manège de sacs ---------------------------------------
-    for (const [i, a] of [18, 54, 90, 126, 162, 198, 234, 270, 306, 342].entries()) { const [x, , z] = spot(a, 20.6); if (i % 2 === 0) { const p = [neat, worn, ruin].map(() => new Decor3(x, z)); p.forEach((o, j) => o.put([neat, worn, ruin][j], q => planter(q, plaster, j ? dry : leaf, j > 0))); } else k.box(brass, 2.4, 0.08, 0.6, x, 0.5, z, 0, face(a)), k.box(roseM, 2.3, 0.14, 0.56, x, 0.6, z, 0, face(a), 0, 0.05), k.box(M.dark, 2, 0.4, 0.1, x, 0.24, z, 0, face(a)); }
+    for (const [i, a] of [18, 54, 90, 126, 162, 198, 234, 270, 306, 342].entries()) { const [x, , z] = spot(a, 20.6); if (i % 2 === 0) [neat, worn, ruin].forEach((q, j) => planter(placed(q, x, 0, z), plaster, j ? dry : leaf, j > 0)); else k.box(brass, 2.4, 0.08, 0.6, x, 0.5, z, 0, face(a)), k.box(roseM, 2.3, 0.14, 0.56, x, 0.6, z, 0, face(a), 0, 0.05), k.box(M.dark, 2, 0.4, 0.1, x, 0.24, z, 0, face(a)); }
     this.many(q => { for (const [y, r] of [[0.95, 0], [0.45, 0]]) q.box(M.steel, 0.52, 0.03, 0.85, 0, y * 0.6, r); for (const e of [-0.26, 0.26]) for (let i = 0; i < 6; i++) q.rod(M.steel, 0.008, 0.42, e, 0.78, -0.4 + i * 0.16, 0, 0, 0, 0.008, 4); for (const z of [-0.42, 0.42]) q.box(M.steel, 0.54, 0.42, 0.015, 0, 0.78, z); q.box(roseM, 0.56, 0.05, 0.05, 0, 1.02, 0.52); for (const x of [-0.22, 0.22]) for (const z of [-0.34, 0.34]) q.rod(M.rubber, 0.06, 0.04, x, 0.06, z, 0, 0, Math.PI / 2, 0.06, 8); }, Array.from({ length: 11 }, (_, i) => [...spot(i * 33 + 8, 18 + (i % 3) * 1.7), R() * 6, 1, 0, i % 4 === 0 ? 1.5 : 0]).map(p => (p[6] ? [p[0], 0.3, ...p.slice(2)] : p)));
     this.many(q => { q.box(M.dark, 0.9, 2.3, 0.3, 0, 1.15, 0, 0, 0, 0, 0.05); q.box(this.gold2 ??= glow(0xffa3c8, 1.1), 0.76, 1.7, 0.02, 0, 1.3, 0.16, 0, 0, 0, 0); }, [27, 99, 171, 243, 315].map(a => [...spot(a, 18.4), face(a) + 0.3])); const bag = [M.red, M.blue, roseM, M.cream]; for (let i = 0; i < 70; i++) { const [x, , z] = spot(R() * 360, 12.5 + R() * 17); k.box(bag[i % 4], 0.3, 0.36, 0.14, x, i % 3 ? 0.08 : 0.18, z, i % 3 ? 1.5 : 0.1, R() * 6, 0, 0); }
     this.many(q => q.add(new T.PlaneGeometry(0.24, 0.32), M.lampOff, 0, 0, 0, -Math.PI / 2), Array.from({ length: 160 }, () => [...spot(R() * 360, 10.5 + R() * 20, 0.015 + R() * 0.01), R() * 6, 0.6 + R()]), { cast: false });
@@ -124,5 +125,3 @@ export default class extends Decor {
     this.wheels.forEach((m, i) => { const on = d.stairs?.[i] > 0; m.visible = on; if (on) { const k = 14.2 + ((t * 3) % 1.6); m.position.set(...spot(STAIRS[i].a, k, 0.06)); } });
   }
 }
-// Petit adaptateur : dessine une pièce centrée, posée ailleurs, dans un Kit déjà commencé.
-class Decor3 { constructor(x, z) { this.x = x; this.z = z; } put(kit, fill) { const { x, z } = this, k = Object.create(kit); k.add = (g, m, px = 0, py = 0, pz = 0, ...r) => { kit.add(g, m, px + x, py, pz + z, ...r); return k; }; fill(k); } }
