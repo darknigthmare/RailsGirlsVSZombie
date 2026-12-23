@@ -39,7 +39,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D33 | Super-arme en assaut final | Durées de 4 à 15 s | Toutes jouent 4 s, puis le boss entre | Attendre 15 s devant un terrain vide casse le rythme | Tranché |
 | D34 | Enrage d'Omega | 180 s pour tous les boss | L'horloge s'arrête pendant la phase IV | Last Hope est déjà un compte à rebours, et on y perd en laissant tomber le réseau | À confirmer |
 | D40 | Recharge de la super-arme | 2 points/s par générateur, soit 10 s à cinq ; MODE017 la veut toutes les 40 s | Un dixième de ce débit hors MODE017 : environ 100 s avec cinq générateurs | Sinon le mode Mayhem serait plus lent que tous les autres | À confirmer |
-| D41 | Enrage en campagne | 180 s pour un boss de 30 000 PV | 200 s par tranche de 30 000 PV, soit 200 s au chapitre 1 et 380 s au chapitre 19 | Plus de points de vie sans plus de temps rendrait les derniers boss impossibles | À confirmer |
+| D41 | Enrage en campagne | 180 s pour un boss de 30 000 PV | 230 s par tranche de 30 000 PV, soit 230 s au chapitre 1 ; la plateforme encaisse mieux face aux boss les plus solides | Plus de points de vie sans plus de temps rendrait les derniers boss impossibles | À confirmer |
 | D42 | Météo de M001 | Pluie et brouillard dans sa liste, avec une réserve | Ils n’y tombent que par EVH05 et EVH01 ; le Classic Siege de référence n’a qu’un ciel sans effet | La page 19 les réserve aux événements | À confirmer |
 | D43 | Coopération MODE011 | Jusqu’à quatre joueurs en ligne | Variante locale : équipières sur la même machine, second jeu de commandes ou pilotage automatique | Aucun serveur prévu | À confirmer |
 
