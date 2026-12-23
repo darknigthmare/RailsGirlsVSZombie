@@ -144,6 +144,7 @@ const heat = b => { const left = b.parts.filter(p => p.order && !p.off); b.order
   for (const p of b.parts) if (p.order) p.hot = p.order === b.order; };
 const scar = on => (s, b) => { show(b, on, 'scar'); part(b, 'scar').hot = on; };
 export const B006 = make({
+  tough: 1.2,
   depth: 23, limits: [0.62, 0.32, 0], cycle: [['brace'], ['lift', 'hurl'], ['quake', 'brace']],
   setup: (s, b) => heat(b),
   states: {

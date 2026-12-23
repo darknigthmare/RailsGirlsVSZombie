@@ -238,6 +238,7 @@ const VALVES = ['valveL', 'valveR'], STOKER = ['stokerHead', 'stokerTorso', 'sto
 const boil = (s, b) => { if (b.heat < 97 || b.open || b.state === 'roar') return false; b.heat = 0; wound(s, b, 0.03); b.tripped = true; set(s, b, b.stage === 2 ? 'burst' : 'venting'); return true; };
 const vent = { open: true, in: (s, b) => { hotValves(b, true); s.emit('steam', { foe: b }); }, out: (s, b) => { b.heat = 0; } };
 export const B021 = make({
+  tough: 1.15,
   depth: 17, limits: [0.68, 0.38, 0], cycle: [['rolling', 'whistle'], ['uncouple', 'rolling', 'whistle'], ['stoke', 'whistle']],
   setup: (s, b) => { b.heat = 0; hotValves(b, true); },
   states: {

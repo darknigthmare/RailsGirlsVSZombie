@@ -129,6 +129,7 @@ function stomp(s, b, sector) { b.sector = sector; const lane = LANES[sector + 1]
   strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, run() {
     for (const g of alive(s)) if (Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36) s.hurtGen(g, 46, b); s.emit('sectorDown', { sector, x: q.x, z: q.z }); } }); }
 export const B026 = make({
+  tough: 1.12,
   depth: FAR, limits: [0.68, 0.36, 0], cycle: [['approach'], ['step'], ['tower', 'fists', 'roarLow']],
   setup: (s, b) => { b.distance = FAR; b.sector = 0; put(s, b, 0, FAR); for (const id of ['kneeL', 'kneeR']) part(b, id).hot = true; },
   states: {
