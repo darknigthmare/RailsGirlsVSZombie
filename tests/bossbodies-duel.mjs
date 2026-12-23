@@ -14,7 +14,7 @@ export function draw(id, seen = new Set(), kinds = new Set()) {
     if (s.drawn) return; s.drawn = true; w.s = s; const step = s.step.bind(s); s.step = (...a) => {
       step(...a); if (n++ % 6) return; const dt = STEP * 6;
       for (const f of s.foes) { const S = BOSS_SPECIES[f.id]; if (!S || (f.id === 'B001' && !f.boss)) continue; seen.add(f.id); let e = live.get(f); if (!e) live.set(f, e = S.make(w, f)); S.pose(e, dt, s.time, w);
-        if (f.boss && f.open && f.t > 1 && !f.hidden) for (const p of f.parts ?? []) if (p.zone === 'weak' && !p.off && S.def.fit !== false && (S.def.fitOn?.includes(p.id) ?? true)) far.push([gap(e, p), f.state + ' ' + p.id]); }
+        if (f.boss && f.open && f.t > 1 && !f.hidden) for (const p of f.parts ?? []) if (p.zone === 'weak' && !p.off) far.push([gap(e, p), f.state + ' ' + p.id]); }
       for (const p of s.props) if (p.boss) { let m = props.get(p); if (!m) { m = annexMesh(p.kind); assert.ok(m, p.kind); kinds.add(p.kind); props.set(p, m); } m.update(p, dt, s.time); }
       if (n % 60 === 1) for (const [f, e] of live) if (s.foes.includes(f)) sane(e, `${id} ${f.id} ${f.state}`);
     };
