@@ -40,7 +40,7 @@ export class Ground {
         gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
-      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);',
+      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;',
       emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35);',
       patch: s => {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
