@@ -9,7 +9,7 @@ import { SECRET_WEAPONS, catalog } from '../../../meta/catalog.js';
 import { CHOICES, ENDINGS } from '../../../meta/campaign.js';
 import { RESEARCH } from '../../../meta/research.js';
 import { MISSIONS, FESTIVAL_MISSIONS } from '../../../meta/missions.js';
-import { STORY } from '../../../meta/story.js';
+import { ECHOES, STORY } from '../../../meta/story.js';
 import { ARCHIVES } from '../../../meta/archives.js';
 import { CARDS, FUSIONS, METRICS, WRITING } from '../../../sim/cards.js';
 import { SUPPLIES as GOODS, TECHS } from '../../../sim/cards/goods.js';
@@ -41,6 +41,8 @@ import * as S from './story.js';
 import * as A from './archives.js';
 import * as E from './elysium-places.js';
 import { AMBIENT, read } from '../../../data/elysium/ambiance.js';
+import { AFTERMATH } from '../../../sim/modes/aftermath.js';
+import { AFTERMATH_EN, ECHOES_EN, EPILOGUE_EN } from './aftermath.js';
 import { AMBIENT_EN } from './elysium-ambiance.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
@@ -134,7 +136,11 @@ function script(name, text, listOf) {
   close();
 }
 script('story', S.STORY, (n, part) => (part ? STORY[n][part] : null));
-script('endings', S.ENDINGS, (id, part, [condition, image]) => { const e = ENDINGS.find(o => o.id === id); put('endings', id, 'condition', e, 'condition', condition); put('endings', id, 'image', e, 'image', image); return e.scenes; });
+script('endings', S.ENDINGS, (id, part, [condition, image]) => { const e = ENDINGS.find(o => o.id === id); put('endings', id, 'condition', e, 'condition', condition); put('endings', id, 'image', e, 'image', image); return e.scenes.filter(l => !EPILOGUE_EN[l.if]); });
+// Suites des choix : épilogues glissés dans les fins, rappels au briefing, effets et annonces.
+for (const e of ENDINGS) for (const l of e.scenes) if (l.if?.includes(':')) put('suites', `${e.id} ${l.if}`, 'text', l, 'text', EPILOGUE_EN[l.if]);
+for (const [n, list] of Object.entries(ECHOES)) for (const l of list) put('suites', `${n} ${l[0]}`, 'briefing', l, 2, ECHOES_EN[`${n} ${l[0]}`]);
+for (const [id, o] of Object.entries(AFTERMATH)) { const [name, ...en] = AFTERMATH_EN[id] ?? []; put('suites', id, 'name', o, 'name', name); o.list.forEach((e, i) => ['text', 'title', 'line'].forEach((k, j) => { if (e[k]) put('suites', id, `${i}.${k}`, e, k, en[i]?.[j]); })); }
 
 // Peintures : le nom français est une teinte croisée avec un motif ; l'anglais se compose de la même façon.
 const { tints, patterns } = M.PAINT_WORDS, suffixes = Object.keys(patterns).sort((a, b) => b.length - a.length);
