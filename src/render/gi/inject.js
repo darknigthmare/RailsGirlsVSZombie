@@ -153,7 +153,7 @@ function install() {
   };
   // Pose sautée pour économiser (stream/foes.js) : rien n'a bougé depuis l'image d'avant, la pose précédente devient celle-ci. Sans cela le corps gardait la vitesse de sa dernière pose et bavait dans le lissage temporel.
   S.settle = function () {
-    if (!this.boneTexture || this._giStill || this._giFrame === state.frame) return; this._giStill = true; this.boneMatrices.copyWithin(this.boneMatrices.length / 2, 0, this.bones.length * 16); this.boneTexture.needsUpdate = true;
+    if (!this.boneTexture || this._giFrame === state.frame) return; this._giFrame = state.frame; if (this._giStill) return; this._giStill = true; this.boneMatrices.copyWithin(this.boneMatrices.length / 2, 0, this.bones.length * 16); this.boneTexture.needsUpdate = true;
   };
   // Objets rigides : la matrice de l'image précédente passe par trois attributs constants.
   T.Object3D.prototype.onBeforeRender = before;

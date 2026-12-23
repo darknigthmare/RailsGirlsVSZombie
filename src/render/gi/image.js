@@ -45,7 +45,7 @@ export const taaPass = () => pass({ tColor: null, tPast: null, tG1: null, tDepth
     vec3 now=sum/w;a/=9.;b=sqrt(max(b/9.-a*a,0.));vec2 v=texelFetch(tG1,front,0).xy,q=vUv-v;float speed=length(v*vec2(textureSize(tPast,0)));
     if(uKeep<=0.||any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.)))){o=vec4(rg(now),1.);return;}
     vec3 h=past(q);float g=mix(1.35,.85,smoothstep(1.,14.,speed));vec3 lo=max(a-b*g,mn),hi=min(a+b*g,mx),k=clamp(h,min(lo,now),max(hi,now));float off=length(h-k)/max(length(b),.02);
-    float keep=uKeep*mix(1.,.92,smoothstep(2.,20.,speed))*mix(1.,.9,clamp(off*.25,0.,1.));keep=1.-(1.-keep)*mix(uKeep<.9?1.:.55,1.,smoothstep(.2,.9,best));o=vec4(rg(mix(now,k,keep)),1.);if(any(isnan(o)))o=vec4(0.,0.,0.,1.);}`);
+    float keep=uKeep*mix(1.,.86,smoothstep(1.5,16.,speed))*mix(1.,.84,clamp(off*.25,0.,1.));keep=1.-(1.-keep)*mix(uKeep<.9?1.:.55,1.,smoothstep(.2,.9,best));o=vec4(rg(mix(now,k,keep)),1.);if(any(isnan(o)))o=vec4(0.,0.,0.,1.);}`);
 
 // Exposition : moyenne logarithmique bornée d'une image réduite, lissée sur une à trois secondes. L'écart permis est étroit : jamais d'éblouissement ni de nuit illisible.
 export const exposurePass = () => pass({ tHalf: null, tPast: null, uStep: 1, uGiFrame: 0, uRange: new T.Vector3(0.7, 1.08, 0.08) }, `${NOISE1}uniform sampler2D tHalf,tPast;uniform float uStep;uniform vec3 uRange;void main(){float s=0.,w=0.;for(int j=0;j<8;j++)for(int i=0;i<12;i++){vec2 p=(vec2(i,j)+vec2(fract(uGiFrame*.618),fract(uGiFrame*.755)))/vec2(12.,8.);vec3 c=textureLod(tHalf,p,0.).rgb;float l=clamp(log2(dot(c,vec3(.2126,.7152,.0722))+1e-4),-7.,1.),k=1.-.6*length(p-.5);s+=l*k;w+=k;}
