@@ -2,7 +2,7 @@
 import { M, P, Q, mirror } from './build.js';
 import { skinPoint } from './relief.js';
 const mix = (p, q, t) => p.map((v, j) => v + (q[j] - v) * t), add = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
-const drape = (bone, a, b, ra, h, freq, dir, side) => ({ bone, a, b, ra, ripple: h, freq, dir, drape: true, side });
+const drape = (bone, a, b, ra, h, freq, dir, side) => ({ bone, a, b, ra: ra * 1.12, ripple: h * 1.45, freq: freq * 0.86, dir, drape: true, side });
 const dark = (c, k = 0.72) => ((c >> 16 & 255) * k << 16) | ((c >> 8 & 255) * k << 8) | ((c & 255) * k);
 export { dark };
 

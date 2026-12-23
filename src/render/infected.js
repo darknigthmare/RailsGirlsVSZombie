@@ -45,6 +45,8 @@ export const built = k => models.has(k) && !models.get(k).draft;
 export function trim(keep) { for (const [k, s] of models) { if (keep.has(k.split('.')[0])) continue; for (const g of [s.geometry, ...s.lods, ...Object.values(s.limbs)]) g?.dispose(); models.delete(k); } }
 
 function finish(s, g) { s.geometry = g; s.draft = false; }
+// Sang au menton et aux mains, boue des jambes : selon l'espèce et l'individu.
+function stains(S, r) { const man = S.kind === undefined || S.kind === 'human' || S.kind === 'heavy', eat = S.eater ?? 0; if (!man) return [0, S.kind === 'quad' ? 0.22 : 0, 1.4, 0]; return [eat * (0.35 + 0.65 * r(3.7)), S.clean ? 0.12 : 0.3 + 0.35 * r(9.1), 1.45, eat * Math.max(0, r(5.9) * 1.6 - 0.5)]; }
 const SWAP = { L: 'R', R: 'L' }; // la simulation nomme L le côté x > 0, le modèle le côté x < 0
 export class Horde {
   constructor(scene, fx, quality) {
@@ -83,7 +85,7 @@ export class Horde {
     S.rig?.(e, this);
     e.reset = () => {
       r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = s.geometry; mesh.castShadow = true; const q = Math.random();
-      u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
+      u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uStain.value.set(...stains(S, m => (q * m) % 1)); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
       e.flinch = 0; e.springs = {}; e.fix = null; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
     e.reset(); if (s.fit === undefined) { calibrate(e, (o, dt, t) => (BEASTS[S.kind] ?? human)(o, dt, t, this)); e.reset(); } return e;
