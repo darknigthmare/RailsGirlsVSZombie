@@ -3,6 +3,7 @@
 // Les pièces sont dessinées autour de l'origine, face à +z : placed(k, x, y, z, ry) les pose.
 import * as T from 'three';
 import { G, FOG, pbr } from '../env.js';
+import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { Decor as Open } from './partsC.js';
 import { placed } from './base.js';
@@ -78,4 +79,14 @@ export function chopper(k, M, skin) {
   for (const e of [-1, 1]) { k.box(M.glass, 1, 0.75, 0.05, 1.35, 1.75, e * 1.02, e * -0.3, e * 0.34, 0, 0); k.box(M.dark, 1.5, 1.35, 0.06, -0.35, 1.45, e * 1.16, 0, 0, 0, 0); k.rod(M.steel, 0.06, 3.4, 0.2, 0.06, e * 1.05, 0, 0, Math.PI / 2, 0.06, 8); for (const x of [-0.7, 0.9]) k.rod(M.steel, 0.045, 0.75, x, 0.36, e * 0.95, e * 0.25, 0, 0, 0.045, 6); } k.box(M.glass, 0.06, 0.8, 1.3, 2.2, 1.8, 0, 0, 0, 0.75, 0);
   k.rod(skin, 0.42, 3, -3.8, 1.72, 0.1, 0, 0.06, Math.PI / 2 + 0.06, 0.26, 12); const t = placed(k, -7.2, 0, 1.4, 0.55); t.rod(skin, 0.26, 2.8, 0, 0.36, 0, 0, 0, Math.PI / 2, 0.16, 12); t.box(skin, 0.7, 1.9, 0.12, -1.5, 1.05, 0, 0, 0, 0.4, 0.04); t.box(skin, 0.6, 0.08, 1.8, -0.9, 0.5, 0, 0, 0, 0, 0.02); for (const a of [0.4, 1.97]) t.box(M.dark, 0.14, 1.5, 0.03, -1.55, 1.5, 0.16, 0, 0, a, 0);
   k.rod(M.dark, 0.13, 0.7, -0.4, 3.3, 0, 0.1, 0, 0, 0.1, 10); for (const [a, d, l] of [[0.5, 0.1, 4.6], [2.1, 0.34, 3.8], [3.7, 0.16, 4.8], [5.2, 0.5, 2.4]]) k.tube(M.dark, [[-0.4, 3.62, 0], [-0.4 + Math.cos(a) * l * 0.5, 3.6 - d, Math.sin(a) * l * 0.5], [-0.4 + Math.cos(a) * l, 3.62 - d * l, Math.sin(a) * l]], 0.09, 10);
+}
+
+// Colonne de fumée d'un seul tenant : étroite au foyer, penchée et élargie par le vent, effilochée sur les bords. [x, y, z, hauteur, largeur, penchant, couleur, densité].
+export function smokes(d, list) {
+  const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1, 1, 1)), n = list.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4), l = new Float32Array(n * 2), c = new T.Color();
+  list.forEach(([x, y, z, h, w, lean = 0.4, color = 0x1c1511, k = 0.85], i) => { c.set(color); a.set([x, y, z, h], i * 4); b.set([c.r, c.g, c.b, k], i * 4); l.set([w, lean], i * 2); });
+  g.setAttribute('aA', new T.InstancedBufferAttribute(a, 4)); g.setAttribute('aB', new T.InstancedBufferAttribute(b, 4)); g.setAttribute('aL', new T.InstancedBufferAttribute(l, 2)); g.instanceCount = n;
+  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...G }, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: `attribute vec4 aA,aB;attribute vec2 aL;varying vec2 q;varying vec4 c;varying vec3 w;varying vec2 l;varying float s;void main(){q=vec2(position.x*2.,position.y+.5);c=aB;l=aL;s=aA.x*.13;vec3 d=cameraPosition-aA.xyz;vec3 r=normalize(vec3(d.z,0.,-d.x));w=aA.xyz+r*(position.x*2.+aL.y*.15)*aL.x+vec3(0.,q.y*aA.w,0.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader: `varying vec2 q;varying vec4 c;varying vec3 w;varying vec2 l;varying float s;uniform float uTime;${NOISE}${FOG}void main(){float v=q.y,big=fbm2(vec2(s,v*2.6-uTime*.05))-.5;float x=q.x-l.y*(pow(v,1.5)-.15)-big*.34*v,r=.05+.34*pow(v,.8);float n=fbm2(vec2(x*5.+s,v*7.-uTime*.13)),f=fbm2(vec2(x*13.-s,v*17.-uTime*.24));float e=1.-smoothstep(.35,1.,abs(x)/r+(n-.5)*.9);float a=c.a*e*(.62+.7*(n*.6+f*.4))*smoothstep(0.,.03,v)*(1.-smoothstep(.45,1.,v))*(1.-smoothstep(.85,1.,abs(q.x)));if(a<.004)discard;gl_FragColor=vec4(airFog(c.rgb*(.5+f)*(uFogTint*3.+uFogSun*.5+.02+uFlashLight*.4),w,cameraPosition),min(a,.94));}` }));
+  m.frustumCulled = false; m.renderOrder = 6; d.root.add(m); d.mirrorOff?.push(m); return m;
 }

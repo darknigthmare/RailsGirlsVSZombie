@@ -25,7 +25,7 @@ export default class Underground extends Place {
     this.sky = {
       hours: [[1, { sun: [0.1, 0.55, -1], sunColor: [0.5, 0.75, 1.15], zenith: [0.012, 0.017, 0.026], horizon: [0.05, 0.075, 0.11], night: 0.7 }]], indoor: true, room: {
         up: [0.016, 0.019, 0.026], side: [0.022, 0.026, 0.036], close: 1 },
-      light: 0.12, fill: 0.09, fillColor: [0.6, 0.75, 1], ambient: 0.22, env: 0.35, fog: 0.3, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
+      light: 0.12, fill: 0.16, fillColor: [0.6, 0.75, 1], ambient: 0.36, env: 0.35, fog: 0.3, fogTop: 9, fogColor: [0.016, 0.026, 0.042], fogMix: 0.9, moon: false, genesis: 0, city: 0,
         rays: 0.2, dust: 0.1, floor: [0.02, 0.018, 0.016],
       look: { shadow: [0.92, 1.0, 1.1], light: [1.05, 1.0, 0.95], sat: 1.12, exposure: 1.05 }
     };

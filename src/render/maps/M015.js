@@ -226,7 +226,7 @@ export default class ForgottenVillage extends Place {
     this.plaque(-11.2, 2.9, -23.1, Math.PI / 2, 2.6, 0.7, 'AUBERGE', 'complet depuis onze ans', '#ffdca0', { back: '#2a1c12' });
       this.plaque(11, 3.2, -12.6, -Math.PI / 2, 2.6, 0.7, 'CORDERIE', 'on tresse, on tient', '#ffdca0', { back: '#2a1c12' });
       this.plaque(-7.6, 1.75, -14.5 + 0.12, 0, 1.2, 0.5, 'EAU BONNE', 'goûtée ce matin', '#ffdca0', { back: '#2a1c12', size: 256 });
-      k.box(M.timber, 0.14, 2.6, 0.14, 5.9, 1.3, -6.9, 0, 0, 0.05, 0.03); this.plaque(5.95, 2.2, -6.8, -0.2, 2, 0.75, 'FÊTE DES LAMPIONS', 'ce soir, si l’on est encore là', '#3a1d10', {
+      k.box(M.timber, 0.14, 2.6, 0.14, 10.5, 1.3, -6.9, 0, 0, 0.05, 0.03); this.plaque(10.55, 2.2, -6.8, -0.2, 2, 0.75, 'FÊTE DES LAMPIONS', 'ce soir, si l’on est encore là', '#3a1d10', {
       back: '#e8c98c', power: 0.75 });
     this.scatter(rock(0.14, 4), M.rock, 170, (o, r) => { const e = r() < 0.5 ? -1 : 1; o.position.set(e * (6.6 + r() * 6), 0.02, -3 - r() * 38); const v = 0.3 + r() * 1.3;
       o.scale.set(v, v * 0.6, v); o.rotation.set(r() * 6, r() * 6, 0); });
