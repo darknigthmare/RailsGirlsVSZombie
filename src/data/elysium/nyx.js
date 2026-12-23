@@ -1,7 +1,7 @@
 // Nyx — l'attachement n'est pas une perte de temps.
 export default {
   love: ['G03', 'G12', 'G21'], like: ['G23', 'G17', 'G06', 'G10'],
-  thanks: { love: "Putain. Euh, pardon. Mince. Non, attends : c'est trop beau, j'ai besoin du vrai mot. Merci.", like: "Ha ! T'as vu ça et t'as pensé à moi ? T'as des problèmes. J'adore.", meh: "C'est mignon. J'vais le peindre en vert, il aura l'air vivant." },
+  thanks: { love: "La vache. Non, attends, c'est trop beau, y'a pas de mot. J'vais en inventer un. … Merci. C'est lui.", like: "Ha ! T'as vu ça et t'as pensé à moi ? T'as des problèmes. J'adore.", meh: "C'est mignon. J'vais le peindre en vert, il aura l'air vivant." },
   haunts: ['Q30', 'Q28', 'Q01', 'Q33', 'Q09', 'Q15'],
   home: { style: 'punk', text: "Un ancien local de pompage. Elle a refusé la vraie chambre. Les murs changent toutes les semaines, le hamac jamais.", wall: '#3a3048', floor: '#2a2430', accent: '#9be23c' },
   decor: [["Mur du mois", 350, "Une fresque par mois. Le mois dernier est toujours dessous."], ["Ampli sans grille", 700, "On y pose les verres. Ils se déplacent tout seuls."], ["Rideau de masques", 500, "Quarante masques à gaz. Les filtres sont garnis de fleurs."], ["Vraie armoire", 800, "Elle a râlé pendant qu'on la montait. Elle a rangé trois choses dedans."], ["Calendrier", 250, "Le premier de sa vie. Il y a des croix après aujourd'hui."]],
@@ -61,7 +61,7 @@ V: On n'arrête pas tant que chacun n'a pas gagné une fois.
 - … C'est la règle la plus vicieuse que j'aie entendue. On va y passer la nuit !
 Mia: Je vais chercher des sandwichs.
 =
-- Avant, les fêtes, c'était pour oublier. Là, c'est con, mais j'essaie plutôt de retenir. Les têtes.
+- Avant, les fêtes, c'était pour oublier. Là, c'est bête, mais j'essaie plutôt de retenir. Les têtes.
 V: Pourquoi ?
 - Pour rien ! Pour la fresque ! J'en suis à vingt-neuf têtes. La tienne est vachement dure à dessiner.
 V: Merci ?
@@ -156,9 +156,9 @@ V: Je ne sais pas. Mets ce que tu veux. Prends ton temps. Beaucoup.
 V: En dessous. Pour que tu sois obligée de repasser dessus.
 - J'repasserai pas dessus. J'ferai le tour. Voilà, t'as un trou à ton nom. C'est le truc le plus sérieux que j'aie jamais fait.
 =
-- Iris est passée. Elle a apporté un filtre d'air et une plante. J'lui ai dit : la plante va crever, ici. Elle a répondu : « Pas forcément. » Avec un drôle de sourire.
+- Iris est passée. Elle a apporté un filtre d'air et une plante. J'lui ai dit : la plante va clamser, ici. Elle a répondu : « Pas forcément. » Avec un drôle de sourire.
 V: Et la plante ?
-- Elle fait des fleurs, cette conne.
+- Elle fait des fleurs, cette idiote.
 * La plante est dans un masque à gaz suspendu au plafond. Elle a trois fleurs, insolentes, violettes comme ses cheveux.
 
 # EVT068 Q30
@@ -240,7 +240,7 @@ V: C'est du mouvement.
 =
 - J'ai dit ma réponse au conseil. Pour Last Hope. S'il faut couper, on coupe. J'suis d'accord. Mais c'est moi qui choisis le moment, et vous êtes tous là. Tous.
 V: Tu as peur ?
-- À mort. Ha. … Ouais, j'ai peur. C'est nouveau. Avant, j'avais rien à perdre. Vous faites chier.
+- À mort. Ha. … Ouais, j'ai peur. C'est nouveau. Avant, j'avais rien à perdre. Vous êtes pénibles, tous.
 * Sous son portrait, elle écrit son vrai nom. Vous êtes la seule personne à le lire à voix haute. Elle le raye, puis le réécrit, plus gros. Dessous, elle ajoute : « À suivre. »
 @romance
 ? Elle a gardé deux places, au centre. Côte à côte. Elle fait semblant que c'est une erreur de mesure.
@@ -252,7 +252,7 @@ V: Heureusement.
 =
 - J'ai répondu au conseil. S'il faut couper le lien, on coupe. Et si j'm'éteins un peu, ben… tu m'as en couleur.
 V: Et si tu ne t'éteins pas ?
-- Alors t'es dans la merde. J'ai commencé un calendrier. J'ai mis des trucs dessus. Des trucs en OCTOBRE.
+- Alors t'es dans de beaux draps. J'ai commencé un calendrier. J'ai mis des trucs dessus. Des trucs en OCTOBRE.
 * Au Terrier, le hamac est fait pour une personne. Il en porte très bien deux. Au plafond, la plante a fait une quatrième fleur.
 - J'veux rester. Voilà. C'est mon truc le plus punk.
 * Elle souffle sur la lampe. On ne voit plus que ses bras, à peine, comme une ville au loin. Puis elle tire le rideau.

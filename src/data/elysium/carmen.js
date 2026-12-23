@@ -30,7 +30,7 @@ Elena: Avec trois roues ?
 * C'était il y a longtemps. Le lendemain, elle avait retrouvé la quatrième roue. Elle est restée pour la remonter. Puis il a fallu tester. On ne l'a pas entendue défaire sa valise.
 
 # EVT142 Q08
-* Des caisses, une lampe, un gros carnet gonflé de billets, de sable et de pétales. Elle est couchée à plat ventre dessus comme une gamine sur un livre d'images, une botte en l'air.
+* Des caisses, une lampe, un gros carnet gonflé de billets, de sable et de pétales. Elle est couchée à plat ventre dessus comme on lit un livre d'images, une botte en l'air.
 - Regarde ! Ça, c'est le col de Tirzit, y'a un berger qui répare les boîtes de vitesses avec du fil de fer. Ça, c'est une tache. C'est de la grenade. Le fruit !
 V: Tu as noté tout ça ?
 - Les routes ! Pas les villes, les gens s'en souviennent, des villes. Les ROUTES. Personne ne note jamais une route.

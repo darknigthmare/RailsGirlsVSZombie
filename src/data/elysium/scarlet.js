@@ -79,7 +79,7 @@ Nyx: J'commence. Oui. Merci, bonsoir.
 Nyx: L'argument, il coulait sous mon lit. Il était vert.
 * La salle fait « ooh ». Lola verse du thé avec une lenteur de duel.
 - Je concède le symptôme. Je conteste le diagnostic. L'argent n'est pas la maladie. C'est l'anesthésie. On ne sent plus sur qui l'on marche.
-Nyx: … Ouais. C'est pas con. T'étais anesthésiée, toi ?
+Nyx: … Ouais. C'est pas bête. T'étais anesthésiée, toi ?
 - Jusqu'à trente et un ans. Le réveil a été brutal. J'avais faim, et je me suis aperçue que je ne savais pas ouvrir une boîte de conserve.
 ? Lola vous tend la cloche : il faut un arbitre.
 > nyx | Le point va à Nyx. | Vous avez donné raison à Nyx au débat du maid café. Scarlet a payé le buffet, puis demandé une revanche.

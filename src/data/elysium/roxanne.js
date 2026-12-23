@@ -242,7 +242,7 @@ V: Pardon ?
 * Vous le dites à gauche, tout contre. Elle ferme les yeux. Puis elle pose sa paume sur votre poitrine.
 - Redis-le. … Ouais. Ça vibre. C'est en ré aussi.
 =
-- J'suis chiante. J'te préviens. J'ronfle, j'casse des trucs, et quand j'ai peur j'monte le volume. Alors, si j'gueule, tu mets ta main là, sur mon bras. Ça veut dire « baisse ». J'baisserai. Et si un jour c'est fini, tu m'le dis en face. À gauche.
+- J'suis pénible. J'te préviens. J'ronfle, j'casse des trucs, et quand j'ai peur j'monte le volume. Alors, si j'gueule, tu mets ta main là, sur mon bras. Ça veut dire « baisse ». J'baisserai. Et si un jour c'est fini, tu m'le dis en face. À gauche.
 V: Et toi, si je parle trop bas ?
 - J'dirai « quoi ? ». Avec amour.
 * Elle vous embrasse comme elle accorde sa guitare : trop fort, puis juste, puis exactement. Le disque muet tourne toujours. Vous avez encore la main sur le meuble. Quelque part, tout au fond du bois, quelqu'un danse et se cogne.

@@ -51,7 +51,7 @@ V: C'est bien, chez toi.
 Roxanne: Elle le dit en rouge. À cinq mille watts.
 - C'est du retour utilisateur.
 * La première chanson commence. Akira danse exactement sur le temps, au millième, comme un métronome avec un très bon coiffeur.
-Roxanne: C'est juste. C'est tellement juste que c'est chiant.
+Roxanne: C'est juste. C'est tellement juste que c'est pénible.
 - Pardon ? J'ai zéro erreur !
 Roxanne: Voilà. Zéro erreur, zéro musique. Rate un truc. Exprès.
 ? Akira se tourne vers vous, la visière pleine de points d'interrogation.

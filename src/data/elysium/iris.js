@@ -98,7 +98,7 @@ Dr Sato: À la démonstration ?
 =
 Dr Sato: Alors, on arrête ?
 - Non. On recommence. En lui demandant.
-Nyx: J'vous préviens, j'pose des questions connes.
+Nyx: J'vous préviens, j'pose des questions idiotes.
 - J'ai travaillé vingt ans avec des gens qui n'en posaient aucune.
 * Elle garde le tableau. Les jours suivants, on efface tout autour de la phrase violette, avec soin, comme on désherbe.
 
@@ -172,7 +172,7 @@ V: Je suis là.
 # EVT158 Q35
 * Gala des sciences. Des robes, des éprouvettes à cocktail, un exposé du Dr Chen sur les moisissures heureuses. Le conseil a créé un prix. On vient d'annoncer le nom. Ce n'est pas le sien. C'est exactement ce qu'elle avait demandé.
 Dr Chen: Prix Farid de la question utile. Lauréate : Nyx !
-Nyx: J'AI UN PRIX ? J'ai un prix de SCIENCE ? Pour avoir demandé si j'allais CREVER ?
+Nyx: J'AI UN PRIX ? J'ai un prix de SCIENCE ? Pour avoir demandé si j'allais CLAMSER ?
 - C'était une excellente question.
 * Au bar, un homme s'est approché d'Iris. Il a les sourcils de quelqu'un, sur une photo. Il tient son verre à deux mains.
 Homme: Vous êtes la docteure Iris. Mon fils était dans votre essai. Farid. Il vous aimait bien.
@@ -236,7 +236,7 @@ V: Les trois colonnes.
 # EVT160 Q09
 * On a enlevé les vitres. Les trois. Le laboratoire est ouvert, il y a des bancs, des enfants de réfugiés le nez sur les fougères. Sur la porte : « Recherche ouverte. Entrez. Posez des questions. »
 - Tout est publié. Les deux dossiers, l'alerte, les plans, le remède. Il n'y a plus un seul document secret dans cette pièce. Il y a un courant d'air.
-Nyx: J'ai une question conne !
+Nyx: J'ai une question idiote !
 - Asseyez-vous au premier rang.
 * Sur la table, le premier patient. Un pompier, la main brûlée depuis l'hiver. Genesis, sans le lien. Iris prépare la dose. Rebecca est là, les bras croisés, brassard blanc.
 @ami

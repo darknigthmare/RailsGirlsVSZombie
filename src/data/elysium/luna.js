@@ -46,7 +46,7 @@ V: Juste la voix.
 - On ne m'a jamais demandé juste la voix.
 =
 * Elle chante. Ce n'est pas la voix des affiches. Elle est plus basse, un peu cassée au milieu. La salle s'est tue. Pas par politesse.
-Roxanne: … Ah, d'accord. Elle sait chanter, cette conne.
+Roxanne: … Ah, d'accord. Elle sait chanter, cette peste.
 - Tu as entendu ? J'ai raté la troisième phrase.
 Roxanne: C'est celle-là qui était bien.
 * Elle rougit, remercie, tend la main pour qu'on lui rende son sac. Bruno, de l'autre côté du rideau, demande si l'ange prend les commandes.
