@@ -75,7 +75,7 @@ export default class SewerNightmare extends Decor {
     this.halos(lamps); this.point(0xffa24a, 60, 17, -14.5, 4.4, -5.5); this.point(0xffa24a, 60, 17, 14.5, 4.4, -5.5); this.point(0xcdf0b4, 85, 24, -13, 4.6, -20); this.point(0xcdf0b4, 85, 24, 13, 4.6, -29); if (q) { this.far = this.point(0xbaffc4, 260, 34, 0, 8, END + 4); }
 
     // --- Puits de lumière et pluie qui tombe de la rue ---------------------------------------------------------------
-    const wells = [[0, -11.5, 1.5], [-6.2, -25, 1.3], [5.6, -34, 1.5]]; this.cones(wells.map(([x, z, r]) => [x, arch(x) + 0.4, z, arch(x) + 1, r * 1.9, 0xbfe8d8, 3.2]));
+    const wells = [[0, -11.5, 1.5], [-6.2, -25, 1.3], [5.6, -34, 1.5]]; this.beams(wells.map(([x, z, r]) => [x, arch(x) + 0.4, z, arch(x) + 1, r * 1.9, 0xbfe8d8, 3.2]));
     for (const [x, z, r] of wells) { const y = arch(x) - 0.1; small.add(new T.TorusGeometry(r, 0.16, 6, 28).rotateX(Math.PI / 2), M.rust, x, y, z); for (let i = -3; i <= 3; i++) small.box(M.rust, 0.07, 0.12, 2 * Math.sqrt(r * r - (i * r / 3.5) ** 2), x + i * r / 3.5, y, z, 0, 0, 0, 0); const d = new T.Mesh(new T.CircleGeometry(r, 28).rotateX(Math.PI / 2), glow(0x9fd8c8, 1.4)); d.position.set(x, y + 0.35, z); this.root.add(d);
       this.rainIn ??= []; this.rainIn.push(this.motes({ box: [x, y / 2, z, r * 1.9, y, r * 1.9], count: 90, color: 0xcdeee2, size: 0.012, vel: [0, -11, 0], sway: 0, stretch: 42, power: 1.5 })); }
     if (q) this.point(0xbfe8d8, 70, 16, 0, 9, -11.5); this.motes({ box: [0, 6.5, -20, 32, 13, 44], count: 90, color: 0xd6ffe8, size: 0.02, vel: [0, -7, 0], sway: 0, stretch: 9, power: 0.9 }); this.motes({ box: [0, 4, -16, 30, 8, 34], count: 260, color: 0xb9ffc6, size: 0.03, vel: [0.12, 0.05, 0.18], sway: 0.5, power: 0.35 });
