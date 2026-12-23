@@ -9,8 +9,8 @@ export const stream = x => -23.5 + 2.2 * Math.sin(x * 0.17 + 0.5) + x * 0.09;
 // Relief partagé avec le décor : clairière plate, crête sous la voie, versants autour, lit du ruisseau.
 export function height(x, z) {
   const d = Math.hypot(x, z - R), a = Math.atan2(x, R - z), u = Math.max(-HALF * R - 3, Math.min(HALF * R + 3, a * R)), on = 1 - smooth(1.6, 6.2, Math.abs(d - R)), back = smooth(R, R - 7, d), side = smooth(13, 27, Math.abs(x)), far = smooth(-29, -47, z);
-  let h = (ridge(u) - 0.04) * Math.max(on, back) + back * 0.9; h += (side * (3.6 + 1.6 * Math.sin(z * 0.21) + 1.1 * Math.sin(x * 0.4 + z * 0.13)) + far * (2.6 + 1.3 * Math.sin(x * 0.17))) * (1 - Math.max(on, back));
-  const s = Math.abs(z - stream(x)); return h - (1 - smooth(0.7, 2.9, s)) * 0.85 * (1 - Math.max(on, back));
+  const s = Math.abs(z - stream(x)), vale = 0.12 + 0.88 * smooth(2.2, 9, s); let h = (ridge(u) - 0.04) * Math.max(on, back) + back * 0.9; h += vale * (side * (3.6 + 1.6 * Math.sin(z * 0.21) + 1.1 * Math.sin(x * 0.4 + z * 0.13)) + far * (2.6 + 1.3 * Math.sin(x * 0.17))) * (1 - Math.max(on, back));
+  return h - (1 - smooth(0.7, 2.9, s)) * 0.85 * (1 - Math.max(on, back));
 }
 const pyre = i => prop('pyre' + i, 'pyre', PYRES[i][0], 0.95, PYRES[i][1], 1, 90, 'Bûcher résineux', s => {
   const o = s.site, [x, z] = PYRES[i]; o.pyres[i] = 15; o.clear = 17; say(s, 'burn', 'La clairière brûle : la brume recule', { x, z }); s.zone({ kind: 'fire', x, z, r: 4.6, life: 14, dps: 46, element: 'Feu', source: 'map' });
