@@ -237,12 +237,12 @@ export default class Lazarus extends Place {
 
   // Un pot de départ jamais fini, un tableau de garde, un brancard dont les sangles ont cédé.
   stories(k, s, M, screen, R) {
-    for (const [x, z, ry] of [[-13.6, -8.4, 0.5], [-8.6, -21.4, 0.1], [8.4, -13.6, -0.3], [14.4, -20.8, -0.6]]) gurney(s, M, x, z, ry);
-      for (const [x, z, ry, f] of [[-12, -11.2, 2, 1], [10.5, -9.8, 1, 0], [6.8, -21.6, 3, 1], [-3.2, -10.6, 0.4, 1]]) chair(s, { ...M, cloth: M.coat }, x, z, ry, !!f);
-    desk(k, s, M, screen, -16.4, 6.4, Math.PI * 0.75); desk(k, s, M, screen, -6, 8.8, Math.PI); desk(k, s, M, screen, 6, 8.8, Math.PI); desk(k, s, M, null, 15.4, -10.6, 1.2);
+    for (const [x, z, ry] of [[-13.4, -13.4, 0.5], [-8.6, -21.4, 0.1], [10.4, -16.8, -0.3], [14.4, -20.8, -0.6]]) gurney(s, M, x, z, ry);
+      for (const [x, z, ry, f] of [[-12, -11.2, 2, 1], [12.6, -11.4, 1, 0], [6.8, -21.6, 3, 1], [-3.2, -10.6, 0.4, 1]]) chair(s, { ...M, cloth: M.coat }, x, z, ry, !!f);
+    desk(k, s, M, screen, -16.4, 6.4, Math.PI * 0.75); desk(k, s, M, screen, -6, 8.8, Math.PI); desk(k, s, M, screen, 6, 8.8, Math.PI); desk(k, s, M, null, 18.6, -8.6, 1.2);
       for (const x of [-6.2, 5.6]) chair(k, { ...M, cloth: M.coat }, x, 7.6, 0.3);
-    for (let i = 0; i < 6; i++) { const x = 15 + (R() - 0.5) * 1.6, z = -10.6 + (R() - 0.5) * 1.2; s.rod(M.white, 0.035, 0.09, x, 0.84, z);
-      } k.rod(M.white, 0.26, 0.14, 15.5, 0.86, -10.4, 0, 0, 0, 0.26, 20); k.rod(M.red, 0.18, 0.03, 15.5, 0.945, -10.4, 0, 0, 0, 0.18, 16);
+    for (let i = 0; i < 6; i++) { const x = 18.6 + (R() - 0.5) * 0.7, z = -8.6 + (R() - 0.5) * 1.2; s.rod(M.white, 0.035, 0.09, x, 0.84, z);
+      } k.rod(M.white, 0.26, 0.14, 18.6, 0.86, -8.4, 0, 0, 0, 0.26, 20); k.rod(M.red, 0.18, 0.03, 18.6, 0.945, -8.4, 0, 0, 0, 0.18, 16);
     this.plaque(SIDE - 0.06, 3.1, -8.2, -Math.PI / 2, 4.4, 0.9, 'BONNE RETRAITE, DR VASSEUR !', 'signé : toute l’équipe de nuit', '#2a5a86', { back: '#dfe6ea', power: 0.62 });
       this.plaque(-SIDE + 0.06, 3.1, -8.2, Math.PI / 2, 4.2, 1.1, 'LAZARUS', 'ILS SE LÈVERONT', '#1d2a35', { back: '#d5dde2', power: 0.62 });
     this.plaque(-5, 3.2, WALL + 0.5, 0, 2.4, 1.2, 'JOUR 0', 'SUJETS DEBOUT : TOUS', '#c22a22', { back: '#dfe4e6', power: 0.7 });

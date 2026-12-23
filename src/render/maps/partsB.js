@@ -119,7 +119,7 @@ export class Place {
   point(color, intensity, range, x, y, z, parent = this.root) { const l = new T.PointLight(color, intensity, range, 1.7); l.position.set(x, y, z); l.base = intensity; parent.add(l); return l; }
   rails(k, M, opts) { for (const t of this.map.tracks) railKit(k, t, M, { random: this.random, ...opts }); }
   scatter(geometry, material, count, place, { cast = true } = {}) { const m = new T.InstancedMesh(geometry, material, count); for (let i = 0; i < count; i++) {
-    obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1); place(obj, this.random, i); obj.updateMatrix(); m.setMatrixAt(i, obj.matrix); } m.castShadow = cast;
+    obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1); place(obj, this.random, i); if (Math.abs(obj.position.y) < 1 && this.map?.slots?.some(p => Math.hypot(p.x - obj.position.x, p.z - obj.position.z) < 1.5)) obj.scale.setScalar(0); obj.updateMatrix(); /* rien ne pousse ni ne traîne sous un générateur */ m.setMatrixAt(i, obj.matrix); } m.castShadow = cast;
     m.receiveShadow = true; m.frustumCulled = false; return this.add(m); }
   // Plaque écrite : gros titre, petite ligne, cadre. back : couleur du fond.
   plaque(x, y, z, ry, w, h, big, small, color = '#e9eef0', { back = '#0b1318', power = 0.8, size = 384, light = color } = {}) {
