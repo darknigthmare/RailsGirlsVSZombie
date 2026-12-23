@@ -59,7 +59,7 @@ export function send(s, aim, w, shot, more = {}) {
   return { end: { x: to.x, y: to.y, z: to.z }, hit: false, launched: true, projectile: p };
 }
 function lob(s, aim, w, shot, more = {}) {
-  const from = muzzle(s, shot), g = w.g ?? 22; let to = more.to ?? aimPoint(s, aim, 45); const T = Math.min(w.flight ?? 1.1, 0.35 + Math.hypot(to.x - from.x, to.z - from.z) / 24); to = lead(s, to, T);
+  const from = muzzle(s, shot), g = w.g ?? 22; let to = more.to ?? aimPoint(s, aim, 45); const T = s.grand ? Math.min(2.4, 0.5 + Math.hypot(to.x - from.x, to.z - from.z) / 48) : Math.min(w.flight ?? 1.1, 0.35 + Math.hypot(to.x - from.x, to.z - from.z) / 24); to = lead(s, to, T);
   const p = s.launch({ x: from.x, y: from.y + 0.3, z: from.z - 0.4, vx: (to.x - from.x) / T, vy: (0.1 - from.y) / T + g * T / 2, vz: (to.z - from.z + 0.4) / T, g, r: w.size ?? 0.2, blast: w.radius,
     damage: w.damage * (shot.power ?? 1) * (w.share ?? 1), element: w.element, source: src(shot), weapon: w, kind: w.visual.shape, life: T + 1, splash: 1, shot, onHit: (s, p, f,
     h) => (p.vy < 0 ? crash(s, p, f, h) : (p.struck.pop(), true)), onEnd: detonate, ...more });
@@ -103,7 +103,7 @@ export function pierceAll(s, { o, d }, w, shot, { k = 1, most = 12, through = fa
   for (let i = 0; i < most; i++) { const h = s.trace(o, d, struck); if (!h || h.t > (w.reach ?? 90)) break; struck.push(h.foe); end = along(o, d, h.t);
     if (h.zone === 'prop') { s.hitProp(h.foe, w.damage); hit = true; if (through) continue; return { end, hit, points }; } hit = true; points.push(end); s.damage(h.foe, h.zone, power, end, d, h.t, {
     ...opt(w, shot, k), part: h.part, weapon: w }); power *= keep; }
-  const t = d.y < -1e-3 ? Math.min(70, -o.y / d.y) : 70; return { end: { ...along(o, d, t), miss: !hit, ground: t < 70 }, hit, points };
+  const far = s.grand ? 260 : 70, t = d.y < -1e-3 ? Math.min(far, -o.y / d.y) : far; return { end: { ...along(o, d, t), miss: !hit, ground: t < far }, hit, points };
 }
 
 export const FIRE = {
@@ -132,7 +132,7 @@ export const FIRE = {
   rocket(s, aim, w, shot) { const r = send(s, aim, w, shot, { step: steer }); r.projectile.goal = shot.source === 'secondary' ? shot.target : null; return r; },
   // Tête chercheuse : verrouille une cible, l'autre ogive prend la suivante.
   seeker(s, aim, w, shot) {
-    const first = shot.target ?? w.prefer?.(s) ?? lock(s, aim, 70, 0.22); let r;
+    const first = shot.target ?? w.prefer?.(s) ?? lock(s, aim, s.grand ? 180 : 70, 0.22); let r;
     for (let i = 0; i < (w.heads ?? 1); i++) { const goal = i ? closest(near(s, first?.x ?? 0, first?.z ?? -15, 12, first), first?.x ?? 0, first?.z ?? -15) ?? first : first;
       r = send(s, { o: aim.o, d: turn(aim.d, i ? 0.25 : w.heads > 1 ? -0.25 : 0) }, w, { ...shot, power: (shot.power ?? 1) / (w.heads > 1 ? 1.6 : 1) }, { goal, homing: w.homing, step: relock }); } return r;
   },
