@@ -75,7 +75,7 @@ class App {
     this.game = this.newGame({ map: this.mapId }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
     this.home(); reveal(); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
   }
-  fail(e) { if (e) console.error(e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
+  fail(e) { if (e) console.error(e?.stack ?? e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
 
   // --- Réglages ------------------------------------------------------------------
   choose(k, v) { options[k] = v; this.save(); if (!this.pilot) return; if (k === 'hero' || k === 'level' || k === 'outfit') this.dress(); if (k === 'weapon' || k === 'platform') this.arm(options); }
