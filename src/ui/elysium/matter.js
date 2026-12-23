@@ -58,7 +58,7 @@ void main(){
   else if(kind<10.5){vec2 q=vP.xz*1.35,i=floor(q);float g=max(line(q.x,.035),line(q.y,.035));float t=floor(uTime*2.);float on=h21(i+t*3.7);vec3 k=mix(vec3(1.,.18,.5),mix(vec3(.1,.8,1.),vec3(1.,.65,.12),step(.66,h21(i+t))),step(.36,h21(i*3.+t)));emi=k*pow(on,3.)*(1.-g)*glowK*(.5+uBeat)*mix(1.,.45,uCalm);col=vec3(.04);h=-g*.5;}
   else if(kind<11.5){vec2 q=uv*vec2(4.2,9.);q.x+=step(1.,mod(q.y,2.))*.5;float g=max(line(q.x,.05),line(q.y,.1));col*=.7+.5*h21(floor(q+.5))+.2*(gr-.5);col=mix(col,vec3(.22,.2,.19),g);h=-g+gr*.3;}
   else if(kind<12.5){vec2 q=vP.xz*2.6;float d=abs(fract(q.x)-.5)+abs(fract(q.y)-.5);col*=mix(.62,1.18,smoothstep(.30,.36,d)*(1.-smoothstep(.62,.68,d)))*(.85+.3*fine);h=fine*.6;}
-  else if(kind<13.5){float f=pow(1.-abs(dot(N,V)),3.);emi=vC*(.05+f*.4);}
+  else if(kind<13.5){if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;float f=pow(1.-abs(dot(N,V)),3.);emi=vC*(.05+f*.4+glowK*.8);}
   else if(kind<14.5){float f=n3(vec3(vP.x*7.,vP.y*5.-uTime*2.6,vP.z*7.));emi=mix(vec3(1.,.22,.03),vec3(1.,.82,.35),f)*glowK*(.6+.7*f);}
   else if(kind<15.5){float s=fbm3(vec3(vP.x*.35,vP.y*1.6+fbm3(vP*.3)*2.4,1.));float st=n3(vec3(vP.x*1.8,vP.y*2.4,2.));col*=.45+1.05*s;float stone=smoothstep(.66,.7,st);col=mix(col,col*1.9+.012,stone);h=s*2.+stone*1.5;}
   else if(kind<16.5){vec2 q=an.y>.6?vP.xz:uv.yx;float b=floor(q.y*5.2);float off=h11(b)*3.;float g=max(line(q.y*5.2,.03),line(q.x*.55+off,.006));float ring=n2(vec2(q.x*2.+off*9.,q.y*42.));col*=(.70+.42*h21(vec2(b,floor(q.x*.55+off+.5))))*(.8+.35*ring);col=mix(col,col*.25,g);h=-g+ring*.15;rough=clamp(rough+(ring-.5)*.2,.1,1.);}
