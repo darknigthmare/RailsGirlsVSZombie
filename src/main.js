@@ -36,7 +36,8 @@ class App {
     this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; const c = this.sun.shadow.camera; c.left = -26; c.right = 26; c.top = 26; c.bottom = -20; c.near = 1; c.far = 130; this.sun.shadow.mapSize.setScalar([1024, 2048, 4096][q]); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; scene.add(this.sun, this.sun.target);
     this.fill = new T.DirectionalLight(0x8fa6ff, 0.5); this.fill.position.set(-6, 9, 12); scene.add(this.fill); this.ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55); scene.add(this.ambient);
     this.key = new T.SpotLight(0xffe3d2, 0, 9, 0.5, 0.8, 1.6); this.key.position.set(-1.2, 2.5, 4.6); this.key.target.position.set(1.15, 1.25, 1.95);
-    await progress(28, 'La ville se construit…'); this.mapId = query.get('map') ?? 'M001'; this.world = await createMap(this.mapId, { scene, renderer, quality: q }); this.stream = new Stream(this); this.stream.enter(this.world);
+    this.stream = new Stream(this);
+    await progress(28, 'La ville se construit…'); this.mapId = query.get('map') ?? 'M001'; this.world = await createMap(this.mapId, { scene, renderer, quality: q }); this.stream.enter(this.world);
     await progress(48, 'Le réseau se met sous tension…'); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.turret.weapon(options.weapon); this.gens = new Generators(scene, this.fx);
     await progress(60, 'La pilote enfile sa tenue…'); this.pilot = new Pilot(this.carrier); this.pilot.dress(options.hero, options.outfit);
     await progress(74, 'La horde approche…'); this.horde = new Horde(scene, this.fx, q); this.horde.warmup();

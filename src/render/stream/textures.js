@@ -56,13 +56,16 @@ class DetailAtlas {
   dispose() { this.texture.dispose(); this.items.clear(); }
 }
 export class Textures {
-  constructor(renderer, work, { atlas = 2048, budget = 96e6 } = {}) { this.renderer = renderer; this.work = work; this.budget = budget; this.list = new Set(); this.tick = 0; this.atlasSize = atlas; }
+  static current = null; // le service du jeu, pour les fabriques qui n'ont pas app sous la main
+  constructor(renderer, work, { atlas = 2048, budget = 96e6 } = {}) { this.renderer = renderer; this.work = work; this.budget = budget; this.list = new Set(); this.tick = 0; this.atlasSize = atlas; Textures.current = this; }
   detail(recipe, opts) { this.atlas ??= new DetailAtlas(this.renderer, this.work, this.atlasSize); return this.atlas.get(recipe, opts); }
   // Dessin par toile, relancé à chaque niveau : draw(ctx, largeur, hauteur) reçoit un contexte déjà mis à l'échelle de la taille finale.
   progressive(draw, { width = 1024, height = width, start = 0.125, setup, host = null, reach = 1 } = {}) {
     const c = document.createElement('canvas'), t = new T.CanvasTexture(c), p = { t, draw, width, height, k: 0, goal: start, seen: 0, ask: 0, busy: false, host, reach }, me = this; t.anisotropy = 4; setup?.(t); this.list.add(p);
-    const paint = k => { c.width = Math.max(8, Math.round(width * k)); c.height = Math.max(8, Math.round(height * k)); const x = c.getContext('2d'); x.setTransform(c.width / width, 0, 0, c.height / height, 0, 0); draw(x, width, height); if (p.k) t.dispose(); t.needsUpdate = true; p.k = k; }; p.paint = paint; paint(start);
-    t.userData.want = px => { p.ask = Math.max(p.ask, px / width); }; t.userData.finish = () => paint(1); const free = t.dispose.bind(t); t.userData.free = () => { me.list.delete(p); free(); }; return t;
+    // Jetée avec sa matière au changement de carte : elle sort aussi de la liste.
+    const free = t.dispose.bind(t); t.dispose = () => { me.list.delete(p); free(); };
+    const paint = k => { c.width = Math.max(8, Math.round(width * k)); c.height = Math.max(8, Math.round(height * k)); const x = c.getContext('2d'); x.setTransform(c.width / width, 0, 0, c.height / height, 0, 0); draw(x, width, height); if (p.k) free(); t.needsUpdate = true; p.k = k; }; p.paint = paint; paint(start);
+    t.userData.want = px => { p.ask = Math.max(p.ask, px / width); }; t.userData.finish = () => paint(1); return t;
   }
   get bytes() { let n = this.atlas ? this.atlasSize ** 2 * 4 : 0; for (const p of this.list) n += p.width * p.height * p.k * p.k * 5.3; return n; }
   step(dt) {
@@ -71,5 +74,5 @@ export class Textures {
       this.work.add(() => { p.paint(to); p.busy = false; }, { rank: 2 });
     }
   }
-  dispose() { this.atlas?.dispose(); for (const p of [...this.list]) p.t.userData.free(); }
+  dispose() { this.atlas?.dispose(); for (const p of [...this.list]) p.t.dispose(); if (Textures.current === this) Textures.current = null; }
 }

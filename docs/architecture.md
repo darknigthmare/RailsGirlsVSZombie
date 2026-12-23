@@ -54,6 +54,7 @@ npm test                                                   règles et données
 node tools/qa/studio.mjs sortie.png "kind=foe&ids=Z001"    un modèle seul (foe, pilot, weapon, platform, gen, map)
 node tools/qa/shots.mjs dossier 1 titre,jour1,boss         le jeu réel, scène par scène
 node tools/qa/play.mjs dossier clavier                     un vrai parcours au clavier
+node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss, la pluie, puis dix changements de carte ; sort 1 au-delà des seuils
 ```
 
 ## Décors et corps communs
@@ -61,3 +62,14 @@ node tools/qa/play.mjs dossier clavier                     un vrai parcours au c
 `Ground` (`src/render/ground.js`) : sol mouillable avec vrais reflets ; `surface` est le morceau de GLSL propre à la carte. `railKit` (`src/render/maps/rail.js`) : voie qui suit `track.at(u)`. `ring()` (`src/sim/maps/common.js`) : voie circulaire tournée vers l'extérieur. Chaque carte a deux fichiers du même nom, `src/sim/maps/M0xx.js` (règles) et `src/render/maps/M0xx.js` (image), qui lisent les mêmes positions.
 
 `app.carrier` est le repère de la plateforme : tourelle, pilote et caméra y vivent. `app.start(config)` lance une partie, `app.loadMap(id)` change le décor.
+
+## Streaming, niveaux de détail et qualité
+
+`app.stream` (`src/render/stream/index.js`, mode d'emploi en tête du fichier) s'occupe du décor, de la horde, de la mémoire et de la qualité. Une équipe qui n'appelle rien en profite déjà.
+
+- Décor : les maillages fixes sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste maître : le cacher, le déplacer ou changer sa matière suffit. `mesh.userData.keep = true` le laisse à part.
+- Longues lignes et cercles : `new ChunkStream(root, { plan, describe, build, kind, capacity })`, avec `linePlan`, `gridPlan` ou `ringPlan`. Chaque bloc est un groupe `userData.chunk = true` ; un bloc visible mais pas prêt est tenu par un volume simplifié. `build` peut être un générateur.
+- Horde : trois niveaux par corps, imposteurs au loin, poses espacées pour les petites silhouettes. Jamais pour un boss, ni pour un infecté proche qui attaque.
+- Caches : `const models = shelf('infectés', { bytes })` remplace une Map et reste borné. Au changement de partie, ce qui ne sert plus est rendu.
+- Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
+- F8 affiche les mesures. Les seuils sont dans `src/render/stream/limits.js`. Aucune mesure n'a encore été faite sur une vraie carte graphique.

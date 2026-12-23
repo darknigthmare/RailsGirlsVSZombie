@@ -42,7 +42,7 @@ export { shelf, shelves, Shelf } from './cache.js';
 export { levelsOf, pickLevel, pickSize, screenSize, rateFor } from './lod.js';
 export { Fades, fadeOf } from './fade.js';
 export { mill, Impostors } from './impostor.js';
-export { DETAIL_GLSL } from './textures.js';
+export { DETAIL_GLSL, Textures } from './textures.js';
 export { LiveInstances } from './instances.js';
 export { pool, until, WAIT };
 
