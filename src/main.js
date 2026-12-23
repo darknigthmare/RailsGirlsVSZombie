@@ -1,4 +1,5 @@
 // Chef d'orchestre : charge ce qu'il faut, relie règles, image, son et interface, et tient la boucle.
+import { prepareConfig } from './sim/modes/index.js';
 import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
@@ -105,7 +106,7 @@ class App {
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, copy: o.hero === 'Aurora' ? o.copy : null, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, copy: o.hero === 'Aurora' ? o.copy : null, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, mode: 'MODE001', ...config }; return prepare(this.profile, prepareConfig(c)); } // prepareConfig : le mode choisit sa carte et ses contraintes quand la configuration n'en dit rien
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
