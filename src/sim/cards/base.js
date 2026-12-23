@@ -33,7 +33,7 @@ export const BASE = {
     stun: (s, c) => { const f = c.foe; if (!casting(f) || s.time - (f.interruptedAt ?? -9) < 1) return; f.interruptedAt = s.time; s.emit('interrupt', { foe: f }); s.fx.run('interrupt', { foe: f }); },
     genHit: (s, c) => { K(s).lastType = typeOf(c.from); absorb(s, c.gen, c); },
     pilotHit: (s, c) => { const k = K(s); if (s.ghost > s.time) c.value = 0; if (c.value > 0) { k.lastType = typeOf(c.from); k.hurtAt = s.time; } absorb(s, s.pilot, c); },
-    kill: (s, c) => { const k = K(s); k.lastKill = { x: c.foe.x, z: c.foe.z, t: s.time }; s.samples = (s.samples ?? 0) + (elite(c.foe) || c.foe.mutation ? 1 + s.sum('samples') : 0); s.scrap = (s.scrap ?? 0) + c.foe.cost * (1 + s.sum('scrap')); },
+    kill: (s, c) => { const k = K(s); k.lastKill = { x: c.foe.x, z: c.foe.z, t: s.time }; },
     step: (s, { dt, input }) => {
       const k = K(s);
       for (const g of s.gens) fade(s, g, dt); fade(s, s.pilot, dt);

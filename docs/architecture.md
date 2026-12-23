@@ -38,6 +38,11 @@ src/audio/    synthèse Web Audio
 | `stun` {foe, seconds} `interrupt` {foe} `arc` {foe} `defend` {foe, damage} `swap` {weapon} `dash` | `defend` : `damage` |
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
+| `reaction` {id, foe, elements} `plateBreak` {foe} `swap` {weapon} `module` {module, state} | |
+
+`config.perks` est une liste d'effets permanents (groupe `perks`), préparée par `siegeConfig(profile, config)` de `src/meta/economy.js`. `s.slain` liste les boss abattus.
+
+Statistiques de l'arsenal : `secondaryPower` `secondaryRate` `secondaryEnergy` `reactionCooldown` (s) `reactionPower` `shock` `arcJumps` `shotSpeed` `moduleHp` `moduleRepair` `superPower` `samples` `scrap` ; drapeaux lus ailleurs : `quiet` (Sleepers), `reveal` (brume, cachés), `scan` (fiche complète), `landing`.
 
 On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une ligne ici.
 
@@ -46,6 +51,14 @@ On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une l
 **Corps.** `SHAPES[id]` donne `h`, `r`, `head` pour un humanoïde, ou `parts` : sphères locales `{ id, zone, x, y, z, r }` (z vers l'avant) partagées avec le rendu. `weak` ajoute des points faibles (×2,5). Champs utiles d'un infecté : `y` (altitude), `hidden`, `untouchable`, `plate`, `immune`, `resist`, `heavy`, `stun`, `burn`, `marks`, `attack`, `state`, `mutation`, `tags` (famille ; `Élites` pour les élites).
 
 **Voies.** Une carte a des `tracks` avec `at(u) → { x, y, z, yaw }`. yaw 0 regarde vers −z, positif tourne à gauche. `pilot.x/y/z/yaw` suivent. `input.climb` ±1 emprunte un lien.
+
+## Boss
+
+Un fichier par famille dans `src/sim/bosses/`, écrit avec `make()` de `kit.js` : `limits` (part de PV où finit chaque phase), `cycle` (états enchaînés, par phase), `states` (`time`, `open`, `in`, `step`, `out`, `to`). `shapes.js` décrit les corps, les états, les annexes (`X_…`), les objets et les dangers annoncés : le rendu et le son s'y fient.
+
+Toute attaque passe par `strike`, `strikeGen`, `menace`, `rush` ou `hazard`, qui annoncent au moins une seconde. `place(s, b, k, d)` et `segment(s, u, demi)` valent sur toutes les voies ; pas de coordonnées en dur. `BOSSES[id].aim(s, b)` dit quoi viser, `inDanger(s, u)` si une place du rail est menacée.
+
+Options de partie : `bossPhase` (1 à 3, 4 pour Omega) commence à une phase, `bossMemory` (liste d'identifiants) donne à Omega les boss à rejouer. `bossHp(id, { chapter, players })` donne les PV ; un mode les impose par `rules.bossHp`.
 
 ## Règles non négociables
 
