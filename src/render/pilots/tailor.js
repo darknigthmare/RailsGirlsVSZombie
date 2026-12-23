@@ -18,11 +18,11 @@ function prepared() {
   return parts;
 }
 // Grille des sommets pour accrocher une pièce libre au point de peau le plus proche.
-let grid; const cellOf = v => Math.floor(v / 0.03);
+let grid; const cellOf = v => Math.floor(v / 0.03), keyOf = (a, b, c) => ((a + 64) * 256 + b + 64) * 256 + c + 64;
 export function nearest(x, y, z) {
-  if (!grid) { grid = new Map(); prepared().forEach((p, i) => { for (let v = 0; v < p.V; v += 2) { const k = [0, 1, 2].map(c => cellOf(p.pos[v * 3 + c])).join(); (grid.get(k) ?? grid.set(k, []).get(k)).push(i, v); } }); }
+  if (!grid) { grid = new Map(); prepared().forEach((p, i) => { for (let v = 0; v < p.V; v += 2) { const k = keyOf(cellOf(p.pos[v * 3]), cellOf(p.pos[v * 3 + 1]), cellOf(p.pos[v * 3 + 2])); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i, v); } }); }
   let best = 1e9, hit = null; const a = cellOf(x), b = cellOf(y), c = cellOf(z);
-  for (let r = 1; r < 9 && !hit; r += 2) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { const l = grid.get([a + i, b + j, c + k].join()); if (l) for (let n = 0; n < l.length; n += 2) { const p = parts[l[n]].pos, v = l[n + 1] * 3, d = (p[v] - x) ** 2 + (p[v + 1] - y) ** 2 + (p[v + 2] - z) ** 2; if (d < best) { best = d; hit = [parts[l[n]], l[n + 1]]; } } }
+  for (let r = 1; r < 9 && !hit; r += 2) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { if (r > 1 && Math.abs(i) < r - 1 && Math.abs(j) < r - 1 && Math.abs(k) < r - 1) continue; const l = grid.get(keyOf(a + i, b + j, c + k)); if (l) for (let n = 0; n < l.length; n += 2) { const p = parts[l[n]].pos, v = l[n + 1] * 3, d = (p[v] - x) ** 2 + (p[v + 1] - y) ** 2 + (p[v + 2] - z) ** 2; if (d < best) { best = d; hit = [parts[l[n]], l[n + 1]]; } } }
   return hit ?? [parts[0], 0];
 }
 
@@ -105,9 +105,12 @@ export class Tailor {
     const n = C.n, base = n; if (m) {
       const h = new Float32Array(n); for (let v = 0; v < n; v++) { const q = p.q[src[v]]; h[v] = s.off(q, C.edge[v * 4]); }
       if (s.relax) {
-        const adj = Array.from({ length: n }, () => []); for (let i = 0; i < C.idx.length; i += 3) for (let k = 0; k < 3; k++) adj[C.idx[i + k]].push(C.idx[i + (k + 1) % 3]);
+        const I = C.idx, L = I.length, st = new Int32Array(n + 1); for (let i = 0; i < L; i++) st[I[i] + 1]++; for (let v = 0; v < n; v++) st[v + 1] += st[v]; const fill = st.slice(0, n), adj = new Int32Array(L); for (let i = 0; i < L; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2]; adj[fill[a]++] = b; adj[fill[b]++] = c; adj[fill[c]++] = a; }
         const X = C.pos.subarray(0, n * 3), R = C.rest, N = C.nor; for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) X[v * 3 + k] = R[v * 3 + k] + N[v * 3 + k] * h[v];
-        for (let r = 0; r < s.relax; r++) for (let v = 0; v < n; v++) { const a = adj[v]; if (a.length < 4 || C.edge[v * 4] < 0.004) continue; let x = 0, y = 0, z = 0; for (const w of a) { x += X[w * 3]; y += X[w * 3 + 1]; z += X[w * 3 + 2]; } x = x / a.length - X[v * 3]; y = y / a.length - X[v * 3 + 1]; z = z / a.length - X[v * 3 + 2]; const nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2], d = x * nx + y * ny + z * nz, cur = (X[v * 3] - R[v * 3]) * nx + (X[v * 3 + 1] - R[v * 3 + 1]) * ny + (X[v * 3 + 2] - R[v * 3 + 2]) * nz, g = Math.max(h[v] - cur, Math.min(d, 0.0035)); X[v * 3] += nx * g; X[v * 3 + 1] += ny * g; X[v * 3 + 2] += nz * g; }
+        for (let r = 0; r < s.relax; r++) for (let v = 0; v < n; v++) {
+          const f = st[v], e = st[v + 1], m1 = e - f; if (m1 < 4 || C.edge[v * 4] < 0.004) continue; const i = v * 3; let x = 0, y = 0, z = 0; for (let k = f; k < e; k++) { const w = adj[k] * 3; x += X[w]; y += X[w + 1]; z += X[w + 2]; }
+          x = x / m1 - X[i]; y = y / m1 - X[i + 1]; z = z / m1 - X[i + 2]; const nx = N[i], ny = N[i + 1], nz = N[i + 2], d = x * nx + y * ny + z * nz, cur = (X[i] - R[i]) * nx + (X[i + 1] - R[i + 1]) * ny + (X[i + 2] - R[i + 2]) * nz, g = Math.max(h[v] - cur, Math.min(d, 0.0035)); X[i] += nx * g; X[i + 1] += ny * g; X[i + 2] += nz * g;
+        }
         if (s.fold) for (let v = 0; v < n; v++) { const f = crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]); for (let k = 0; k < 3; k++) X[v * 3 + k] += N[v * 3 + k] * f; }
       } else for (let v = 0; v < n; v++) { const f = h[v] + (s.fold ? crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]) : 0); for (let k = 0; k < 3; k++) C.pos[v * 3 + k] += C.nor[v * 3 + k] * f; }
       if (s.relax || s.fold || s.off.length) { const N = normals(C.pos.subarray(0, n * 3), C.idx), k0 = s.fold || s.relax ? 1 : 0.8; for (let i = 0; i < n * 3; i++) C.nor[i] = N[i] * k0 + C.nor[i] * (1 - k0); }
