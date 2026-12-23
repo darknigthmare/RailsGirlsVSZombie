@@ -1,19 +1,20 @@
 // Eau. Trois échelles de vagues : houle de Gerstner (géométrie), spectre de petites vagues (texture animée, filtrée au loin), rides vivantes (simulation autour du joueur).
 // La scène déjà dessinée, avec sa profondeur, est relue à travers la surface : réfraction, absorption et écume de contact suivent la vraie distance dans l'eau.
 // S'y ajoutent reflet plan de rugosité variable, lumière dans les crêtes, scintillement, écume qui dérive, sillages, pluie, caustiques, sang, givre, arcs et glace fissurée.
+// Carte du rivage (profondeur et distance au bord, relevées une fois) : la houle s'éteint sur les hauts-fonds, les rouleaux avancent vers la plage, la rive garde la trace de la dernière vague.
 // new Water({ parent, root, renderer, quality, kind, y, size, x, z, depth, bed, flow, share }) puis update(t, dt), reflect(camera, hidden), splash(x, z, force, kind), wade(corps), float(objet, options), height(x, z), level, dispose(). Règles pures : water-rules.js.
 import * as T from 'three';
 import { G, FOG } from './env.js';
 import { NOISE } from './glsl.js';
-import { WAKE, coverFor, heightAt, rainDrops, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
+import { KEEP, WAKE, coverFor, heightAt, openAt, rainDrops, shoreDistance, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
 
 // waves : [amplitude, longueur, raideur, angle, vitesse]. deep : couleur diffusée par la masse. absorb : extinction par mètre. rough : agitation fine.
 export const KINDS = {
-  sea: { waves: [[0.34, 19, 0.75, 0.3, 1], [0.2, 11, 0.8, -0.35, 1.1], [0.12, 6.3, 0.85, 0.9, 1.2], [0.07, 3.7, 0.8, -0.9, 1.25], [0.035, 2.1, 0.7, 0.15, 1.3], [0.02, 1.3, 0.6, 1.7, 1.4]], deep: [0.013, 0.047, 0.055], bed: [0.1, 0.11, 0.09], absorb: [0.62, 0.3, 0.27], foam: 1, rough: 0.16, flow: [0.25, 0.1], shore: 0.5, tiles: [13, 3.1], wind: 0.2, spread: 0.55, chop: 1 },
-  sewer: { waves: [[0.022, 3.1, 0.5, 1.5, 1], [0.014, 1.7, 0.5, 1.2, 1.2], [0.008, 0.9, 0.5, 2, 1.3], [0.012, 5.2, 0.4, 0.4, 0.8]], deep: [0.022, 0.05, 0.02], bed: [0.12, 0.13, 0.08], absorb: [0.95, 0.6, 1.15], foam: 0.55, rough: 0.075, flow: [0, 0.75], shore: 0.16, tiles: [5.2, 1.4], wind: 0, spread: 0.7, chop: 0.8 },
-  river: { waves: [[0.03, 3.6, 0.5, 0.2, 1], [0.018, 2, 0.6, -0.3, 1.2], [0.01, 1.1, 0.6, 0.6, 1.3]], deep: [0.008, 0.026, 0.03], bed: [0.12, 0.1, 0.075], absorb: [1.05, 0.62, 0.6], foam: 0.7, rough: 0.1, flow: [0.9, 0.1], shore: 0.3, tiles: [5.6, 1.5], wind: 0.2, spread: 0.6, chop: 0.9 },
-  marsh: { waves: [[0.01, 2.6, 0.3, 0.2, 0.7], [0.006, 1.3, 0.3, 1.9, 0.8]], deep: [0.016, 0.026, 0.014], bed: [0.07, 0.06, 0.035], absorb: [1.3, 0.9, 1.6], foam: 0.12, rough: 0.03, flow: [0.05, 0.02], shore: 0.12, tiles: [6, 1.7], wind: 0.6, spread: 1, chop: 0.5 },
-  black: { waves: [[0.035, 5, 0.5, 0.5, 0.8], [0.02, 2.7, 0.5, -0.6, 1], [0.01, 1.2, 0.5, 1.4, 1.2]], deep: [0.003, 0.009, 0.014], bed: [0.02, 0.025, 0.03], absorb: [1.6, 1.2, 1], foam: 0.3, rough: 0.06, flow: [0.1, 0.05], shore: 0.2, tiles: [7, 1.9], wind: 0.5, spread: 0.8, chop: 0.7 },
+  sea: { waves: [[0.34, 19, 0.75, 0.3, 1], [0.2, 11, 0.8, -0.35, 1.1], [0.12, 6.3, 0.85, 0.9, 1.2], [0.07, 3.7, 0.8, -0.9, 1.25], [0.035, 2.1, 0.7, 0.15, 1.3], [0.02, 1.3, 0.6, 1.7, 1.4]], deep: [0.013, 0.047, 0.055], bed: [0.1, 0.11, 0.09], absorb: [0.62, 0.3, 0.27], foam: 1, rough: 0.16, flow: [0.25, 0.1], shore: 0.5, tiles: [13, 3.1], wind: 0.2, spread: 0.55, roll: [1, 6.5], chop: 1 },
+  sewer: { waves: [[0.022, 3.1, 0.5, 1.5, 1], [0.014, 1.7, 0.5, 1.2, 1.2], [0.008, 0.9, 0.5, 2, 1.3], [0.012, 5.2, 0.4, 0.4, 0.8]], deep: [0.022, 0.05, 0.02], bed: [0.12, 0.13, 0.08], absorb: [0.95, 0.6, 1.15], foam: 0.55, rough: 0.075, flow: [0, 0.75], shore: 0.16, tiles: [5.2, 1.4], wind: 0, spread: 0.7, roll: [0.3, 1.1], chop: 0.8 },
+  river: { waves: [[0.03, 3.6, 0.5, 0.2, 1], [0.018, 2, 0.6, -0.3, 1.2], [0.01, 1.1, 0.6, 0.6, 1.3]], deep: [0.008, 0.026, 0.03], bed: [0.12, 0.1, 0.075], absorb: [1.05, 0.62, 0.6], foam: 0.7, rough: 0.1, flow: [0.9, 0.1], shore: 0.3, tiles: [5.6, 1.5], wind: 0.2, spread: 0.6, roll: [0.3, 0.9], chop: 0.9 },
+  marsh: { waves: [[0.01, 2.6, 0.3, 0.2, 0.7], [0.006, 1.3, 0.3, 1.9, 0.8]], deep: [0.016, 0.026, 0.014], bed: [0.07, 0.06, 0.035], absorb: [1.3, 0.9, 1.6], foam: 0.12, rough: 0.03, flow: [0.05, 0.02], shore: 0.12, tiles: [6, 1.7], wind: 0.6, spread: 1, roll: [0.06, 1], chop: 0.5 },
+  black: { waves: [[0.035, 5, 0.5, 0.5, 0.8], [0.02, 2.7, 0.5, -0.6, 1], [0.01, 1.2, 0.5, 1.4, 1.2]], deep: [0.003, 0.009, 0.014], bed: [0.02, 0.025, 0.03], absorb: [1.6, 1.2, 1], foam: 0.3, rough: 0.06, flow: [0.1, 0.05], shore: 0.2, tiles: [7, 1.9], wind: 0.5, spread: 0.8, roll: [0.4, 3], chop: 0.7 },
   ice: { waves: [], deep: [0.012, 0.055, 0.075], bed: [0, 0, 0], absorb: [0.9, 0.4, 0.3], foam: 0, rough: 0.012, flow: [0, 0], shore: 0, tiles: [6, 1.7], wind: 0.5, spread: 1, chop: 0.6 }
 };
 const STAINS = 8, PLATES = 6, ARCS = 4, HOLES = 5, HITS = 8, BODIES = 12;
@@ -24,8 +25,12 @@ const f = v => Number(v).toFixed(4), vec = a => `vec3(${a.map(f).join(',')})`;
 function waveCode(waves) {
   const list = trains(waves).map(o => ({ ...o, k: f(o.k), q: o.q, d: `vec2(${f(o.dx)},${f(o.dz)})`, w: f(o.w) }));
   // Position déplacée, puis normale et pincement de crête (1 = à plat, bas = la vague se brise).
-  return `vec3 swell(vec2 p,float amp){vec3 o=vec3(0.);float h;${list.map(w => `h=${w.k}*dot(${w.d},p)-uTime*${w.w};o+=vec3(${w.d}*${f(w.q)}*cos(h),sin(h)).xzy*${f(w.a)}*amp;`).join('')}return o;}
-  vec4 slope(vec2 p,float amp){vec3 n=vec3(0.,1.,0.);float j=1.,h;${list.map(w => `h=${w.k}*dot(${w.d},p)-uTime*${w.w};n.xz-=${w.d}*${f(w.k * w.a)}*amp*cos(h);n.y-=${f(w.q * w.k * w.a)}*amp*sin(h);j-=${f(w.q * w.k * w.a)}*amp*sin(h);`).join('')}return vec4(normalize(n),j);}`;
+const keep = w => `(1.-smoothstep(${f(KEEP[0])},${f(KEEP[1])},grain*${f(w.k / 6.2831853)}))*amp`, tall = Math.max(0.02, waves.reduce((t, w) => t + w[0], 0));
+  // open : ce qu'il reste de houle selon le fond et la rive (openAt). grain : taille de la maille ou du pixel, efface les ondes trop courtes (keepAt).
+  return `uniform sampler2D tShore;uniform vec4 uBox;vec2 shoreAt(vec2 p){return texture2D(tShore,(p-uBox.xy)*uBox.zw).rg;}
+  float openAt(vec2 m){return .1+.9*smoothstep(0.,1.,max(m.x/${f(3 * tall)},m.y/${f(30 * tall)}));}
+  vec3 swell(vec2 p,float amp,float grain){vec3 o=vec3(0.);float h,a;${list.map(w => `h=${w.k}*dot(${w.d},p)-uTime*${w.w};a=${f(w.a)}*${keep(w)};o+=vec3(${w.d}*${f(w.q)}*cos(h),sin(h)).xzy*a;`).join('')}return o;}
+  vec4 slope(vec2 p,float amp,float grain){vec3 n=vec3(0.,1.,0.);float j=1.,h,a;${list.map(w => `h=${w.k}*dot(${w.d},p)-uTime*${w.w};a=${f(w.k * w.a)}*${keep(w)};n.xz-=${w.d}*a*cos(h);n.y-=${f(w.q)}*a*sin(h);j-=${f(w.q)}*a*sin(h);`).join('')}return vec4(normalize(n),j);}`;
 }
 
 // Passes plein écran : petites vagues, motif d'écume, rides et écume vivantes.
@@ -42,21 +47,22 @@ export class Water {
     this.name = kind; this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.share = share; this.level = y; this.high = damp; this.gore = true; this.swell = swell; this.extra = []; this.time = 0; this.trains = trains(k.waves); this.weather = null; this.floating = []; this.wakes = []; this.drops = [];
     if (!share) { this.mirror = new T.WebGLRenderTarget(span, Math.round(span * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4(); }
     const v4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)), [w, d] = size, sx = seg ?? [70, 120, 180][quality], sz = Math.max(2, Math.round(sx * Math.min(1.6, d / w)));
+    const TALL = Math.max(0.02, k.waves.reduce((n, o) => n + o[0], 0)), SHORE = this.shoreN = [96, 144, 192][quality]; this.tall = TALL;
     const u = this.u = {
       ...G, tMirror: { value: share ? share.mirror.texture : this.mirror.texture }, uMirror: { value: share ? share.mirrorMatrix : this.mirrorMatrix }, uMips: { value: Math.log2(span) - 3 }, uSwell: { value: swell }, uLevel: { value: y }, uHigh: { value: damp }, uShot: { value: new T.Color(0, 0, 0) }, uCaus: { value: 0.35 },
       uDeep: { value: new T.Vector3(...(tint ?? k.deep)) }, uFlow: { value: new T.Vector2(...(flow ?? k.flow)) }, uAdvect: { value: new T.Vector2() }, uFoam: { value: k.foam }, uSnow: { value: 0.35 }, uGlint: { value: 0.5 }, uReflect: { value: 1 },
-      tChop: { value: null }, tLace: { value: null }, tLive: { value: null }, uLive: { value: new T.Vector3(x, z, area) }, uTexel: { value: 0.01 }, tScene: { value: null }, tDepth: { value: null }, uSeen: { value: 0 }, uView: { value: new T.Vector2(1, 1) }, uInvVP: { value: new T.Matrix4() },
+      tShore: { value: null }, uBox: { value: new T.Vector4(x - w / 2, z - d / 2, 1 / w, 1 / d) }, tChop: { value: null }, tLace: { value: null }, tLive: { value: null }, uLive: { value: new T.Vector3(x, z, area) }, uTexel: { value: 0.01 }, tScene: { value: null }, tDepth: { value: null }, uSeen: { value: 0 }, uView: { value: new T.Vector2(1, 1) }, uInvVP: { value: new T.Matrix4() },
       uStain: { value: v4(STAINS) }, uPlate: { value: v4(PLATES) }, uArc: { value: v4(ARCS) }, uHole: { value: v4(HOLES) }
     };
     // Ce que les murs ajoutent à leur matière : trace d'humidité, ligne d'algues et caustiques. Voir wet().
-    this.wallUniforms = { uLevel: u.uLevel, uHigh: u.uHigh, uCaus: u.uCaus, uShot: u.uShot };
-    this.makeChop(k, quality); if (!ice) this.makeLive(k, depth, quality, area);
+    this.wallUniforms = { uLevel: u.uLevel, uHigh: u.uHigh, uCaus: u.uCaus, uShot: u.uShot, tShore: u.tShore, uBox: u.uBox };
+    this.makeShore(depth, w, d); this.makeChop(k, quality); if (!ice) this.makeLive(k, depth, quality, area);
     const geo = new T.PlaneGeometry(w, d, ice ? 1 : sx, ice ? 1 : sz).rotateX(-Math.PI / 2);
     // Mailles serrées près du joueur, larges au loin.
     if (!ice) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / w * 2, b = p.getZ(i) / d * 2; p.setX(i, Math.sign(a) * Math.abs(a) ** 1.35 * w / 2); p.setZ(i, Math.sign(b) * Math.abs(b) ** 1.35 * d / 2); } }
     const [A, B] = k.tiles, material = this.material = new T.ShaderMaterial({
       uniforms: u, transparent: true, blending: T.NoBlending, depthWrite: true, defines: { ICE: ice ? 1 : 0, SOFT: soft ? 1 : 0 },
-      vertexShader: `uniform float uTime,uSwell;varying vec3 vW;varying vec2 vB;${waveCode(k.waves)}void main(){vec4 w=modelMatrix*vec4(position,1.);vB=w.xz;float far=smoothstep(170.,70.,distance(w.xz,cameraPosition.xz));w.xyz+=swell(vB,uSwell*far);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      vertexShader: `uniform float uTime,uSwell;varying vec3 vW;varying vec2 vB;${waveCode(k.waves)}void main(){vec4 w=modelMatrix*vec4(position,1.);vB=w.xz;float far=smoothstep(170.,70.,distance(w.xz,cameraPosition.xz));w.xyz+=swell(vB,uSwell*far*openAt(shoreAt(vB)),distance(w.xz,cameraPosition.xz)*.02);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: /* glsl */`
       varying vec3 vW;varying vec2 vB;uniform sampler2D tMirror,tChop,tLace,tLive,tScene;uniform highp sampler2D tDepth;uniform mat4 uMirror,uInvVP;uniform float uTime,uRain,uWet,uSwell,uMips,uFoam,uLevel,uCaus,uSnow,uGlint,uReflect,uSeen,uTexel;uniform vec3 uDeep,uShot,uLive;uniform vec2 uFlow,uAdvect,uView;
       uniform vec4 uStain[${STAINS}],uPlate[${PLATES}],uArc[${ARCS}],uHole[${HOLES}];
@@ -71,7 +77,7 @@ export class Water {
         #if SOFT
         if(dep<=.0)discard;
         #endif
-        vec4 sl=slope(vB,uSwell*smoothstep(170.,70.,dist));vec3 n=sl.xyz;vec2 bump=vec2(0.);float froz=0.,foam=0.,open=1.;
+        vec2 sh=shoreAt(vB);float calm=openAt(sh);vec4 sl=slope(vB,uSwell*smoothstep(170.,70.,dist)*calm,max(length(dFdx(vB)),length(dFdy(vB)))*2.);vec3 n=sl.xyz;vec2 bump=vec2(0.);float froz=0.,foam=0.,open=1.;
         #if ICE
         open=0.;float rim=0.;for(int i=0;i<${HOLES};i++){vec4 h=uHole[i];if(h.z>0.){float e=h.z+(n2(normalize(vB-h.xy+.001)*2.7+h.xy)-.5)*h.z*.55,l=distance(vB,h.xy);open=max(open,smoothstep(.04,-.04,l-e)*h.w);rim=max(rim,smoothstep(.55,.0,abs(l-e-.12))*h.w);}}
         #endif
@@ -81,6 +87,9 @@ export class Water {
         float gust=.7+.6*n2(vB*.045-uAdvect*.12),power=${f(k.rough)}*(1.+uRain*.5)*gust*mix(1.,4.,float(ICE)*open);bump+=(wide+fine)*power*1.35;
         bump+=uRain*open*(rings(vB,1.5)+rings(vB+5.,2.7))*smoothstep(28.,3.,dist)*.8;
         #if !ICE
+        // Rouleaux : ils suivent la forme de la rive, se dressent sur le haut-fond et arrivent blancs au bord.
+        {float sd=max(sh.y,0.),ph=sd*${f(6.2832 / (k.roll?.[1] ?? 1))}+uTime*${f(Math.sqrt(9.81 * 6.2832 / (k.roll?.[1] ?? 1)) * 0.35)}+n2(vB*${f(0.7 / (k.roll?.[1] ?? 1))})*4.,env=exp(-sd*${f(1 / ((k.roll?.[1] ?? 1) * 0.9))})*smoothstep(${f(TALL * 5)},${f(TALL * 1.5)},dep)*step(.001,sh.y)*${f(k.roll?.[0] ?? 0)}*uSwell;
+          if(env>.01){vec2 e=1.5/uBox.zw/${SHORE}.,gr=vec2(shoreAt(vB+vec2(e.x,0.)).y-shoreAt(vB-vec2(e.x,0.)).y,shoreAt(vB+vec2(0.,e.y)).y-shoreAt(vB-vec2(0.,e.y)).y);float pk=pow(.5+.5*sin(ph),7.);bump+=gr/max(length(gr),.01)*pk*cos(ph)*env*1.1;foam+=pk*env*(.5+.9*n2(vB*2.3+uTime*.2));}}
         // Rides et écume vivantes : tout ce qui marche, tombe, nage ou se brise.
         vec2 lv=(vW.xz-uLive.xy)/uLive.z+.5,le=abs(lv-.5);float inside=smoothstep(.5,.44,max(le.x,le.y));vec4 live=texture2D(tLive,lv)*inside;
         {float e=uTexel,hx=texture2D(tLive,lv+vec2(e,0.)).r-texture2D(tLive,lv-vec2(e,0.)).r,hy=texture2D(tLive,lv+vec2(0.,e)).r-texture2D(tLive,lv-vec2(0.,e)).r;bump+=vec2(hx,hy)*inside/(2.*e*uLive.z);}foam+=live.b;
@@ -143,6 +152,24 @@ export class Water {
   }
   run(material, to) { const r = this.renderer, old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, clear = r.autoClear; r.shadowMap.autoUpdate = false; r.autoClear = false; screen.material = material; r.setRenderTarget(to); r.render(screenScene, screenCam); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.autoClear = clear; }
 
+  // Relevé du fond : une passe, relue une seule fois. La distance au bord se recalcule quand le niveau change.
+  makeShore(depth, w, d) {
+    const n = this.shoreN, to = new T.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), px = new Uint8Array(n * n * 4), b = this.u.uBox;
+    const m = pass({ uTime: G.uTime, uLevel: this.u.uLevel, uBox: b }, `uniform float uTime,uLevel;uniform vec4 uBox;${NOISE}float depthAt(vec2 p){return ${depth};}void main(){float v=clamp((depthAt(uBox.xy+vUv/uBox.zw)+uLevel+4.)/16.,0.,.9999)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);}`);
+    this.run(m, to); this.renderer.readRenderTargetPixels?.(to, 0, 0, n, n, px); m.dispose(); to.dispose();
+    this.bed = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.bed[i] = px[i * 4 + 3] ? (px[i * 4] + px[i * 4 + 1] / 255) / 255 * 16 - 4 : 8;
+    this.bedLevel = this.level; this.cells = [w / n, d / n]; this.shore = new Float32Array(n * n); this.shoreTex = new T.DataTexture(new Uint16Array(n * n * 4), n, n, T.RGBAFormat, T.HalfFloatType); this.shoreTex.minFilter = this.shoreTex.magFilter = T.LinearFilter; this.u.tShore.value = this.shoreTex; this.mapShore();
+  }
+  mapShore() {
+    const n = this.shoreN, rise = this.level - this.bedLevel, px = this.shoreTex.image.data, half = T.DataUtils.toHalfFloat; shoreDistance(this.bed, n, n, ...this.cells, rise, this.shore); this.shoreLevel = this.level; this.shoreAge = 0;
+    for (let i = 0; i < n * n; i++) { px[i * 4] = half(this.bed[i] + rise); px[i * 4 + 1] = half(Math.max(-60, Math.min(60, this.shore[i]))); } this.shoreTex.needsUpdate = true;
+  }
+  // Profondeur et distance au bord sous (x, z), lues dans la même carte que le shader.
+  shoreAt(x, z, out = {}) {
+    const n = this.shoreN, b = this.u.uBox.value, u = Math.min(n - 1.001, Math.max(0, (x - b.x) * b.z * n - 0.5)), v = Math.min(n - 1.001, Math.max(0, (z - b.y) * b.w * n - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, c = v - j, o = j * n + i;
+    const mix = m => (m[o] * (1 - a) + m[o + 1] * a) * (1 - c) + (m[o + n] * (1 - a) + m[o + n + 1] * a) * c; out.depth = mix(this.bed) + this.level - this.bedLevel; out.shore = mix(this.shore); return out;
+  }
+
   // Petites vagues : deux spectres dans une texture sans couture (rg : large, ba : fin). Le motif d'écume est tiré une seule fois.
   makeChop(k, quality) {
     const [A, B] = k.tiles, wide = spectrum({ size: A, count: [12, 18, 24][quality], wind: k.wind, spread: k.spread, kmax: 11, speed: k.chop, seed: 3 }), fine = spectrum({ size: B, count: [10, 16, 22][quality], wind: k.wind + 0.4, spread: k.spread * 1.3, kmin: 2, kmax: 15, speed: k.chop * 0.9, seed: 8 });
@@ -155,7 +182,7 @@ export class Water {
   makeLive(k, depth, quality, area) {
     const n = this.liveN = [176, 288, 448][quality], v4 = m => Array.from({ length: m }, () => new T.Vector4()); this.live = [target(n, { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping }), target(n, { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping })]; this.u.uTexel.value = 1 / n; this.hits = []; this.lag = 0;
     const speed = Math.min(0.5, (1.5 / 60 / (area / n)) ** 2);
-    const m = this.livePass = pass({ uTime: G.uTime, tLive: { value: null }, uLive: this.u.uLive, uFrom: { value: new T.Vector2() }, uFlow: this.u.uFlow, uSwell: this.u.uSwell, uLevel: this.u.uLevel, uFoam: this.u.uFoam, uHit: { value: v4(HITS) }, uBody: { value: v4(BODIES) }, uWake: { value: v4(WAKE.cap) }, uWakeV: { value: v4(WAKE.cap) } }, /* glsl */`
+    const m = this.livePass = pass({ uTime: G.uTime, tLive: { value: null }, uLive: this.u.uLive, uFrom: { value: new T.Vector2() }, uFlow: this.u.uFlow, uSwell: this.u.uSwell, tShore: this.u.tShore, uBox: this.u.uBox, uLevel: this.u.uLevel, uFoam: this.u.uFoam, uHit: { value: v4(HITS) }, uBody: { value: v4(BODIES) }, uWake: { value: v4(WAKE.cap) }, uWakeV: { value: v4(WAKE.cap) } }, /* glsl */`
       uniform sampler2D tLive;uniform vec3 uLive;uniform vec2 uFrom,uFlow;uniform float uTime,uSwell,uLevel,uFoam;uniform vec4 uHit[${HITS}],uBody[${BODIES}],uWake[${WAKE.cap}],uWakeV[${WAKE.cap}];${NOISE}${waveCode(k.waves)}
       float depthAt(vec2 p){return ${depth};}
       void main(){vec2 p=(vUv-.5)*uLive.z+uLive.xy,c=(p-uFrom)/uLive.z+.5;float e=${f(1 / n)};if(max(abs(c.x-.5),abs(c.y-.5))>.5){gl_FragColor=vec4(0.);return;}
@@ -163,7 +190,7 @@ export class Water {
         float h=(2.*s.r-s.g+lap*${f(speed)})*.988+lap*.01,dep=depthAt(p)+uLevel;
         // L'écume suit le courant, se défait, et renaît sur les crêtes, les rives et derrière les corps.
         vec2 back=c-(uFlow/60.+vec2(n2(p*.4+uTime*.2)-.5,n2(p*.4+9.-uTime*.2)-.5)*.006)/uLive.z;float fo=texture2D(tLive,back).b*.9915-.0006;
-        float j=slope(p,uSwell).w,y=swell(p,uSwell).y;fo+=(smoothstep(.74,.44,j)*smoothstep(.05,.35,y)*.075+smoothstep(${f(k.shore * 1.3)},.0,dep)*.012)*uFoam*(.4+1.2*n2(p*1.3+uTime*.3));
+        float am=uSwell*openAt(shoreAt(p)),j=slope(p,am,0.).w,y=swell(p,am,0.).y;fo+=(smoothstep(.74,.44,j)*smoothstep(.05,.35,y)*.075+smoothstep(${f(k.shore * 1.3)},.0,dep)*.012)*uFoam*(.4+1.2*n2(p*1.3+uTime*.3));
         for(int i=0;i<${HITS};i++){vec4 q=uHit[i];if(q.w!=0.){float l=distance(p,q.xy);h-=q.w*exp(-l*l/(q.z*q.z))*.16;fo+=abs(q.w)*exp(-l*l/(q.z*q.z*2.))*.55;}}
         for(int i=0;i<${BODIES};i++){vec4 q=uBody[i];if(q.z>0.){float l=distance(p,q.xy);h-=q.w*exp(-l*l/(q.z*q.z))*.012*sin(uTime*7.+float(i)*2.);fo+=smoothstep(q.z+.3,q.z,l)*(.012+.03*q.w);}}
         // Bras du sillage : voir wakeArms() dans water-rules.js.
@@ -237,7 +264,7 @@ export class Water {
     for (const [b, s] of seen) if (s.stamp !== stamp) { seen.delete(b); if (b.hp <= 0) { this.splash(s.x, s.z, Math.min(1.8, 0.8 + (b.h ?? 1.8) * 0.15), 'body'); this.splash(s.x, s.z, 1.6, 'blood'); } }
   }
   // Hauteur de la surface au-dessus de (x, z), houle comprise.
-  height(x, z) { return this.level + heightAt(this.trains, x, z, G.uTime.value, this.swell); }
+  height(x, z) { const s = this.shoreAt(x, z, this.probe ??= {}); return this.level + heightAt(this.trains, x, z, G.uTime.value, this.swell * openAt(s.depth, s.shore, this.tall)); }
   // Objet flottant : il monte, tangue et tourne avec la houle. draft : enfoncement ; size : [longueur, largeur] ; keep : part du roulis suivie ; on(objet) → false : au sec.
   float(object, { x = object.position.x, z = object.position.z, yaw = object.rotation.y, draft = 0, size = [1, 1], keep = 0.8, turn = 0.15, on } = {}) { object.rotation.order = 'YXZ'; const o = { object, x, z, yaw, draft, size, keep, turn, on, r: Math.random() * 6 }; this.floating.push(o); return o; }
   stepFloats(t) {
@@ -252,7 +279,7 @@ export class Water {
     for (const d of rainDrops(t, e.x - 9, e.z - 11, e.x + 9, e.z + 7, n, [2.6, 1.9, 1.4][this.quality], slot, this.drops)) if (d.k * slot < dt && (this.inside?.(d.x, d.z) ?? true)) { this.hits.length < HITS && this.hits.push([d.x, d.z, 0.16, 0.12]); for (let i = 0; i < 3; i++) this.drop(d.x, this.height(d.x, d.z) + 0.02, d.z, (Math.random() - 0.5) * 0.7, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.7, { life: 0.26, size: 0.022, a: 0.6 }); }
   }
   update(t, dt = 0) {
-    const u = this.u, m = this.mesh; m.position.y = u.uLevel.value = this.level; this.high = Math.max(this.level + 0.04, this.high - dt * 0.035); u.uHigh.value = this.high;
+    const u = this.u, m = this.mesh; this.shoreAge += dt; if (Math.abs(this.level - this.shoreLevel) > 0.03 && this.shoreAge > 0.25) this.mapShore(); m.position.y = u.uLevel.value = this.level; this.high = Math.max(this.level + 0.04, this.high - dt * 0.035); u.uHigh.value = this.high;
     const look = waterLook(this.cover ?? coverFor(this.weather), G.uSunDir.value.y); u.uGlint.value += (look.glint - u.uGlint.value) * Math.min(1, dt || 1); u.uReflect.value = look.reflect;
     u.uAdvect.value.addScaledVector(u.uFlow.value, dt); u.uSwell.value = this.swell; u.uShot.value.multiplyScalar(Math.exp(-dt * 11));
     for (const s of u.uStain.value) if (s.w > 0) { s.x += u.uFlow.value.x * dt * 0.7; s.y += u.uFlow.value.y * dt * 0.7; s.z += dt * 0.32; s.w = Math.max(0, s.w - dt * 0.055); }
@@ -265,8 +292,12 @@ export class Water {
   // Matière d'un mur touché par l'eau : à passer dans le second argument de pbr().
   wet(detail = {}, { algae = 0.8, caustics = 1 } = {}) {
     return {
-      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;${CAUSTIC}${detail.pars ?? ''}`,
+      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;uniform sampler2D tShore;uniform vec4 uBox;${CAUSTIC}${detail.pars ?? ''}`,
       color: `${detail.color ?? ''}{float dn=fbm2(vec2(vW.x+vW.z,vW.y*.6)*1.4)*.4,run=n2(vec2((vW.x+vW.z)*5.,vW.y*.5))*.55*step(uLevel+.1,uHigh);float dp=smoothstep(uHigh+.22+run*.4,uHigh-.02,vW.y-dn*.35);gWet=max(gWet,dp*.98);
+        // Sols en pente douce : vase claire sous l'eau, et bande sombre laissée par la dernière vague.
+        vec2 bx=(vW.xz-uBox.xy)*uBox.zw;if(vWN.y>.6&&min(bx.x,bx.y)>0.&&max(bx.x,bx.y)<1.){float sd=texture2D(tShore,bx).g,un=uLevel-vW.y,reach=${f(Math.max(0.35, this.tall * 2.4))};
+          float si=dot(diffuseColor.rgb,vec3(.35,.5,.15));diffuseColor.rgb=mix(diffuseColor.rgb,si*vec3(1.25,1.1,.82)+vec3(.012,.01,.005),.6*smoothstep(.04,.5,un));
+          float sw=reach*(.55+.35*sin(uTime*.75+vW.x*.3)+.5*n2(vW.xz*.8));gWet=max(gWet,smoothstep(sw+.3,sw-.2,-sd)*step(uLevel-.05,vW.y)*smoothstep(reach,.0,vW.y-uLevel)*.95);}
         float al=smoothstep(1.5,.0,abs(vW.y-uLevel-.15)+dn)*${f(algae)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.075,.022)*(.5+gDetail),al*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.45,1.2)+.02,smoothstep(.07,.0,abs(vW.y-dn*.2-uHigh-.12))*.5);}`,
       emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=caustic(cp*.55,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);totalEmissiveRadiance+=diffuseColor.rgb*cc*(uFogTint*2.2+uFogSun*.6+uShot*1.6)*uCaus*${f(caustics * 2.4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
     };
@@ -285,6 +316,6 @@ export class Water {
     r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; off.forEach((h, i) => { h.visible = vis[i]; });
   }
   dispose() {
-    for (const o of [this.mirror, this.chop, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material, this.spray.geometry, this.spray.material]) o?.dispose(); this.root.remove(this.mesh, this.spray);
+    for (const o of [this.mirror, this.chop, this.shoreTex, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material, this.spray.geometry, this.spray.material]) o?.dispose(); this.root.remove(this.mesh, this.spray);
   }
 }

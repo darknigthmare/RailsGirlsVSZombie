@@ -1,5 +1,5 @@
 // Règles pures de l'eau, sans carte graphique : houle, spectre des petites vagues, sillages, pluie, aspect selon le ciel. Testées dans tests/water.test.mjs.
-const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // Une onde du relief : [amplitude, longueur, raideur, angle, vitesse] → nombres prêts pour le calcul, identiques ici et dans le shader.
 export function train([a, length, steep, angle, speed], count = 1) {
@@ -9,9 +9,12 @@ export function train([a, length, steep, angle, speed], count = 1) {
 export const trains = waves => waves.map(w => train(w, waves.length));
 
 // Déplacement et pente de la surface au point de repos (x, z). fold : 1 à plat, vers 0 quand la crête se referme et casse.
-export function swellAt(list, x, z, t, amp = 1, out = {}) {
+// grain : taille en mètres de ce qu'on voit (pixel ou maille). Les ondes trop courtes pour elle s'effacent avant de scintiller.
+export const KEEP = [0.12, 0.45];
+export const keepAt = (k, grain) => 1 - smooth(KEEP[0], KEEP[1], grain * k / TAU);
+export function swellAt(list, x, z, t, amp = 1, out = {}, grain = 0) {
   let ox = 0, oy = 0, oz = 0, sx = 0, sz = 0, fold = 1;
-  for (const { a, k, q, dx, dz, w } of list) { const h = k * (dx * x + dz * z) - t * w, c = Math.cos(h) * a * amp, s = Math.sin(h) * a * amp; ox += dx * q * c; oz += dz * q * c; oy += s; sx += dx * k * c; sz += dz * k * c; fold -= q * k * s; }
+  for (const { a: size, k, q, dx, dz, w } of list) { const a = size * (grain ? keepAt(k, grain) : 1), h = k * (dx * x + dz * z) - t * w, c = Math.cos(h) * a * amp, s = Math.sin(h) * a * amp; ox += dx * q * c; oz += dz * q * c; oy += s; sx += dx * k * c; sz += dz * k * c; fold -= q * k * s; }
   return Object.assign(out, { x: ox, y: oy, z: oz, sx, sz, fold });
 }
 // Hauteur au-dessus d'un point du monde : les crêtes se déplacent aussi de côté, on revient donc deux fois en arrière.
@@ -20,6 +23,23 @@ export function heightAt(list, x, z, t, amp = 1) {
   let px = x, pz = z; for (let i = 0; i < 2; i++) { swellAt(list, px, pz, t, amp, tmp); px = x - tmp.x; pz = z - tmp.z; }
   return swellAt(list, px, pz, t, amp, tmp).y;
 }
+
+// Carte du rivage : distance signée en mètres jusqu'au bord, positive dans l'eau, négative à sec. Deux balayages d'une transformée de chanfrein.
+// depth : profondeur de chaque case (nx × nz), cx et cz : côtés d'une case, rise : montée du niveau depuis le relevé.
+export function shoreDistance(depth, nx, nz, cx = 1, cz = 1, rise = 0, out = new Float32Array(nx * nz)) {
+  const far = 1e3, diag = Math.hypot(cx, cz), near = [[-1, 0, cx], [0, -1, cz], [-1, -1, diag], [1, -1, diag]];
+  const field = wet => {
+    const d = new Float32Array(nx * nz); for (let i = 0; i < d.length; i++) d[i] = (depth[i] + rise > 0) === wet ? far : 0;
+    const sweep = s => { for (let n = 0; n < d.length; n++) { const i = s > 0 ? n : d.length - 1 - n, x = i % nx, z = (i - x) / nx; for (const [a, b, cost] of near) { const X = x + a * s, Z = z + b * s; if (X >= 0 && Z >= 0 && X < nx && Z < nz) d[i] = Math.min(d[i], d[Z * nx + X] + cost); } } };
+    sweep(1); sweep(-1); return d;
+  };
+  const water = field(true), land = field(false), half = Math.min(cx, cz) / 2; for (let i = 0; i < out.length; i++) out[i] = depth[i] + rise > 0 ? water[i] - half : half - land[i];
+  return out;
+}
+// Part de la houle qui subsiste : elle s'éteint sur les hauts-fonds et près d'une plage, pas contre un quai profond. tall : somme des amplitudes.
+export const openAt = (dep, shore, tall) => 0.1 + 0.9 * smooth(0, 1, Math.max(dep / (3 * tall), shore / (30 * tall)));
+// Rouleaux qui avancent vers la plage : de 0 au creux à 1 sur la crête blanche, rien au large ni en eau profonde.
+export const rollAt = (shore, dep, t, length, tall) => shore <= 0 ? 0 : (0.5 + 0.5 * Math.sin(shore * TAU / length + t * Math.sqrt(9.81 * TAU / length) * 0.35)) ** 7 * Math.exp(-shore / (length * 0.9)) * smooth(tall * 5, tall * 1.5, dep);
 
 // Petites vagues : un spectre tiré une fois. Les nombres d'onde sont entiers, le motif se répète donc sans couture tous les `size` mètres.
 export function spectrum({ size, count = 20, wind = 0, spread = 1, kmin = 1, kmax = 14, speed = 1, seed = 1 }) {

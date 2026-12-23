@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WAKE, coverFor, heightAt, rainDrops, spectrum, swellAt, trains, wakeAge, wakeArms, wakeStep, waterLook } from '../src/render/water-rules.js';
+import { WAKE, coverFor, heightAt, keepAt, openAt, rollAt, shoreDistance, rainDrops, spectrum, swellAt, trains, wakeAge, wakeArms, wakeStep, waterLook } from '../src/render/water-rules.js';
 
 const SEA = trains([[0.34, 19, 0.75, 0.3, 1], [0.2, 11, 0.8, -0.35, 1.1], [0.12, 6.3, 0.85, 0.9, 1.2]]), top = SEA.reduce((s, w) => s + w.a, 0);
 test('houle : bornée, de moyenne nulle, animée, nulle sans force', () => {
@@ -34,4 +34,19 @@ test('pluie : déterministe, dans la région, proportionnelle, nulle par temps s
 test('aspect : le scintillement disparaît sous un ciel bouché et faiblit la nuit', () => {
   assert.equal(waterLook(1).glint, 0); assert.ok(waterLook(coverFor('MET01')).glint > 0.8); assert.equal(waterLook(coverFor('MET05')).glint, 0); assert.ok(waterLook(0, -0.3).glint < waterLook(0, 0.5).glint * 0.5); assert.ok(waterLook(1).reflect > waterLook(0).reflect);
   for (let i = 1; i <= 10; i++) { const c = coverFor(`MET${String(i).padStart(2, '0')}`); assert.ok(c >= 0 && c <= 1); }
+});
+test('rivage : distance signée, symétrique, qui suit la montée du niveau', () => {
+  const n = 40, bed = new Float32Array(n * n).map((_, i) => (i % n - 19.5) * 0.1), d = shoreDistance(bed, n, n, 0.5, 0.5); // plage droite, l'eau à droite
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) assert.ok(Math.abs(d[z * n + x] - (x - 19.5) * 0.5) < 1e-4, `${x} ${d[z * n + x]}`);
+  const up = shoreDistance(bed, n, n, 0.5, 0.5, 0.5); assert.ok(Math.abs(up[5 * n + 19] - d[5 * n + 19] - 2.5) < 1e-4); assert.ok(shoreDistance(new Float32Array(16).fill(3), 4, 4).every(v => v > 100));
+  const round = new Float32Array(81 * 81).map((_, i) => 25 - Math.hypot(i % 81 - 40, Math.floor(i / 81) - 40)), r = shoreDistance(round, 81, 81); for (const a of [0, 0.4, 0.8, 1.3]) { const x = Math.round(40 + 15 * Math.cos(a)), z = Math.round(40 + 15 * Math.sin(a)); assert.ok(Math.abs(r[z * 81 + x] - round[z * 81 + x]) < 1.4); }
+});
+test('houle : éteinte sur la plage, entière au large et contre un quai profond ; ondes courtes effacées au loin', () => {
+  assert.ok(openAt(0.05, 0.3, 0.78) < 0.15); assert.equal(openAt(6, 0.5, 0.78), 1); assert.equal(openAt(0.5, 40, 0.78), 1); assert.ok(openAt(1, 2, 0.78) > openAt(0.5, 2, 0.78));
+  const k = l => Math.PI * 2 / l; assert.equal(keepAt(k(19), 0.5), 1); assert.equal(keepAt(k(1.3), 1), 0); assert.ok(keepAt(k(6), 1.5) > 0 && keepAt(k(6), 1.5) < 1);
+  let near = 0, far = 0; for (let i = 0; i < 200; i++) { near += Math.abs(swellAt(SEA, i * 0.7, 3, 2).sx); far += Math.abs(swellAt(SEA, i * 0.7, 3, 2, 1, {}, 5).sx); } assert.ok(far < near * 0.7);
+});
+test('rouleaux : ils avancent vers la rive, bornés, absents au large, à sec et en eau profonde', () => {
+  assert.equal(rollAt(-1, 0.2, 3, 6.5, 0.78), 0); assert.ok(rollAt(60, 0.5, 3, 6.5, 0.78) < 1e-3); assert.equal(rollAt(2, 5, 3, 6.5, 0.78), 0);
+  const top = t => { let b = 0, at = 0; for (let s = 0.5; s < 6; s += 0.02) { const v = (rollAt(s, 0.5, t, 6.5, 0.78)) * Math.exp(s / 5.85); assert.ok(v >= 0 && v <= 1.0001); if (v > b) { b = v; at = s; } } return at; }; const a = top(1.2), b = top(1.5); assert.ok(b < a || a < 1.2, `${a} ${b}`);
 });
