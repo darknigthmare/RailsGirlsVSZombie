@@ -9,7 +9,7 @@ const PAUSE = 7, STEPS = [25, 50, 100, 200];
 
 export class Chatter {
   constructor(random = Math.random) { this.random = random; this.reset(); }
-  reset() { this.wait = null; this.last = new Map(); this.free = 0; this.combo = 0; this.idle = null; }
+  reset() { this.wait = null; this.last = new Map(); this.free = 0; this.gap = 0; this.combo = 0; this.idle = null; }
   ask(situation, t) {
     const [chance, rest, delay, life] = RULE[situation], due = t + delay; if (t < (this.last.get(situation) ?? -99) + rest || this.random() >= chance) return false; const rank = RANK.indexOf(situation), urgent = rank >= RANK.indexOf('day');
     if (!urgent && t < this.free) return false; if (this.wait && this.wait.rank >= rank && t < this.wait.until) return false; this.wait = { situation, rank, due, until: due + life }; return true;
@@ -19,6 +19,6 @@ export class Chatter {
   // À chaque image : paliers de combo et mots pour tenir quand rien ne se passe.
   watch(combo, fighting, t) { const n = STEPS.filter(s => combo >= s).length; if (n > this.combo) this.ask('combo', t); this.combo = n; if (!fighting) { this.idle = null; return; } this.idle ??= t + 14 + this.random() * 14; if (t > this.idle) { this.idle = t + 40 + this.random() * 25; this.ask('combat', t); } }
   // La situation à dire maintenant, ou null. L'appelant confirme avec spoke() si la phrase est partie.
-  next(t, alertUntil) { const w = this.wait; if (!w || t < w.due || t < alertUntil) { if (w && t > w.until) this.wait = null; return null; } if (t > w.until) { this.wait = null; return null; } return w.situation; }
-  spoke(t, seconds) { const s = this.wait?.situation; this.wait = null; if (s) this.last.set(s, t); this.free = t + seconds + PAUSE; }
+  next(t, alertUntil) { const w = this.wait; if (!w || t < w.due || t < alertUntil || t < this.gap) { if (w && t > w.until) this.wait = null; return null; } if (t > w.until) { this.wait = null; return null; } return w.situation; }
+  spoke(t, seconds) { const s = this.wait?.situation; this.wait = null; if (s) this.last.set(s, t); this.free = t + seconds + PAUSE; this.gap = t + Math.max(1.6, seconds + 0.6); }
 }

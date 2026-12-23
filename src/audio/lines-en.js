@@ -1,4 +1,7 @@
 // Anglais des répliques de lines.js : même ordre, même nombre. Chargé au premier combat joué en anglais.
+import { SITUATIONS, extend } from './lines.js';
+import { MORE_EN } from '../data/voices/combat-en.js';
+
 const RAW = {
   H001: `Smile, you're in my sights.|Form a queue, please.|I prefer my left side.|Booth twelve, live demo!|Keep the rhythm.|No photos, thanks.
 Next!|Sold!|One less on the list.|Lifetime warranty. His.
@@ -277,4 +280,4 @@ export const LAST_HOPE_EN = {
   H001: 'Ashley here. Booth twelve, still open.', H002: 'Raven. I’ve got the door. Climb.', H003: 'Akira. Clean signal. Keep going.', H004: 'Victoria. The bridge holds. This time, it holds.', H005: 'Elena. The engine’s singing, listen!', H006: 'Jillian. I see you. All of you.', H007: 'Nyx. If I go quiet after this, repaint me a wall.', H008: 'Morgan. The whole house is on its feet!', H009: 'Rebecca. Breathe. We’re together.', H010: 'Sasha. Last point, play as a team!',
   H011: 'Luna. I’m singing. He won’t sing louder.', H012: 'Scarlet. The debt is paid, ladies.', H013: 'Mei. Ninety drones, all present.', H014: 'Freya. Radio open. I do answer.', H015: 'Carmen. On my way, save me a lane!', H016: 'Iris. I signed the beginning. I’ll sign the end.', H017: 'Bianca. Clear sky. I’m staying up.', H018: 'Yuki. What is broken can be mended.', H019: 'Roxanne. Never heard anything so beautiful.', H020: 'Aurora. I have a preference: that you live.',
 };
-export const LINES_EN = Object.fromEntries(Object.entries(RAW).map(([id, text]) => [id, text.split('\n').map(row => row.split('|'))]));
+export const LINES_EN = Object.fromEntries(Object.entries(RAW).map(([id, text]) => [id, text.split('\n').map((row, i) => [...row.split('|'), ...extend(id, SITUATIONS[i], MORE_EN)])]));

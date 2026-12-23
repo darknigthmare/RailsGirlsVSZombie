@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy, beside } from './common.js';
 import { bible } from '../../sim/core.js';
 import { meta } from '../meta.js';
+import { wearing, murmur } from '../said.js';
 import { coverTag, covered } from './adult.js';
 import { ahead, costumes, poses, expressions, hairs, list, signatures, lookOf, levelFor, levelsFor } from '../look.js';
 import { SETS } from '../sets.js';
@@ -78,7 +79,7 @@ export const wardrobe = {
   },
   sheet(ui, p, w) {
     const c = bible.costumes[p.look.costume], own = has(ui, 'costumes', c.id), hair = p.look.hair, hairOk = !hair || has(ui, 'hair', hair), x = traits(c.id), now = lookOf(ui.app, p.hero), key = l => JSON.stringify([l.costume, l.hair, l.colors]), same = key(now) === key(p.look), fav = w.fav.includes(c.id);
-    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}<p class="note">${t('dress.nobonus')}</p>
+    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${p.said?.id === c.id && p.said.hero === p.hero && h`<p class="quote" role="status">${p.said.text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}<p class="note">${t('dress.nobonus')}</p>
       ${own && hairOk && has(ui, 'heroes', p.hero) ? button('take', t(same ? 'dress.worn' : 'dress.take', { name: p.hero }), { cls: 'go', off: same }) : h`<p class="warn">${t('dress.trying')}</p>`}
       <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}</div>
       ${!own && buyBox(ui, 'costumes', c.id)}${hair && !hairOk && h`<h3>${bible.hair[hair]?.name}</h3>${buyBox(ui, 'hair', hair)}`}`;
@@ -88,7 +89,7 @@ export const wardrobe = {
   redo(ui, p) { ui.app.scene3d(this.stage(ui, p)); ui.draw(); },
   on: {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); }, buy(ui, arg) { buy(ui, arg); }, clear(ui, a, el, p) { p.f = {}; ui.draw(); },
-    wear(ui, id, el, p) { p.look = { ...p.look, costume: id, colors: null }; wardrobe.redo(ui, p); }, hair(ui, id, el, p) { p.look = { ...p.look, hair: id || null }; wardrobe.redo(ui, p); }, plain(ui, a, el, p) { p.look = { ...p.look, colors: null }; wardrobe.redo(ui, p); },
+    wear(ui, id, el, p) { p.look = { ...p.look, costume: id, colors: null }; if (has(ui, 'heroes', p.hero)) { p.said = { id, hero: p.hero, text: wearing(p.hero, id) }; murmur(ui.app, p.hero, p.said.text); } wardrobe.redo(ui, p); }, hair(ui, id, el, p) { p.look = { ...p.look, hair: id || null }; wardrobe.redo(ui, p); }, plain(ui, a, el, p) { p.look = { ...p.look, colors: null }; wardrobe.redo(ui, p); },
     drive(ui, a, el, p) { p.drive = !p.drive; wardrobe.redo(ui, p); }, face(ui, a, el, p) { p.face = !p.face; wardrobe.redo(ui, p); },
     level(ui, v, el, p) { ui.app.option('level', v); wardrobe.redo(ui, p); },
     random(ui, a, el, p) { const all = filtered(ui, p), mine = all.filter(c => has(ui, 'costumes', c.id)), l = (mine.length > 1 ? mine : all).filter(c => c.id !== p.look.costume); if (l.length) wardrobe.on.wear(ui, l[Math.floor(Math.random() * l.length)].id, el, p); },
