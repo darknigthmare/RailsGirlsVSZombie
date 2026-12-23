@@ -44,7 +44,7 @@ export class Seat {
   apart() { const { s } = this, p = s.pilot, t = s.track, o = s.lead.pilot; if (o.track !== p.track || Math.abs(o.u - p.u) >= GAP) return; const side = p.u >= o.u ? 1 : -1, room = side > 0 ? t.max - o.u : o.u - t.min, to = o.u + (t.loop || room >= GAP ? side : -side) * GAP; p.u = t.loop ? to : clamp(to, t.min, t.max); p.v = 0; s.place(); }
   // Le tour complet de la deuxième pilote. Même ordre que Siege.step.
   turn(dt, input) {
-    this.sync(); const { s } = this, before = { shots: s.stats.shots, hits: s.stats.hits, kills: s.stats.kills };
+    if (input.aim) this.aim = input.aim; this.firing = !!(input.fire && input.aim); this.sync(); const { s } = this, before = { shots: s.stats.shots, hits: s.stats.hits, kills: s.stats.kills };
     this.run(() => {
       if (this.down > 0) { if ((this.down -= dt) <= 0) rise(s, this); input = {}; }
       s.stepPilot(dt, input); this.apart(); s.stepGun(dt, input); s.stepSkills(dt, input); if (!s.fighting) return; s.stepGuard(dt, input);
@@ -77,7 +77,7 @@ export function seats(s, gear, stepSecondaries) {
   hide('stepProjectiles', dt => { const all = s.projectiles, mine = all.filter(p => p.seat === 1); s.projectiles = all.filter(p => p.seat !== 1); base.stepProjectiles.call(s, dt); const rest = s.projectiles; if (!mine.length) return; s.projectiles = mine; s.second.run(() => base.stepProjectiles.call(s, dt)); s.projectiles = rest.concat(s.projectiles); });
   hide('fireSuper', () => { const ok = base.fireSuper.call(s); if (ok !== false) s.superSeat = s.seat; return ok; });
   hide('stepSuper', (dt, input) => { const two = s.input2 ?? {}; if (s.phase === 'judgment') s.second.run(() => { s.stepPilot(dt, two); s.second.apart(); }); base.stepSuper.call(s, dt, s.superSeat === 1 && s.phase !== 'judgment' && two.ground ? { ...input, ground: two.ground } : input); });
-  hide('step', (dt, input) => { s.input2 = input.input2 ?? null; if (lead.down > 0 && s.fighting) { if ((lead.down -= dt) <= 0) rise(s, lead); input = { input2: input.input2 }; } base.step.call(s, dt, input); });
+  hide('step', (dt, input) => { if (input.aim) lead.aim = input.aim; lead.firing = !!(input.fire && input.aim); s.input2 = input.input2 ?? null; if (lead.down > 0 && s.fighting) { if ((lead.down -= dt) <= 0) rise(s, lead); input = { input2: input.input2 }; } base.step.call(s, dt, input); });
   // Chaque danger annoncé se juge pour les deux pilotes (src/sim/bosses/kit.js).
   hide('eachSeat', fn => { fn(); s.second.run(fn); });
   // Action de menu faite depuis un siège.

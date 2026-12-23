@@ -9,4 +9,5 @@ import * as market from './market.js';
 import * as style from './style.js';
 import * as keepsake from './keepsake.js';
 import * as adult from './adult.js';
-export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, library, market, style, adult, keepsake].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));
+import * as coop from './coop.js';
+export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, library, market, style, adult, keepsake, coop].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));

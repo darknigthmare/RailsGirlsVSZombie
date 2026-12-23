@@ -65,7 +65,7 @@ const TIR = {
   },
   secondaryFire(a, e) { const at = a.turret.secondaryFire?.(e.index, e.end) ?? e.from ?? a.turret.muzzle; if (spend(a, 'second', 4)) a.fx.shoot(at, e.end, e.weapon, { kind: e.kind, element: e.element, foe: e.hit?.foe, launched: e.launched, key: 's' + e.index }); },
   droneFire(a, e) { const from = e.from ?? body(e.drone ?? a.game.pilot); a.fx.lines.add({ a: from, b: e.end, color: [1.2, 2.4, 3], w: 0.05, length: 3 }); a.fx.sparks(e.end.x, e.end.y, e.end.z, 3, 4); if (spend(a, 'drone', 2)) play(a, 'spark', from); },
-  wingFire(a, e) { a.fx.shoot(e.from ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); if (spend(a, 'wing', 1)) a.sound.shot(e.weapon, e.end.x, 0, { secondary: true }); },
+  wingFire(a, e) { a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); if (spend(a, 'wing', 1)) a.sound.shot(e.weapon, e.end.x, 0, { secondary: true }); },
   mirrorFire(a, e) { const p = a.game.pilot; a.fx.shoot(body(e.foe, 0.6), e.end ?? { x: p.x, y: 1.5, z: p.z }, e.weapon, { tint: RED, key: 'mirror' }); a.sound.shot(e.weapon, e.foe.x, 0, { secondary: true }); },
   launch(a, e) { const p = e.projectile; if (p.source !== 'main' && spend(a, 'launch', 2)) a.fx.add('glow', p.x, p.y, p.z, { life: 0.12, s0: 0.5, s1: 0.2, r: 2.4, gr: 1.4, b: 0.6, pr: 2 }); },
   impact(a, e) { const p = e.projectile, { fx } = a; if (p.radius > 0) return; fx.hit(p, { x: 0, z: 0 }, { matter: 'none' }, p.weapon, { element: p.element }); fx.sparks(p.x, p.y, p.z, 6, 4, null, elementOf(p.element).color); },
