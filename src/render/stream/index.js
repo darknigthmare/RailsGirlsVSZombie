@@ -4,6 +4,9 @@
 //   Décors   Les maillages fixes posés à la racine d'une carte sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste là, masqué : cachez-le, déplacez-le, le décor suit.
 //            Exceptions prévues : mesh.userData.keep = true (laisse-le tel quel), matières transparentes, ShaderMaterial, objets animés.
 //   Horde    Niveaux de détail (mêmes sommets, moins de triangles), imposteurs au loin, poses moins fréquentes pour les petites silhouettes, élagage par le champ, par la taille et par les immeubles.
+//   Équipages  Plateforme, armes, générateurs et engins du décor : un appel par matière (rigs.js). mesh.userData.solo = true garde un maillage à part.
+//   Reflets  Le miroir ne voit que les grands volumes, les lumières et des doublures d'infectés (layers.js). mesh.userData.mirror = true ou false tranche pour un objet.
+//   Ombres   Décor et équipages portent ombre par des doublures sans matière ; au-delà de la première cascade, un infecté est une carte.
 //   Mémoire  Au changement de partie, ce que la suivante ne demande pas est rendu.
 //   Qualité  Mesure du processeur et de la carte graphique, définition dynamique, paliers par système. Une valeur choisie à la main par le joueur n'est jamais touchée. Rien de brutal pendant un boss.
 //
@@ -28,7 +31,9 @@ import { ChunkStream } from './chunks.js';
 import { Occlusion, occludersOf } from './occlusion.js';
 import { Foes } from './foes.js';
 import { Textures } from './textures.js';
-import { LiveInstances } from './instances.js';
+import { Rigs } from './rigs.js';
+import { Heroine } from './heroine.js';
+import { LENS, sort, unsort } from './layers.js';
 import { compile, prime, Uploader } from './warm.js';
 import { fadeOf } from './fade.js';
 import { forge, forget, trim, deliver, wanted } from './foundry.js';
@@ -44,7 +49,8 @@ export { levelsOf, pickLevel, pickSize, screenSize, rateFor } from './lod.js';
 export { Fades, fadeOf } from './fade.js';
 export { mill, Impostors } from './impostor.js';
 export { DETAIL_GLSL, Textures } from './textures.js';
-export { LiveInstances } from './instances.js';
+export { Rigs } from './rigs.js';
+export { LENS, REFLET, OMBRE, SONDE } from './layers.js';
 export { pool, until, WAIT };
 
 // File commune : quelques millisecondes par image pour tout ce qui peut attendre.
@@ -55,7 +61,7 @@ export function* buildKit(kit, group = new T.Group(), opts) { const all = kit.se
 const STORE = 'dead-siege-machine', frustum = new T.Frustum(), clip = new T.Matrix4(), size = new T.Vector2(), P = new T.Vector3();
 export class Stream {
   constructor(app) {
-    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext()); ChunkStream.upload = g => this.uploader.add(g);
+    this.app = app; const { renderer } = app; this.work = work; this.pool = pool; this.foes = new Foes(this); this.occlusion = new Occlusion(); this.heroine = new Heroine(); this.textures = new Textures(renderer, work, { atlas: app.quality ? 2048 : 1024 }); this.uploader = new Uploader(renderer); this.gpu = new GpuClock(renderer.getContext()); ChunkStream.upload = g => this.uploader.add(g);
     this.history = []; this.quality = start(app.tier ?? app.quality ?? 1); this.base = null; this.pending = true; this.compiled = 0; this.programs = 0; this.last = null; this.panel = null; this.lodOn = true; this.tick = 0; this.missing = 0; renderer.info.autoReset = false; this.view = { height: 720, occlusion: this.occlusion, frustum };
     this.key = e => { if (e.code === 'F8') { e.preventDefault(); this.togglePanel(); } }; globalThis.addEventListener?.('keydown', this.key);
   }
@@ -68,12 +74,17 @@ export class Stream {
   // --- Cartes -------------------------------------------------------------------------------------------------------------------------
   // Prend en charge un décor qui vient d'être construit. Ne bloque pas : la carte s'affiche telle quelle, puis allégée dès que les Workers ont fini.
   enter(world, report) {
-    this.leave(); const root = world?.root ?? world?.group; this.world = world; if (!root) return Promise.resolve(); this.occlusion.set(occludersOf(root)); const s = this.scenery = new Scenery(root, pool, { camera: this.app.camera }); this.instances = new LiveInstances(root);
-    return this.settled = s.build(report).then(() => { if (!s.gone) { this.instances?.scan(); this.updateLate(); } if (!s.gone) s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
+    this.leave(); const root = world?.root ?? world?.group; this.world = world; if (!root) return Promise.resolve(); this.occlusion.set(occludersOf(root)); const s = this.scenery = new Scenery(root, pool, { camera: this.app.camera }); this.props = new Rigs(this.app.scene, this.app.camera, () => [root], { probe: true });
+    return this.settled = s.build(report).then(() => { if (!s.gone) { this.props?.scan(); this.arrange(); this.updateLate(); } if (!s.gone) s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
+  }
+  // Relit la composition de la scène : pièces nouvelles à réunir, objets à classer entre image, reflet et sonde. Rare : le décor bouge plus souvent qu'il ne change.
+  arrange() {
+    const { app } = this, { scene } = app; if (!this.gear && app.carrier) this.gear = new Rigs(scene, app.camera, () => [app.carrier, ...[...(app.gens?.items.values() ?? [])].map(i => i.group)]); this.gear?.scan(); if (this.scenery?.state === 'prêt') this.props?.scan();
+    const skip = new Set([app.pilot?.root, this.gear?.group, this.props?.group]); for (const l of [app.horde?.live?.values() ?? [], app.horde?.corpses ?? []]) for (const e of l) if (e.mesh?.isSkinnedMesh && !e.own?.make) skip.add(e.mesh); sort(scene, { skip, world: [this.world?.root ?? this.world?.group, app.sky?.dome] });
   }
   updateLate() { this.pending = true; }
   // À appeler avant world.dispose().
-  leave() { this.scenery?.dispose(); this.scenery = null; this.instances?.dispose(); this.instances = null; this.occlusion.set([]); this.world = null; this.uploader.queue = []; this.foes.clear(); }
+  leave() { this.scenery?.dispose(); this.scenery = null; this.props?.dispose(); this.props = null; unsort(); this.occlusion.set([]); this.world = null; this.uploader.queue = []; this.foes.clear(); }
 
   // --- Avant une partie ------------------------------------------------------------------------------------------------------------------
   // Fabrique ce que la partie va demander, rend le reste, compile et envoie tout. report(k, texte) reçoit une progression réelle de 0 à 1. ids : espèces et boss déjà connus de l'appelant.
@@ -108,7 +119,7 @@ export class Stream {
   before(dt) {
     const { app, view } = this, { camera, renderer } = app; this.tick++; renderer.info.reset(); renderer.getDrawingBufferSize(size); view.height = size.y; camera.updateMatrixWorld(); clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(clip); this.occlusion.draw(camera);
     if (this.pending) this.push(); if (app.horde) { this.foes.plug(app.horde); this.foes.update(camera, dt, view); } const o = this.occlusion; if (this.scenery) { this.scenery.sync(); for (const b of this.scenery.batches) b.height = size.y; this.scenery.each(p => { p.hidden = o.on && !p.off && p.r < 14 && o.hides(p.x, p.y, p.z, p.r); }); }
-    this.instances?.sync(); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
+    LENS.tick = this.tick; if (this.tick % 24 === 1) this.arrange(); this.gear?.sync(); this.props?.sync(); this.heroine.update(app.pilot, camera, size.y); const sh = app.sun?.shadow; if (sh && 'onTile' in sh === false) sh.onTile = (i, sun) => this.foes.tile(i, sun); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
     this.missing = ChunkStream.missing; this.gpu.begin();
   }
   after(dt = 1 / 60) {
@@ -153,7 +164,7 @@ export class Stream {
       memory: this.memory, bytes: this.memory.total, batches: this.scenery?.batches.length ?? 0, parts: [drawn, all], scenery: this.scenery?.state ?? 'aucun', shelves: shelves(), missing: this.missing };
   }
   async togglePanel() { if (this.panel) { this.panel.remove(); this.panel = null; return; } const { Panel } = await import('./panel.js'); this.panel ??= new Panel(this); }
-  dispose() { this.leave(); globalThis.removeEventListener?.('keydown', this.key); this.panel?.remove(); this.foes.setImpostors(null); this.textures.dispose(); this.uploader.dispose(); this.work.clear(); pool.close(); }
+  dispose() { this.leave(); this.gear?.dispose(); this.heroine.free(); globalThis.removeEventListener?.('keydown', this.key); this.panel?.remove(); this.foes.setImpostors(null); this.textures.dispose(); this.uploader.dispose(); this.work.clear(); pool.close(); }
 }
 const less = cut => 0.7 ** cut, until0 = () => new Promise(r => setTimeout(r, 0));
 export { shareBudget };
