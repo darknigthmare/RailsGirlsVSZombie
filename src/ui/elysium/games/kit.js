@@ -27,7 +27,7 @@ export function halo(g, x, y, r, color, a = 0.5) { const q = g.createRadialGradi
 export function gauge(g, x, y, w, h, k, color = '#e8afd0') { box(g, x, y, w, h, '#0009'); box(g, x, y, w * clamp(k, 0, 1), h, color); }
 export const shade = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => clamp(Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k), 0, 255); return `#${((1 << 24) | (f(n >> 16) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).slice(1)}`; };
 // Bandeau du haut, commun aux douze jeux.
-export function header(g, left, right, k) { fade(g, 0, 0, W, 92, ['#0b0a10e0', '#0b0a1000']); txt(g, left, 34, 38, 30, '#f6eff2', 'left', true); if (right) txt(g, right, W - 250, 38, 26, '#ffcc66', 'right'); if (k !== undefined) gauge(g, 34, 62, 300, 6, k); }
+export function header(g, left, right, k) { fade(g, 0, 0, W, 92, ['#0b0a10e0', '#0b0a1000']); txt(g, left, 34, 38, 30, '#f6eff2', 'left', true); if (right) txt(g, right, W - 300, 38, 26, '#ffcc66', 'right'); if (k !== undefined) gauge(g, 34, 62, 300, 6, k); }
 
 // Allures des vingt pilotes, en dessin plat : peau, cheveux, coupe, haut, bas.
 export const LOOK = {
