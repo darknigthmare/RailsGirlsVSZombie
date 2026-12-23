@@ -1,5 +1,6 @@
 // Dead Downtown : la rue de world.js, plus tout ce qui bouge avec la partie. Bus explosif, façade ouest qui se fissure puis s'ouvre, feux de voitures, foule au loin.
 import * as T from 'three';
+import { grow, hedge, ivy } from './flora.js';
 import { World } from '../world.js';
 import { glow } from '../env.js';
 import { carKit } from './stuff.js';
@@ -34,7 +35,7 @@ export default class extends World {
     this.sky = { cityColor: [0.42, 0.13, 0.22] };
     // Feux de voitures et fumées derrière les toits.
     this.fires.push([-8.4, 0.75, -21.5, 1.5], [-9.2, 0.7, -21.9, 1], [-3.2, 0.7, -29.6, 1.4], [7, 0.8, -60, 2.2], [-31, 30, -52, 9, 1], [28, 34, -78, 12, 1], [-8.6, 1.4, -21.7, 2.6, 1], [-3.4, 1.4, -29.5, 2.4, 1]);
-    this.busFire = this.fires.length; this.fires.push([BUS.x - 1.6, 0.6, BUS.z + 1.6, 2.1], [BUS.x, 0.8, BUS.z, 2.5], [BUS.x + 1.2, 0.7, BUS.z - 2.4, 1.8], [BUS.x, 2.4, BUS.z, 5, 1]);
+    this.busFire = this.fires.length; this.fires.push([BUS.x - 1.6, 0.6, BUS.z + 1.6, 2.1, 0, 1], [BUS.x, 0.8, BUS.z, 2.5, 0, 1], [BUS.x + 1.2, 0.7, BUS.z - 2.4, 1.8, 0, 1], [BUS.x, 2.4, BUS.z, 5, 1, 1]);
     this.fireLight = this.point(0xff7a2a, 60, 16, -7.6, 1.8, -22.4, 1);
 
     // --- Bus --------------------------------------------------------------------------
@@ -81,6 +82,9 @@ export default class extends World {
     for (const [g, n] of [[worn, 5], [ruin, 14]]) for (let i = 0; i < n; i++) { const e = R() < 0.5 ? -1 : 1; g.box(M.rust, 0.16, 0.2, 2 + R() * 3, e * (12.8 + R() * 3.6), 0.35 + R() * 0.8, -4 - R() * 34, (R() - 0.5) * 0.9, R() * 3, R() * 0.5); }
     ruin.rod(M.dark, 0.11, 7, 11, 0.35, -12.6, 0, 0.3, 1.55, 0.07); ruin.box(M.dark, 0.85, 0.14, 0.32, 7.6, 0.4, -13.6, 0.4, 0.4, 0.2); carKit(ruin, M, -14, -33, 1.2, M.burnt, { roll: Math.PI, burnt: true }); carKit(ruin, M, 14.3, -36, 2.1, M.burnt, { burnt: true });
     crowd(this.root, [140, 340, 700][quality], (i, r) => { const q = r(); return [(r() - 0.5) * 24, 0, -58 - q * 78]; });
+    
+    // Végétation : pieds de murs, bordures, fissures ; lierre sur les façades de brique.
+    grow(this, 'herbe', [...hedge(R, [[-17.6, 4, -17.6, -44, 0.5], [17.6, 4, 17.6, -44, 0.5], [-13.7, 2, -13.7, -40, 0.25], [13.7, 2, 13.7, -40, 0.25]], 3), ...hedge(R, [[-12, -30, 4, -34, 1.2], [3, -12, 12, -15, 0.8], [-11, -8, -4, -13, 0.7]], 1.2)]); grow(this, 'seche', hedge(R, [[-17.4, -20, -17.4, -50, 0.7], [17.4, -16, 17.4, -50, 0.7]], 1.4)); grow(this, 'ronce', hedge(R, [[-17.5, -24, -17.5, -40, 0.6], [17.5, -26, 17.5, -40, 0.6]], 1)); ivy(this, [[-17.9, 0, -25.5, Math.PI / 2, 4, 9], [17.9, 0, -30, -Math.PI / 2, 5, 11]], R);
     this.finish();
   }
   tick(t, calm, dt, game) {

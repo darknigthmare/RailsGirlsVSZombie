@@ -52,7 +52,9 @@ export default async function shoot(q0) {
     // Deux images : la première compile, la seconde sert à la capture et aux compteurs.
     const info = renderer.info; info.autoReset = false; let mirror = 0;
     for (let i = 0; i < (app.warm ? 1 : 2); i++) { draw(0.016, true); info.reset(); sky.render(true); world.reflect(camera, fx.hidden); mirror = info.render.calls; app.post.render(dt, app.time, G.uSunDir.value, app.rays); } app.warm = true;
-    window.png = renderer.domElement.toDataURL('image/jpeg', 0.92); return window.info = [`appels ${info.render.calls} (reflet ${mirror})`, `triangles ${Math.round(info.render.triangles / 1000)}k`, `construction ${built} ms`, `programmes ${info.programs.length}`];
+    // Part de la carte seule : pièces présentes et triangles, sans ombres ni reflets.
+    let parts = 0, tris = 0; world.root.traverseVisible(o => { if (o.isMesh) { parts++; const g = o.geometry; tris += (g.index?.count ?? g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); } });
+    window.png = renderer.domElement.toDataURL('image/jpeg', 0.92); return window.info = [`appels ${info.render.calls} (reflet ${mirror})`, `triangles ${Math.round(info.render.triangles / 1000)}k`, `carte seule ${parts} pièces ${Math.round(tris / 1000)}k`, `construction ${built} ms`, `programmes ${info.programs.length}`];
   };
   window.app = app; if (q0.get('hold') !== '1') window.pose(q0.toString()); window.done = true;
 }

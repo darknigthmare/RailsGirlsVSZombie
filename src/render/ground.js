@@ -19,20 +19,24 @@ export const STREET = /* glsl */`
         ballast=step(abs(vW.z),1.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.165,.155)*(.35+1.2*n2(vW.xz*17.)),ballast);gDetail+=ballast*n2(vW.xz*17.)*1.6;
 `;
 
+const BLANK = new T.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
 export class Ground {
   // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
   constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
     this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [384, 768, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
-    const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 } };
+    const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
       crack, key: key + surface.length + polish + puddles, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
-      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch;float gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;
+      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
         float ballast=0.,big=fbm2(vW.xz*.11+2.);
-        ${surface}
+        {${surface}}
+        // Pied des murs et des objets : ombre de contact serrée, puis bas-côté où la crasse et les feuilles s'amassent.
+        vec2 fu=(vW.xz-uFoot.xy)/uFoot.z+.5;if(uFoot.w>0.&&max(abs(fu.x-.5),abs(fu.y-.5))<.49){float c1=textureLod(tFoot,fu,1.2).r,c2=textureLod(tFoot,fu,2.6).r,c3=textureLod(tFoot,fu,4.2).r;gFoot=clamp(c1*.25+c2*.45+c3*.5,0.,1.);
+          float rag=smoothstep(.12,.5,c3+(fbm2(vW.xz*1.3)-.5)*.5)*(1.-c1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.08,.058)*(.6+.9*n2(vW.xz*7.)),rag*.55*(1.-ballast)*uFoot.w);gDetail=mix(gDetail,n2(vW.xz*11.),rag*.4*uFoot.w);diffuseColor.rgb*=1.-.62*gFoot*uFoot.w;}
         // Flaques : elles grandissent avec la pluie.
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
         gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW));
@@ -56,6 +60,15 @@ export class Ground {
     this.mesh.rotation.x = -Math.PI / 2; this.mesh.receiveShadow = true; this.mesh.position.y = y; this.root.add(this.mesh);
   }
 
+  // Carte de contact : la carte vue d'en dessous, sur 1,3 m de haut. Appelée une fois quand le décor est prêt. area : côté couvert en mètres, dirt : force du bas-côté.
+  contact(area = 100, x = 0, z = -14, dirt = 1) {
+    const r = this.renderer, y = this.mesh.position.y, cam = new T.OrthographicCamera(-area / 2, area / 2, area / 2, -area / 2, 0, 1.3), size = [512, 1024, 1024][this.quality], rt = this.foot ??= new T.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), white = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, fog: false });
+    cam.position.set(x, y + 0.03, z); cam.up.set(0, 0, 1); cam.lookAt(x, y + 2, z); cam.updateMatrixWorld(); const off = [], bg = this.scene.background, old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, tone = r.getClearColor(new T.Color()), alpha = r.getClearAlpha();
+    this.scene.traverse(o => { if (o.visible && ((o.isMesh && (!o.material?.isMeshStandardMaterial || o.material.transparent)) || o === this.mesh || o.isPoints || o.isLine)) { off.push(o); o.visible = false; } }); for (const c of this.scene.children) if (c !== this.root && c.visible && !c.isLight) { off.push(c); c.visible = false; }
+    this.scene.overrideMaterial = white; this.scene.background = null; r.shadowMap.autoUpdate = false; r.setClearColor(0, 1); r.setRenderTarget(rt); r.clear(); r.render(this.scene, cam);
+    r.setRenderTarget(old); r.setClearColor(tone, alpha); r.shadowMap.autoUpdate = auto; this.scene.overrideMaterial = null; this.scene.background = bg; for (const o of off) o.visible = true; white.dispose(); this.u.tFoot.value = rt.texture; this.u.uFoot.value.set(x, z, area, dirt);
+  }
+
   // Seconde vue, symétrique par rapport au sol : la rue se reflète vraiment dans ses flaques.
   reflect(camera, hidden) {
     if (G.uWet.value < 0.03 && !this.polish) return;
@@ -73,5 +86,5 @@ export class Ground {
     r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c);
     r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; this.mesh.visible = true; hidden.forEach((h, i) => { h.visible = vis[i]; });
   }
-  dispose() { this.mirror.dispose(); }
+  dispose() { this.mirror.dispose(); this.foot?.dispose(); }
 }
