@@ -2,4 +2,10 @@
 import { setOrder } from '../sim/secondaries.js';
 import { setProfile } from '../sim/platforms.js';
 import { repairArmor } from '../sim/armors.js';
-export const COMMANDS = { setOrder, setProfile, repairArmor, chooseCell: (g, i) => g.mode?.choose?.(g, i) ?? false };
+// Joue une action de menu, méthode de la partie ou commande de cette liste.
+export const perform = (g, name, args) => (COMMANDS[name] ? COMMANDS[name](g, ...args) : g[name](...args));
+// second : la même action, faite par la deuxième joueuse. Seules les actions de menu connues passent.
+export const MENU = ['startDay', 'launchJudgment', 'takeCard', 'reroll', 'build', 'repair', 'repairArmor', 'buyModule', 'buyStall', 'lockStall', 'upgradeGen', 'sellGen', 'chooseCell', 'setOrder'];
+export const COMMANDS = {
+  second: (g, name, ...args) => (MENU.includes(name) && g.seatAct ? g.seatAct(1, () => perform(g, name, args)) : false),
+  setOrder, setProfile, repairArmor, chooseCell: (g, i) => g.mode?.choose?.(g, i) ?? false };
