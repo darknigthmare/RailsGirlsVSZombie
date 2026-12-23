@@ -120,6 +120,22 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 - Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
 - F8 affiche les mesures. Les seuils sont dans `src/render/stream/limits.js`. Aucune mesure n'a encore été faite sur une vraie carte graphique.
 
+## Grand Siège
+
+`new Siege({ map, scale: 'grand' })`. Sans `scale`, rien de ce qui suit n'est actif. Règles dans `src/sim/grand/` : `sheets.js` (une fiche par carte), `place.js` (la fiche devient une carte de simulation), `rules.js` (tous les nombres), `horde.js` (foule du jour), `index.js` (pile, porte, échelles, foule lointaine). Ailleurs, seuls de petits `if (s.grand)`.
+
+Image dans `src/render/maps/grand/` : `base.js` (mur, bastions, portail, pièces mobiles), `crowd.js` (foule lointaine), `pieces.js` (façades, montagnes, voitures, feux…), `common.js` (un thème par carte sans décor sur mesure).
+
+### Ajouter une carte en grand
+
+1. Fiche : une ligne dans `SHEETS`. Les champs sont expliqués en tête de fichier. Garder les citernes hors des voies `roads`, et la porte entre deux bastions.
+2. Nom du lieu : sa traduction dans `src/ui/text/en/words.js`.
+3. Décor : un thème dans `common.js` suffit pour jouer. Pour un décor sur mesure, créer `grand/M0xx.js` qui exporte une classe `extends GrandDecor`, avec `skin()` (matières), `wall()` (le mur), `field()` (le champ de bataille) et `far()` (l'horizon). Il passe devant le thème. Modèles : `M005.js`, `M001.js`, `M018.js`.
+4. Position : `d.at(x, q, y)` place un objet à `q` mètres devant le pied du mur. Laisser libres les voies et les alentours des citernes : `strew` et `cars` le font seuls.
+5. Regarder : `SCALE=grand node tools/qa/maps.mjs …`, de la tourelle et de loin, de jour et de nuit.
+6. Mesurer : `node tools/qa/budget.mjs --q 1 --scale grand --maps M0xx`. Les seuils sont les mêmes qu'en taille normale.
+7. `node --test tests/grand.test.mjs`.
+
 ## Textes anglais et Elysium
 
 - Le catalogue, la campagne et les archives sont écrits en français dans les données. Leur anglais vit dans `src/ui/text/en/`, enregistré par `tables.js` et chargé au premier passage en anglais. `tests/ui-anglais.test.mjs` échoue si un texte manque ou reste en français. `src/data/bible.json` n'est jamais modifié.

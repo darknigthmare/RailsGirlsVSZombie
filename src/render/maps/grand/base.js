@@ -20,7 +20,7 @@ function lump() {
 export class GrandDecor extends Decor {
   constructor(ctx, id, { seed = 5, ground = {}, sky = {} } = {}) {
     super(ctx, { seed, ground: { size: 860, puddles: 0.7, ...ground } }); const m = this.m = grandMap(id); this.H = m.H; this.id = id;
-    this.sky = { fog: 0.34, fogTop: 30, shadow: 54, ...sky }; this.view = { shop: { pos: [-7.5, 5.4, 7.5], look: [5, -1.5, -15], sway: 1.4 } };
+    this.sky = { fog: 0.34, fogTop: 30, shadow: 54, eaves: [], ...sky }; this.view = { shop: { pos: [-7.5, 5.4, 7.5], look: [5, -1.5, -15], sway: 1.4 } };
     this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.moving(); this.crowd = new Crowd(this.root); this.contact = null; this.finish();
   }
   // Point du monde à l'abscisse x, à d mètres devant le rail, à la hauteur y.

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from '../../env.js';
 
 export const pictured = new Set();
-const MAX = 420, O = new T.Object3D(), C = new T.Color(), SKIN = [0x6d6a55, 0x5a5f4c, 0x75655a, 0x4f5458], CLOTH = [0x3a3d46, 0x4a3a30, 0x2f3b3a, 0x5a4c3c, 0x3c2f36, 0x54565a];
+const MAX = 420, O = new T.Object3D(), C = new T.Color(), CLOTH = [0x646a78, 0x7a6350, 0x52686a, 0x92806a, 0x6c5260, 0x8a8c90];
 function body() {
   // [rayon, hauteur, x, y, z, pivot, sens du balancier, teinte 0 peau 1 tissu]
   const parts = [[0.115, 0.1, 0, 1.62, -0.05, 0, 0, 0], [0.19, 0.38, 0, 1.2, 0, 0, 0, 1], [0.085, 0.62, 0.11, 0.42, 0, 0.88, 1, 1], [0.085, 0.62, -0.11, 0.42, 0, 0.88, -1, 1], [0.06, 0.5, 0.27, 1.1, -0.08, 1.42, -1, 0], [0.06, 0.5, -0.27, 1.1, -0.1, 1.42, 1, 0]];
@@ -13,10 +13,10 @@ function body() {
 }
 export class Crowd {
   constructor(root) {
-    const m = pbr({ color: 0xffffff, roughness: 0.92 }, { space: 'object', scale: 3, bump: 0.01, vary: 0.6, grime: 0.6, key: 'grandCrowd', patch: s => {
+    const m = pbr({ color: 0xffffff, roughness: 0.92 }, { space: 'object', scale: 3, bump: 0.01, vary: 0.6, grime: 0.6, key: 'grandCrowd', emissive: '{float rm=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),1.6);totalEmissiveRadiance+=diffuseColor.rgb*.22+(uFogTint*.7+uFogSun*.22+.035)*rm*.8;}', patch: s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLimb;attribute vec4 aGait;varying vec4 vGait;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vGait=vec4(aGait.yzw,aLimb.z);{float sw=sin(aGait.x)*.62*aLimb.y,cs=cos(sw),sn=sin(sw);if(aLimb.x>0.){vec2 q=vec2(transformed.y-aLimb.x,transformed.z);transformed.y=aLimb.x+q.x*cs-q.y*sn;transformed.z=q.x*sn+q.y*cs;}transformed.x+=sin(aGait.x)*.05*transformed.y;transformed.z-=max(0.,transformed.y-.9)*.22;transformed.y+=abs(cos(aGait.x))*.04;}`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGait;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=mix(vec3(.17,.155,.12),vGait.xyz,vGait.w);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGait;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=mix(vec3(.3,.27,.2),vGait.xyz,vGait.w);');
     } });
     this.mesh = new T.InstancedMesh(body(), m, MAX); this.gait = new T.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.gait.setUsage(T.DynamicDrawUsage); this.mesh.geometry.setAttribute('aGait', this.gait); this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false; this.mesh.name = 'foule lointaine'; root.add(this.mesh);
   }

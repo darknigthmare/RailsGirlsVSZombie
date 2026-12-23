@@ -165,6 +165,33 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
 | M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
 
+## Les 20 cartes en Grand Siège
+
+Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. « Commun » veut dire : jouable et reconnaissable, bâti avec des pièces partagées, sans décor sur mesure. Hauteurs, profondeurs et nombres de bastions sont à confirmer (D80).
+
+| Où roule la tourelle | Carte | Famille | Hauteur | Bastions | Profondeur | Ils montent par | Décor |
+|---|---|---|---:|---:|---:|---|---|
+| Viaduc de l’avenue | M001 | Viaduc | 12 m | 8 | 220 m | Échelles | Sur mesure |
+| Toit des urgences | M002 | Toit ou galerie | 14 m | 7 | 190 m | Monte-charges | Commun, à enrichir |
+| Verrière du centre commercial | M003 | Toit ou galerie | 13 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
+| Toit-terrasse du commissariat | M004 | Toit ou galerie | 11 m | 7 | 180 m | Échelles | Commun, à enrichir |
+| Mur d’enceinte | M005 | Rempart | 13 m | 8 | 220 m | Échelles | Sur mesure |
+| Passerelle du terminal | M006 | Viaduc | 11 m | 8 | 250 m | Monte-charges | Commun, à enrichir |
+| Pont ferroviaire | M007 | Viaduc | 18 m | 7 | 200 m | Échelles | Commun, à enrichir |
+| Mezzanine de la grande gare | M008 | Toit ou galerie | 9 m | 6 | 150 m | Monte-charges | Commun, à enrichir |
+| Digue du grand collecteur | M009 | Barrage | 10 m | 7 | 160 m | Échelles | Commun, à enrichir |
+| Passerelle des colonnes | M010 | Viaduc | 16 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
+| Couronne du réacteur | M011 | Barrage | 17 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
+| Galerie du laboratoire | M012 | Toit ou galerie | 10 m | 7 | 160 m | Monte-charges | Commun, à enrichir |
+| Rempart de la forteresse | M013 | Rempart | 15 m | 8 | 240 m | Échelles | Commun, à enrichir |
+| Pont du porte-conteneurs | M014 | Navire | 16 m | 8 | 210 m | Échelles | Commun, à enrichir |
+| Murs du vieux village | M015 | Rempart | 9 m | 7 | 180 m | Échelles | Commun, à enrichir |
+| Crête aux lucioles | M016 | Crête | 12 m | 7 | 190 m | Échelles | Commun, à enrichir |
+| Terrasse des mausolées | M017 | Rempart | 9 m | 7 | 180 m | Échelles | Commun, à enrichir |
+| Barrage gelé | M018 | Barrage | 20 m | 8 | 240 m | Monte-charges | Sur mesure |
+| Falaise du puits | M019 | Crête | 15 m | 7 | 250 m | Monte-charges | Commun, à enrichir |
+| Dernier rempart | M020 | Rempart | 19 m | 9 | 250 m | Échelles | Commun, à enrichir |
+
 ## M001 en détail *(slice)*
 
 Avenue de 60 m de profondeur sur 36 m de large. Le rail longe le trottoir sud sur 28 m. Immeubles de part et d'autre, avenue principale bouchée par un carambolage.

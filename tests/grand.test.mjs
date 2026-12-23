@@ -75,3 +75,10 @@ test('Chaque arme de base touche au pied du mur et au loin', () => {
     assert.ok(hit(5) > 0, `${id} au pied du mur`);
   }
 });
+
+test('chaque lieu et chaque annonce du Grand Siège ont leur anglais', async () => {
+  const { WORDS } = await import('../src/ui/text/en/words.js'), { SHEETS } = await import('../src/sim/grand/sheets.js'), { readFileSync } = await import('node:fs');
+  for (const id in SHEETS) assert.ok(WORDS[SHEETS[id].place], id + ' : ' + SHEETS[id].place);
+  const src = readFileSync(new URL('../src/sim/grand/index.js', import.meta.url), 'utf8'), said = src.split('\n').filter(l => l.includes('this.say(')).flatMap(l => [...l.slice(l.indexOf('this.say(')).matchAll(/'([A-ZÉ][^']*)'/g)].map(m => m[1]));
+  assert.ok(said.length >= 10); for (const text of said) assert.ok(WORDS[text], text);
+});

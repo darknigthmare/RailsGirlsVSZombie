@@ -60,7 +60,7 @@ export function setOrder(s, index, order) { const o = s.secondaries[index]; if (
   s.emit('order', { index, order }); return true; }
 
 const fair = (s, o) => f => f.hp > 0 && !f.untouchable && !f.aboard && !f.hidden && Math.hypot(f.x - o.x, f.z - o.z) < reach(o.w);
-const reach = w => w.range ?? 42;
+const reach = w => w.range ?? 42; // Le Grand Siège donne sa propre portée par `grand.tune`.
 const best = (list, score) => list.reduce((a, f) => { const v = score(f); return !a || v > a.v ? { f, v } : a; }, null)?.f ?? null;
 // Choix de la cible selon la consigne.
 const PICK = {

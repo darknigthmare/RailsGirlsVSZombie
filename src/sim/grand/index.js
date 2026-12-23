@@ -38,7 +38,7 @@ export class Grand {
   // --- Naissance d'un infecté complet ---------------------------------------------------
   // Avant le comportement de l'espèce : points de vie et portée à l'échelle de la foule.
   dress(f, more) {
-    if (f.annexe) return; if (more.hp === undefined) { const k = light(f) ? T.mass.hp : T.heavy.hp; f.hp = f.max = Math.max(1, Math.round(f.max * k)); f.armHp = f.legHp = f.hp * 0.35; }
+    if (f.annexe) return; if (more.hp === undefined) { const k = (light(f) ? T.mass.hp : T.heavy.hp) * (this.tough ?? 1); f.hp = f.max = Math.max(1, Math.round(f.max * k)); f.armHp = f.legHp = f.hp * 0.35; }
     if (f.range > 5) f.range = T.spit;
   }
   born(f) { if (f.high) { f.y += this.map.H; f.high = f.y; } if (f.z > -this.map.foot && !f.boss && !f.annexe && !f.high) f.z = this.map.line(f.x) - this.map.foot - 1; }

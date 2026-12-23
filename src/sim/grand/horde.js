@@ -12,7 +12,7 @@ const draw = (random, list) => { let roll = random() * list.reduce((n, z) => n +
 // → [{ id, at (arrivée devant le mur), lane (emplacement visé), x, z, wave }], le même format que le directeur commun.
 export function tide(s) {
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, i = Math.min(day, rules.days.length) - 1, length = rules.days[i], threat = rules.threat[Math.min(i, rules.threat.length - 1)];
-  const total = Math.floor(TUNING.bodies(threat) * rules.density * rules.crisis), list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
+  const raw = TUNING.bodies(threat) * rules.density * rules.crisis, total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
   const waves = Math.min(7, 2 + Math.ceil(day * 0.5)), out = []; let elites = day < 7 ? 0 : day < 9 ? 1 : 2, last = -1;
   for (let w = 0; w < waves; w++) {
     // Une vague vise un bastion à la fois ; les suivantes changent de bastion. La troisième moitié du jour pousse le plus fort.
@@ -26,10 +26,13 @@ export function tide(s) {
   // Place au loin : ceux qui partent les premiers sont devant.
   out.sort((a, b) => a.at - b.at); const M = s.map, near = M.foot + TUNING.line, deep = M.grand.depth - near;
   out.forEach((e, n) => { const k = n / Math.max(1, out.length - 1); e.z = -(near + 14 + (deep - 16) * Math.min(1, k * 0.85 + e.deep * 0.15)); e.x = Math.max(-M.grand.width, Math.min(M.grand.width, e.x * (1 - 0.15 * k))); delete e.deep; });
+  // La réserve : ceux des jours suivants attendent au fond, serrés par paquets. Ils n'avancent pas aujourd'hui, mais un tir qui porte jusque-là compte.
+  const wait = Math.max(0, Math.round(TUNING.reserve(day)) - out.length), packs = Array.from({ length: 6 }, () => [(random() * 2 - 1) * M.grand.width, deep * (0.45 + random() * 0.6), 7 + random() * 9]);
+  for (let n = 0; n < wait; n++) { const [px, pd, r] = packs[n % packs.length], a = random() * 6.283, q = Math.sqrt(random()) * r; out.push({ id: draw(random, mass).id, at: Infinity, wave: -1, lane: 0, x: Math.max(-M.grand.width - 8, Math.min(M.grand.width + 8, px + Math.cos(a) * q * 1.7)), z: -(near + pd + Math.sin(a) * q), still: true }); }
   return out;
 }
 // Corps simplifié : assez de champs pour être visé, touché et compté.
 export function body(s, e) {
-  const d = INFECTED[e.id], q = SHAPES[e.id], light = d.cost <= TUNING.mass.cost, hp = Math.round(d.hp * (light ? TUNING.mass.hp : TUNING.heavy.hp));
+  const d = INFECTED[e.id], q = SHAPES[e.id], light = d.cost <= TUNING.mass.cost, hp = Math.round(d.hp * (light ? TUNING.mass.hp : TUNING.heavy.hp) * (s.grand.tough ?? 1));
   return { uid: s.nextId++, id: e.id, name: d.name, far: true, tags: d.tags, marks: {}, cost: d.cost, hp, max: hp, h: q.h, r: q.r, head: q.head, x: e.x, y: 0, z: e.z, x0: e.x, z0: e.z, at: e.at, lane: e.lane, wave: e.wave, heading: 0, seed: s.hordeRandom(), speed: 0, stun: 0, slow: 0, slowBy: 0, still: !!e.still };
 }

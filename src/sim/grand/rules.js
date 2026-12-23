@@ -9,7 +9,9 @@ export const TUNING = {
   march: 5.6, rush: 1.9, stride: 1.1, // vitesse de la foule lointaine, puis élan ajouté en plaine aux petits et aux gros (m/s)
   days: d => Math.round(d + 16), credits: 2,
   bodies: threat => 48 + threat * 1.9, // budget du jour avant densité et crise
-  mass: { cost: 2, share: 0.74, hp: 0.33, dps: 1 }, heavy: { hp: 0.75 },
+  // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
+  crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.35,
+  reserve: day => Math.min(280, 190 + day * 10), mass: { cost: 2, share: 0.74, hp: 0.33, dps: 1 }, heavy: { hp: 0.75 },
   pile: { need: H => Math.round(8 + H * 0.45), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
   gate: { from: 2, hp: 900, step: 90, share: 0.24, delay: 4, warn: 0.4 },
