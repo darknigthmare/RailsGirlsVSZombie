@@ -24,12 +24,14 @@ export const G = {
   uFront: { value: new T.Vector4(0, -1, 900, 0) }, uFrontTint: { value: new T.Color(0.4, 0.25, 0.12) }, uGlowPos: { value: new T.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new T.Color(0, 0, 0) },
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
   uSunCol: { value: new T.Color(1, 1, 1) }, uSunTrue: { value: new T.Vector3(0, 0.2, -1) }, uMoonDir: { value: new T.Vector3(0, 0.4, -1) }, uHour: { value: 18 }, uNight: { value: 0.5 }, uLamps: { value: 1 }, uCover: { value: 0.4 }, uExposure: { value: 1.12 },
-  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 }
+  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 },
+  // uAirCut : part de la lueur du soleil déjà rendue par les volumes, mètres d'air limpide devant la caméra, part du lointain qui perce toujours. Réglé par post.js.
+  uAirCut: { value: new T.Vector3(0, 0, 0) }
 };
 
 // Brume : hauteur, nappes qui dérivent, front qui avance, lueur des tirs. Un éclair l'éclaire tout entière.
 export const FOG = /* glsl */`
-uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5];
+uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5],uAirCut;
 // Couleur de l'air vers l'horizon, dans une direction : c'est celle du ciel derrière. Les lointains s'y fondent.
 vec3 airColor(vec3 d){vec2 h=normalize(vec2(-d.z,d.x)+1e-5);return max(vec3(0.),uAirRing[0]+uAirRing[1]*h.x+uAirRing[2]*h.y+uAirRing[3]*(h.x*h.x-h.y*h.y)+uAirRing[4]*2.*h.x*h.y);}
 float fogH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -39,9 +41,9 @@ vec3 airFog(vec3 col,vec3 w,vec3 cam){
   float hA=max(cam.y,0.)/uFogTop,hB=max(w.y,0.)/uFogTop,dh=hB-hA;
   float avg=abs(dh)<1e-3?exp(-hA):(exp(-hA)-exp(-hB))/dh,dens=uFog;
   if(uBank>.01){vec2 a=cam.xz+r.xz*.45,o=uCloudOff*22.;dens*=max(.1,1.+uBank*(fogN(a*.07+o)+fogN(w.xz*.11+o*1.6)-1.)*2.2*exp(-max(w.y,0.)*.16));}
-  float f=1.-exp(-l*dens*avg);
+  float f=(1.-exp(-max(l-uAirCut.y,0.)*dens*avg))*(1.-uAirCut.z);
   float s=pow(max(dot(d,uSunDir),0.),5.);
-  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55;
+  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55*(1.-uAirCut.x);
   if(dot(uGlowCol,vec3(1.))>.001){vec3 q=cam-uGlowPos.xyz;float b=dot(d,q),k=1./sqrt(max(dot(q,q)-b*b,.12));col+=uGlowCol*k*(atan((l+b)*k)-atan(b*k))*min(dens,.08);}
   col=mix(col,air,clamp(f,0.,1.));
   if(uFront.w>1e-4){float b=dot(w.xz,uFront.xy)-uFront.z;b=min(max(b,0.),l);float vol=fogN(vec2(dot(w.xz,vec2(-uFront.y,uFront.x))*.05+uCloudOff.x*9.,w.y*.07-uCloudOff.x*4.));col=mix(col,uFrontTint*(.55+.7*vol+uFlashLight*1.5+s*.4),1.-exp(-b*uFront.w*exp(-max(w.y-45.,0.)*.03)));}
