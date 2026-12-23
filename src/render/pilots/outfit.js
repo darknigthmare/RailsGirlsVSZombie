@@ -1,0 +1,63 @@
+// Tenues : lit une recette, choisit la variante du niveau, garantit la sous-couche opaque, ajoute la signature de l'héroïne et rend l'atelier prêt à coudre.
+import { bible } from '../../sim/core.js';
+import { RECIPES } from '../../data/costumes.js';
+import { Tailor } from './tailor.js';
+import { PIECES, parse } from './pieces.js';
+import { HEROES } from './heroes.js';
+import { MAT, SLOT } from './shader.js';
+
+export const LEVELS = ['Tactical', 'Glamour', 'Ecchi', 'Ecchi accentué'], COLOR_NAMES = ['primaire', 'secondaire', 'bordures', 'métal', 'motifs', 'émission'];
+const MATTERS = ['coton', 'denim', 'cuir', 'latex', 'vinyle', 'satin', 'dentelle', 'maille', 'tactique', 'composite', 'metal', 'holo', 'velours', 'fourrure'], WORDS = { latex: 'latex synthétique', tactique: 'textile tactique', metal: 'métal', holo: 'fibre holographique' };
+export const COSTUMES = Object.fromEntries(RECIPES.trim().split('\n').map(line => {
+  const [id, colors, recipe] = line.split('|'), c = bible.costumes[id], mats = MATTERS.filter(m => new RegExp(`\\b${m}\\b`).test(recipe)).map(m => WORDS[m] ?? m);
+  return [id, { id, name: c.name, collection: c.collection, recipe, materials: mats, colors: colors.trim().split(/\s+/).map(h => parseInt(h, 16)) }];
+}));
+const byName = Object.fromEntries(Object.values(COSTUMES).map(c => [c.name, c.id])), signature = (hero, i) => byName[Object.values(bible.heroes).find(h => h.name === hero)?.outfits[i]] ?? 'C001';
+// Anciens noms de tenue gardés comme raccourcis.
+export const OUTFITS = { Tactical: { of: h => signature(h, 0), level: 0 }, Glamour: { of: h => signature(h, 1), level: 1 }, Cyber: { of: () => 'C081', level: 1 }, Gothic: { of: () => 'C101', level: 1 }, Maid: { of: () => 'C203', level: 1 }, Summer: { of: () => 'C131', level: 2 } };
+export const resolve = (hero, costume, level) => { const a = OUTFITS[costume], id = a ? a.of(hero) : COSTUMES[costume] ? costume : byName[costume] ?? signature(hero, 0), l = typeof level === 'number' ? level : LEVELS.indexOf(level); return { id, level: l >= 0 && l <= 3 ? l : a?.level ?? 2 }; };
+
+// Version Tactical : combinaison couvrante sous la tenue, complétée selon la collection.
+const COVER = {
+  'Bikini Squad': 'sous F latex + ceinture n tactique poches basse + gants n latex mitaines', Monokini: 'sous S latex + ceinture n tactique poches basse + gants n latex', 'Glamour Lingerie': 'sous n maille + veste P satin fermee revers low=0.96 + pantalon n satin slim + bottes n cuir y=0.36 h=0.03',
+  Nightwear: 'sous n maille + veste P maille fermee zip low=0.96 + pantalon P maille rentre + bottes n cuir y=0.3', 'Bunny Squadron': 'sous n latex + short n cuir + ceinture n tactique poches basse', 'Fitness Girls': 'sous n latex + ceinture n tactique basse sans', 'Combat Maid': 'sous n latex', 'Medical Glamour': 'sous S latex', 'Evening Elegance': 'sous n maille + manches n maille u0=0.1'
+};
+// Signature de chaque héroïne : pièces complètes, version légère, puis pièces de la tenue qui la remplacent.
+const SIGN = {
+  lunettesAviateur: ['lunettes M front aviateur', 'lunettes M front aviateur', ['lunettes', 'visiere', 'casque', 'oreilles', 'coiffe', 'couronne']], epauliereRaven: ['epaulieres n M metal n=3 droite + epaulieres n M metal n=1 gauche r=0.85', 'epaulieres n M metal n=1 droite r=0.8', ['epaulieres', 'epaulettes', 'ballons', 'cape', 'peignoir']],
+  visiere: ['visiere E + cables E', 'cables E', ['visiere']], capeEpaule: ['cape P M velours gauche len=0.52 g=1', 'epaulettes M', ['cape', 'capelet', 'ailes', 'peignoir', 'manteau', 'epaulettes', 'epaulieres', 'kimono']], ceintureOutils: ['ceinture n outils basse off=0.026', 'collier M engrenage', ['ceinture', 'tablier', 'kimono', 'peignoir']],
+  etuiFusil: ['etui n', 'boucles M losange', ['ailes', 'cape', 'sac', 'reacteur', 'lames', 'manteau', 'peignoir']], masqueGaz: ['masqueCou n E', 'ras n clous', ['masquette', 'foulard', 'col']], briquetScene: ['briquet M', 'briquet M', []], brassardMedical: ['brassard w B droit !croix off=0.022', 'boucles B !croix r=0.008', ['brassard', 'kimono', 'peignoir', 'epaulieres']],
+  bandeauSport: ['bandeau w S', 'bandeau w S', ['bandeau', 'casque', 'casquette', 'chapeau', 'coiffe', 'couronne', 'beret', 'calot', 'bonnet', 'oreilles']], microCasque: ['microcasque w', 'microcasque w', ['audio', 'casque']], canneEpee: ['canne n', 'collier M goutte B', ['fourreau']], droneEpaule: ['drone S', 'drone S', ['epaulieres', 'ailes', 'cape', 'reacteur']],
+  hacheDos: ['hache n', 'collier M losange', ['ailes', 'reacteur', 'sac', 'lames', 'peignoir']], foulard: ['foulard F triangle', 'bandeau S noue', ['foulard', 'col', 'cravate', 'jabot', 'papillon', 'bandeau', 'casque', 'chapeau', 'couronne']], lunettesFines: ['lunettes n fines', 'lunettes n fines', ['lunettes', 'visiere', 'masquette']],
+  casqueBras: ['casqueHanche w S', 'collier M ailes', ['fourreau', 'peignoir', 'kimono']], fourreau: ['fourreau n B', 'fleur F r=0.026 n=1', ['fourreau']], guitareDos: ['guitare n', 'collier M note', ['ailes', 'reacteur', 'sac', 'lames', 'cape', 'peignoir', 'traine']], jointsLumineux: ['joints E', 'joints E', []]
+};
+const LIGHT = new Set(['Bikini Squad', 'Monokini', 'Glamour Lingerie', 'Nightwear', 'Evening Elegance', 'Bunny Squadron']);
+const DEPTH = { coeur: 1.262, droit: 1.288, v: 1.3, plongeant: 1.2, licou: 1.3, carre: 1.305, bateau: 1.338 };
+
+// Liste des pièces portées pour une tenue, un niveau et une héroïne.
+export function piecesOf(id, level, hero) {
+  const c = COSTUMES[id], lines = parse(c.recipe).filter(a => a.on.includes(String(level))), has = n => lines.some(a => a.name === n), extra = (text, unless = []) => { if (!unless.some(has)) lines.push(...parse(text)); };
+  if (level === 0 && COVER[c.collection]) for (const a of parse(COVER[c.collection])) { const same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
+  if (level === 0 && !has('sous') && !has('combi')) extra('sous n');
+  if (!['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has)) extra('bottes n cuir y=0.3');
+  // Sous-couche : toujours là, opaque, dessinée selon le décolleté.
+  if (!has('soutif') && !has('body')) { const t = lines.find(a => a.name === 'corset' && !a.f.has('sous')) ?? lines.find(a => a.name === 'top') ?? lines.find(a => a.name === 'combi'), n = t?.k.neck ?? (t?.name === 'corset' ? 'coeur' : ''), d = t?.k.d ?? DEPTH[n] ?? 1.33; lines.push(...parse(`soutif B satin ${n === 'v' || n === 'plongeant' || n === 'licou' || has('chemise') || has('kimono') ? 'plongeant' : 'bandeau'} cache d=${Math.min(1.272, d - 0.014).toFixed(3)}`)); }
+  if (!has('culotte') && !has('body')) lines.push(...parse('culotte B satin c=0.35 b=0.75'));
+  const s = SIGN[HEROES[hero]?.sig]; if (s) { const text = LIGHT.has(c.collection) ? s[1] : s[0], alt = s[2].some(has); if (!alt) lines.push(...parse(text)); else if (s[1] !== s[0] && !s[2].includes(parse(s[1])[0].name) && !has(parse(s[1])[0].name)) lines.push(...parse(s[1])); }
+  return lines;
+}
+
+const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, border: 2, glow: 5, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
+const num = v => (typeof v === 'string' ? parseInt(v.replace('#', ''), 16) : v);
+const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 44 && Math.abs(hue) < 26 ? a.reduce((v, x, i) => v * 256 + Math.round(x * [0.66, 0.6, 0.58][i]), 0) : c; };
+export function palette(id, hero, colors) {
+  const p = COSTUMES[id].colors.slice(), h = HEROES[hero]; if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
+  // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit.
+  for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
+  return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
+}
+export function tailorFor(id, level, hero) {
+  const t = new Tailor(), c = { level, hero, id }; for (const a of piecesOf(id, level, hero)) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
+  return t;
+}
+export { MAT, SLOT, SIGN };

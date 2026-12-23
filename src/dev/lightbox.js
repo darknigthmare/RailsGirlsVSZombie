@@ -1,0 +1,36 @@
+// Boîte d'essai de la lumière : une rue réduite à quelques volumes, sans carte ni personnages. Sert à juger fuites, rebonds, ombres et reflets en quelques secondes.
+// studio.html?kind=light&q=2&night=1&neon=1&lamp=1&spot=1 | off=ssgi,ssr : éléments éteints | frames=24 | show=gi,ao,ssr,hit,contact,beam,speed : tampon affiché seul | move=1 : tout bouge
+import { gi } from '../render/gi/index.js';
+import { U } from '../render/gi/inject.js';
+import { pass, draw } from '../render/gi/pass.js';
+import * as T from 'three';
+import { G } from '../render/env.js';
+import { Post } from '../render/post.js';
+
+const SHOW = { gi: 'texture(tA,vec3(vUv,0.)).rgb*.5', ao: 'vec3(texture(tA,vec3(vUv,0.)).a)', ssr: 'texture(tA,vec3(vUv,1.)).rgb', hit: 'vec3(texture(tA,vec3(vUv,1.)).a)', contact: 'vec3(texture(tA,vec3(vUv,2.)).r)', beam: 'texture(tB,vUv).rgb*3.', speed: 'vec3(abs(texture(tC,vUv).xy)*40.,0.)' };
+// Ciel uni, en harmoniques : zénith et horizon.
+function skySH(up, low) { const s = G.uSH.value; s.forEach(v => v.set(0, 0, 0)); for (const [i, k] of [['x', 0], ['y', 1], ['z', 2]]) { s[0][i] = (up[k] + low[k]) / 2 / 0.282095; s[1][i] = (up[k] - low[k]) / 2 / 0.325735; } }
+export default async function box(q0) {
+  const level = Number(q0.get('q') ?? 2), graphics = Object.fromEntries((q0.get('off') ?? '').split(',').filter(Boolean).map(k => [k, false])), log = []; let t0 = performance.now(); const mark = k => { const t = performance.now(); log.push(`${k} ${Math.round(t - t0)} ms`); console.log('étape', log.at(-1)); t0 = t; };
+  const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500), sun = new T.DirectionalLight(0xffe2c4, 2), fill = new T.DirectionalLight(0xa9b8ff, 0.8), hemi = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55); sun.castShadow = true; scene.add(sun, sun.target, fill, hemi);
+  const root = new T.Group(); scene.add(root); const add = (g, m, x, y, z, to = root) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; }, cube = (w, h, d) => new T.BoxGeometry(w, h, d), mat = (color, roughness = 0.9, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness });
+  const dome = new T.Mesh(new T.SphereGeometry(300, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { a: { value: new T.Vector3() }, b: { value: new T.Vector3() } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 a,b;void main(){gl_FragColor=vec4(mix(b,a,max(normalize(d).y,0.)),0.);}' })); scene.add(dome);
+  add(cube(60, 0.4, 60), mat(0x55565c, 0.28), 0, -0.2, -10); add(cube(1.2, 12, 40), mat(0x8a4038), -7, 6, -12); add(cube(1.2, 12, 40), mat(0x8f8a80), 7, 6, -12); add(cube(16, 9, 1), mat(0x6d7a70), 0, 4.5, -30);
+  // Une pièce ouverte sur un seul côté : elle doit rester sombre.
+  add(cube(5, 0.3, 6), mat(0x908a80), 4, 3.1, -14); add(cube(0.3, 3, 6), mat(0x908a80), 1.6, 1.5, -14); add(cube(2, 3, 0.3), mat(0x908a80), 5.5, 1.5, -11.1); add(cube(5, 3, 0.3), mat(0x908a80), 4, 1.5, -17);
+  for (let i = 0; i < 7; i++) add(new T.CapsuleGeometry(0.28, 1.15, 4, 10), i % 2 ? new T.MeshToonMaterial({ color: 0xb8a090 }) : mat(0x6a7d62), -4 + i * 1.25, 0.86, -6 - (i % 3) * 3); add(cube(1.4, 1.1, 1.4), mat(0xb0b4ba, 0.22, 1), -3.4, 0.55, -4.5); add(new T.SphereGeometry(0.7, 24, 16), mat(0xd0d4da, 0.12, 1), 2.2, 0.7, -4.2);
+  const neon = add(cube(0.12, 0.5, 3.6), new T.MeshBasicMaterial({ color: new T.Color(5, 0.5, 2.6) }), -6.2, 3.2, -9), lamp = new T.PointLight(0xffb066, 40, 14, 1.8), spot = new T.SpotLight(0xbfd4ff, 160, 22, 0.36, 0.5, 1.6); lamp.position.set(3, 3.8, -21); spot.position.set(-5.5, 7, -20); spot.target.position.set(-1, 0, -14); scene.add(lamp, spot, spot.target); neon.userData.light = { color: 0xff3fa8, power: 26, range: 11, offset: [0.4, 0, 0] };
+  const turning = new T.InstancedMesh(cube(0.5, 0.5, 0.5), mat(0xc8a040), 6), M = new T.Matrix4(); turning.userData.velocity = turning.userData.noGI = true; turning.frustumCulled = false; root.add(turning); const spin = t => { for (let i = 0; i < 6; i++) { M.makeRotationY(t * 3 + i).setPosition(Math.sin(t * 2 + i) * 3, 2.4, -9 - i); turning.setMatrixAt(i, M); } turning.instanceMatrix.needsUpdate = true; gi.track(turning); }; mark('scène');
+  const pmrem = new T.PMREMGenerator(renderer), envScene = new T.Scene(); envScene.add(new T.Mesh(dome.geometry, new T.ShaderMaterial({ ...{ side: T.BackSide, uniforms: dome.material.uniforms, vertexShader: dome.material.vertexShader, fragmentShader: dome.material.fragmentShader } })));
+  const post = new Post(renderer, scene, camera, level, graphics), app = { renderer, scene, camera, sun, fill, sky: {}, world: { root }, time: 0, air: { dull: 1, fog: 0 } }, show = {}; mark('chaîne');
+  window.pose = search => {
+    const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), night = num('night', 0), up = night ? [0.012, 0.016, 0.045] : [0.16, 0.27, 0.62], low = night ? [0.05, 0.035, 0.06] : [0.8, 0.7, 0.62]; dome.material.uniforms.a.value.fromArray(up); dome.material.uniforms.b.value.fromArray(low); skySH(up, low.map(v => v * 0.6)); scene.environment = pmrem.fromScene(envScene, 0, 0.1, 400, { size: 64 }).texture; scene.environmentIntensity = 1.15; mark('ciel');
+    sun.position.set(...(q.get('sun') ?? '-14,26,8').split(',').map(Number)); sun.intensity = num('power', night ? 0.35 : 2.4); sun.color.set(night ? 0x9fb8ff : 0xffe2c4); G.uFog.value = num('fog', 0.006); G.uFogTop.value = 16; G.uSunDir.value.copy(sun.position).normalize(); neon.visible = num('neon', 1) > 0; lamp.visible = num('lamp', 1) > 0; spot.visible = num('spot', 1) > 0; fill.intensity = num('fill', 0.8);
+    const [x, y, z, a, b, c] = (q.get('cam') ?? '0.5,2.4,5,0,1.6,-12').split(',').map(Number); camera.position.set(x, y, z); camera.lookAt(a, b, c); post.cut(); const n = num('frames', 16), gl = renderer.getContext(), px = new Uint8Array(4);
+    for (let i = 0; i < n; i++) { app.time += 0.016; if (num('move', 0)) { spin(app.time * 2); camera.position.x = x + i * 0.02; } else if (!i) spin(0); gi.update(app, 0.016); if (!i) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); mark('sondes'); } post.render(0.016, app.time, G.uSunDir.value, 0.6); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i < 3 || i === n - 1) mark(`image ${i}`); }
+    const k = q.get('show'); if (SHOW[k]) { show[k] ??= pass({ tA: U.tGiScreen, tB: null, tC: null }, `uniform sampler2DArray tA;uniform sampler2D tB,tC;void main(){o=vec4(pow(max(${SHOW[k]},0.),vec3(.4545)),1.);}`); show[k].uniforms.tB.value = post.volume?.beam.texture; show[k].uniforms.tC.value = post.target.textures[2]; draw(renderer, show[k], null); }
+    window.png = renderer.domElement.toDataURL('image/jpeg', 0.93); return window.info = log.splice(0);
+  };
+  window.app = Object.assign(app, { post }); if (q0.get('hold') !== '1') window.pose(q0.toString()); window.done = true;
+}

@@ -49,12 +49,12 @@ shape('B003', 'humanoide', 3.4, 1, 0.3, [...upright(3.4, 0.85, 0.3), p('hook', '
     'Tire la plateforme vers lui'], tangled: ['stuck', 'Crochet pris dans la charpente, ouverture'] }, {
     notes: 'b.pull = -1, 0, 1 pendant reel ; hook visible pendant hook, reel et tangled (chaîne du corps vers b.hookAt {x, z}).' });
 
-shape('B004', 'humanoide', 2.7, 0.8, 0.22, [...upright(2.7, 0.46, 0.22), p('podium', 'plate', 0, 0.45, 0.75, 0.6), p('medals', 'weak', 0.18, 2, 0.42, 0.2, { off: true })], {
+shape('B004', 'humanoide', 2.7, 0.8, 0.22, [...upright(2.7, 0.46, 0.22), p('podium', 'plate', 0, 0.45, 0.75, 0.6), p('medals', 'weak', 0.18, 2, 0.42, 0.34, { off: true })], {
   order: ['channel', 'Bras tendu, donne ses ordres, ne combat pas'], command: ['idle', 'Derrière ses officiers, presque intouchable'], exposed: ['kneel',
     'Plus d’officier : il panique, ouverture'], designate: ['channel', 'Désigne une cible à l’artillerie, fusée éclairante'], reloading: ['stuck', 'Batterie en recharge, ouverture'] }, {
     annexes: ['officier'], notes: 'medals visible pendant les ouvertures.' });
 
-shape('B005', 'humanoide', 2.5, 0.6, 0.2, [...upright(2.5, 0.42, 0.2), p('heart', 'weak', 0.12, 1.75, 0.34, 0.26, { off: true })], {
+shape('B005', 'humanoide', 2.5, 0.6, 0.2, [...upright(2.5, 0.42, 0.2), p('heart', 'weak', 0.12, 1.75, 0.34, 0.34, { off: true })], {
   disguised: ['walk', 'Blouse d’hôpital, bras levés comme les survivants : ne pas tirer'], fooled: ['roar', 'On a tiré trop tôt : il s’enfuit en riant'], reveal: ['windup',
     'Le visage se fend, il se dévoile'], lunge: ['strike', 'Bondit sur un générateur'], exposed: ['stuck', 'Déplié et vulnérable, ouverture'],
   vents: ['channel', 'À genoux devant une bouche d’aération, ses appendices sont ailleurs'], recoil: ['down', 'Tous les appendices coupés, ouverture'], closed: ['channel',
@@ -242,7 +242,7 @@ export const ANNEXES = {
   survivant: { name: 'Survivant', of: 'B005', h: 1.75, r: 0.27, head: 0.15, text: 'Un vrai civil adulte, bras levés. Il ne faut pas lui tirer dessus ; touché, il se couche et rampe à l’abri' },
   appendice: { name: 'Appendice', of: 'B005', h: 2.4, r: 0.45, head: 0.3, parts: [p('tip', 'weak', 0, 2.1, 0.3, 0.32), p('mid', 'torso', 0, 1.3, 0.1, 0.4), p('root', 'torso', 0, 0.5, 0,
     0.45)], text: 'Bras de chair sorti d’une grille ou du sol, enroulé vers un générateur (aussi pour Omega)' },
-  copie: { name: 'Copie', of: 'B005', h: 2.1, r: 0.32, head: 0.18, text: 'Double inachevé du Patient Zero, mains tendues, filament de soin vers lui' },
+  copie: { name: 'Copie', of: 'B005', h: 2.1, r: 0.36, head: 0.24, text: 'Double inachevé du Patient Zero, mains tendues, filament de soin vers lui' },
   morceau: { name: 'Morceau de roi', of: 'B008', h: 2.9, r: 0.75, head: 0.28, text: 'Quart du Split King, éclat de couronne différent sur chacun (foe.quarter = 1 à 3)' },
   chien: { name: 'Chien de Cerberus', of: 'B011', h: 2, r: 0.85, head: 0.34, parts: dog, text: 'Même gabarit que B011 en phase I. foe.fallen = à terre' },
   essaim: { name: 'Essaim-écran', of: 'B013', h: 4, r: 2.6, head: 0.5, fly: 1.5, parts: [-2.6, -1.3, 0, 1.3, 2.6].map((x, i) => p('cloud' + i, 'torso', x, 2 + (i % 2) * 0.9, 0, 1.15)),
