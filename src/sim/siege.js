@@ -388,7 +388,7 @@ export class Siege {
   walk(f, goal, dt, factor = 1) {
     const dx = goal.x - f.x, dz = goal.z - f.z, l = Math.hypot(dx, dz) || 1, turn = Math.atan2(dx, dz) - f.heading; f.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 5);
     if (l <= f.range + 0.5) return true; const v = f.speed * factor * (f.slow > 0 ? 1 - f.slowBy : 1) * Math.max(0.2, 1 + this.sum('foeSpeed', { foe: f })); let vx = dx / l, vz = dz / l;
-    for (const o of this.map.obstacles ?? []) { const ox = f.x - o.x, oz = f.z - o.z, d = Math.hypot(ox, oz), near = o.r + f.r + 0.6; if (d < near && d > 1e-3 && !f.y) { const s = ox * vz - oz * vx < 0 ? -1 : 1, k = (near - d) / 0.6; vx += ox / d * k + (s * oz / d) * 0.8; vz += oz / d * k - (s * ox / d) * 0.8; } }
+    for (const o of this.map.obstacles ?? []) { const ox = f.x - o.x, oz = f.z - o.z, d = Math.hypot(ox, oz), near = o.r + f.r + 0.6; if (d < near && d > 1e-3 && !f.y) { const s = ox * vz - oz * vx < 0 ? 1 : -1, k = (near - d) / 0.6; vx += ox / d * k + (s * oz / d) * 0.8; vz += oz / d * k - (s * ox / d) * 0.8; } }
     f.x += vx * v * dt; f.z += vz * v * dt; return false;
   }
   stepFoes(dt) {
