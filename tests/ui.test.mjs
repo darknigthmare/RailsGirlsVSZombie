@@ -1,3 +1,6 @@
+import { COMMANDS } from '../src/ui/commands.js';
+import { armorRepairCost } from '../src/sim/armors.js';
+import { copied } from '../src/sim/heroes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -101,4 +104,21 @@ test('modes : chaque option se dessine, se règle et rend une valeur du bon type
     const conf = {}; assert.ok(modeOption(null, top, conf).raw.length > 40, m.id);
     for (const o of top.type === 'group' ? top.values : [top]) { const id = top.type === 'group' ? `${top.key}.${o.key}` : o.key, p = place(m, conf, id); assert.equal(p.o, o, id); const v = readOption(o, o.type === 'range' ? String(o.max) : o.type === 'bool' ? true : ''); if (o.type === 'range') assert.equal(v, o.max); if (Array.isArray(o.value)) assert.ok(Array.isArray(v)); }
   }
+});
+
+test('Aurora choisit la signature qu’elle copie, parmi les héroïnes recrutées', () => {
+  setLang('fr'); globalThis.innerWidth = 1280; const profile = new Profile(), options = { ...defaults(), hero: 'Aurora', copy: 'Nyx' }, app = { profile, options, config: {}, controls: { key: a => a }, scene3d() {}, choose(k, v) { options[k] = v; } }, p = { tab: 'hero' }, ui = { app, p, stack: [{}], now: SCREENS.loadout, draw() {} };
+  for (const n of ['Aurora', 'Raven']) profile.data.heroes[n].unlocked = true; profile.data.heroes.Nyx.unlocked = false;
+  SCREENS.loadout.enter(ui, p); assert.equal(options.copy, 'Ashley', 'une héroïne non recrutée revient à Ashley'); const html = SCREENS.loadout.view(ui, p).raw, list = [...html.matchAll(/data-act="copy" data-arg="(\w+)"/g)].map(m => m[1]);
+  assert.ok(list.includes('Raven') && list.includes('Ashley')); assert.ok(!list.includes('Aurora') && !list.includes('Nyx')); SCREENS.loadout.on.copy(ui, 'Raven'); assert.equal(options.copy, 'Raven');
+  for (const c of [{ mode: 'MODE001', map: 'M001' }, { mode: 'MODE002', chapter: 2 }]) { const g = new Siege(live(profile, prepare(profile, { seed: 2, hero: 'Aurora', weapon: 'W001', copy: 'Raven', ...c }))); assert.equal(copied(g).name, 'Raven', c.mode); }
+  options.hero = 'Ashley'; assert.doesNotMatch(SCREENS.loadout.view(ui, p).raw, /data-act="copy"/);
+});
+
+test('boutique : l’armure se répare au prix affiché, sinon le bouton est grisé, et la reprise le rejoue', async () => {
+  setLang('fr'); const plain = prepare(new Profile(), { seed: 4, hero: 'Ashley', weapon: 'W001', armor: 'ARM02', map: 'M001', mode: 'MODE001' }), make = c => new Siege(live(new Profile(), c)), g = make(plain), j = new Journal(plain), app = { game: g, options: defaults(), sound: { play() {} }, consume() {}, store() {}, act(n, ...a) { const ok = COMMANDS[n](g, ...a); if (ok) j.act(n, ...a); return ok; } }, ui = { app, draw() {} };
+  const show = () => SCREENS.shop.view(ui, {}).raw.match(/<button[^>]*data-act="armor"[^>]*>[\s\S]*?<\/button>/)[0]; assert.match(show(), /disabled/); assert.match(show(), /intacte/);
+  const worn = c => { const s = make(c); s.armorHp = 40; return s; }; g.armorHp = 40; const cost = armorRepairCost(g), had = g.credits; assert.ok(cost > 0); g.credits = cost - 1; assert.match(show(), /disabled/); SCREENS.shop.on.armor(ui); assert.equal(g.armorHp, 40);
+  g.credits = had; assert.ok(had >= cost); assert.doesNotMatch(show(), /disabled/); assert.ok(show().includes(String(cost))); SCREENS.shop.on.armor(ui); assert.equal(g.armorHp, 100); assert.equal(g.credits, had - cost);
+  const r = await replay(j.text(g), worn, STEP, undefined, undefined, COMMANDS); assert.equal(r.game.armorHp, 100); assert.equal(r.game.credits, g.credits);
 });

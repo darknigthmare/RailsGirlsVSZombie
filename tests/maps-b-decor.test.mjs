@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { Siege } from '../src/sim/siege.js';
+import '../src/render/gi/index.js'; // la lumière globale enveloppe toutes les matières, comme dans le jeu
 
 // Dessin en deux dimensions factice : seules les mesures de texte comptent.
 const pen = new Proxy({ measureText: s => ({ width: String(s).length * 80 }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({
   addColorStop() {} }) }, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => pen }) };
 const IDS = ['M007', 'M008', 'M010', 'M011', 'M012', 'M013', 'M015'], renderer = new Proxy({ shadowMap: {}, capabilities: { getMaxAnisotropy: () => 8 } }, {
-  get: (o, k) => (k in o ? o[k] : k === 'getRenderTarget' ? () => null : () => {}), set: () => true });
+  get: (o, k) => (k in o ? o[k] : k === 'getRenderTarget' ? () => null : k === 'getClearColor' ? c => c : k === 'getClearAlpha' ? () => 1 : () => {}), set: () => true });
 
 for (const id of IDS) test(`${id} : décor complet`, async () => {
   const { default: Decor } = await import(`../src/render/maps/${id}.js`), scene = new T.Scene(), decor = new Decor({ scene, renderer, quality: 1 });
@@ -23,6 +24,14 @@ for (const id of IDS) test(`${id} : décor complet`, async () => {
   });
   assert.equal(bad, '', 'position non finie'); assert.ok(lights <= 16, `${lights} lumières`); assert.ok(marked > 5, `${marked} sources signalées`);
     assert.ok(chunks >= 3, `${chunks} zones`); assert.ok(tris < 1.6e6, `${Math.round(tris)} triangles`);
+  // Shaders assemblés comme dans le jeu : clé calculable, aucun uniforme déclaré deux fois, aucun double moins venu d'un nombre négatif.
+  const shaders = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) if (m) shaders.add(m); });
+  for (const m of shaders) {
+    assert.equal(typeof m.customProgramCacheKey(), 'string'); let code = m.fragmentShader ?? '';
+    if (m.isMeshStandardMaterial) { const c = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(c, renderer); code = c.fragmentShader; }
+    const names = [...code.replace(/\/\/.*/g, '').matchAll(/uniform\s+(?:highp\s+|mediump\s+)?\w+\s+([^;]+);/g)].flatMap(x => x[1].split(',').map(n => n.replace(/\[.*|=.*/g, '').trim()));
+    const twice = names.filter((n, i) => names.indexOf(n) !== i); assert.deepEqual([...new Set(twice)], [], 'uniformes en double'); assert.ok(!/--\d/.test(code), 'double moins dans un shader');
+  }
   // Une journée complète : le décor suit la partie sans se tromper, puis à un jour où tout est tombé.
   for (const day of [1, 9]) {
     const game = new Siege({ map: id, seed: 5 }); game.phase = 'construction'; game.day = day; game.startDay();

@@ -1,7 +1,7 @@
 // Capture chaque écran. Usage : node tools/qa/screens.mjs <dossier> [écrans séparés par des virgules] [1280x720,1920x1080,844x390] [paramètres d'adresse]
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createServer } from 'vite';
+import { serve } from './serve.mjs';
 import { slot } from './studio.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'shots', only = '', sizes = '1280x720', extra = ''] = process.argv.slice(2);
 // Chaque étape prépare l'état voulu puis ouvre l'écran. rich : un profil avancé, pour voir les écrans pleins.
@@ -17,18 +17,18 @@ const STEPS = {
   shop0: `${start}`, fight, pause: `${fight};a.pause(true)`, report: `${evening};a.setMode('shop');a.ui.shop()`, card: `${evening};a.setMode('shop');a.ui.go('card',{},{reset:true})`, shop: `${evening};g.takeCard(g.offers[0]?.id);g.gens[0].hp*=.5;g.gens[1].hp*=.15;a.setMode('shop');a.ui.go('shop',{},{reset:true})`, won: end(true), lost: end(false)
 };
 const RICH = () => { const a = window.siege, d = a.profile.data; for (const k of Object.keys(d.resources)) d.resources[k] = 48250; for (const n in d.heroes) d.heroes[n].unlocked = true; for (let i = 1; i <= 8; i++) d.campaign.done[i] = { score: 80, rank: 'A', crisis: 'I', times: 1 }; d.campaign.chapter = 9; for (let i = 1; i <= 34; i++) d.codex.infected['Z' + String(i).padStart(3, '0')] = i * 37; d.codex.bosses.B001 = 2; d.campaign.archives = ['ARC001', 'ARC002', 'ARC009']; };
-await slot(); const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); await server.listen(); const url = server.resolvedUrls.local[0]; mkdirSync(out, { recursive: true });
+await slot(); const server = await serve(), url = server.url; mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0; const list = only && only !== 'tout' ? only.split(',') : Object.keys(STEPS);
 for (const size of sizes.split(',')) {
-  const [width, height] = size.split('x').map(Number), touch = height < 500, page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), errors = []; page.setDefaultTimeout(180000);
+  const [width, height] = size.split('x').map(Number), touch = height < 500, page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), errors = []; page.setDefaultTimeout(600000);
   page.on('pageerror', e => errors.push(e.stack?.slice(0, 500) ?? String(e))); page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /streaming|horde|décor|mise en route/.test(m.text()))) errors.push(m.text().slice(0, 700)); });
-  await page.goto(`${url}?manual&q=0&ratio=${width > 1500 ? 0.45 : 0.6}&${extra}`); await page.waitForFunction(() => window.siege?.ready0 || window.siege?.mode === 'title', null, { timeout: 560000 }).catch(async e => { console.log('chargement arrêté :', await page.evaluate(() => document.querySelector('#load')?.innerText).catch(String), errors.slice(0, 4).join('\n---\n')); await page.screenshot({ path: `${out}/echec.png` }).catch(() => {}); process.exit(1); }); await page.evaluate(RICH);
+  await page.goto(`${url}?manual&q=0&ratio=${width > 1500 ? 0.45 : 0.6}&${extra}`); await page.waitForFunction(() => { if (window.siege?.failed) throw new Error('échec'); return window.siege?.mode === 'title'; }, null, { timeout: 1500000 }).catch(async e => { console.log('chargement arrêté :', await page.evaluate(() => document.querySelector('#load')?.innerText).catch(String), errors.slice(0, 4).join('\n---\n')); await page.screenshot({ path: `${out}/echec.png` }).catch(() => {}); process.exit(1); }); await page.evaluate(RICH);
   for (const id of list) {
     if (!STEPS[id]) { console.log('écran inconnu', id); continue; } const t = Date.now(); errors.length = 0;
     const over = await page.evaluate(async code => { const a = window.siege; a.paused = false; document.querySelector('#toasts').replaceChildren(); await new Function('a', `return (async()=>{${code}})()`)(a); document.querySelector('#load').classList.add('off'); for (let i = 0; i < 3; i++) { a.advance(0.03); a.draw(0.4); } await new Promise(r => setTimeout(r, 350));
       // Débordements : un élément plus large que l'écran, ou un texte coupé par sa boîte.
       const out = []; for (const n of document.querySelectorAll('#menu *, #hud *')) { const r = n.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 2 || r.left < -2) && !n.closest('svg,.tabs') && !out.length) out.push(`${n.tagName}.${n.className}`); if (n.matches('button,.go,.ghost,dd,b') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth && getComputedStyle(n).display !== 'inline' && getComputedStyle(n).textOverflow !== 'ellipsis') out.push(`coupé ${n.className} « ${n.textContent.trim().slice(0, 30)} »`); } return [...new Set(out)].slice(0, 5); }, STEPS[id]).catch(e => { errors.push(String(e).slice(0, 700)); return []; });
-    await page.screenshot({ path: `${out}/${id}-${size}.png`, timeout: 90000 }).catch(e => errors.push(String(e).slice(0, 200))); bad += errors.length; console.log(id, size, Date.now() - t, 'ms', over.length ? 'DÉBORDE ' + over.join(' | ') : '', [...new Set(errors)].slice(0, 3).join('\n---\n'));
+    await page.screenshot({ path: `${out}/${id}-${size}.png`, timeout: 300000 }).catch(e => errors.push(String(e).slice(0, 200))); bad += errors.length; console.log(id, size, Date.now() - t, 'ms', over.length ? 'DÉBORDE ' + over.join(' | ') : '', [...new Set(errors)].slice(0, 3).join('\n---\n'));
   }
   await page.close();
 }

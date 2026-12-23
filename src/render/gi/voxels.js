@@ -33,7 +33,7 @@ export class Voxels {
   // root : décor. min : coin bas de la grille. À dérouler jusqu'au bout ; le résultat n'est publié qu'à la fin.
   *build(root, min) {
     this.min.copy(min); this.color.fill(0); const { n } = this; let work = 0, solid = 0;
-    const meshes = []; root.traverseVisible?.(o => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.noGI && o.geometry?.attributes.position) meshes.push(o); });
+    const meshes = []; root.traverseVisible?.(o => { if (o.isMesh && !o.isBatchedMesh && !o.isSkinnedMesh && !o.userData.noGI && o.geometry?.attributes.position) meshes.push(o); });
     for (const o of meshes) {
       const g = o.geometry, pos = g.attributes.position, ix = g.index, mats = Array.isArray(o.material) ? o.material : null; if (pos.isInterleavedBufferAttribute && g.isInstancedBufferGeometry) continue; if (g.isInstancedBufferGeometry) continue; o.updateWorldMatrix(true, false); if (!g.boundingSphere) g.computeBoundingSphere();
       const list = mats ? g.groups.map(k => [surface(mats[k.materialIndex]), k.start, k.count]) : [[surface(o.material), 0, ix ? ix.count : pos.count]], copies = o.isInstancedMesh ? o.count : 1;

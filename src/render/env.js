@@ -24,12 +24,14 @@ export const G = {
   uFront: { value: new T.Vector4(0, -1, 900, 0) }, uFrontTint: { value: new T.Color(0.4, 0.25, 0.12) }, uGlowPos: { value: new T.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new T.Color(0, 0, 0) },
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
   uSunCol: { value: new T.Color(1, 1, 1) }, uSunTrue: { value: new T.Vector3(0, 0.2, -1) }, uMoonDir: { value: new T.Vector3(0, 0.4, -1) }, uHour: { value: 18 }, uNight: { value: 0.5 }, uLamps: { value: 1 }, uCover: { value: 0.4 }, uExposure: { value: 1.12 },
-  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 }
+  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 },
+  // uAirCut : part de la lueur du soleil déjà rendue par les volumes, mètres d'air limpide devant la caméra, part du lointain qui perce toujours. Réglé par post.js.
+  uAirCut: { value: new T.Vector3(0, 0, 0) }
 };
 
 // Brume : hauteur, nappes qui dérivent, front qui avance, lueur des tirs. Un éclair l'éclaire tout entière.
 export const FOG = /* glsl */`
-uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5];
+uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5],uAirCut;
 // Couleur de l'air vers l'horizon, dans une direction : c'est celle du ciel derrière. Les lointains s'y fondent.
 vec3 airColor(vec3 d){vec2 h=normalize(vec2(-d.z,d.x)+1e-5);return max(vec3(0.),uAirRing[0]+uAirRing[1]*h.x+uAirRing[2]*h.y+uAirRing[3]*(h.x*h.x-h.y*h.y)+uAirRing[4]*2.*h.x*h.y);}
 float fogH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -39,9 +41,9 @@ vec3 airFog(vec3 col,vec3 w,vec3 cam){
   float hA=max(cam.y,0.)/uFogTop,hB=max(w.y,0.)/uFogTop,dh=hB-hA;
   float avg=abs(dh)<1e-3?exp(-hA):(exp(-hA)-exp(-hB))/dh,dens=uFog;
   if(uBank>.01){vec2 a=cam.xz+r.xz*.45,o=uCloudOff*22.;dens*=max(.1,1.+uBank*(fogN(a*.07+o)+fogN(w.xz*.11+o*1.6)-1.)*2.2*exp(-max(w.y,0.)*.16));}
-  float f=1.-exp(-l*dens*avg);
+  float f=(1.-exp(-max(l-uAirCut.y,0.)*dens*avg))*(1.-uAirCut.z);
   float s=pow(max(dot(d,uSunDir),0.),5.);
-  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55;
+  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55*(1.-uAirCut.x);
   if(dot(uGlowCol,vec3(1.))>.001){vec3 q=cam-uGlowPos.xyz;float b=dot(d,q),k=1./sqrt(max(dot(q,q)-b*b,.12));col+=uGlowCol*k*(atan((l+b)*k)-atan(b*k))*min(dens,.08);}
   col=mix(col,air,clamp(f,0.,1.));
   if(uFront.w>1e-4){float b=dot(w.xz,uFront.xy)-uFront.z;b=min(max(b,0.),l);float vol=fogN(vec2(dot(w.xz,vec2(-uFront.y,uFront.x))*.05+uCloudOff.x*9.,w.y*.07-uCloudOff.x*4.));col=mix(col,uFrontTint*(.55+.7*vol+uFlashLight*1.5+s*.4),1.-exp(-b*uFront.w*exp(-max(w.y-45.,0.)*.03)));}
@@ -83,6 +85,9 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvO=position;vON=normal;vWear=aWear.xy;vUvM=uv;${count > 1 ? 'vBlend=aBlend;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
+        #ifdef USE_BATCHING
+        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;vO+=batchingMatrix[3].xyz*.37;
+        #endif
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
         #endif
@@ -91,7 +96,7 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2;${NOISE}${FOG}${COVER}
         #define vSN ${world ? 'vWN' : 'vON'}
         vec3 bumpN(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p);float f=gl_FrontFacing?1.:-1.;vec3 r1=cross(b,n),r2=cross(n,a);float det=dot(a,r1)*f;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
+        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.),gUx=vec2(1.,0.),gUy=vec2(0.,1.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${lobes ? LIGHT : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
@@ -108,7 +113,7 @@ export function pbr(opts = {}, detail = {}) {
         ${stamps ? `{float dr=gMicro,dm=0.,dw=gWet;${matter ? 'stamps(vW,wn,diffuseColor.rgb,gRough,gMetal,dw);' : 'float r0=.5,r1=.5;stamps(vW,wn,diffuseColor.rgb,r1,dm,dw);gMicro+=(r1-r0)*1.1;gEdge=max(gEdge,dm);'}}` : ''}
         ${fine && world ? `{float ft=vW.y-uP2.w;gOcc*=mix(1.,.52+.48*smoothstep(-.02,.55,ft),(1.-smoothstep(.2,.6,abs(wn.y)))*step(-.05,ft));}` : ''}
         ${rain ? `{float run=smoothstep(.08,.6,max(uRain,uWet*.7-.25))*gOut*uP2.x*(1.-smoothstep(16.,34.,distance(cameraPosition,vW)));if(run>.01){int i=axis(wn);vec2 uv=axUv(vW,i,-1.)*3.1,ux=axUv(dFdx(vW),i,-1.)*3.1,uy=axUv(dFdy(vW),i,-1.)*3.1;float side=1.-smoothstep(.3,.75,upN);vec4 h=textureGrad(tHgt,vec3(uv,LDROPS),ux,uy);float rv=textureGrad(tMsk,vec3(uv+vec2(0.,uTime*.11),LDROPS),ux,uy).z*side;
-          float dp=h.z*(1.-.6*side);vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,smoothstep(.03,.12,dp)));}
+          float dp=h.z*(1.-.6*side)*(1.-smoothstep(4.,12.,distance(cameraPosition,vW)));vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,.3*smoothstep(.03,.12,dp)));}
           float mud=smoothstep(.62,.0,vW.y-uP2.w)*(1.-upN)*smoothstep(.1,.7,uWet)*gOut;mud*=smoothstep(.35,.7,n3(vW*vec3(9.,6.,9.))+mud*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.042,.03),mud*.55*uP2.x);}` : ''}
         diffuseColor.rgb*=1.-.42*gWet${matter ? '*(1.-gMetal)' : ''};
         if(uFrost>.01){float fr=uFrost*gOut*smoothstep(.62,.3,n3(vW*7.)*.6+n3(vW*31.)*.4-uFrost*.3-.15*upN)*uP2.y;fr*=.55+.45*n3(vW*90.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.72,.82),fr*.75);gCov=fr*.6;}
@@ -127,7 +132,7 @@ export function pbr(opts = {}, detail = {}) {
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
-        ${lobes ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
+        ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
       .replace('#include <fog_fragment>', '')
@@ -152,7 +157,7 @@ export function lightCone(color, length = 7, radius = 3, { top = 0.2, power = 1,
     vertexShader: 'varying vec3 vP,vN2,vV,vWp;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vV=-m.xyz;vN2=normalMatrix*normal;vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*m;}',
     fragmentShader: `varying vec3 vP,vN2,vV,vWp;uniform vec3 uC;uniform float uTime,uLen,uOn,uRain,uSnowFall,uSandFall;${NOISE}${FOG}
       void main(){float f=pow(abs(dot(normalize(vN2),normalize(vV))),2.2),h=clamp(1.+vP.y/uLen,0.,1.);
-      float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+n2(vec2(dot(vWp.xz,vec2(9.,7.)),vWp.y*.8+uTime*17.)))+uSnowFall*.1+uSandFall*.12;
+      float sx=dot(vWp.xz,vec2(9.,7.));float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+mix(.5,n2(vec2(sx,vWp.y*.8+uTime*17.)),smoothstep(.9,.25,fwidth(sx))))+uSnowFall*.1+uSandFall*.12;
       gl_FragColor=vec4(uC*uOn*f*h*h*(.045+min(uFog,.07)*2.2+fall)*dust*smoothstep(0.,2.5,length(vV)),1.);}`
   });
   const mesh = new T.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.on = m.uniforms.uOn; return mesh;

@@ -47,20 +47,20 @@ void main(){
   if(kind<.5){col*=.88+.24*gr;h=fine*.10;rough=clamp(rough+(gr-.5)*.25,.05,1.);}
   else if(kind<1.5){vec2 w=an.x>.6?vP.zy:an.y>.6?vP.xz:vP.xy;float rings=n2(vec2(w.x*2.2,w.y*26.)+gr*2.);col*=.72+.5*rings;h=rings*.35;rough+=(.5-rings)*.2;}
   else if(kind<2.5){float s=n2(uv*vec2(3.,90.));col*=.8+.35*s;float wear=smoothstep(.62,.8,gr);col=mix(col,col*vec3(.55,.42,.34),wear*.5);rough=clamp(rough+(s-.5)*.22+wear*.3,.08,1.);h=s*.12;}
-  else if(kind<3.5){vec2 w=uv*230.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;}
+  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;}
   else if(kind<4.5){vec2 q=uv*vec2(3.3);float g=max(line(q.x,.03),line(q.y,.03));float v=h21(floor(q+.5));col*=.86+.24*v;col=mix(col,col*.45,g);h=-g*.8;rough=mix(rough,.8,g);}
   else if(kind<5.5){float s=n3(vP*13.);col*=.72+.5*gr;float holes=smoothstep(.80,.86,s);col*=1.-.3*holes;float form=line(uv.x*.8,.012);col*=1.-.25*form;h=gr*.8-holes*.5;}
   else if(kind<6.5){vec2 q=an.x>.6?vP.zy:vP.xy;float v=h21(floor(vC.xy*50.));float mode=floor(v*4.);vec3 k=vC;if(mode<1.)emi=glyphs(fract(q*1.3),k,uTime);else if(mode<2.){float y=.5+.28*sin(q.x*9.+uTime*2.)*n2(vec2(q.x*4.+uTime,1.));emi=k*(smoothstep(.05,.0,abs(fract(q.y*1.4)-y))+.12+.12*line(q.x*6.,.04)+.12*line(q.y*6.,.04));}
     else if(mode<3.){float b=h21(vec2(floor(q.x*14.),floor(uTime*3.)));emi=k*(step(fract(q.y*1.4),b*.8)*step(.2,fract(q.x*14.))+.1);}else emi=mix(k,k.zxy,.5+.5*sin(q.y*3.+uTime*.6))*(.45+.35*n2(q*5.+uTime*.3));emi*=glowK*(.92+.08*sin(vP.y*190.));col=vec3(.01);}
   else if(kind<7.5){float f=.96+.04*sin(uTime*37.+vC.x*40.)*step(.93,n2(vec2(uTime*2.,vC.y*9.)));emi=vC*glowK*f*mix(.12,1.,uOn);}
   else if(kind<8.5){vec2 w=vP.xz;float a=n2(w*3.+uTime*.35),b=n2(w*6.3-uTime*.5);float c=pow(1.-abs(a-b)*1.6,9.);emi=vC*(.16+.5*c)*uOn;h=(a+b)*1.6;rough=.03;col=vC*.35;}
-  else if(kind<9.5){col*=.65+.7*gr;h=gr*.4;}
+  else if(kind<9.5){float l=n3(vP*21.),m=n3(vP*9.+3.);col*=mix(vec3(.34,.42,.36),vec3(1.12,1.05,.8),smoothstep(.25,.75,l*.6+m*.4));h=l*1.6+gr*.4;}
   else if(kind<10.5){vec2 q=vP.xz*1.35,i=floor(q);float g=max(line(q.x,.035),line(q.y,.035));float t=floor(uTime*2.);float on=h21(i+t*3.7);vec3 k=mix(vec3(1.,.18,.5),mix(vec3(.1,.8,1.),vec3(1.,.65,.12),step(.66,h21(i+t))),step(.36,h21(i*3.+t)));emi=k*pow(on,3.)*(1.-g)*glowK*(.5+uBeat)*mix(1.,.45,uCalm);col=vec3(.04);h=-g*.5;}
   else if(kind<11.5){vec2 q=uv*vec2(4.2,9.);q.x+=step(1.,mod(q.y,2.))*.5;float g=max(line(q.x,.05),line(q.y,.1));col*=.7+.5*h21(floor(q+.5))+.2*(gr-.5);col=mix(col,vec3(.22,.2,.19),g);h=-g+gr*.3;}
   else if(kind<12.5){vec2 q=vP.xz*2.6;float d=abs(fract(q.x)-.5)+abs(fract(q.y)-.5);col*=mix(.62,1.18,smoothstep(.30,.36,d)*(1.-smoothstep(.62,.68,d)))*(.85+.3*fine);h=fine*.6;}
   else if(kind<13.5){if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;float f=pow(1.-abs(dot(N,V)),3.);emi=vC*(.05+f*.4+glowK*.8);}
   else if(kind<14.5){float f=n3(vec3(vP.x*7.,vP.y*5.-uTime*2.6,vP.z*7.));emi=mix(vec3(1.,.22,.03),vec3(1.,.82,.35),f)*glowK*(.6+.7*f);}
-  else if(kind<15.5){float s=fbm3(vec3(vP.x*.35,vP.y*1.6+fbm3(vP*.3)*2.4,1.));float st=n3(vec3(vP.x*1.8,vP.y*2.4,2.));col*=.45+1.05*s;float stone=smoothstep(.66,.7,st);col=mix(col,col*1.9+.012,stone);h=s*2.+stone*1.5;}
+  else if(kind<15.5){float s=fbm3(vec3(vP.x*.35,vP.y*1.6+fbm3(vP*.3)*2.4,1.));float st=n3(vec3(vP.x*1.8,vP.y*2.4,2.));col*=.45+1.05*s;float stone=smoothstep(.55,.85,st)*(.6+.4*gr);col=mix(col,col*1.35+.006,stone);h=s*2.4+stone*1.2+gr*.5;}
   else if(kind<16.5){vec2 q=an.y>.6?vP.xz:uv.yx;float b=floor(q.y*5.2);float off=h11(b)*3.;float g=max(line(q.y*5.2,.03),line(q.x*.55+off,.006));float ring=n2(vec2(q.x*2.+off*9.,q.y*42.));col*=(.70+.42*h21(vec2(b,floor(q.x*.55+off+.5))))*(.8+.35*ring);col=mix(col,col*.25,g);h=-g+ring*.15;rough=clamp(rough+(ring-.5)*.2,.1,1.);}
   else if(kind<17.5){col*=.97+.06*gr;}
   else if(kind<18.5){float s=n2(vec2(atan(vQ.x,vQ.z)*34.,vQ.y*7.));col*=.55+.75*s;h=s*.5;}

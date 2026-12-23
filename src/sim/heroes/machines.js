@@ -9,16 +9,16 @@ export default {
     passive: { stats: { damage: (s, c) => (c?.area ? 0.1 : 0) + ((c?.foe?.ranged ?? 0) > s.time && isMain(c) ? 0.25 : 0) }, on: { hit: (s, c) => { if (isSecondary(c) || c.source === 'drone') c.foe.ranged = s.time + 4; } } },
     // Les secondaires tirent sur sa cible ; la batterie d'appui ajoute un obus léger par seconde.
     active: { seconds: 6, start: (s, input) => { s.focus = aimFoe(s, input); s.focusLeft = s.active.left; K(s).battery = 0.2; if (s.focus) s.emit('mark', { foe: s.focus, kind: 'order', seconds: s.active.left }); }, step: (s, dt) => {
-      const k = K(s); if (!s.focus) { s.focus = threat(s); s.focusLeft = s.active.left; } if ((k.battery -= dt) > 0 || !s.focus) return; k.battery = 1; s.emit('launch', { projectile: { kind: 'shell', x: s.focus.x, y: 12, z: s.focus.z, vx: 0, vy: -30, vz: 0, life: 0.4 } }); burst(s, s.focus, 2, 28 * skillPower(s), { source: 'secondary', kind: 'shell' });
+      const k = K(s); if (!s.focus) { s.focus = threat(s); s.focusLeft = s.active.left; } if ((k.battery -= dt) > 0 || !s.focus) return; k.battery = 1; s.emit('launch', { projectile: { kind: 'shell', x: s.focus.x, y: 12, z: s.focus.z, vx: 0, vy: -30, vz: 0, life: 0.4 } }); burst(s, s.focus, 2, 12 * skillPower(s), { source: 'secondary', kind: 'shell' });
     } },
-    signature: { seconds: 4, start: s => { K(s).shells = { left: 5, wait: 0 }; }, step: (s, dt, input) => { const k = K(s).shells; if (!k?.left || (k.wait -= dt) > 0) return; k.left--; k.wait = 0.7; shell(s, aimPoint(s, input), 4, 170 * signaturePower(s), 0.5); } },
+    signature: { seconds: 4, start: s => { K(s).shells = { left: 5, wait: 0 }; }, step: (s, dt, input) => { const k = K(s).shells; if (!k?.left || (k.wait -= dt) > 0) return; k.left--; k.wait = 0.7; shell(s, aimPoint(s, input), 4, 140 * signaturePower(s), 0.5); } },
     // La parade annule les coups pendant une seconde, puis vient la riposte.
     defense: { damage: 600, use: s => { s.ghost = Math.max(s.ghost ?? 0, s.time + 1); s.emit('shield', { target: s.pilot, points: 0, kind: 'parry' }); } }
   },
   Mei: {
     passive: { on: { setup: escort, dayStart: escort } },
-    active: { seconds: 10, start: s => reveal(s, s.active.left * skillPower(s)), effect: { stats: { damage: (s, c) => (c?.foe && elite(c.foe) ? 0.1 : 0) } } },
-    signature: { seconds: 12, start: s => { for (let i = 0; i < 8; i++) addDrone(s, 'gun', { life: s.signature, power: 0.28 * signaturePower(s) }); } },
+    active: { seconds: 10, start: s => reveal(s, s.active.left * skillPower(s)) },
+    signature: { seconds: 12, start: s => { for (let i = 0; i < 8; i++) addDrone(s, 'gun', { life: s.signature, power: 0.1 * signaturePower(s) }); } },
     defense: { damage: 320, text: 'petit gardien qui écarte les envahisseurs 6 s', use: (s, f, p) => { addDrone(s, 'guard', { life: 6, power: p }); s.buff('guard', 6, { id: 'guard', stats: { noGrip: 1 } }); } }
   },
   Iris: {

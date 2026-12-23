@@ -7,7 +7,7 @@ import { Work, until, budgetFor } from '../src/render/stream/schedule.js';
 import { linePlan, gridPlan, ringPlan, evictable, ringOf, ChunkStream } from '../src/render/stream/chunks.js';
 import { Shelf, Scope } from '../src/render/stream/cache.js';
 import { Occlusion, occludersOf } from '../src/render/stream/occlusion.js';
-import { decide, start, guessTier, MIN_SCALE } from '../src/render/stream/quality.js';
+import { decide, start, guessTier, MIN_SCALE, floorOf } from '../src/render/stream/quality.js';
 import { pickLevel, pickSize, rateFor, levelsOf, screenSize } from '../src/render/stream/lod.js';
 import { Quad, levelFor } from '../src/render/stream/textures.js';
 import { RECIPES } from '../src/render/stream/recipes.js';
@@ -68,7 +68,7 @@ test('étagère : bornée, compte ses utilisateurs, libère', () => {
 test('occlusion : prudente derrière un mur', () => {
   const o = new Occlusion(), c = new T.PerspectiveCamera(55, 16 / 9, 0.1, 200); c.position.set(0, 2, 10); c.lookAt(0, 2, 0); c.updateMatrixWorld(); o.set([{ matrix: new T.Matrix4().makeTranslation(0, 5, 0), size: [12, 10, 1] }]); o.draw(c);
   assert.ok(o.hides(0, 2, -20, 1)); assert.ok(!o.hides(0, 2, 4, 1), 'devant'); assert.ok(!o.hides(30, 2, -20, 1), 'à côté'); assert.ok(!o.hides(12.5, 2, -10, 1.5), 'au bord'); assert.ok(!o.hides(0, 2, 0, 1), 'dedans');
-  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1);
+  const k = new Kit(), m = new T.MeshStandardMaterial(); k.box(m, 10, 12, 8, 3, 6, -20); k.box(m, 1, 1, 1, 0, 0, 0); k.box(new T.MeshStandardMaterial({ transparent: true }), 10, 12, 8, 3, 6, -20); assert.equal(occludersOf(k.build()).length, 1); const twin = new T.Group(); twin.add(k.build().clone()); twin.updateMatrixWorld(true); assert.doesNotThrow(() => o.set(occludersOf(twin)), 'décor cloné'); assert.equal(o.boxes.length, 1);
 });
 test('qualité : la définition d’abord, puis les systèmes, jamais en boucle', () => {
   const run = (s, m, sec, o) => { const out = []; for (let i = 0; i < sec * 60; i++) { const r = decide(s, m, 1 / 60, o); if (r) out.push(r); } return out; };
@@ -93,7 +93,7 @@ test('atlas de textures : place rendue, niveaux du flou au fin', () => {
 });
 test('décor réuni : suit les états et les déplacements, tout est rendu', async () => {
   const root = new T.Group(), m = new T.MeshStandardMaterial(), box = (x, n = 4) => new T.Mesh(new T.BoxGeometry(2, 2, 2, n, n, n).translate(x, 0, 0), m), a = box(0), b = box(30), state = new T.Group(), c = box(-30), moving = box(0); moving.position.y = 5; state.add(c); state.visible = false; root.add(a, b, state, moving); const s = await new Scenery(root, pool, { camera: new T.PerspectiveCamera() }).build(); assert.equal(s.batches.length, 1); const on = () => s.batches[0].parts.filter(p => !p.off).reduce((n, p) => n + p.count, 0) / 3; s.sync(); assert.equal(on(), 2 * 192); assert.equal(a.layers.mask, 0); assert.equal(moving.layers.mask, 1);
-  state.visible = true; s.sync(); assert.equal(on(), 3 * 192); b.visible = false; s.sync(); assert.equal(on(), 2 * 192); a.position.x = 1; s.sync(); assert.equal(on(), 192); assert.equal(a.layers.mask, 1, 'l’objet déplacé reprend la main'); root.remove(state); s.sync(); assert.equal(on(), 0); const cam = new T.PerspectiveCamera(50, 1, 0.1, 100); cam.position.z = 20; cam.updateMatrixWorld(); s.batches[0].select(cam, true, 720); assert.equal(s.batches[0]._multiDrawCount, 0); s.dispose(); assert.equal(root.children.filter(o => o.isBatchedMesh).length, 0);
+  state.visible = true; s.sync(); assert.equal(on(), 3 * 192); b.visible = false; s.sync(); assert.equal(on(), 2 * 192); a.position.x = 1; s.sync(); assert.equal(on(), 192); assert.equal(a.layers.mask, 1, 'l’objet déplacé reprend la main'); root.remove(state); s.sync(); assert.equal(on(), 0); const cam = new T.PerspectiveCamera(50, 1, 0.1, 100); cam.position.z = 20; cam.updateMatrixWorld(); s.batches[0].select(cam, true, 720); assert.equal(s.batches[0]._multiDrawCount, 0); s.dispose(); assert.equal(b.layers.mask, 1); assert.equal(root.children.filter(o => o.isBatchedMesh).length, 0);
 });
 test('répétitions réunies : un seul appel, places suivies', () => {
   const root = new T.Group(), m = new T.MeshStandardMaterial(), l = [0, 1, 2, 3, 4].map(i => { const o = new T.Mesh(new T.BoxGeometry(1, 1, 1), m); o.position.x = i * 2; root.add(o); return o; }); root.add(new T.Mesh(new T.BoxGeometry(2, 1, 1), m)); root.updateMatrixWorld(true); assert.equal(repeats(root).length, 1); const s = new LiveInstances(root); s.scan(); s.sync(); const q = s.sets[0].m, M = new T.Matrix4(); q.getMatrixAt(3, M); assert.equal(M.elements[12], 6); l[3].position.x = 50; l[1].visible = false; root.updateMatrixWorld(true); s.sync(); q.getMatrixAt(3, M); assert.equal(M.elements[12], 50); q.getMatrixAt(1, M); assert.equal(M.elements[0], 0); s.dispose(); assert.ok(!root.children.includes(q));
@@ -101,4 +101,12 @@ test('répétitions réunies : un seul appel, places suivies', () => {
 test('tâches : repli sur le fil principal, seuils du rapport', async () => {
   const g = new T.SphereGeometry(1, 20, 12), r = await pool.run('cut', { ...data(g), cell: 5 }); assert.ok(r.parts.length > 0 && pool.local > 0); await assert.rejects(pool.run('inconnue', {}));
   assert.deepEqual(judge({ calls: 10, triangles: 1e5, bytes: 1e6, leakGeometries: 0 }), []); assert.deepEqual(judge({ calls: 1e5, cpu: 99 }).map(b => b.key), ['calls']); assert.ok(judge({ cpu: 99 }, true).length === 1); assert.equal(percentile([3, 1, 2], 0.5), 2);
+});
+
+test('définition : une seule réduction à la fois, relative au palier de la chaîne d’image', async () => {
+  const { Stream } = await import('../src/render/stream/index.js'), make = post => { const app = { top: 1.5, ratio: 1.5, resized: 0, resize() { this.resized++; }, post }, s = Object.create(Stream.prototype); s.app = app; s.quality = start(1); return s; };
+  const got = [], taa = make({ cfg: { taa: true, scale: 0.77 }, setScale: v => (got.push(v), true) }); taa.rescale(); assert.equal(got.length, 0, 'rien à faire au départ'); taa.quality.scale = 0.9; taa.rescale(); assert.ok(Math.abs(got[0] - 0.693) < 1e-6, 'jamais au-dessus du palier'); assert.equal(taa.app.ratio, 1.5); assert.equal(taa.app.resized, 0);
+  // Anticrénelage coupé dans les réglages : la réduction passe sur l'affichage, puis revient.
+  taa.app.post.cfg.taa = false; taa.rescale(); assert.ok(Math.abs(taa.app.ratio - 1.35) < 1e-9); assert.equal(taa.app.resized, 1); taa.app.post.cfg.taa = true; taa.rescale(); assert.equal(taa.app.ratio, 1.5); assert.equal(taa.app.resized, 2); taa.quality.scale = 1; taa.rescale(); assert.equal(got.at(-1), 0.77);
+  assert.equal(floorOf(0.77), 0.65); assert.equal(floorOf(1), MIN_SCALE); const s = start(2); for (let i = 0; i < 1800; i++) decide(s, { cpu: 4, gpu: 40, frame: 40 }, 1 / 60, { min: 0.78 }); assert.equal(s.scale, 0.78); assert.ok(Object.values(s.cut).some(c => c > 0), 'au plancher, les systèmes prennent le relais');
 });

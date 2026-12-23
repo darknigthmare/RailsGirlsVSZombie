@@ -15,6 +15,7 @@ const GROUND = /* glsl */`{vec2 p=vW.xz;float r=length(p),a=atan(p.x,-p.y),px=ma
 export default class GraveyardRising extends Decor {
   constructor(ctx) {
     super(ctx, 17); const { M, R } = this, q = this.quality, map = MAPS.M017;
+    this.view = { free: true };
     this.sky = { hours: [[1, { sun: [0.72, 0.25, -0.7], sunColor: [1.0, 1.1, 1.45], zenith: [0.012, 0.018, 0.05], horizon: [0.1, 0.105, 0.175], night: 0.9 }], [5, { sun: [0.68, 0.3, -0.72], sunColor: [1.05, 1.1, 1.4], zenith: [0.01, 0.012, 0.035], horizon: [0.085, 0.075, 0.12], night: 1 }], [10, { sun: [0.72, 0.22, -0.68], sunColor: [1.5, 1.05, 0.9], zenith: [0.018, 0.018, 0.045], horizon: [0.16, 0.09, 0.11], night: 0.9 }]], city: 0.1, genesis: 0, fog: 1.15, fogTop: 6, light: 2, fill: 0.5, fillColor: rgb(0x8ea4d8), ambient: 1.2, wind: 0.6, shadow: 34, floor: [0.006, 0.006, 0.008], look: { shadow: [0.9, 0.96, 1.14], light: [1.05, 1, 0.98], sat: 1.05, exposure: 1.3 } };
     const soil = pbr({ color: 0xffffff, roughness: 0.93 }, { scale: 1.1, bump: 0.04, vary: 0.3, grime: 0.3, color: GROUND, key: 'cimetiere', pars: PEBBLE, crack: 0.4 }), floor = new T.Mesh(new T.CircleGeometry(150, 64).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; this.root.add(floor);
     const k = this.kit('main', { ring: true }), small = this.kit('small', { ring: true, cast: false }), far = this.kit('far', { cast: false, ring: true }); this.rail(map.tracks[0]);

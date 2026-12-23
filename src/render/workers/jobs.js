@@ -11,7 +11,7 @@ let builders = {}; try { builders = import.meta.glob(['../creatures/roster.js', 
 const load = name => builders[`../${name}.js`]?.() ?? Promise.resolve(null);
 export const JOBS = {
   // Corps d'infecté : l'atelier des espèces (creatures/roster.js) est relancé ici et seule sa géométrie revient. far : version lointaine.
-  async foe({ id, variant, plain: simple }) { const m = await load('creatures/roster'), S = m?.ROSTER?.[id]; if (!S) return null; return plain((simple && S.plain ? S.plain(variant) : S.make(variant)).geometry()); },
+  async foe({ id, variant, plain: simple, level = 0 }) { const m = await load('creatures/roster'), S = m?.ROSTER?.[id]; if (!S) return null; return plain((simple && S.plain ? S.plain(variant) : S.make(variant)).geometry(level)); },
   // Corps de boss : la fiche est relancée ici, seule la géométrie finie revient.
   async boss({ id }) { const [m, b] = await Promise.all([load('bosses'), load('bosses/body')]), S = m?.BOSS_SPECIES?.[id]; if (!S?.def?.build || !b?.Body) return null; const w = new b.Body(); w.h = S.def.h; S.def.build(w); const r = w.build(); return plain(r.geometry ?? r); },
   // Volumes fondus : mêmes arguments que sculpt(), le bruit sous forme { amp, f } car une fonction ne voyage pas.

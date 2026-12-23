@@ -1,13 +1,14 @@
 // Lampes locales : jusqu'à 127 à la fois, rangées dans une grille de cases du monde (48 × 48 × 4). Chaque case garde ses seize lampes les plus fortes.
 // Sources ramassées à chaque image :
 //   - toute PointLight ou SpotLight de la scène (rien à faire) ;
-//   - tout objet qui porte userData.light = { color, power, range, offset: [x, y, z], on, flicker, spot: { dir: [x, y, z], angle, soft }, radius, shadow, decay }.
-//     color : hexadécimal, T.Color ou [r, g, b] ; power : même unité que PointLight.intensity ; on et flicker : valeur ou fonction(t) ; shadow: false interdit l'ombre.
+//   - tout objet qui porte userData.light = { color, power, radius (ou range), offset: [x, y, z], on, flicker, spot: { dir: [x, y, z], angle, soft }, size, shadow, decay }.
+//     radius : portée en mètres ; size : taille de la source, pour la pénombre ; color : hexadécimal, T.Color ou [r, g, b] ; power : même unité que PointLight.intensity ; on et flicker : valeur ou fonction(t) ; shadow: false interdit l'ombre.
 import * as T from 'three';
 import { U, state, adopt } from '../gi/inject.js';
 
 export const SIDE = 48, FLOORS = 4, CELL = 2.5, MAX = 127, PER = 16;
-const V = new T.Vector3(), Q = new T.Quaternion(), C = new T.Color();
+// Une enseigne plate éclaire devant elle, pas dans le mur qui la porte.
+const AHEAD = [0, 0, 0.35], ZERO = [0, 0, 0], V = new T.Vector3(), Q = new T.Quaternion(), C = new T.Color();
 
 // Pur : range les lampes dans les cases. lights : [{ x, y, z, range, power }]. data : Uint32Array de SIDE² × FLOORS × 4. Renvoie le nombre de lampes refusées faute de place dans une case.
 export function assign(lights, data, ox, oz, levels = [3, 7, 14]) {
@@ -47,8 +48,8 @@ export class LightGrid {
     }
     for (const o of this.objects) {
       const d = o.userData.light; if (!d || !this.shown(o, scene)) continue; const call = v => (typeof v === 'function' ? v(t, o) : v), on = Number(call(d.on ?? 1)) * Number(d.flicker === undefined || d.flicker === false ? 1 : d.flicker === true ? 0.82 + 0.18 * Math.sin(t * 13 + o.id) * Math.sin(t * 7.3 + o.id * 2) : call(d.flicker)), p = (d.power ?? 20) * on; if (!(p > 0.01)) continue;
-      if (Array.isArray(d.color)) C.setRGB(...d.color); else C.set(d.color ?? 0xffffff); V.set(...(d.offset ?? [0, 0, 0])); o.localToWorld(V);
-      const e = { source: o, x: V.x, y: V.y, z: V.z, r: C.r * p, g: C.g * p, b: C.b * p, range: d.range ?? Math.min(40, Math.sqrt(p) * 2.4 + 2), decay: d.decay ?? 2, radius: d.radius ?? 0.15, cos: -2, inner: 0, dx: 0, dy: -1, dz: 0, shadow: d.shadow };
+      if (Array.isArray(d.color)) C.setRGB(...d.color); else C.set(d.color ?? 0xffffff); V.set(...(d.offset ?? (o.isMesh && o.geometry.type === 'PlaneGeometry' ? AHEAD : ZERO))); o.localToWorld(V);
+      const e = { source: o, x: V.x, y: V.y, z: V.z, r: C.r * p, g: C.g * p, b: C.b * p, range: d.range ?? d.radius ?? Math.min(40, Math.sqrt(p) * 2.4 + 2), decay: d.decay ?? 1.7, radius: d.size ?? 0.15, cos: -2, inner: 0, dx: 0, dy: -1, dz: 0, shadow: d.shadow };
       if (d.spot) { V.set(...(d.spot.dir ?? [0, -1, 0])).applyQuaternion(o.getWorldQuaternion(Q)).normalize(); const a = d.spot.angle ?? 0.6; e.dx = V.x; e.dy = V.y; e.dz = V.z; e.cos = Math.cos(a); e.inner = Math.cos(a * (1 - (d.spot.soft ?? 0.5))); e.angle = a; }
       list.push(e);
     }

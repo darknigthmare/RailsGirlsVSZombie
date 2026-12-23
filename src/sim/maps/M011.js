@@ -4,6 +4,9 @@ import { ring } from './common.js';
 import { polar, say } from './toolsB.js';
 
 export const POOL = { inner: 18.2, outer: 30, half: 2.5 }, WALKS = [0, 60, -60, 120, -120, 180], NOMINAL = 6;
+// Degrés par seconde et par unité produite en trop. Cinq GEN01 (7,5 pour 6 admis) atteignent l'alerte en 38 s et la décharge en 51 s :
+// la règle se joue donc chaque jour où l'on surproduit, même si un générateur tombe ensuite.
+export const RISE = 1.3;
 export const PANELS = [30, 150, -90].map(a => ({ a, ...polar(a, 16.6) }));
 const near = (angle, list) => list.reduce((a, b) => { const d = v => Math.abs(((v - angle + 540) % 360) - 180); return d(b) < d(a) ? b : a; });
 const panel = (s, i) => ({ id: 'rods' + i, kind: 'rods', index: i, x: PANELS[i].x, y: 1.5, z: PANELS[i].z, r: 0.75, hp: 60, label: 'Barres de contrôle', drawn: true, on: () => {
@@ -23,7 +26,7 @@ export default {
   step(s, dt) {
     const o = s.site; o.output = output(s); o.rods = Math.max(0, o.rods - dt / 6); o.surge = Math.max(0, o.surge - dt * 0.8);
     if (o.cool > 0 && (o.cool -= dt) <= 0) PANELS.forEach((_, i) => { if (!s.props.some(p => p.id === 'rods' + i)) s.addProp(panel(s, i)); });
-    const extra = o.output - NOMINAL; o.heat = clamp(o.heat + (extra > 0 ? Math.min(5, extra * 0.6) : -2) * (o.rods > 0 ? 0 : 1) * dt, 0, 100);
+    const extra = o.output - NOMINAL; o.heat = clamp(o.heat + (extra > 0 ? Math.min(5, extra * RISE) : -2) * (o.rods > 0 ? 0 : 1) * dt, 0, 100);
     if (o.heat >= 75 && !o.warned) { o.warned = true; say(s, 'heat', 'Réacteur en surcharge : abaissez les barres'); } if (o.heat < 60) o.warned = false;
     if (o.heat >= 100 && !o.firing) {
       const g = s.gens.filter(v => v.hp > 0 && !v.off).sort((a, b) => s.genCharge(b) - s.genCharge(a) || a.slot - b.slot)[0]; if (!g) return;
