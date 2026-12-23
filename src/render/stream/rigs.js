@@ -79,7 +79,8 @@ export class Rigs {
     for (const p of this.parts) {
       const { o } = p; let on = true; for (let q = o; q !== this.scene; q = q.parent) if (!q || !q.visible) { on = false; break; } if (o.material !== p.base) { lost = true; on = false; } p.on = on; if (!on) { p.fresh = true; continue; }
       const e = o.matrixWorld.elements, at = p.id * 32; let same = !p.fresh; for (let i = 0; i < 16; i++) { const old = D[at + i]; if (old !== D[at + 16 + i]) { D[at + 16 + i] = old; moved = true; } if (Math.fround(e[i]) !== old) { D[at + i] = e[i]; same = false; moved = true; } } if (p.fresh) { for (let i = 0; i < 16; i++) D[at + 16 + i] = e[i]; p.fresh = false; moved = true; }
-      if (!same) { const c = p.form.center; p.s = o.matrixWorld.getMaxScaleOnAxis(); p.r = p.form.r * p.s; p.x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; p.y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; p.z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14]; }
+      // r nul : pièce reprise d'une composition précédente, sa sphère reste à calculer même si elle n'a pas bougé.
+      if (!same || !p.r) { const c = p.form.center; p.s = o.matrixWorld.getMaxScaleOnAxis(); p.r = p.form.r * p.s; p.x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; p.y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; p.z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14]; }
       if (p.glow) { const c = p.base.color, i = p.id * 8, C = this.tint; if (C[i] !== Math.fround(c.r) || C[i + 1] !== Math.fround(c.g) || C[i + 2] !== Math.fround(c.b)) { C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b; tinted = true; } if (!p.base.visible) p.on = false; }
     }
     if (moved) this.matrices.needsUpdate = true; if (tinted) this.colors.needsUpdate = true; for (const l of this.lots) if (!l.shade && !l.glow) follow(l.base, l.material); if (lost) { this.clear(); this.scan(); }
