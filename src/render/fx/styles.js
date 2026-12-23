@@ -17,6 +17,19 @@ export const WEAPON = {
   W055: w('onde', [1.8, 1.9, 1.7], 1.3, null, 'sonique'), W056: w('spore', [1.5, 0.8, 3], 1, null, 'spore'), W057: w('gravité', [1.8, 1.3, 0.6], 1.6, null, 'singularité', { hole: true }), W058: w('laser', [1.5, 0.9, 3], 1, 'cell', 'hélice', { helix: true }), W059: w('rail', [1.7, 2.5, 3.5], 1.5, 'cell', 'rail lourd'), W060: w('balle', [3.3, 2.6, 3.3], 1.4, 'casing', 'omega', { omega: true, spark: 'star' }),
   S001: w('choc', [3.4, 1.4, 2.4], 1.6, null, 'maillet', { spark: 'heart' }), S002: w('bulle', [1.8, 2.4, 2.9], 1.2, null, 'bulle'), S003: w('note', [3.3, 1.5, 2.6], 1.4, null, 'basse', { spark: 'note' }), S004: w('canard', [3.3, 2.7, 0.7], 1.1, null, 'canard')
 };
-// Formes du W060, une par jour : feu, plasma bleu, lumière blanche.
-export const OMEGA_FORMS = [[3.4, 1, 0.4], [1.2, 2.2, 3.5], [3.1, 2.9, 3.1]];
-export const weaponStyle = (id, kind, element) => WEAPON[id] ?? w({ cone: 'flamme', beam: 'faisceau', pellets: 'plombs', arc: 'arc', wave: 'onde', rail: 'rail' }[kind] ?? 'balle', element ? elementOf(element).color : [3.4, 2, 0.8]);
+// Formes du W060, une par jour, dans l'ordre et sous les noms de la simulation.
+const FORM = {
+  Essaim: w('balle', [3, 2.9, 3.2], 1.2, 'casing', 'omega', { omega: true }), Arc: w('arc', [1.8, 2.5, 3.8], 1.2, 'cell', 'omega', { omega: true }), Obus: w('obus', [3.2, 3, 3.1], 1.7, 'casing', 'omega', { omega: true }), Prisme: w('faisceau', [2.3, 2.7, 3.4], 0.8, null, 'omega', { beam: 'omega' }),
+  Givre: w('givre', [1.6, 2.6, 3.3], 1.2, 'cell', 'omega', { cone: true, omega: true }), Brasier: w('flamme', [1.05, 1.05, 1.05], 1.25, null, 'omega', { omega: true }), Rail: w('rail', [3, 2.9, 3.3], 1.4, 'cell', 'omega', { omega: true })
+};
+export const OMEGA_FORMS = Object.values(FORM).map(f => f.color), FORM_NAMES = Object.keys(FORM);
+const BY_KIND = { cone: 'flamme', beam: 'faisceau', pellets: 'plombs', arc: 'arc', wave: 'onde', rail: 'rail', lance: 'rail', bubble: 'bulle', hammer: 'choc', orb: 'plasma', pulse: 'plasma', balls: 'plasma', blade: 'lame', shell: 'obus', grenade: 'grenade', rocket: 'roquette', seeker: 'roquette', mortar: 'mortier' };
+const made = new Map();
+// Une évolution peut changer l'élément d'une arme : le tir prend alors la couleur, et parfois la nature, de cet élément.
+export function weaponStyle(id, kind, element, form) {
+  if (id === 'W060') return FORM[form] ?? FORM.Essaim; const own = WEAPON[id]; if (own) { if (!element || !OWN[id] || OWN[id] === element) return own; const key = id + element; if (!made.has(key)) made.set(key, { ...own, color: elementOf(element).color }); return made.get(key); }
+  return w(BY_KIND[kind] ?? 'balle', element ? elementOf(element).color : [3.4, 2, 0.8]);
+}
+// Élément d'origine de chaque arme, renseigné par la partie : voir baseElements().
+const OWN = {};
+export const baseElements = list => Object.assign(OWN, list);
