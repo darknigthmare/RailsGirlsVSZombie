@@ -18,6 +18,8 @@ export function horde(config) {
   for (let i = 0; i < 14; i++) s.spawn('Z001', -5 + (i % 7) * 1.7, -13 - Math.floor(i / 7) * 2);
   s.spawn('Z021', 0, -16, { hp: 2500 }); s.spawn('Z013', 2, -14, { plate: 150 }); s.spawn('Z013', -2, -15, { plate: 150 }); s.spawn('Z012', 1, -12, { plate: 90 });
   s.spawn('Z071', -1, -18); s.spawn('Z051', 3, -15); s.spawn('Z031', -3, -17); s.spawn('Z022', 4, -19); s.spawn('Z001', 1, -15, { mutation: 'MUT08' });
+  // On mesure l'arme : le bouclier de l'anti-émeute a son propre test (foes-comportements).
+  for (const f of s.foes) f.shield = 0;
   s.gens[0].hp = 20; s.drain(); return s;
 }
 export function run(s, seconds, control = () => ({}), each) {

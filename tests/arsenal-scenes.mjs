@@ -5,7 +5,7 @@ import { Siege, bible } from '../src/sim/siege.js';
 import { aimAt, horde, run, sane } from './arsenal-outils.mjs';
 
 const picture = s => JSON.stringify([s.stats, s.credits, s.gens.map(g => +g.hp.toFixed(3)), s.foes.map(f => [f.id, +f.hp.toFixed(2), +f.x.toFixed(3), +f.z.toFixed(3)]), +s.gun.heat.toFixed(3),
-  s.gun.ammo, +s.pilot.hp.toFixed(2), +s.pilot.x.toFixed(3), +s.active.cooldown.toFixed(3), +s.pilot.u.toFixed(3), +s.superCharge.toFixed(2), s.zones.length]);
+  s.gun.ammo, +s.pilot.hp.toFixed(2), +s.pilot.x.toFixed(3), +s.active.cooldown.toFixed(3), +s.pilot.u.toFixed(3), +s.superCharge.toFixed(2), +s.comboTime.toFixed(2), s.zones.length]);
 // Deux scènes : combat ordinaire (rafales, tête, zoom, mouvement, tirs ennemis), puis boss blessé, arme brûlante et plaques.
 function scene(weapon, evolution, second) {
   const s = horde({ weapon, evolution, map: 'M001' }); s.weather = 'MET01'; s.active.cooldown = 20; const shots = [];
@@ -23,7 +23,8 @@ function siege(weapon, evolution) {
   const s = new Siege({ seed: 3, weapon, evolution }); s.startDay(); s.queue = []; s.left = 999; const mk = (id, x, z, more) => s.spawn(id, x, z, more);
   const list = [mk('Z021', 0, -11, { hp: 3000 }), mk('Z021', 1.5, -12, { hp: 3000 }), mk('Z001', 0.5, -28, { hp: 900, plate: 80 }), mk('Z071', -1, -13, { hp: 350 }), mk('Z071', -2, -14, {
     hp: 2500 }), mk('Z022', 3, -16, { hp: 900 }), mk('Z001', -3, -5, { hp: 1500 }), mk('Z001', -4, -10, { hp: 500 })];
-  list[7].crawl = true; s.addProp({ id: 'caisse', kind: 'crate', x: 0.45, y: 1.2, z: -23, r: 0.6, hp: 1e6 }); s.drain();
+  // Immobile à six mètres du canon : ce qui tourne autour de la plateforme doit l'atteindre.
+  Object.assign(mk('Z001', -4.2, -4.3, { hp: 3000 }), { speed: 0, dps: 0 }); list[7].crawl = true; s.addProp({ id: 'caisse', kind: 'crate', x: 0.45, y: 1.2, z: -23, r: 0.6, hp: 1e6 }); s.drain();
   run(s, 14, t => { const f = list.filter(f => f.hp > 0 && !f.untouchable); for (const q of f) if (q.hp < q.max) q.hp += 0.4; if (t > 11) { for (const q of f.slice(1)) q.z = -36;
     if (t < 11.1) s.gun.heat = 85; } const q = t > 11 ? f[0] : f[Math.floor(t) % (f.length || 1)]; if (!q) return { fire: false }; const k = Math.floor(t * 2) % 3;
     return { fire: t > 5 ? true : t % 0.9 < 0.3 || t % 3 > 1.5, aim: aimAt(s, q, k === 1 ? q.h - q.head : k === 2 ? 0.3 : q.h * 0.65) }; });

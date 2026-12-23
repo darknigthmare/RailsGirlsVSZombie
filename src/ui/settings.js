@@ -4,7 +4,7 @@ export const GORE = ['reduced', 'standard', 'gore', 'extreme'];
 // Image : un niveau global (auto, 0 basse, 1 moyenne, 2 haute, 3 ultra), puis des réglages séparés. 'auto' suit le niveau global.
 export const TIERS = ['auto', 0, 1, 2, 3];
 export const GRAPHICS = { gi: TIERS, reflections: TIERS, clouds: TIERS, shadows: TIERS, water: TIERS, volumes: TIERS, aa: ['auto', 'off', 'fxaa', 'taa'], scale: ['auto', 50, 67, 85, 100, 125], fps: [30, 60, 120] };
-const PRESET = [{ aa: 'fxaa', scale: 67 }, { aa: 'fxaa', scale: 85 }, { aa: 'taa', scale: 100 }, { aa: 'taa', scale: 125 }];
+const PRESET = [{ aa: 'fxaa', scale: 67 }, { aa: 'taa', scale: 100 }, { aa: 'taa', scale: 100 }, { aa: 'taa', scale: 100 }];
 // Valeurs réelles, sans aucun 'auto', prêtes pour le rendu : { tier, gi, reflections, clouds, shadows, water, volumes, aa, scale, fps, adaptive }.
 export function graphicsOf(o, tier) { const out = { tier, adaptive: o.quality === 'auto' }; for (const k in GRAPHICS) { const v = o.graphics?.[k] ?? 'auto'; out[k] = v !== 'auto' ? v : PRESET[tier][k] ?? (k === 'fps' ? 60 : tier); } out.adaptive &&= (o.graphics?.scale ?? 'auto') === 'auto'; return out; }
 export const THEMES = ['pink', 'tactical', 'gothic', 'cyber'];

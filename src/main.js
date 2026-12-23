@@ -1,4 +1,5 @@
 // Chef d'orchestre : charge ce qu'il faut, relie règles, image, son et interface, et tient la boucle.
+import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
@@ -6,6 +7,7 @@ import { setOrder, ORDERS } from './sim/secondaries.js';
 import { setProfile } from './sim/platforms.js';
 import { schedule } from './sim/director.js';
 import { G } from './render/env.js';
+import { matterInit, matterUpdate, matterGore, wipe } from './render/matter/index.js';
 import { Sky } from './render/sky.js';
 import { createMap } from './render/maps/index.js';
 import { Turret, Generators } from './render/machines.js';
@@ -59,7 +61,7 @@ class App {
   async init() {
     this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? (touch ? 0 : 2) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
-    this.top = this.maxRatio(); this.ratio = Number(query.get('ratio')) || this.top; renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
+    this.top = this.maxRatio(); this.ratio = Number(query.get('ratio')) || this.top; renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement); matterInit(renderer, q);
     renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.store(); this.fail(); });
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
     await progress(12, t('load.sky')); this.sky = new Sky(renderer, q); scene.add(this.sky.dome);
@@ -71,7 +73,7 @@ class App {
     const stream = Object.values(STREAM)[0]; if (stream) try { this.stream = new (await stream()).Stream(this); this.stream.enter(this.world); } catch (e) { console.warn('streaming', e); this.stream = null; }
     await progress(48, t('load.grid')); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.gens = new Generators(scene, this.fx);
     await progress(60, t('load.pilot')); this.pilot = new Pilot(this.carrier); this.dress(); this.horde = new Horde(scene, this.fx, q);
-    this.post = new Post(renderer, scene, this.camera, q); this.comfort = new Comfort(this); this.stage = new Stage(this); for (const k of Object.keys(options)) this.option(k, options[k], true);
+    this.post = new Post(renderer, scene, this.camera, this.tier, this.graphics); this.comfort = new Comfort(this); this.stage = new Stage(this); for (const k of Object.keys(options)) this.option(k, options[k], true);
     this.game = this.newGame({ map: this.mapId }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
     this.home(); reveal(); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
   }
@@ -80,13 +82,13 @@ class App {
   // --- Réglages ------------------------------------------------------------------
   choose(k, v) { options[k] = v; this.save(); if (!this.pilot) return; if (k === 'hero' || k === 'level' || k === 'outfit') this.dress(); if (k === 'weapon' || k === 'platform') this.arm(options); }
   option(k, v, quiet) {
-    if (k.startsWith('graphics.')) { options.graphics[k.slice(9)] = v; k = 'graphics'; } else options[k] = v; if (k === 'graphics' || k === 'quality') this.setGraphics(); const { fx, horde, pilot, sound } = this; if (k === 'motion' && pilot) pilot.motion = v; if (k === 'gore' && fx) { fx.gore = horde.gore = v > 0; fx.goreLevel = horde.goreLevel = v; if (fx.decals) fx.decals.visible = v > 0; }
+    if (k.startsWith('graphics.')) { options.graphics[k.slice(9)] = v; k = 'graphics'; } else options[k] = v; if (k === 'graphics' || k === 'quality') this.setGraphics(); const { fx, horde, pilot, sound } = this; if (k === 'motion' && pilot) pilot.motion = v; if (k === 'gore' && fx) { fx.gore = horde.gore = v > 0; fx.goreLevel = horde.goreLevel = v; if (fx.decals) fx.decals.visible = v > 0; matterGore(v > 0); }
     if (k in sound.volume) { sound.volume[k] = v; sound.apply(); } if (k === 'level' || k === 'physics' || k === 'wear') { if (pilot && !quiet) this.dress(); } this.comfort?.option(k, v); if (k === 'bindings') this.controls.rebind(); if (!quiet) { this.save(); this.ui.settings(); }
   }
   // Image : chaque module de rendu lit app.graphics et peut offrir setGraphics(graphics) pour changer à chaud. Le niveau global ne change qu'au rechargement.
   setGraphics() {
     if (!this.renderer) return; const tier = options.quality === 'auto' || query.has('q') ? this.tier : options.quality, g = this.graphics = graphicsOf(options, tier); this.needsReload = Math.min(2, tier) !== Math.min(2, this.built);
-    for (const m of [this.stream, this.sky, this.post, this.world, this.fx, this.horde]) m?.setGraphics?.(g); this.sound.setQuality(Math.min(1, tier)); this.top = this.maxRatio(); if (!query.has('ratio')) { this.ratio = Math.min(this.ratio, this.top); if (!g.adaptive) this.ratio = this.top; if (this.comfort) this.resize(); }
+    for (const m of [this.stream, this.sky, this.post, this.world, this.fx, this.horde]) m?.setGraphics?.(g); this.post?.choose(g); this.sound.setQuality(Math.min(1, tier)); this.top = this.maxRatio(); if (!query.has('ratio')) { this.ratio = Math.min(this.ratio, this.top); if (!g.adaptive) this.ratio = this.top; if (this.comfort) this.resize(); }
   }
   maxRatio() { return Math.max(0.4, Math.min(devicePixelRatio, 2) * this.graphics.scale / 100); }
   imageNow() { const s = this.renderer.getDrawingBufferSize(new T.Vector2()); return { w: s.x, h: s.y, fps: Math.round(1 / (this.avg ?? 1 / 60)) }; }
@@ -144,7 +146,7 @@ class App {
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
-  async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
+  async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
 
   // --- Commandes ----------------------------------------------------------------------------
@@ -196,7 +198,7 @@ class App {
     this.key.intensity += ((this.title ? 7 : 0) - this.key.intensity) * Math.min(1, dt * 6); if (this.title) { r.position.set(1.15, 0, 1.95); r.rotation.y = Math.PI - 0.28; } else { r.position.set(Math.sin(ry) * 0.86, 0.725, -0.1 + Math.cos(ry) * 0.86); r.rotation.y = ry; }
     this.gens.update(g.gens, step, time, g.phase !== 'boss'); this.horde.update(step, time); fx.update(step, time, this.air.storm + (this.air.rain > 0.9 ? 0.4 : 0)); this.world.update(time, options.calm, step, g); const shake = this.shake; this.shake *= options.shake / 100; updateCamera(this, dt, step); this.shake = Math.max(0, shake - step * 2.6); this.lens(dt);
     const gr = this.post.grade.uniforms; this.hurt *= Math.exp(-step * 2.4); this.white *= Math.exp(-step * 2.2); gr.uHurt.value = Math.max(this.hurt, this.mode === 'fight' && p.hp < p.max * 0.35 ? 0.35 + 0.1 * Math.sin(time * 5) : 0); gr.uWhite.value = options.calm ? Math.min(0.25, this.white) : this.white; gr.uHeat.value = this.mode === 'fight' && options.blur ? Math.max(0, g.gun.heat / 100 - 0.45) * options.motion : 0; if (!options.blur) gr.uLens.value = 0;
-    this.stream?.before?.(step); this.sky.render(); this.comfort.frame(this); if (this.stream?.mirror?.() ?? true) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, time, G.uSunDir.value, this.rays); this.comfort.draw(this); this.stream?.after?.(dt); if (this.mode === 'fight') this.ui.frame(g, step); this.hum(g);
+    matterUpdate(time); this.stream?.before?.(step); this.sky.render(); gi.update(this, dt); this.comfort.frame(this); if (this.stream?.mirror?.() ?? true) this.world.reflect(this.camera, fx.hidden); this.post.render(dt, time, G.uSunDir.value, this.rays); this.comfort.draw(this); this.stream?.after?.(dt); if (this.mode === 'fight') this.ui.frame(g, step); this.hum(g);
   }
   // Champ de vision choisi, puis zoom 1,4× du tir précis. S'applique après la caméra de jeu pour rester valable quel que soit son point de vue.
   lens(dt) { const c = this.camera, on = this.mode === 'fight'; this.zoom += ((on && this.precise ? 1.4 : 1) - this.zoom) * (options.motion ? Math.min(1, dt * 12) : 1); const base = on ? c.fov + (this.readsFov ? 0 : options.fov - 55) : c.fov, fov = this.zoom > 1.001 ? 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI : base; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } }
