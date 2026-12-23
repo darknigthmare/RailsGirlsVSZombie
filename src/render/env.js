@@ -108,7 +108,7 @@ export function pbr(opts = {}, detail = {}) {
         ${stamps ? `{float dr=gMicro,dm=0.,dw=gWet;${matter ? 'stamps(vW,wn,diffuseColor.rgb,gRough,gMetal,dw);' : 'float r0=.5,r1=.5;stamps(vW,wn,diffuseColor.rgb,r1,dm,dw);gMicro+=(r1-r0)*1.1;gEdge=max(gEdge,dm);'}}` : ''}
         ${fine && world ? `{float ft=vW.y-uP2.w;gOcc*=mix(1.,.52+.48*smoothstep(-.02,.55,ft),(1.-smoothstep(.2,.6,abs(wn.y)))*step(-.05,ft));}` : ''}
         ${rain ? `{float run=smoothstep(.08,.6,max(uRain,uWet*.7-.25))*gOut*uP2.x*(1.-smoothstep(16.,34.,distance(cameraPosition,vW)));if(run>.01){int i=axis(wn);vec2 uv=axUv(vW,i,-1.)*3.1,ux=axUv(dFdx(vW),i,-1.)*3.1,uy=axUv(dFdy(vW),i,-1.)*3.1;float side=1.-smoothstep(.3,.75,upN);vec4 h=textureGrad(tHgt,vec3(uv,LDROPS),ux,uy);float rv=textureGrad(tMsk,vec3(uv+vec2(0.,uTime*.11),LDROPS),ux,uy).z*side;
-          float dp=h.z*(1.-.6*side);vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,smoothstep(.03,.12,dp)));}
+          float dp=h.z*(1.-.6*side)*(1.-smoothstep(4.,12.,distance(cameraPosition,vW)));vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,.3*smoothstep(.03,.12,dp)));}
           float mud=smoothstep(.62,.0,vW.y-uP2.w)*(1.-upN)*smoothstep(.1,.7,uWet)*gOut;mud*=smoothstep(.35,.7,n3(vW*vec3(9.,6.,9.))+mud*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.042,.03),mud*.55*uP2.x);}` : ''}
         diffuseColor.rgb*=1.-.42*gWet${matter ? '*(1.-gMetal)' : ''};
         if(uFrost>.01){float fr=uFrost*gOut*smoothstep(.62,.3,n3(vW*7.)*.6+n3(vW*31.)*.4-uFrost*.3-.15*upN)*uP2.y;fr*=.55+.45*n3(vW*90.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.72,.82),fr*.75);gCov=fr*.6;}
@@ -152,7 +152,7 @@ export function lightCone(color, length = 7, radius = 3, { top = 0.2, power = 1,
     vertexShader: 'varying vec3 vP,vN2,vV,vWp;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vV=-m.xyz;vN2=normalMatrix*normal;vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*m;}',
     fragmentShader: `varying vec3 vP,vN2,vV,vWp;uniform vec3 uC;uniform float uTime,uLen,uOn,uRain,uSnowFall,uSandFall;${NOISE}${FOG}
       void main(){float f=pow(abs(dot(normalize(vN2),normalize(vV))),2.2),h=clamp(1.+vP.y/uLen,0.,1.);
-      float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+n2(vec2(dot(vWp.xz,vec2(9.,7.)),vWp.y*.8+uTime*17.)))+uSnowFall*.1+uSandFall*.12;
+      float sx=dot(vWp.xz,vec2(9.,7.));float dust=.7+.6*n3(vWp*.55+vec3(uTime*.12,-uTime*.1,uTime*.07)),fall=uRain*.09*(.5+mix(.5,n2(vec2(sx,vWp.y*.8+uTime*17.)),smoothstep(.9,.25,fwidth(sx))))+uSnowFall*.1+uSandFall*.12;
       gl_FragColor=vec4(uC*uOn*f*h*h*(.045+min(uFog,.07)*2.2+fall)*dust*smoothstep(0.,2.5,length(vV)),1.);}`
   });
   const mesh = new T.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.on = m.uniforms.uOn; return mesh;
