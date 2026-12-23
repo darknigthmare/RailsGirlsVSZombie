@@ -12,7 +12,7 @@ export const MISSION_TYPES = {
   Reconnaissance(g) { return { days: int(g.days, 3), threat: 0.55, task: observe(int(g.count, 6), 3.2, { perDay: Math.ceil(int(g.count, 6) / int(g.days, 3)), tolerance: int(g.tolerance, 3) }) }; },
   // Un seul générateur et un abri plein. Ce qu'il reste de l'abri dit combien de réfugiés sont saufs.
   Défense(g) { const people = int(g.count, 200); return { days: int(g.days, 3), threat: 0.95, gens: Math.min(5, int(g.gens, 1)), last: true, task: guard(1, [{ u: 0, v: 0.12, kind: 'abri', name: 'Réfugiés', people, hp: 520, r: 1.6, shared: true }], 'Défendre l’abri des réfugiés') }; },
-  Recherche(g) { return { days: int(g.days, 3), threat: 0.6, task: study(int(g.count, 3), 42) }; },
+  Recherche(g) { return { days: int(g.days, 3), threat: 0.6, task: study(int(g.count, 3), 36) }; },
   // Trois temps : retrouver les lieux, rapporter ce qui reste, affronter ce qui y vit encore.
   Personnelles(g, m) { return { days: int(g.days, 4), threat: 0.85, task: sequence([reach(int(g.count, 2), 8, `Retourner sur les lieux avec ${m.hero ?? 'la pilote'}`, 'Lieu connu', { perDay: 1 }), fetch(1, 'Souvenir'), duel('Z072', 'L’Ancien', INFECTED.Z072.hp * 2)]) }; }
 };

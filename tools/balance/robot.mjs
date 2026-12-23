@@ -14,6 +14,8 @@ export class Robot {
     const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); return; } } else while (lost() && s.build('GEN01'));
     while (s.buyModule('power') || s.buyModule('cooling')); if (!launch) while (s.credits > 1500 && s.build('GEN02'));
   }
+  // S'écarte d'une zone annoncée, en gardant son élan, et repart de l'autre côté au bout du rail.
+  flee(z) { const p = this.s.pilot, t = this.s.track, away = Math.abs(p.v) > 0.3 ? Math.sign(p.v) : p.x >= z.x ? 1 : -1; if (!t.loop && (away > 0 ? t.max - p.u : p.u - t.min) < 1) return -away; return away; }
   front(o) { const p = this.s.pilot, e = eye(p), x = o.x - e.x, z = o.z - e.z, d = Math.hypot(x, z) || 1; return (-Math.sin(p.yaw) * x - Math.cos(p.yaw) * z) / d; }
   toward(o, near = 0) { const p = this.s.pilot, t = this.s.track, a = t.at(Math.min(t.max, p.u + 0.5)), b = t.at(Math.max(t.min, p.u - 0.5)), d = q => Math.hypot(q.x - o.x, (q.z ?? 0) - o.z), f = faceOf(this.s, o); if (f.track === p.track) { const l = t.max - t.min; let g = f.u - p.u; if (t.loop) g = ((g + l / 2) % l + l) % l - l / 2; return Math.abs(g) < 0.5 + near ? 0 : Math.sign(g); } return d(a) < d(b) ? 1 : -1; }
   aim(o, head) {
@@ -30,7 +32,7 @@ export class Robot {
       if (best !== this.goal) { this.wait = this.k.wait; this.head = this.random() < this.k.head; } this.goal = best; this.threat = top; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r };
     }
     this.wait -= STEP; const g = this.goal, side = s.waves?.[0]?.side ?? (s.boss?.state === 'raise' && s.boss.id !== 'Z076P' ? s.boss.side : 0), danger = s.telegraphs.find(t => !t.friendly && t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r + 0.6), go = marks.find(m => m.kind === 'aller');
-    input.move = side ? (p.x * side < -1.6 ? 0 : -side) : danger ? (p.u > (s.track.min + s.track.max) / 2 ? -1 : 1) : go ? this.toward(go.ref) : g && this.front(g) < 0.35 ? this.toward({ x: g.x, z: g.z }) : 0;
+    input.move = side ? (p.x * side < -1.6 ? 0 : -side) : danger ? this.flee(danger) : s.trial?.goal === 'drive' ? (this.way = p.u > s.track.max - 1 ? -1 : p.u < s.track.min + 1 ? 1 : this.way ?? 1) : go ? this.toward(go.ref) : g && this.front(g) < 0.35 ? this.toward({ x: g.x, z: g.z }) : 0;
     const noise = marks.some(m => m.kind === 'épargner' && s.task?.kind === 'study') && s.task.noise > 55 && this.threat > 3, scan = s.task?.kind === 'observe' && this.threat > 9 && marks.find(m => m.kind === 'viser');
     if (scan) { this.off = { x: 0, y: 0 }; input.aim = this.aim(scan.ref); return input; } if (!g) return input;
     input.aim = this.aim(g, this.head); const spare = s.task?.kind === 'observe' && (() => { const h = s.trace(input.aim.o, input.aim.d); return h?.foe?.docile; })();

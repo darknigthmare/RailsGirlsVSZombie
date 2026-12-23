@@ -49,7 +49,7 @@ const RESTART = 25;
 const besieged = (s, g) => s.foes.some(f => f.target === g && Math.hypot(f.x - g.x, f.z - g.z) < 3.4);
 export const MODE015 = {
   options: [], effects: [HOLD, { id: 'MODE015', stats: { lure: (s, c) => (c?.gen?.gen && !c.gen.lit && c.gen !== s.sector ? 2.5 : 0), charge: (s, c) => (c?.gen?.lit ? 0 : -10) } }],
-  rules: () => ({ ...WORLD, weather: false, events: false, ...curve(8, 0.7), superCharge: 0, sight: 9 }), setup(s) { s.dark = true; for (const g of s.gens) g.off = 1; },
+  rules: () => ({ ...WORLD, weather: false, events: false, ...curve(8, 0.62), superCharge: 0, sight: 9 }), setup(s) { s.dark = true; for (const g of s.gens) g.off = 1; },
   step(s, dt) {
     if (s.phase !== 'combat') return; s.sector = null;
     for (const g of s.gens) {

@@ -1,5 +1,6 @@
 // Les vingt chapitres : une mécanique propre et un objectif de terrain chacun. Titre, carte, boss et récit viennent de la bible.
 // danger : la mécanique du lieu, utilisée seulement si la carte n'a pas la sienne (s.map.step). task : l'objectif, toujours présent.
+import { BOSSES } from '../bosses/index.js';
 import { FROZEN_RAIL, freeze } from '../weather.js';
 import { add, addAlly, clamp, flying, facing, mark, mutate, notice, pick, prop, dropProp, removeAlly, rescue, civils, rnd, spot, sortQueue, swap } from './tools.js';
 import { count, destroy, escort, fetch, guard, reach } from './tasks.js';
@@ -26,7 +27,7 @@ export const CHAPTERS = {
   5: { days: 8, threat: 0.8, task: n => count(20, 'Ouvrir les cellules où l’on frappe en rythme', { setup(s) { civils(s).total += 5 * (n - 1); }, start(s) {
     for (const p of this.doors ?? []) dropProp(s, p); this.doors = []; if (s.day < 2) return; const good = Math.floor(rnd(s) * 3);
     this.doors = [0, 1, 2].map(i => prop(s, { id: 'cellule', kind: 'cellule', rhythm: i === good, label: i === good ? 'Cellule : on frappe en rythme' : 'Cellule : on gratte', ...spot(s, -0.75 + i * 0.75, 0.42), r: 0.7, hp: 160, on: (_, p) => { if (p.rhythm) { rescue(s, 5); this.done += 5; notice(s, 'Survivants libérés'); } else { notice(s, 'Mauvaise cellule'); for (let k = 0; k < 3; k++) s.spawn('Z020', p.x + k - 1, p.z - 0.5, { free: true }); } } }));
-  }, step(s) { const p = this.doors.find(o => o.rhythm && s.props.includes(o)); if (p) mark(s, 'tirer', p); } }) },
+  }, evening(s) { if (this.doors.some(o => o.rhythm && s.props.includes(o))) rescue(s, 0, 5); }, step(s) { const p = this.doors.find(o => o.rhythm && s.props.includes(o)); if (p) mark(s, 'tirer', p); } }) },
   6: { days: 8, threat: 0.8, start(s) { if (s.day > 1) swap(s, 0.22, ['Z034', 'Z035'], { pack: 3, ...flying('Z034') }); }, task: n => escort(66, days(n, 1), { name: 'Passagers', kind: 'marcheurs', people: 15, hp: 120, speed: 1.4, text: 'Faire embarquer les passagers' }) },
   7: { days: 8, threat: 0.8, task: () => guard(3, [-0.8, -0.4, 0, 0.4, 0.8].map(u => ({ u, v: 0.03, kind: 'wagon', name: 'Wagon', people: 60, hp: 170, r: 1.5 })), 'Protéger les wagons du convoi'),
     // Le train tangue : la plateforme glisse. Annoncé une seconde avant.
@@ -95,11 +96,13 @@ function holdFire(s, c) {
 
 // --- Chapitre 20 : trente vagues, quatre secteurs de deux générateurs ; chaque secteur rappelle une épreuve passée. ---
 export const SECTORS = [['Nord-Ouest', 'pannes'], ['Nord-Est', 'brouillard'], ['Sud-Ouest', 'crue'], ['Sud-Est', 'incendie']];
+// Aux vagues 9, 18 et 27 reviennent les trois boss qui ont résisté le plus longtemps (config.slowBosses), en écho : un Titan qui porte leur nom.
+function echo(s, i) { const id = s.config.slowBosses?.[i], b = BOSSES[id]; add(s, 'Z078', 1, s.left * 0.2, { mini: true, echo: b ? id : null, name: b ? `Écho de ${b.name}` : 'Écho' }); notice(s, b ? `Écho de ${b.name}` : 'Un écho approche'); }
 export const finale = {
   setup(s) { const order = [...s.gens].sort((a, b) => Math.atan2(a.x, -a.z) - Math.atan2(b.x, -b.z)); s.sectors = SECTORS.map(([name, trial], i) => ({ name, trial, gens: order.slice(i * 2, i * 2 + 2), lost: false })); },
   start(s) {
     const i = s.sector = Math.floor((s.day - 1) / 2) % 4, z = s.sectors[i], c = { x: z.gens.reduce((n, g) => n + g.x, 0) / 2, z: z.gens.reduce((n, g) => n + g.z, 0) / 2 }; if ((s.day - 1) % 2 === 0) notice(s, `Secteur ${z.name}`, { pannes: 'Coupures de courant', brouillard: 'La brume tombe', crue: 'L’eau monte', incendie: 'Le feu gagne' }[z.trial], c);
-    s.stage.next = 5; s.sight = z.trial === 'brouillard' && s.day > 2 ? 20 : undefined; if (s.day > 6) mutate(s, 0.03 * (s.day - 6) / 4); if (s.day % 10 === 0) add(s, 'Z078', 1, s.left * 0.2, { mini: true });
+    s.stage.next = 5; s.sight = z.trial === 'brouillard' && s.day > 2 ? 20 : undefined; if (s.day > 6) mutate(s, 0.03 * (s.day - 6) / 4); if (s.day % 9 === 0) echo(s, s.day / 9 - 1);
     for (const q of s.queue) if (Math.abs(c.x) > 2 && rnd(s) < 0.45 && Math.sign(q.x) !== Math.sign(c.x)) q.x = -q.x;
   },
   step(s, dt) {
