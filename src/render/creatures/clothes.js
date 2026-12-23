@@ -44,7 +44,7 @@ export function trousers(f, o, R) {
 // Déchirures : trois entailles qui se croisent, et deux lambeaux qui pendent au bord.
 export function tears(m, f, o, cloth, R, n) {
   const sites = []; for (const [k, s] of [['L', -1], ['R', 1]]) {
-    const E = f.side(f.el, s), W = f.side(f.wr, s), K = f.side(f.kn, s), N = f.side(f.an, s), A = [s * f.sh, f.ay, f.cz], H = [s * f.hp, 0.88, 0]; sites.push(['arm' + k, mix(A, E, 0.45), [s, 0, 0.5]], ['fore' + k, mix(E, W, 0.3), [s * 0.6, 0, 0.8]], ['leg' + k, mix(H, K, 0.55), [s * 0.4, 0, 1]], ['shin' + k, add(K, 0, -0.01, 0), [s * 0.2, 0, 1]], ['shin' + k, mix(K, N, 0.55), [s, 0, 0.4]], ['chest', [s * 0.05, 1.3, f.cz], [s * 0.7, 0, 1]], ['spine', [s * 0.03, 1.08, 0], [s, 0, 0.7]], ['chest', [s * 0.05, 1.28, f.cz], [s * 0.4, 0, -1]]);
+    const E = f.side(f.el, s), W = f.side(f.wr, s), K = f.side(f.kn, s), N = f.side(f.an, s), A = [s * f.sh, f.ay, f.cz], H = [s * f.hp, 0.88, 0]; sites.push(['arm' + k, mix(A, E, 0.45), [s, 0, 0.5]], ['fore' + k, mix(E, W, 0.3), [s * 0.6, 0, 0.8]], ['leg' + k, mix(H, K, 0.55), [s * 0.4, 0, 1]], ['shin' + k, add(K, 0, -0.01, 0), [s * 0.2, 0, 1]], ['shin' + k, mix(K, N, 0.55), [s, 0, 0.4]], ...(s > 0 ? [['chest', [s * 0.05, 1.3, f.cz], [s * 0.7, 0, 1]]] : []), ['spine', [s * 0.03, 1.08, 0], [s, 0, 0.7]], ['chest', [s * 0.05, 1.28, f.cz], [s * 0.4, 0, -1]]);
   }
   const cuts = []; for (let i = 0; i < n && sites.length; i++) {
     const [bone, from, dir] = sites.splice(Math.floor(R() * sites.length), 1)[0], parts = cloth.filter(p => p.bone === bone || p.bone === { chest: 'spine', spine: 'chest' }[bone]); if (!parts.length) continue; const c = parts.find(p => p.color !== undefined && !p.cut); if (!c) continue;
