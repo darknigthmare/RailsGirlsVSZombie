@@ -49,7 +49,7 @@ shape('B003', 'humanoide', 3.4, 1, 0.3, [...upright(3.4, 0.85, 0.3), p('hook', '
     'Tire la plateforme vers lui'], tangled: ['stuck', 'Crochet pris dans la charpente, ouverture'] }, {
     notes: 'b.pull = -1, 0, 1 pendant reel ; hook visible pendant hook, reel et tangled (chaîne du corps vers b.hookAt {x, z}).' });
 
-shape('B004', 'humanoide', 2.7, 0.8, 0.22, [...upright(2.7, 0.46, 0.22), p('podium', 'plate', 0, 0.45, 0.75, 0.6), p('medals', 'weak', 0.18, 2, 0.42, 0.2, { off: true })], {
+shape('B004', 'humanoide', 2.7, 0.8, 0.22, [...upright(2.7, 0.46, 0.22), p('podium', 'plate', 0, 0.45, 0.75, 0.6), p('medals', 'weak', 0.18, 2, 0.42, 0.34, { off: true })], {
   order: ['channel', 'Bras tendu, donne ses ordres, ne combat pas'], command: ['idle', 'Derrière ses officiers, presque intouchable'], exposed: ['kneel',
     'Plus d’officier : il panique, ouverture'], designate: ['channel', 'Désigne une cible à l’artillerie, fusée éclairante'], reloading: ['stuck', 'Batterie en recharge, ouverture'] }, {
     annexes: ['officier'], notes: 'medals visible pendant les ouvertures.' });
