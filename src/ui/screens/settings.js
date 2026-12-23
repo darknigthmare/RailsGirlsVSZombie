@@ -9,6 +9,7 @@ const label = (f, v) => tr(`val.${f.k}.${v}`) ?? (v === 'auto' ? t('val.quality.
 function field(f, o) {
   const v = valueOf(o, f), id = 'o-' + f.k, x = tr(`set.${f.k}.x`), name = h`<span class="name">${t('set.' + f.k)}${x && h`<small id="${id}-x">${x}</small>`}</span>`;
   if (f.kind === 'flag') return h`<label class="field">${name}<input type="checkbox" class="switch" data-in="${f.k}" ${v ? h`checked` : ''}></label>`;
+  if (f.kind === 'gate') return h`<div class="field">${name}</div>`;
   if (f.kind === 'color') return h`<label class="field">${name}<input type="color" data-in="${f.k}" value="${v}"></label>`;
   if (f.kind === 'range') { const s = f.scale ?? 1; return h`<label class="field">${name}<span class="slide"><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${Math.round(v * s)}" data-in="${f.k}" aria-valuetext="${Math.round(v * s)} ${f.unit}"><output>${Math.round(v * s)} ${f.unit}</output></span></label>`; }
   if (f.list.length > 4) return h`<label class="field">${name}<select data-in="${f.k}">${f.list.map((q, i) => h`<option value="${i}" ${q === v ? h`selected` : ''}>${label(f, q)}</option>`)}</select></label>`;
