@@ -8,6 +8,8 @@ import { posture, partY, partZ, headSpheres } from '../sim/posture.js';
 import { Horde, timing, level, species } from '../render/infected.js';
 import { matterInit, matterUpdate, matterGore } from '../render/matter/index.js';
 import { SHAPES } from '../sim/shapes.js';
+import { pool } from '../render/workers/pool.js';
+pool.dead = true; // la planche se construit d'un trait : pas de Workers
 
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.autoClear = false; document.body.append(renderer.domElement);
 matterInit(renderer, Number(new URLSearchParams(location.search).get("q") ?? 1)); const scene = new T.Scene(), sky = new Sky(renderer, 0); sky.set(skyFor(2)); sky.render(true); scene.environment = sky.environment(); scene.environmentIntensity = 0.7; scene.background = new T.Color(0x3a3f47);
