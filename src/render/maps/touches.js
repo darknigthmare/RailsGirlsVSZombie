@@ -31,7 +31,7 @@ const TOUCHES = {
   M004(d, k, M, P) {
     const r = rags(d), navy = windy(0x18253f, 0.24), linen = windy(0xa09a8c, 0.16); for (const e of [-1, 1]) { r.put(navy, 2, 6.4, e * 7.2, 10.6, -51.4, 0, { ragged: 0.22, seed: 4 + e }); k.rod(M.steel, 0.05, 2.5, e * 7.2, 13.85, -51.4, 0, 0, Math.PI / 2, 0.05, 6); for (const [z, y] of [[-18.4, 7.4], [-21.8, 12.6], [-31.4, 8.2]]) cooler(placed(k, e * 12.6, y, z, -e * Math.PI / 2), M, 0, 0, 0); }
     for (const i of [0, 1, 5, 6]) r.put(linen, 0.8 + (i % 3) * 0.25, 1.1 + (i % 2) * 0.5, -7.5 + i * 2.5, 9 + Math.abs(i - 3) * 0.12, -28, 0, { ragged: 0.15, seed: i + 20 }); r.done();
-    P.put(['DÉPOSEZ', 'VOS ARMES'], 5, 2, 0, 0.035, -20.5, 0, { ...SOL, color: CRAIE, px: 60 }).put('BLESSÉS →', 4, 1, 12.2, 0.035, -7.2, 0, { ...SOL, color: ROUGE }).put(['NOUS TENONS', 'ENCORE LE POSTE'], 7, 2.4, 0, 12.6, -50.75, 0, { back: '#cfc7b2', color: '#1b2130', sag: 0.22, px: 56 });
+    P.put(['DÉPOSEZ', 'VOS ARMES'], 5, 2, 0.6, 0.035, -9.6, 0, { ...SOL, color: CRAIE, px: 60 }).put('BLESSÉS →', 4, 1, 12.2, 0.035, -7.2, 0, { ...SOL, color: ROUGE }).put(['NOUS TENONS', 'ENCORE LE POSTE'], 7, 2.4, 0, 12.6, -50.75, 0, { back: '#cfc7b2', color: '#1b2130', sag: 0.22, px: 56 });
     P.put(['DISPARUS', 'LAISSEZ UN NOM'], 3.6, 1.7, -12.3, 6.9, -26.6, Math.PI / 2, { back: '#8f8877', color: '#1c1a18' }).put('LA CLOCHE = COUREZ', 5, 0.9, 12.45, 6.8, -26, -Math.PI / 2, { color: ROUGE, drip: true }).put('13 ON EST 13', 3.4, 0.8, -12.45, 6.6, -37, Math.PI / 2, { color: CRAIE, drip: true });
     row(k, M.cloth, 4, -10.9, -38.6, 0, -1.05, 0); litter(d, { box: [0, -14, 50, 44], count: 90 }); d.glowAt(0xff8a3a, 12, 12, 0, 2, -50.4); smokes(d, [[-46, 26, -120, 90, 44, 0.42, 0x15120f, 0.75]]);
   },
