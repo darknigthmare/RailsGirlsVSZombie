@@ -18,13 +18,13 @@ export class Post {
     this.rays = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSun: { value: new T.Vector2(0.5, 0.7) }, uAmt: { value: 0.4 }, uTime: { value: 0 } }, vertexShader, fragmentShader: `varying vec2 vUv;uniform sampler2D tDiffuse;uniform vec2 uSun;uniform float uAmt,uTime;${NOISE}void main(){vec4 c=texture2D(tDiffuse,vUv);if(uAmt>.001){vec2 d=(uSun-vUv)/float(N)*.86;vec2 p=vUv+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<N;i++){vec4 t=texture2D(tDiffuse,p);s+=min(t.rgb,vec3(3.))*clamp(1.-t.a,0.,1.)*w;w*=.955;p+=d;}c.rgb+=s*uAmt/float(N)*1.5;}gl_FragColor=c;}` }); this.rays.material.defines = { N: [12, 22, 36][quality] }; this.composer.addPass(this.rays);
     // Profondeur de champ : seulement quand la caméra le demande (portrait). La profondeur est redessinée à demi-taille, à ce moment-là uniquement.
     this.focus = null; this.depth = new T.WebGLRenderTarget(size.x >> 1, size.y >> 1); this.depthMat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); this.scene = scene; this.hidden = [];
-    this.dof = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: this.depth.texture }, uNear: { value: 0.1 }, uFar: { value: 500 }, uAt: { value: 4 }, uAmt: { value: 1 }, uAspect: { value: 1.7 } }, vertexShader, fragmentShader: `#include <packing>
+    this.dof = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 500 }, uAt: { value: 4 }, uAmt: { value: 1 }, uAspect: { value: 1.7 } }, vertexShader, fragmentShader: `#include <packing>
       varying vec2 vUv;uniform sampler2D tDiffuse,tDepth;uniform float uNear,uFar,uAt,uAmt,uAspect;
       float zAt(vec2 p){return -perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(tDepth,p)),uNear,uFar);}
       float coc(float z){return clamp((abs(z-uAt)-.55)/max(z,.3)*1.5,0.,1.)*uAmt;}
       void main(){float z=zAt(vUv),c=coc(z);vec4 base=texture2D(tDiffuse,vUv);vec3 s=base.rgb;float n=1.,a=6.28*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
         for(int i=0;i<18;i++){float r=sqrt((float(i)+.5)/18.);a+=2.3999;vec2 p=vUv+vec2(cos(a)/uAspect,sin(a))*r*.017;float q=zAt(p),k=coc(q);float w=q<z?k:c;w=smoothstep(r-.25,r+.05,w);s+=min(texture2D(tDiffuse,p).rgb,vec3(5.))*w;n+=w;}
-        gl_FragColor=vec4(s/n,base.a);}` }); this.dof.enabled = false; this.composer.addPass(this.dof);
+        gl_FragColor=vec4(s/n,base.a);}` }); this.dof.enabled = false; this.dof.uniforms.tDepth.value = this.depth.texture; this.composer.addPass(this.dof);
     this.bloom = new UnrealBloomPass(new T.Vector2(size.x / 2, size.y / 2), 0.42, 0.62, 0.95); this.composer.addPass(this.bloom);
     this.grade = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExposure: { value: 1.12 }, uLens: { value: 0 }, uHurt: { value: 0 }, uWhite: { value: 0 }, uAspect: { value: 1.7 }, uTexel: { value: new T.Vector2() }, uFocus: { value: 0 }, uHeat: { value: 0 }, uFrost: { value: 0 }, uShadowTint: { value: new T.Vector3(0.93, 0.98, 1.1) }, uLightTint: { value: new T.Vector3(1.05, 1, 0.95) }, uSat: { value: 1.12 } }, vertexShader,
@@ -34,7 +34,7 @@ export class Post {
       vec2 drops(vec2 uv,float s,float sp){vec2 g=uv*vec2(uAspect,1.)*s;float col=floor(g.x);g.y+=uTime*sp*(.4+h11(col)*.8);vec2 id=floor(g),f=fract(g)-.5;float r=h21(id);if(r<.80)return vec2(0.);vec2 o=(vec2(h21(id+3.),h21(id+7.))-.5)*.5;vec2 d=f-o;float R=.08+.20*h21(id+11.);float l=length(d*vec2(1.,.8));return l<R?-d*(1.-l/R)*.55/s*3.:vec2(0.);}
       void main(){vec2 uv=vUv,c=uv-.5;if(uLens>.01)uv+=(drops(uv,9.,.05)+drops(uv+3.7,17.,.02))*uLens;
       if(uHeat>.01){vec2 h=uv-vec2(.5,.36);uv+=vec2(n2(uv*42.+uTime*vec2(1.,-6.))-.5,0.)*.006*uHeat*smoothstep(.2,.0,length(h*vec2(uAspect,.8)));}
-      float ice=0.;if(uFrost>.01){float e=length(c*vec2(1.,.9))*1.42;float fe=fbm2(uv*vec2(uAspect,1.)*7.)*.6+abs(fbm2(uv*vec2(uAspect,1.)*19.)-.5)*1.5;ice=smoothstep(1.28-uFrost*.5,1.62-uFrost*.42,e+fe*.62);uv+=(vec2(n2(uv*60.),n2(uv*60.+9.))-.5)*.03*ice;}
+      float ice=0.;if(uFrost>.01){float e=length(c*vec2(1.,.9))*1.42;float fe=fbm2(uv*vec2(uAspect,1.)*7.)*.6+abs(fbm2(uv*vec2(uAspect,1.)*19.)-.5)*1.5;ice=smoothstep(1.5-uFrost*.42,1.85-uFrost*.38,e+fe*.62);uv+=(vec2(n2(uv*60.),n2(uv*60.+9.))-.5)*.03*ice;}
       float ca=.0016*dot(c,c)*4.+uHurt*.005;vec3 v=vec3(texture2D(tDiffuse,uv-c*ca).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv+c*ca).b);
       vec3 E=texture2D(tDiffuse,uv+vec2(uTexel.x,0.)).rgb,O=texture2D(tDiffuse,uv-vec2(uTexel.x,0.)).rgb,N=texture2D(tDiffuse,uv+vec2(0.,uTexel.y)).rgb,S=texture2D(tDiffuse,uv-vec2(0.,uTexel.y)).rgb,bl=(E+O+N+S)*.25;
       // Lissage : les points isolés trop vifs rentrent dans le rang, les arêtes se fondent dans le sens du trait.
