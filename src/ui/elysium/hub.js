@@ -79,7 +79,7 @@ export class Hub {
   act(k) {
     const dir = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[k]; if (this.owner) { if (this.owner.key?.(k)) return true; if (dir) return cross(this.over, ...dir); return false; } if (this.busy) return true;
     if (dir) { if (this.stack.length) cross(this.panel, ...dir); else if (this.quick.contains(document.activeElement)) { if (k === 'up') { this.root.focus(); this.walk(0, 0); } else cross(this.quick, ...dir); } else this.walk(...dir); return true; }
-    if (k === 'back') { if (this.stack.length) this.back(); else if (this.depot.cam.h < this.depot.full * 0.9) this.map(); else this.close(); return true; }
+    if (k === 'back') { if (this.stack.length) this.back(); else if (this.depot.aim.h < this.depot.full * 0.9) this.map(); else this.close(); return true; }
     if (k === 'ok') { const a = document.activeElement; if (a && a !== this.root && this.root.contains(a)) { a.click(); return true; } if (this.depot.hover) { this.home = false; this.show('room', this.depot.hover); } return true; }
     if (k === 'menu') { focusables(this.quick)[0]?.focus(); return true; } return false;
   }
