@@ -31,9 +31,9 @@ import { Textures } from './textures.js';
 import { LiveInstances } from './instances.js';
 import { compile, prime, Uploader } from './warm.js';
 import { fadeOf } from './fade.js';
-import { forge, forget, wanted } from './foundry.js';
+import { forge, forget, trim, deliver, wanted } from './foundry.js';
 import { shelves, shareBudget, shelf } from './cache.js';
-import { decide, start, guessTier, machine, bench, GpuClock, ORDER } from './quality.js';
+import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf } from './quality.js';
 import { measure } from './geometry.js';
 import { percentile } from './limits.js';
 import { screenSize } from './lod.js';
@@ -78,15 +78,17 @@ export class Stream {
   // --- Avant une partie ------------------------------------------------------------------------------------------------------------------
   // Fabrique ce que la partie va demander, rend le reste, compile et envoie tout. report(k, texte) reçoit une progression réelle de 0 à 1. ids : espèces et boss déjà connus de l'appelant.
   async prepare(game, ids = null, report = () => {}) {
-    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.foes.plug(horde); this.release(keep); forget(keep);
-    await forge(list, k => report(k * 0.45, 'Les corps prennent forme')); horde.warmup?.(game, list); let step = 0;
+    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.foes.plug(horde); this.release(keep); await trim(keep); forget(keep);
+    await forge(list, k => report(k * 0.45, 'Les corps prennent forme')); await deliver(); let step = 0; // les variantes en retard arrivent par la file de la horde, sans ses niveaux lointains : les nôtres les remplacent
     // Un exemplaire de chaque : le jeu les garde en réserve, prêts à servir.
     const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
     const extra = ghosts.map(e => e.holder), fades = [], keys = new Set(); for (const e of ghosts) if (e.mesh?.isSkinnedMesh && !e.own?.make && !Array.isArray(e.mesh.material) && !keys.has(e.mesh.material.customProgramCacheKey())) { keys.add(e.mesh.material.customProgramCacheKey()); const m = new T.SkinnedMesh(e.mesh.geometry, fadeOf(e.mesh.material)); m.skeleton = e.mesh.skeleton; m.bindMatrix = e.mesh.bindMatrix; fades.push(m); }
     try { await compile(renderer, scene, camera, [...extra, ...fades], k => report(0.6 + 0.3 * k, 'La lumière se règle')); report(0.92, 'Dernières vérifications'); prime(renderer, scene, camera, [...extra, ...this.effects()]); } catch (e) { console.warn('mise en route', e); }
     for (const e of ghosts) horde.release(e); fades.forEach(m => m.material.dispose()); const shots = this.photos(list); for (const e of ghosts) if (e.mesh?.isSkinnedMesh) void import('./lod.js').then(m => m.levelsOf(e.mesh.geometry, { rank: 2 })); 
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
-    if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); while (on) { this.work.run(24); await until0(); } } report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
+    // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.
+    if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); const stop = performance.now() + 5000; while (on && performance.now() < stop) { this.work.run(24); await until0(); } }
+    report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
     this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
@@ -98,7 +100,7 @@ export class Stream {
   // Rend les corps que la partie suivante n'utilise pas : exemplaires en réserve, tampons graphiques, étagères.
   release(keep) {
     const { horde } = this.app; let n = 0; for (const [key, list] of Object.entries(horde?.pool ?? {})) { if (keep.has(key.split('.')[0].slice(0, 4)) || !list.length || list[0].own?.make) continue; for (const e of list) { e.mesh?.skeleton?.dispose(); for (const m of [e.mesh?.material].flat()) m?.dispose(); if (e.mesh) { (e.st?.base ?? e.mesh.geometry).dispose(); } n++; } delete horde.pool[key]; }
-    for (const s of ['infectés', 'boss', 'armes', 'tenues']) { const x = shelf(s); x.keepOnly([...x.keys()].filter(k => s === 'armes' || s === 'tenues' || keep.has(String(k).slice(0, 4)))); } return n;
+    for (const s of ['infectés', 'boss', 'armes', 'tenues']) { const x = shelf(s); x.keepOnly([...x.keys()].filter(k => s === 'armes' || s === 'tenues' || keep.has(String(k).slice(0, 4)))); } if (horde?.queue) { horde.queue = horde.queue.filter(q => keep.has(q[0])); horde.job = null; } return n;
   }
 
   // --- Chaque image ------------------------------------------------------------------------------------------------------------------------
@@ -116,15 +118,27 @@ export class Stream {
   // Qualité : appelé une fois par image par main.js. Change app.ratio et les paliers ; rien d'autre.
   adapt(dt, app = this.app) {
     if (document.hidden || !this.last) return; const opts = app.options ?? {}, g = opts.graphics ?? {}, auto = opts.quality === 'auto' || opts.quality === undefined; if (!auto) return; const boss = app.game?.phase === 'boss', fixed = {}; for (const k of ORDER) if (g[k] !== undefined && g[k] !== 'auto') fixed[k] = true;
-    const r = decide(this.quality, { cpu: this.last.cpu, gpu: this.last.gpu, frame: dt * 1000 }, dt, { goal: app.graphics?.fps ?? 60, boss, fixed, canScale: (g.scale ?? 'auto') === 'auto' && !this.lockScale }); if (!r) return; if (r.scale) { app.ratio = this.top * r.scale; if (!app.post?.setScale?.(r.scale)) app.resize(); } if (r.system) this.pending = true;
+    const free = (g.scale ?? 'auto') === 'auto' && !this.lockScale, r = decide(this.quality, { cpu: this.last.cpu, gpu: this.last.gpu, frame: dt * 1000 }, dt, { goal: app.graphics?.fps ?? 60, boss, fixed, canScale: free, min: this.inner ? floorOf(this.inner) : undefined });
+    if (r?.scale) this.rescale(); if (r?.system) this.pending = true;
+  }
+  // Définition interne du palier quand la chaîne d'image sait l'agrandir proprement (anticrénelage temporel), sinon 0.
+  get inner() { const c = this.app.post?.cfg; return c?.taa && this.app.post.setScale ? c.scale : 0; }
+  // Une seule des deux réductions agit : celle de la chaîne d'image, relative à son palier, ou à défaut celle de l'affichage. Appelé aussi après chaque changement de réglage, qui les remet à neuf.
+  rescale() {
+    const { app, inner } = this, k = this.quality.scale; if (this.quality.scale === 1 && this.scaled === undefined) return; this.scaled = k; const ratio = inner ? this.top : this.top * k; if (inner) app.post.setScale(inner * k);
+    if (Math.abs(app.ratio - ratio) > 1e-3) { app.ratio = ratio; app.resize?.(); }
   }
   get top() { return this.app.top ?? Math.min(devicePixelRatio, [1, 1.25, 1.75][this.app.quality] ?? 1.5); }
   // L'interface a changé un réglage : on repart de sa demande, nos réductions s'appliquent par-dessus à l'image suivante.
-  setGraphics(g) { this.base = g; if (g?.tier !== undefined && g.tier !== this.quality.tier) this.quality = start(g.tier); this.pending = true; }
+  setGraphics(g) {
+    this.base = g; const o = this.app.options ?? {}, manual = o.quality !== undefined && o.quality !== 'auto'; if (manual || (g?.tier !== undefined && g.tier !== this.quality.tier)) this.quality = start(g?.tier ?? this.quality.tier); if ((o.graphics?.scale ?? 'auto') !== 'auto') this.quality.scale = 1; this.pending = true;
+  }
   // Pousse les paliers réels vers chaque module. Ceux qui n'offrent pas encore setGraphics gardent des réglages simples faits ici.
   push() {
     this.pending = false; const { app, quality: q } = this, asked = app.options?.graphics ?? {}, base = this.base ?? { tier: q.tier }, g = { ...base }; for (const k of ORDER) { const own = base[k] ?? base.tier ?? q.tier; g[k] = asked[k] !== undefined && asked[k] !== 'auto' ? own : Math.max(0, own - q.cut[k]); } this.graphics = app.graphics = g; const n = (k, l) => l[Math.min(l.length - 1, g[k])];
-    for (const m of [app.sky, app.post, app.world, app.fx, app.horde]) { try { m?.setGraphics?.(g); } catch (e) { console.warn('réglages', e); } } this.foes.tier = Math.min(3, g.crowd); this.foes.sharp = n('crowd', [1.3, 1.05, 0.9, 0.7]); this.foes.bias = n('crowd', [1.5, 1.2, 1, 0.7]); if (app.horde) { app.horde.fullCorpses ??= app.horde.maxCorpses; app.horde.maxCorpses = Math.round(app.horde.fullCorpses * less(q.cut.effects)); }
+    for (const m of [app.sky, app.post, app.world, app.fx, app.horde]) { try { m?.setGraphics?.(g); } catch (e) { console.warn('réglages', e); } }
+    this.rescale();
+    this.foes.tier = Math.min(3, g.crowd); this.foes.sharp = n('crowd', [1.3, 1.05, 0.9, 0.7]); this.foes.bias = n('crowd', [1.5, 1.2, 1, 0.7]); if (app.horde) { app.horde.fullCorpses ??= app.horde.maxCorpses; app.horde.maxCorpses = Math.round(app.horde.fullCorpses * less(q.cut.effects)); }
     if (app.fx && !app.fx.setGraphics) { app.fx.fullScale ??= app.fx.scale; app.fx.scale = app.fx.fullScale * less(q.cut.effects); } if (app.sky && !app.sky.setGraphics) { app.sky.fullEvery ??= app.sky.every; app.sky.every = app.sky.fullEvery * (1 + q.cut.clouds); } this.mirrorEvery = 1 + Math.min(2, q.cut.reflections);
     const sun = app.sun?.shadow, want = n('shadows', [1024, 2048, 4096, 4096]); if (sun && !app.post?.setGraphics && q.cut.shadows + (this.shadowCut ?? 0) && sun.mapSize.x !== want) { sun.mapSize.setScalar(want); sun.map?.dispose(); sun.map = null; } this.shadowCut = q.cut.shadows; for (const b of this.scenery?.batches ?? []) b.bias = n('crowd', [1.7, 1.3, 1, 0.75]);
   }

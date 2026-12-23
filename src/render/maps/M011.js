@@ -46,7 +46,7 @@ export default class Reactor extends Place {
     super('M011', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
     this.sky = { hours: [[1, { sun: [-0.4, 0.55, -1], sunColor: [0.75, 1.0, 1.35], zenith: [0.03, 0.05, 0.075], horizon: [0.14, 0.2, 0.25], night: 0.35 }], [10, {
       sun: [0.3, 0.5, -1], sunColor: [1.4, 1.1, 0.8], zenith: [0.05, 0.06, 0.075], horizon: [0.3, 0.25, 0.2], night: 0.1 }]], light: 0.75, fill: 0.35, fillColor: [0.4, 0.65, 1], ambient: 0.5,
-      env: 0.7, fog: 0.9, fogTop: 14, fogColor: [0.018, 0.06, 0.095], fogMix: 0.75, city: 0.2, moon: false, genesis: 0, shadow: 30, rays: 0.6, floor: [0.004, 0.03, 0.07], look: {
+      env: 0.7, fog: 0.55, fogTop: 14, fogColor: [0.018, 0.06, 0.095], fogMix: 0.75, city: 0.2, moon: false, genesis: 0, shadow: 30, rays: 0.6, floor: [0.004, 0.03, 0.07], look: {
       shadow: [0.9, 1.0, 1.12], light: [1.02, 1.01, 0.98], sat: 1.1, exposure: 1.2 } };
     this.view = { shop: { pos: [0.5, 5.4, 4.5], look: [0, 0.6, -14] } };
     const M = this.M = stock({ concrete: 0x6c7276, blocks: 0x5f666b, plate: 0x5c666e, silver: ['plate', 0x98a2aa], steel: true, dark: true, rust: 0x5a4030, rubber: true, wood: 0x34373b,
@@ -54,7 +54,7 @@ export default class Reactor extends Place {
     const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
-    this.floor(SURFACE, { size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);',
+    this.floor(SURFACE, { dirt: 0.4, size: 92 }, { head: 'float gBlue=0.,gPlate=0.;', emissive: 'totalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);',
       metal: 'metalnessFactor=gPlate;roughnessFactor=min(roughnessFactor,.62);' });
     const pool = this.pool = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'black', y: -0.62, size: [62, 62], depth: '5.',
       share: this.ground, tint: [0, 0.3, 0.8], flow: [0.05, 0.03] }); pool.u.uHeat = this.heat; pool.u.uRods = this.rodsIn; pool.u.uFoam.value = 0.12;
@@ -187,7 +187,7 @@ export default class Reactor extends Place {
         pool.splash(Math.sin(a) * r, -Math.cos(a) * r, 0.7, 'fire'); }
       const h = Math.min(1, (site?.heat ?? 34) / 100), rods = site?.rods ?? 0; this.heat.value += (h - this.heat.value) * Math.min(1, dt * 3);
         this.rodsIn.value += (rods - this.rodsIn.value) * Math.min(1, dt * 4); const e = this.heat.value, pulse = calm ? 1 : 1 + 0.12 * Math.sin(t * (1.6 + e * 6));
-      for (const l of this.pools) l.intensity = (300 + e * 620) * (1 - this.rodsIn.value * 0.65) * pulse;
+      for (const l of this.pools) l.intensity = (210 + e * 440) * (1 - this.rodsIn.value * 0.65) * pulse;
         this.blue.color.setRGB(0.25, 1.5, 4.4).multiplyScalar((0.5 + e) * (1 - this.rodsIn.value * 0.5)); crane.rotation.y = t * 0.018 + 0.6;
       const hot = e > 0.7 ? 1 : 0; this.alarm.color.setRGB(5, 0.5, 0.16).multiplyScalar(hot ? (calm ? 0.8 : 0.3 + 0.7 * Math.abs(Math.sin(t * 4))) : 0.12);
       for (let n = 0; n < 6; n++) { const p = polar(n * 60 + 4.7, WALLR - 1.2), a = t * 2.4 + n; this.spin.set(n, hot * 2.2);

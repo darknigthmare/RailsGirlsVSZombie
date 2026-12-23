@@ -10,12 +10,12 @@ const LIN = 'uniform vec2 uClip;float linZ(float d){return 2.*uClip.x*uClip.y/(u
 export const TONE = /* glsl */`
 vec3 agx(vec3 v){v=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*v;
   v=clamp((log2(max(v,1e-10))+12.47393)/(4.026069+12.47393),0.,1.);vec3 a=v*v,b=a*a;v=15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232;
-  float l=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.22));v=max(l*0.+dot(v,vec3(.2126,.7152,.0722))+(v-dot(v,vec3(.2126,.7152,.0722)))*1.32,0.);
+  float l=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.42));v=max(dot(v,vec3(.2126,.7152,.0722))+(v-dot(v,vec3(.2126,.7152,.0722)))*1.32,0.);
   v=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*v;return pow(clamp(v,0.,1.),vec3(2.2));}`;
 export function toneCurve(rgb) {
   const mul = (m, v) => [0, 1, 2].map(i => m[i] * v[0] + m[i + 3] * v[1] + m[i + 6] * v[2]), lum = v => v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722;
   let v = mul([0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104], rgb).map(x => Math.min(1, Math.max(0, (Math.log2(Math.max(x, 1e-10)) + 12.47393) / 16.499999)));
-  v = v.map(x => 15.5 * x ** 6 - 40.14 * x ** 5 + 31.96 * x ** 4 - 6.868 * x ** 3 + 0.4298 * x * x + 0.1191 * x - 0.00232).map(x => Math.max(x, 0) ** 1.22); const l = lum(v); v = v.map(x => Math.max(0, l + (x - l) * 1.32));
+  v = v.map(x => 15.5 * x ** 6 - 40.14 * x ** 5 + 31.96 * x ** 4 - 6.868 * x ** 3 + 0.4298 * x * x + 0.1191 * x - 0.00232).map(x => Math.max(x, 0) ** 1.42); const l = lum(v); v = v.map(x => Math.max(0, l + (x - l) * 1.32));
   return mul([1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116], v).map(x => Math.min(1, Math.max(0, x)) ** 2.2);
 }
 
@@ -38,17 +38,17 @@ export const taaPass = () => pass({ tColor: null, tPast: null, tG1: null, tDepth
     vec3 now=sum/w;a/=9.;b=sqrt(max(b/9.-a*a,0.));vec2 v=texelFetch(tG1,front,0).xy,q=vUv-v;float speed=length(v*vec2(textureSize(tPast,0)));
     if(uKeep<=0.||any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.)))){o=vec4(rg(now),1.);return;}
     vec3 h=past(q);float g=mix(1.35,.85,smoothstep(1.,14.,speed));vec3 lo=a-b*g,hi=a+b*g,k=clamp(h,min(lo,now),max(hi,now));float off=length(h-k)/max(length(b),.02);
-    float keep=uKeep*mix(1.,.92,smoothstep(2.,20.,speed))*mix(1.,.9,clamp(off*.25,0.,1.));keep=1.-(1.-keep)*mix(.55,1.,smoothstep(.2,.9,best));o=vec4(rg(mix(now,k,keep)),1.);if(any(isnan(o)))o=vec4(0.,0.,0.,1.);}`);
+    float keep=uKeep*mix(1.,.92,smoothstep(2.,20.,speed))*mix(1.,.9,clamp(off*.25,0.,1.));keep=1.-(1.-keep)*mix(uKeep<.9?1.:.55,1.,smoothstep(.2,.9,best));o=vec4(rg(mix(now,k,keep)),1.);if(any(isnan(o)))o=vec4(0.,0.,0.,1.);}`);
 
 // Exposition : moyenne logarithmique bornée d'une image réduite, lissée sur une à trois secondes. L'écart permis est étroit : jamais d'éblouissement ni de nuit illisible.
-export const exposurePass = () => pass({ tHalf: null, tPast: null, uStep: 1, uGiFrame: 0, uRange: new T.Vector3(0.82, 1.3, 0.16) }, `${NOISE1}uniform sampler2D tHalf,tPast;uniform float uStep;uniform vec3 uRange;void main(){float s=0.,w=0.;for(int j=0;j<8;j++)for(int i=0;i<12;i++){vec2 p=(vec2(i,j)+vec2(fract(uGiFrame*.618),fract(uGiFrame*.755)))/vec2(12.,8.);vec3 c=textureLod(tHalf,p,0.).rgb;float l=clamp(log2(dot(c,vec3(.2126,.7152,.0722))+1e-4),-7.,1.),k=1.-.6*length(p-.5);s+=l*k;w+=k;}
+export const exposurePass = () => pass({ tHalf: null, tPast: null, uStep: 1, uGiFrame: 0, uRange: new T.Vector3(0.7, 1.08, 0.08) }, `${NOISE1}uniform sampler2D tHalf,tPast;uniform float uStep;uniform vec3 uRange;void main(){float s=0.,w=0.;for(int j=0;j<8;j++)for(int i=0;i<12;i++){vec2 p=(vec2(i,j)+vec2(fract(uGiFrame*.618),fract(uGiFrame*.755)))/vec2(12.,8.);vec3 c=textureLod(tHalf,p,0.).rgb;float l=clamp(log2(dot(c,vec3(.2126,.7152,.0722))+1e-4),-7.,1.),k=1.-.6*length(p-.5);s+=l*k;w+=k;}
   float e=clamp(pow(uRange.z/exp2(s/w),.45),uRange.x,uRange.y);o=vec4(mix(texelFetch(tPast,ivec2(0),0).r,e,uStep));}`);
 
 export const blurPass = n => pass({ tColor: null, tG1: null, uAmt: 0.5, uGiFrame: 0 }, `${NOISE1}uniform sampler2D tColor,tG1;uniform float uAmt;void main(){vec2 v=textureLod(tG1,vUv,0.).xy*uAmt,s=vec2(textureSize(tColor,0));float l=length(v*s);vec4 c=textureLod(tColor,vUv,0.);if(l<1.5){o=c;return;}v*=min(1.,s.y*.018/l);float r=giIgn(gl_FragCoord.xy);vec3 a=c.rgb;float w=1.;for(int i=0;i<${n};i++){vec2 q=vUv+v*((float(i)+r)/${n}.-.5);float k=step(.2,dot(normalize(textureLod(tG1,q,0.).xy+1e-7),normalize(v)));a+=textureLod(tColor,q,0.).rgb*k;w+=k;}o=vec4(a/w,c.a);}`);
 
-export const dofPass = () => pass({ tColor: null, tDepth: null, uClip: new T.Vector2(), uAt: 4, uAmt: 1, uAspect: 1.7 }, `${LIN}uniform sampler2D tColor,tDepth;uniform float uAt,uAmt,uAspect;float zAt(vec2 p){return linZ(textureLod(tDepth,p,0.).r);}float coc(float z){return clamp((abs(z-uAt)-.55)/max(z,.3)*1.5,0.,1.)*uAmt;}
+export const dofPass = () => pass({ tColor: null, tDepth: null, uClip: new T.Vector2(), uAt: 4, uAmt: 1, uAspect: 1.7 }, `${LIN}uniform sampler2D tColor,tDepth;uniform float uAt,uAmt,uAspect;float zAt(vec2 p){return linZ(textureLod(tDepth,p,0.).r);}float coc(float z){return clamp((abs(z-uAt)-.7)/max(z,.3),0.,1.)*uAmt;}
   void main(){float z=zAt(vUv),c=coc(z);vec4 base=textureLod(tColor,vUv,0.);vec3 s=base.rgb;float n=1.,a=6.28*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
-    for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.);a+=2.3999;vec2 p=vUv+vec2(cos(a)/uAspect,sin(a))*r*.017;float q=zAt(p),k=coc(q),w=q<z?k:c;w=smoothstep(r-.25,r+.05,w);s+=min(textureLod(tColor,p,0.).rgb,vec3(5.))*w;n+=w;}o=vec4(s/n,base.a);}`);
+    for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.);a+=2.3999;vec2 p=vUv+vec2(cos(a)/uAspect,sin(a))*r*.0085;float q=zAt(p),k=coc(q),w=q<z?k:c;w=smoothstep(r-.12,r+.12,w);s+=min(textureLod(tColor,p,0.).rgb,vec3(5.))*w;n+=w;}o=vec4(s/n,base.a);}`);
 
 // Halo : on ne garde que ce qui dépasse, puis descente à treize prises et remontée en tente. Large, mais sans voiler les noirs.
 export const downPass = () => pass({ tColor: null, uFirst: 0 }, `uniform sampler2D tColor;uniform float uFirst;vec3 g(vec2 q){vec3 c=textureLod(tColor,q,0.).rgb;if(uFirst>.5){c=min(c,vec3(24.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.75,1.7,l)*(1.-.75/max(l,.75))/(1.+l*.06);}return c;}
@@ -71,8 +71,8 @@ export const gradePass = () => pass({
     if(uEdge>.5){v=min(v,max(max(E,O),max(N,S))*1.6+.06);vec4 L=vec4(lum(E),lum(O),lum(N),lum(S));float m=lum(v),lo=min(m,min(min(L.x,L.y),min(L.z,L.w))),hi=max(m,max(max(L.x,L.y),max(L.z,L.w)));
       if(hi-lo>max(.04,hi*.14)){vec2 g=vec2(L.z-L.w,L.y-L.x);g=normalize(g+1e-5)*uTexel;vec3 sm=(at(uv+g*.8)+at(uv-g*.8))*.5;float k=smoothstep(.05,.35,(hi-lo)/max(hi,.05))*.6;v=mix(v,sm,k);bl=mix(bl,v,k);}}
     // Netteté bornée par le voisinage : elle creuse le détail sans liseré clair.
-    vec3 mn=min(min(E,O),min(N,S)),mx=max(max(E,O),max(N,S));v=clamp(v+clamp(v-bl,-.12,.12)*(uEdge>.5?.45:.8)*uSharp,min(v,mn)*.92,max(v,mx)*1.06);
+    vec3 mn=min(min(E,O),min(N,S)),mx=max(max(E,O),max(N,S));v=clamp(v+clamp(v-bl,-.12,.12)*(uEdge>.5?.45:.8)*uSharp,min(v,mn)*.97,max(v,mx)*1.01);
     if(uRays>0.)v+=textureLod(tRays,uv,0.).rgb*uRays;if(uBloom>0.)v+=textureLod(tBloom,uv,0.).rgb*uBloom;
-    v*=uExposure*(uAuto>.5?texelFetch(tExposure,ivec2(0),0).r:1.);v=agx(max(v,0.)*1.7);float l=dot(v,vec3(.2126,.7152,.0722));v=max(mix(vec3(l),v,uSat),0.);v=mix(v,v*uShadowTint,smoothstep(.45,.0,l)*.6);v=mix(v,v*uLightTint,smoothstep(.4,1.,l)*.6);
+    v*=uExposure*(uAuto>.5?texelFetch(tExposure,ivec2(0),0).r:1.);v=agx(max(v,0.)*1.6);float l=dot(v,vec3(.2126,.7152,.0722));v=max(mix(vec3(l),v,uSat),0.);v=mix(v,v*uShadowTint,smoothstep(.45,.0,l)*.6);v=mix(v,v*uLightTint,smoothstep(.4,1.,l)*.6);
     float vg=1.-smoothstep(.34,1.,length(c*vec2(1.,.86))*1.25)*.5*uVignette;v*=vg;v=mix(v,vec3(.66,.76,.88)*(.45+.4*l+.25*fbm2(uv*40.)),ice*.8);v=mix(v,vec3(.42,.02,.03),uHurt*smoothstep(.22,.75,length(c)));v=mix(v,vec3(1.,.95,.98),uWhite);
     v=mix(v*12.92,1.055*pow(max(v,1e-5),vec3(1./2.4))-.055,step(.0031308,v));v+=(h21(gl_FragCoord.xy+fract(uTime)*917.)-.5)*(.004+.014*uGrain*(1.-l));o=vec4(v,1.);}`);

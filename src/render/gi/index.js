@@ -51,15 +51,24 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
       // Ciel changé d'un coup (nouvelle partie, atelier) : les sondes suivent tout de suite.
       const h = G.uSH.value[0], key = h.x + h.y + h.z + this.slow.r * 0.5; if (this.skyKey !== undefined && Math.abs(key - this.skyKey) > 0.25 + this.skyKey * 0.35) p.settle(2); this.skyKey = key;
     } else U.uGiOn.value.x = 0;
-    U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1, sun?.shadow?.intensity ?? 1);
+    this.under(app); U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1, sun?.shadow?.intensity ?? 1);
     if (this.reflection) { V.set(focus.x, base + 2.4, focus.z); const skip = [app.carrier, app.precip?.root, ...(app.fx?.hidden ?? []), ...(app.fx?.hot ? [app.fx.hot.mesh] : [])]; this.reflection.update(scene, V, base, dt, { skip, voxels: this.probes?.voxels, every: c.level >= 2 ? 4 : 8, sync: !this.reflection.env && !!app.sky }); }
+  },
+  // Dessous de la plateforme et pieds de l'héroïne. Les mesures ne sont refaites que quand la carrosserie change.
+  under(app) {
+    const [a, b, c] = U.uGiUnder.value, hull = app.turret?.hull, body = app.pilot?.root, mark = hull?.children[0]?.uuid; b.w = c.w = 0;
+    if (mark && hull.visible) {
+      if (this.hullOf !== mark) { this.hullOf = mark; const box = this.hullBox ??= new T.Box3(), one = new T.Box3(), back = hull.matrixWorld.clone().invert(), m = new T.Matrix4(); box.makeEmpty(); hull.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); box.union(one.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(back, o.matrixWorld))); }); }
+      const x = this.hullBox, e = hull.matrixWorld.elements, s = Math.hypot(e[0], e[2]) || 1; if (!x.isEmpty()) { x.getCenter(V).setY(x.min.y + 0.35).applyMatrix4(hull.matrixWorld); a.set(V.x, V.z, e[0] / s, -e[2] / s); b.set((x.max.x - x.min.x) / 2, (x.max.z - x.min.z) / 2, V.y, 0.85); }
+    }
+    if (body?.visible) { body.getWorldPosition(V); c.set(V.x, V.y, V.z, 0.7); }
   },
   // Scène à part (essayage, studio photo, Elysium) : ses lampes et l'ombre de sa lampe principale, sans toucher aux sondes ni aux cascades de la partie.
   sides: new WeakMap(),
   aside(renderer, scene, camera, c, dt) {
     this.grid ??= new LightGrid(); let s = this.sides.get(scene); if (!s) { const sun = new T.DirectionalLight(0x000000, 0); sun.name = 'ombre des lampes'; scene.add(sun, sun.target); this.sides.set(scene, s = { sun, shadows: null }); }
     const want = c.locals > 0 && c.map; if (s.of !== want) { s.of = want; s.shadows?.dispose(); s.shadows = want ? new Shadows(s.sun, { ...c, cascades: 0, locals: 1 }) : null; s.sun.castShadow = !!want; }
-    U.uGiOn.value.x = 0; U.uGiKeep.value.set(1, 1, 1, 1); U.uGiEnvPos.value.w = 0; this.sunE.setRGB(0, 0, 0); camera.getWorldDirection(V); F.setFromMatrixPosition(camera.matrixWorld).addScaledVector(V, 3); this.grid.base = 0; this.grid.wait = -1; const list = this.grid.update(scene, F, state.frame / 60);
+    U.uGiOn.value.x = 0; U.uGiUnder.value[1].w = U.uGiUnder.value[2].w = 0; U.uGiKeep.value.set(1, 1, 1, 1); U.uGiEnvPos.value.w = 0; this.sunE.setRGB(0, 0, 0); camera.getWorldDirection(V); F.setFromMatrixPosition(camera.matrixWorld).addScaledVector(V, 3); this.grid.base = 0; this.grid.wait = -1; const list = this.grid.update(scene, F, state.frame / 60);
     this.sunDir.set(0, 1, 0); if (list[0]) this.sunDir.set(list[0].x - F.x, list[0].y - F.y, list[0].z - F.z).normalize(); if (s.shadows) { s.shadows.publish(); s.shadows.pick(list, F, dt); } else U.uGiShadows.value.x = U.uGiShadows.value.y = 0; this.grid.flush(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     if (this.reflection) this.reflection.away = true;
   },

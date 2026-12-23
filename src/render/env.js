@@ -24,12 +24,14 @@ export const G = {
   uFront: { value: new T.Vector4(0, -1, 900, 0) }, uFrontTint: { value: new T.Color(0.4, 0.25, 0.12) }, uGlowPos: { value: new T.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new T.Color(0, 0, 0) },
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
   uSunCol: { value: new T.Color(1, 1, 1) }, uSunTrue: { value: new T.Vector3(0, 0.2, -1) }, uMoonDir: { value: new T.Vector3(0, 0.4, -1) }, uHour: { value: 18 }, uNight: { value: 0.5 }, uLamps: { value: 1 }, uCover: { value: 0.4 }, uExposure: { value: 1.12 },
-  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 }
+  uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 },
+  // uAirCut : part de la lueur du soleil déjà rendue par les volumes, mètres d'air limpide devant la caméra, part du lointain qui perce toujours. Réglé par post.js.
+  uAirCut: { value: new T.Vector3(0, 0, 0) }
 };
 
 // Brume : hauteur, nappes qui dérivent, front qui avance, lueur des tirs. Un éclair l'éclaire tout entière.
 export const FOG = /* glsl */`
-uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5];
+uniform vec3 uFogTint,uFogSun,uSunDir,uFrontTint,uGlowCol;uniform vec4 uFront,uGlowPos;uniform vec2 uCloudOff;uniform float uFog,uFogTop,uFlashLight,uBank,uAirMix,uLamps,uNight;uniform vec3 uAirRing[5],uAirCut;
 // Couleur de l'air vers l'horizon, dans une direction : c'est celle du ciel derrière. Les lointains s'y fondent.
 vec3 airColor(vec3 d){vec2 h=normalize(vec2(-d.z,d.x)+1e-5);return max(vec3(0.),uAirRing[0]+uAirRing[1]*h.x+uAirRing[2]*h.y+uAirRing[3]*(h.x*h.x-h.y*h.y)+uAirRing[4]*2.*h.x*h.y);}
 float fogH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -39,9 +41,9 @@ vec3 airFog(vec3 col,vec3 w,vec3 cam){
   float hA=max(cam.y,0.)/uFogTop,hB=max(w.y,0.)/uFogTop,dh=hB-hA;
   float avg=abs(dh)<1e-3?exp(-hA):(exp(-hA)-exp(-hB))/dh,dens=uFog;
   if(uBank>.01){vec2 a=cam.xz+r.xz*.45,o=uCloudOff*22.;dens*=max(.1,1.+uBank*(fogN(a*.07+o)+fogN(w.xz*.11+o*1.6)-1.)*2.2*exp(-max(w.y,0.)*.16));}
-  float f=1.-exp(-l*dens*avg);
+  float f=(1.-exp(-max(l-uAirCut.y,0.)*dens*avg))*(1.-uAirCut.z);
   float s=pow(max(dot(d,uSunDir),0.),5.);
-  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55;
+  vec3 air=mix(uFogTint,airColor(d),uAirMix*smoothstep(20.,170.,l))*(1.+uFlashLight*2.)+uFogSun*s*.55*(1.-uAirCut.x);
   if(dot(uGlowCol,vec3(1.))>.001){vec3 q=cam-uGlowPos.xyz;float b=dot(d,q),k=1./sqrt(max(dot(q,q)-b*b,.12));col+=uGlowCol*k*(atan((l+b)*k)-atan(b*k))*min(dens,.08);}
   col=mix(col,air,clamp(f,0.,1.));
   if(uFront.w>1e-4){float b=dot(w.xz,uFront.xy)-uFront.z;b=min(max(b,0.),l);float vol=fogN(vec2(dot(w.xz,vec2(-uFront.y,uFront.x))*.05+uCloudOff.x*9.,w.y*.07-uCloudOff.x*4.));col=mix(col,uFrontTint*(.55+.7*vol+uFlashLight*1.5+s*.4),1.-exp(-b*uFront.w*exp(-max(w.y-45.,0.)*.03)));}
@@ -83,6 +85,9 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvO=position;vON=normal;vWear=aWear.xy;vUvM=uv;${count > 1 ? 'vBlend=aBlend;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
+        #ifdef USE_BATCHING
+        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;vO+=batchingMatrix[3].xyz*.37;
+        #endif
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
         #endif
@@ -91,7 +96,7 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2;${NOISE}${FOG}${COVER}
         #define vSN ${world ? 'vWN' : 'vON'}
         vec3 bumpN(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p);float f=gl_FrontFacing?1.:-1.;vec3 r1=cross(b,n),r2=cross(n,a);float det=dot(a,r1)*f;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
+        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.),gUx=vec2(1.,0.),gUy=vec2(0.,1.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${lobes ? LIGHT : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
@@ -127,7 +132,7 @@ export function pbr(opts = {}, detail = {}) {
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
-        ${lobes ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
+        ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
       .replace('#include <fog_fragment>', '')

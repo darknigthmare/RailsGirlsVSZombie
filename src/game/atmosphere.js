@@ -8,6 +8,7 @@ import * as T from 'three';
 import { G } from '../render/env.js';
 import { skyFor } from '../render/sky.js';
 import { Precipitation } from '../render/weather.js';
+import { gi } from '../render/gi/index.js';
 import { Bolts } from '../render/sky/bolts.js';
 import { clamp, lum, mix, mix3, smooth, nightOf, lampsOf, horizonLight } from '../render/sky/model.js';
 import { goalHour, stepHour, heavens } from './daycycle.js';
@@ -80,10 +81,10 @@ function compose(app, dt, now) {
   const key = P.light, sunC = mix3(key.color, W.tint.map(v => v / Math.max(...W.tint)), W.mix * 0.6), power = key.force * (0.13 + 0.87 * W.sun); G.uSunDir.value.copy(S.dir); u.uSun.value.copy(S.dir); u.uSunColor.value.set(...sunC).multiplyScalar(power); G.uSunTrue.value.fromArray(H.sun.dir); G.uMoonDir.value.fromArray(H.moon.dir); G.uHour.value = H.hour; G.uNight.value = night;
   S.sun = 2.1 * power * M.light; app.sun.color.setRGB(...sunC); if (M.sunColor) { app.sun.color.setRGB(...M.sunColor); S.sun = 2.1 * W.sun * M.light; } G.uSunCol.value.copy(app.sun.color).multiplyScalar(S.sun); S.light = { dir: S.dir, color: sunC, force: power, moonlit: key.moonlit }; if (app.sun.shadow) app.sun.shadow.intensity = S.shade * (0.45 + 0.55 * W.sun) * (key.moonlit ? 0.85 : 1);
   app.fill.color.setRGB(P.zenith[0] * 3 + 0.3, P.zenith[1] * 3 + 0.32, P.zenith[2] * 2.4 + 0.42); if (M.fillColor) app.fill.color.setRGB(...M.fillColor); S.fill = 1.15 * M.fill * (0.8 + 0.3 * night); 
-  // Une rue bordée de tours est à l'ombre même à midi : le jour doit venir du ciel, pas seulement du soleil.
-  const day = smooth(-3, 20, e) * (M.room ? 0 : indoor ? 0.35 : 1) * (0.6 + 0.4 * W.sun), up = mix3(P.zenith, P.horizon, 0.45), most = Math.max(...up); if (app.ambient) { app.ambient.color.setRGB(...mix3([0.35, 0.43, 0.8], up.map(v => 0.25 + 0.6 * v / most), M.room ? 0 : day)); app.ambient.intensity = 0.55 * (1 + 2.6 * day) * M.ambient * (1 + G.uSnow.value * 0.7) * (1.1 - 0.15 * night) * (1.25 - 0.25 * W.sun); }
+  // Une rue bordée de tours est à l'ombre même à midi : le jour doit venir du ciel, pas seulement du soleil. Quand la lumière globale s'en charge, on ne compte pas le ciel deux fois.
+  const alone = gi.cfg?.probes ? 0 : 1, day = smooth(-3, 20, e) * (M.room ? 0 : indoor ? 0.35 : 1) * (0.6 + 0.4 * W.sun), up = mix3(P.zenith, P.horizon, 0.45), most = Math.max(...up); if (app.ambient) { app.ambient.color.setRGB(...mix3([0.35, 0.43, 0.8], up.map(v => 0.25 + 0.6 * v / most), M.room ? 0 : day)); app.ambient.intensity = 0.55 * (1 + (0.3 + 2.3 * alone) * day) * M.ambient * (1 + G.uSnow.value * 0.7) * (1.1 - 0.15 * night) * (1.25 - 0.25 * W.sun); }
   const h = P.horizon, z = P.zenith; app.baseTint ??= new T.Color(); app.baseTint.setRGB(...h.map((v, i) => v * 0.3 + z[i] * 0.42 + W.tint[i] * W.mix * lumi * 0.22)); if (M.fogColor) app.baseTint.lerp(new T.Color(...M.fogColor), M.fogMix ?? 1);
-  G.uFogTint.value.copy(app.baseTint); G.uFogSun.value.setRGB(...sunC.map(v => v * power * 0.3 * (M.fogSun ?? 1) * (0.55 + 0.45 * smooth(50, 8, S.dir.y * 57)))); G.uFogTop.value = M.fogTop; G.uFog.value = W.fog * M.fog * (app.options.clear ? 0.5 : 1); G.uBank.value = W.bank * soft; G.uCloud.value = indoor ? 0 : W.shade * (1 - W.low * 0.5);
+  G.uFogTint.value.copy(app.baseTint); G.uFogSun.value.setRGB(...sunC.map(v => v * power * 0.3 * (M.fogSun ?? 1) * (0.55 + 0.45 * smooth(50, 8, S.dir.y * 57)))); G.uFogTop.value = M.fogTop; G.uFog.value = W.fog * M.fog * (app.options.clear ? 0.5 : 1) * (gi.cfg?.volume ? 0.6 : 1); /* l'air en volume de la lumière globale ajoute déjà le sien */ G.uBank.value = W.bank * soft; G.uCloud.value = indoor ? 0 : W.shade * (1 - W.low * 0.5);
   G.uAirMix.value = (indoor || M.room ? 0 : 0.85) * (M.fogColor ? 1 - (M.fogMix ?? 1) : 1) * (1 - W.mix * 0.4);
   const hz = Math.max(0, G.uFog.value - 0.011) * 9 * (M.room ? 0 : 1), hc = G.uFogTint.value, hs = G.uFogSun.value; u.uHaze.value.set(hc.r * 1.08 + hs.r * 0.06, hc.g * 1.08 + hs.g * 0.06, hc.b * 1.08 + hs.b * 0.06, hz);
   // Ce qui tombe, et où.
@@ -91,9 +92,9 @@ function compose(app, dt, now) {
   const roofs = M.shelter?.length ? M.shelter : indoor ? [[-500, -500, 500, 500, 500]] : []; for (let i = 0; i < 3; i++) { const r = roofs[i]; if (r) G.uRoof.value[i].set(r[0], r[1], r[2], r[3]); else G.uRoof.value[i].set(1e4, 1e4, 1e4, 1e4); G.uRoofY.value.setComponent(i, r?.[4] ?? 0); }
   if (now || S.roofOf !== M.shelter || S.roofWorld !== app.world) S.eaves = (S.roofOf = M.shelter, S.roofWorld = app.world, indoor) && !M.eaves ? [] : [...(M.eaves ?? EAVES[map] ?? []), ...(M.shelter ?? []).filter(r => r[4] < 40 && r[2] - r[0] < 200).flatMap(([x0, z0, x1, z1, y]) => [[x0, z0, x1, z0, y], [x0, z1, x1, z1, y], [x0, z0, x0, z1, y], [x1, z0, x1, z1, y]])].slice(0, 8);
   app.air = { cover: W.cover, dense: W.dense, wet: W.wet, rain: indoor ? W.rain * 0.45 : W.rain, fog: W.fog, storm: W.storm * M.wind, bolts: W.bolts, dull: W.sun, snow: W.snow, sand: W.sand, ash: W.ash, hail: W.hail, weather: S.weather, hour: H.hour, night, indoor }; app.rays = W.rays * (M.rays ?? 1) * (0.35 + 0.65 * smooth(38, 6, Math.asin(clamp(S.dir.y, -1, 1)) * 57.3));
-  // Exposition : l'œil s'ouvre un peu la nuit, se ferme un peu à midi. Plage étroite, jamais d'éblouissement.
-  const L = M.look; G.uExposure.value = (L.exposure ?? 1.12) * mix(1, 1.12, night); const gr = app.post?.grade?.uniforms; if (gr?.uShadowTint) { gr.uShadowTint.value.set(...(L.shadow ?? [0.93, 0.98, 1.1])); gr.uLightTint.value.set(...(L.light ?? [1.05, 1, 0.95])); gr.uSat.value = (L.sat ?? 1.12) * (1 - W.blow * 0.12); gr.uExposure.value = G.uExposure.value; }
-  S.map = M; S.look = P; S.sunUp = e; app.scene.environmentIntensity = 1.15 * M.env * (1 + 0.6 * day);
+  // Exposition : l'œil s'ouvre un peu la nuit, se ferme un peu à midi. Plage étroite, jamais d'éblouissement. Avec la lumière globale, l'image finale mesure déjà la scène et l'ouvre jusqu'à 1,3 : on lui laisse cette marge.
+  const L = M.look; G.uExposure.value = (L.exposure ?? 1.12) * mix(1, 1.12, night) * (alone ? 1 : mix(0.86, 0.7, night)); const gr = app.post?.grade?.uniforms; if (gr?.uShadowTint) { gr.uShadowTint.value.set(...(L.shadow ?? [0.93, 0.98, 1.1])); gr.uLightTint.value.set(...(L.light ?? [1.05, 1, 0.95])); gr.uSat.value = (L.sat ?? 1.12) * (1 - W.blow * 0.12); gr.uExposure.value = G.uExposure.value; }
+  S.map = M; S.look = P; S.sunUp = e; app.scene.environmentIntensity = 1.15 * M.env * (1 + 0.6 * day * alone);
   if (now) { sky.render(true, true); app.scene.environment = sky.environment(); sky.sense(true); share(app, 1); G.uCloudMap.value = sky.clouds.shadow(S.dir, G.uCloudXf.value, G.uCloud.value, true); }
 }
 const memory = W => ({ uWet: W.wet, uSnow: W.snow > 0 ? Math.min(1, W.snow * 1.3) : 0, uAsh: W.ash > 0 ? 0.75 : 0, uSand: W.sand > 0 ? 0.8 : 0 });
