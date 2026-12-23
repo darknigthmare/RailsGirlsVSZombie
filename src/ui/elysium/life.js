@@ -3,6 +3,7 @@ import { bible } from '../../sim/core.js';
 import { away } from '../../meta/campaign.js';
 import { missionForEvent } from '../../meta/missions.js';
 import { CAST, NAMES, EVENTS, DUOS, RESIDENTS, ROOMS, giftById, room, walk } from '../../data/elysium/index.js';
+import { L } from '../text.js';
 
 export const HOURS = ['18 h', '20 h', '22 h', 'La nuit'], GAIN = { talk: 2, activity: 4, gift: 5, small: 2, hurt: -6 };
 // Palier qui ouvre chacun des dix événements d'une héroïne (page 11).
@@ -44,11 +45,11 @@ export const eventIndex = id => (Number(id.slice(3)) - 1) % 10;
 // État : vu, ouvert, palier (affinité), route (choix de relation à faire), attend (une autre pilote), avant (le neuvième d'abord).
 export function eventState(p, id) {
   const e = EVENTS[id], h = p.data.heroes[e.hero], i = eventIndex(id); if (h.events[id]) return { state: 'vu', memory: memoryText(p, id) };
-  if (!h.unlocked) return { state: 'palier', text: `Recruter ${e.hero}` };
-  if (p.affinityLevel(e.hero) < STEP[i]) return { state: 'palier', text: `Palier A${STEP[i]}, ${bible.affinity[STEP[i]].points} points` };
+  if (!h.unlocked) return { state: 'palier', text: L`Recruter ${e.hero}` };
+  if (p.affinityLevel(e.hero) < STEP[i]) return { state: 'palier', text: L`Palier A${STEP[i]}, ${bible.affinity[STEP[i]].points} points` };
   if (i >= 8 && !h.route) return { state: 'route', text: 'Choisir d’abord : amitié ou romance' };
   if (i === 9 && !h.events[EVENTS[`EVT${String(Number(id.slice(3)) - 1).padStart(3, '0')}`].id]) return { state: 'avant', text: 'Après l’événement précédent' };
-  const miss = needs(id).filter(n => !p.data.heroes[n]?.unlocked || gone(p) === n); if (miss.length) return { state: 'attend', text: `Attend l’arrivée de ${miss.join(' et ')}` };
+  const miss = needs(id).filter(n => !p.data.heroes[n]?.unlocked || gone(p) === n); if (miss.length) return { state: 'attend', text: L`Attend l’arrivée de ${miss.reduce((a, b) => L`${a} et ${b}`)}` };
   return { state: 'ouvert', text: 'Prêt' };
 }
 export const eventsOf = (p, name) => CAST[name].events.map(e => ({ ...e, ...eventState(p, e.id), mission: missionForEvent(e.id) }));

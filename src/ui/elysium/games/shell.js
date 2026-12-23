@@ -3,6 +3,7 @@ import { bible } from '../../../sim/core.js';
 import { el, button, icon } from '../dom.js';
 import * as life from '../life.js';
 import { W, H, blank } from './kit.js';
+import { L, num } from '../../text.js';
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', Enter: 'ok', NumpadEnter: 'ok', ShiftLeft: 'alt', ShiftRight: 'alt' }, LANES = { 4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], 6: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'] };
 const wait = ms => new Promise(r => setTimeout(r, ms)), coarse = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches;
 export class Shell {
@@ -56,8 +57,8 @@ export class Shell {
   result() {
     if (this.gone || this.over) return; this.over = true; this.running = false; const { hub, play: p, id, variant, level, partner } = this, r = hub.p.minigame(id, { score: p.score, won: p.won, level }), gain = partner && !this.shared ? life.activity(hub.p, partner) : null; this.shared = true; life.keepScore(hub.p, id, variant, level, p); const news = p.prizes?.() ?? [], box = life.book(hub.p).claw, fresh = news.filter(n => !box.includes(n)); box.push(...new Set(fresh)); hub.p.save(); hub.refresh();
     const coins = Object.entries(r.resources).filter(([, v]) => v).map(([k, v]) => `${v} ${bible.resources[k].name}`).join(', '), next = this.mod.variants[variant + 1];
-    this.show(el('div.stars', { role: 'img', 'aria-label': `${p.stars} étoiles sur 3` }, [1, 2, 3].map(n => { const s = icon('star'); if (n <= p.stars) s.classList.add('on'); return s; })), el('h2', {}, ['Presque', 'Réussi', 'Très bien', 'Magistral'][p.stars]), el('div.big', {}, p.score.toLocaleString('fr-FR')), r.record ? el('p.warn', {}, 'Nouveau record') : null, el('p', {}, coins ? `Gagné : ${coins}.` : ''), fresh.length ? el('p.good', {}, `${fresh.length} objet${fresh.length > 1 ? 's' : ''} de plus dans la collection, ${box.length} sur 40.`) : null, gain ? el('p.good', {}, `${partner} : affinité +${gain.gain}`) : null, button('Rejouer', () => this.begin(), { cls: 'main', icon: 'play', first: true }), next ? button(`Suivant : ${next.name}`, () => { this.variant++; this.begin(); }, { icon: 'flag' }) : null, button('Retour', () => this.stop(), { icon: 'back' }));
-    if (gain?.up) hub.toast(`Nouveau palier avec ${partner} : A${gain.level}`); for (const u of r.unlocks ?? []) hub.toast(`Nouveau : ${u.name ?? u.id}`);
+    this.show(el('div.stars', { role: 'img', 'aria-label': L`${p.stars} étoiles sur 3` }, [1, 2, 3].map(n => { const s = icon('star'); if (n <= p.stars) s.classList.add('on'); return s; })), el('h2', {}, ['Presque', 'Réussi', 'Très bien', 'Magistral'][p.stars]), el('div.big', {}, num(p.score)), r.record ? el('p.warn', {}, 'Nouveau record') : null, el('p', {}, coins ? L`Gagné : ${coins}.` : ''), fresh.length ? el('p.good', {}, L`${fresh.length} objet${fresh.length > 1 ? 's' : ''} de plus dans la collection, ${box.length} sur 40.`) : null, gain ? el('p.good', {}, L`${partner} : affinité +${gain.gain}`) : null, button('Rejouer', () => this.begin(), { cls: 'main', icon: 'play', first: true }), next ? button(L`Suivant : ${next.name}`, () => { this.variant++; this.begin(); }, { icon: 'flag' }) : null, button('Retour', () => this.stop(), { icon: 'back' }));
+    if (gain?.up) hub.toast(L`Nouveau palier avec ${partner} : A${gain.level}`); for (const u of r.unlocks ?? []) hub.toast(L`Nouveau : ${u.name ?? u.id}`);
   }
   stop() { if (this.gone) return; this.gone = true; this.running = false; this.run = null; removeEventListener('blur', this.blur); this.freeze(false); this.hush(); this.mute(); this.play?.end?.(); if (this.hub.gameNow === this) this.hub.gameNow = null; if (!this.hub.closed) { this.hub.layer(null); this.hub.draw(); } }
 }

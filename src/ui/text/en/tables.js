@@ -33,11 +33,13 @@ import { ORDERS } from '../../../sim/secondaries.js';
 import { KINDS } from '../../../sim/shop.js';
 import { SUPERS } from '../../../sim/supers.js';
 import { SECRET_WEAPONS as SECRET_ARMS } from '../../../sim/weapons.js';
+import { CAST, DUOS as TALKS2, GIFTS, RESIDENTS, ROOMS } from '../../../data/elysium/index.js';
 import { word, RANKED } from './words.js';
 import * as B from './bible.js';
 import * as M from './meta.js';
 import * as S from './story.js';
 import * as A from './archives.js';
+import * as E from './elysium-places.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -109,6 +111,16 @@ table('research', M.RESEARCH, by(RESEARCH), ['name', 'text']);
 table('missions', M.MISSIONS, by(MISSIONS), ['text', 'goal', 'rule.label']);
 table('archives', A.ARCHIVES, by(ARCHIVES), ['type', 'title', 'author', 'text']);
 
+// Elysium : salles, cadeaux, habitants, appartements, souvenirs posés chez Aurora.
+table('rooms', E.ROOMS, by(ROOMS), ['name', 'raw', 'text']);
+table('gifts', E.GIFTS, by(GIFTS), ['name', 'text']);
+table('residents', E.RESIDENTS, by(RESIDENTS, 'name'), ['role', 'lines[]']);
+const homes = E.HOMES.trim().split(/\n?#/).filter(Boolean).map(b => b.split('\n'));
+table('homes', homes.map(b => b[0]).join('\n'), CAST, ['home.style', 'home.text', 'thanks.love', 'thanks.like', 'thanks.meh']);
+table('decor', homes.flatMap(([top, ...l]) => l.map((q, i) => `${top.split('|')[0]}-D${i + 1}|${q}`)).join('\n'), by(Object.values(CAST).flatMap(c => c.decor)), ['name', 'text']);
+table('objects', E.OBJECTS, Object.fromEntries(Object.values(CAST).flatMap(c => Object.entries(c.objects ?? {}).flatMap(([id, o]) => Object.entries(o).map(([k, v]) => [`${id} ${k}`, v])))), ['0', '1']);
+for (const d of TALKS2) if (d.title.includes(' et ')) put('duos elysium', d.id, 'title', d, 'title', d.title.replace(' et ', ' and '));
+
 // Le récit : un bloc « # chapitre », des parties « @briefing », puis une réplique par ligne, dans l'ordre du français.
 function script(name, text, listOf) {
   let id, list = null, at = 0; const close = () => { if (list) for (; at < list.length; at++) put(name, id, `ligne ${at + 1}`, list[at], 'text', undefined); };
@@ -164,6 +176,7 @@ for (const c of CARDS) if (c.say) put('rangs', c.id, 'say', c, 'say', RANKED[c.i
 const noun = '(target|draw|stall|jump|reroll)', PLURAL = new RegExp(`^(.*?\\b[2-9]\\d*(?: (?:more|free|nearby|extra|arc))*) ${noun}\\b(?!s)`);
 for (const [k, en] of Object.entries({ comma: '.', percent: '%', colon: ': ', none: 'Not owned yet', plural: s => s.replace(PLURAL, '$1 $2s') })) put('écriture', k, k, WRITING, k, en);
 export { word };
+export { phrase, compose, LYRICS } from './elysium.js';
 
 let at = 'fr';
 export function speak(lang) { if (lang === at) return; at = lang; for (const p of PAIRS) if (p.box && p.en !== undefined) p.box[p.key] = lang === 'en' ? p.en : p.fr; }

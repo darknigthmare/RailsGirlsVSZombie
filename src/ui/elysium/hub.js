@@ -10,6 +10,7 @@ import * as life from './life.js';
 import { FESTIVALS } from '../../meta/economy.js';
 import { CAST, room, ROOMS } from '../../data/elysium/index.js';
 import { PLAN } from './plans.js';
+import { L } from '../text.js';
 
 export const hubs = { now: null };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -32,15 +33,15 @@ export class Hub {
   // --- État ---------------------------------------------------------------------------------------------------
   refresh() {
     const { p } = this; this.depot.populate({ open: id => life.isOpen(p, id), slot: life.HOURS.indexOf(life.hour(p)), heroes: life.recruited(p).map(name => ({ name, room: life.whereIs(p, name) })), people: life.people(p), crowd: life.crowd(p) });
-    const e = p.data.evening, r = p.data.resources; this.top.replaceChildren(el('div', {}, el('h2', {}, 'Elysium'), el('div.when', {}, `Soirée ${e.count + 1}, ${life.hour(p)}`, el('span.dots', { title: `${e.moments} moment${e.moments > 1 ? 's' : ''} ce soir`, role: 'img', 'aria-label': `${e.moments} moments restants` }, [0, 1, 2].map(i => el(i < e.moments ? 'i.on' : 'i'))))), el('div.purse', {}, cost(r)));
+    const e = p.data.evening, r = p.data.resources; this.top.replaceChildren(el('div', {}, el('h2', {}, 'Elysium'), el('div.when', {}, L`Soirée ${e.count + 1}, ${life.hour(p)}`, el('span.dots', { title: L`${e.moments} moment${e.moments > 1 ? 's' : ''} ce soir`, role: 'img', 'aria-label': L`${e.moments} moments restants` }, [0, 1, 2].map(i => el(i < e.moments ? 'i.on' : 'i'))))), el('div.purse', {}, cost(r)));
     const go = (label, ic, view, ...a) => button(label, () => this.show(view, ...a), { icon: ic }); this.quick.replaceChildren(button('Partir', () => this.close(), { icon: 'back' }), go('Pilotes', 'heart', 'roster'), go('Conversations', 'duo', 'duos'), go('Boutiques', 'shop', 'shops'), go('Atelier', 'craft', 'craft'), go('Recherche', 'lab', 'research'), go('Infirmerie', 'cross', 'clinic'), go('Garde-robe', 'hanger', 'wardrobe'), go('Mini-jeux', 'play', 'arcade'), go('Festivals', 'film', 'festivals'), go('Trophées', 'cup', 'trophies'), go('Dossiers', 'fold', 'files'), el('span.gap'), button(e.moments ? 'Laisser passer la nuit' : 'La nuit passe', () => this.night(), { icon: 'moon', cls: e.moments ? null : 'main' }));
   }
   async night() {
     if (this.busy) return; this.busy = true; await this.veil(true); const r = life.nextNight(this.p); this.map(); this.refresh(); await wait(350); await this.veil(false); this.busy = false;
-    const news = [...r.research.map(x => `Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => `Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else this.toast(`Soirée ${r.evening + 1}. Trois moments devant vous.`);
+    const news = [...r.research.map(x => L`Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => L`Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else this.toast(L`Soirée ${r.evening + 1}. Trois moments devant vous.`);
   }
   // Annonce le résultat d'un geste d'affinité.
-  gain(name, r) { if (!r) return; this.toast(`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
+  gain(name, r) { if (!r) return; this.toast(L`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(L`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
   voice(name, text) { const n = Math.max(2, Math.min(12, Math.round(text.length / 9))); try { this.app.sound?.voice?.(name, 'talk' + n); } catch { /* voix absente : le texte suffit */ } }
@@ -100,7 +101,7 @@ export class Hub {
   }
   labels() {
     const d = this.depot, list = []; if (d.away || d.scenery || this.owner) { if (this.pins.childNodes.length) this.pins.replaceChildren(); this.pinned = null; return; }
-    if (d.hover && !this.stack.length) { const r = room(d.hover), q = PLAN[d.hover], n = life.present(this.p, r.id), who = [...n.heroes, ...n.people.map(x => x.name)]; list.push({ k: r.id, cls: '.room', at: () => d.project(v3(q.x, q.y + 3.72, 3)), make: () => [r.name, el('small', {}, life.isOpen(this.p, r.id) ? who.slice(0, 3).join(', ') + (who.length > 3 ? ` et ${who.length - 3} autres` : '') : `chapitre ${r.open}`)] }); }
+    if (d.hover && !this.stack.length) { const r = room(d.hover), q = PLAN[d.hover], n = life.present(this.p, r.id), who = [...n.heroes, ...n.people.map(x => x.name)]; list.push({ k: r.id, cls: '.room', at: () => d.project(v3(q.x, q.y + 3.72, 3)), make: () => [r.name, el('small', {}, life.isOpen(this.p, r.id) ? who.slice(0, 3).join(', ') + (who.length > 3 ? L` et ${who.length - 3} autres` : '') : L`chapitre ${r.open}`)] }); }
     const inside = this.stack[0]?.view === 'room' ? this.stack[0].args[0] : null; if (inside || d.cam.h < 13) for (const [name, a] of d.actors) { if (name.startsWith('civil') || (inside && a.room !== inside)) continue; const at = d.pin(name); if (at && at.x > 0 && at.x < innerWidth && at.y > 30 && at.y < innerHeight) list.push({ k: name, cls: '', c: CAST[name]?.home.accent, at: () => at, make: () => [name, CAST[name] && life.nextEvent(this.p, name) && icon('star')] }); }
     const key = list.map(l => l.k).join() + this.p.data.evening.moments; if (key !== this.pinned) { this.pinned = key; this.pins.replaceChildren(...list.map(l => el('div.pin' + l.cls, { css: l.c ? `--c:${l.c}` : '' }, l.make()))); } list.forEach((l, i) => { const a = l.at(), n = this.pins.children[i]; n.style.left = a.x.toFixed(1) + 'px'; n.style.top = Math.max(34, a.y).toFixed(1) + 'px'; });
   }
