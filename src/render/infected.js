@@ -8,6 +8,7 @@ import { cutOut } from './creatures/build.js';
 import { skinMaterial, uniforms, shared } from './creatures/skin.js';
 import { human, blend, fall, DEATHS } from './creatures/anim.js';
 import { BEASTS } from './creatures/beasts-anim.js';
+import { weight, strike } from './creatures/weight.js';
 import { signs, Links, moundGeometry, ripple, puff } from './creatures/signs.js';
 import { B001, species as simple, flesh, cellAxe, poseExecutioner } from './creatures/common.js';
 
@@ -18,7 +19,9 @@ export { Model, M } from './creatures/build.js';
 export { skinMaterial, uniforms } from './creatures/skin.js';
 
 export const spec = id => ROSTER[id] ?? BOSS_SPECIES[id] ?? (id[0] === 'B' ? B001 : ROSTER.Z001);
-export const species = (id, variant) => (ROSTER[id] ? model(id, variant) : simple(id, variant, spec(id)));
+// lod : 0 de près, 1 à distance moyenne, 2 au loin. Renvoie le modèle, avec geometry et lod (le niveau rendu).
+export const species = (id, variant = 0, lod = 0) => { if (!ROSTER[id]) return simple(id, variant, spec(id)); const s = model(id, variant); return lod ? { ...s, geometry: level(s, lod), level: lod } : s; };
+export const level = (s, lod) => (lod ? s.lods[lod] ??= s.plain ? s.geometry : s.m.geometry(lod) : s.geometry);
 
 const models = new Map(), count = id => { const s = spec(id); return s.n ?? s.variants?.length ?? 1; }, rnd = a => (Math.random() - 0.5) * 2 * a, clock = () => (globalThis.performance ?? Date).now();
 export const timing = { built: 0, ms: 0, worst: 0 };
@@ -26,7 +29,7 @@ export const timing = { built: 0, ms: 0, worst: 0 };
 function model(id, variant, plain = false) {
   const key = id + '.' + variant + (plain ? '~' : ''); if (models.has(key)) return models.get(key);
   const t = clock(), S = ROSTER[id], m = plain ? S.plain(variant) : S.make(variant), names = Object.keys(m.J), J = m.J, chest = J.chest ? 'chest' : names[Math.min(1, names.length - 1)];
-  const s = { m, J, names, h: m.h, geometry: m.geometry(), lod: null, limbs: {}, mount: m.mount ?? [chest, 0, J[chest][2] + (J.chest && m.f ? 0.02 : 0.1), J[chest][3], 1], low: m.low };
+  const s = { m, J, names, h: m.h, geometry: m.geometry(), lods: [], plain, limbs: {}, mount: m.mount ?? [chest, 0, J[chest][2] + (J.chest && m.f ? 0.02 : 0.1), J[chest][3], 1], low: m.low };
   s.kids = Object.fromEntries(names.map(n => [n, names.filter(c => { for (let p = c; p; p = J[p][0]) if (p === n) return true; return false; })]));
   models.set(key, s); const ms = clock() - t; timing.built++; timing.ms += ms; timing.worst = Math.max(timing.worst, ms); return s;
 }
@@ -43,10 +46,10 @@ export class Horde {
   warmup(game) {
     const ids = idsFor(game); let t = clock();
     for (const id of ids) for (let v = 0; v < count(id); v++) if (clock() - t < 1500) species(id, v); else this.queue.push([id, v]);
-    for (const id of ids) for (let v = 0; v < count(id); v++) this.queue.push([id, v, true]);
+    for (const id of ids) for (let v = 0; v < count(id); v++) this.queue.push([id, v, 1], [id, v, 2]);
   }
   // Construction étalée : une forme au plus par image.
-  step() { const q = this.queue.shift(); if (!q) return; const s = species(q[0], q[1]); if (q[2] && s.m && !s.lod) s.lod = s.m.geometry(true); }
+  step() { const q = this.queue.shift(); if (!q) return; const s = species(q[0], q[1]); if (q[2] && s.m) level(s, q[2]); }
 
   // --- Création --------------------------------------------------------------------------------------
   // Un boss peut fournir tout son corps : make(horde, foe) renvoie au moins { holder }, avec en option free() ou reset().
@@ -63,7 +66,7 @@ export class Horde {
     e.reset = () => {
       r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = s.geometry; mesh.castShadow = true; const q = Math.random();
       u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
-      e.flinch = 0; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = false; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
+      e.flinch = 0; e.springs = {}; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
     e.reset(); return e;
   }
@@ -87,12 +90,18 @@ export class Horde {
     if (e.own?.pose) { e.own.pose(e, dt, t, this); return; }
     if (e.simple) { this.poseHuman(e, dt, t); if (e.id === 'B001') poseExecutioner(e, t); return; }
     const f = e.foe, S = e.S; this.motion(e, dt, t); if (f.scale !== undefined || f.mutation) this.resize(e);
-    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); }
+    const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); }
     this.parts(e); S.pose?.(e, dt, t, this);
     const y = f.y ?? 0; e.holder.position.set(f.x + (frozen ? Math.sin(t * 70) * 0.012 : 0), y, f.z); e.holder.rotation.y = f.heading + (S.gait.backward && f.backward !== false ? Math.PI : 0); if (f.state === 'burrow' || f.state === 'swim') this.trail(e, t, y); else for (const n in e.extras) if (n === 'mound' || n === 'ripple') e.extras[n].visible = n === 'mound' && f.state === 'rise' && f.t < 2;
     if (f.state === 'rise' && S.earth) this.trail(e, t, y);
     e.mesh.visible = S.cloak || !f.hidden; signs(e, dt, t, this);
-    e.far = this.eye.distanceTo(e.holder.position); const lod = e.far > this.distance * Math.max(1, e.size) * (e.lodOn ? 0.92 : 1.05); if (lod !== e.lodOn) { if (lod && !e.s.lod) { if (!this.queue.some(q => q[3] === e.s)) this.queue.push([e.id, Number(e.key.split('.')[1].replace('~', '')), true, e.s]); if (e.plain) e.s.lod = e.s.geometry; } else { e.lodOn = lod; e.mesh.geometry = lod ? e.s.lod : e.s.geometry; } }
+    e.far = this.eye.distanceTo(e.holder.position); this.detail(e);
+  }
+  // Choix du niveau selon la distance, avec une marge pour ne pas osciller. Un niveau absent est mis en file, jamais construit sur place.
+  detail(e) {
+    if (e.simple || !e.s?.m) return; const d = e.far / Math.max(1, e.size), D = this.distance, at = e.lodOn || 0, n = d > D * 2.3 * (at > 1 ? 0.92 : 1.05) ? 2 : d > D * (at > 0 ? 0.92 : 1.05) ? 1 : 0; if (n === at) return;
+    if (n && !e.s.lods[n]) { if (e.plain) e.s.lods[n] = e.s.geometry; else { const v = Number(e.key.split('.')[1]); if (!this.queue.some(q => q[0] === e.id && q[1] === v && q[2] === n)) this.queue.push([e.id, v, n]); return; } }
+    e.lodOn = n; e.mesh.geometry = n ? e.s.lods[n] : e.s.geometry;
   }
   motion(e, dt, t) {
     const f = e.foe, dx = f.x - e.lx, dz = f.z - e.lz, move = Math.hypot(dx, dz); e.lx = f.x; e.lz = f.z; if (dt > 0) { const k = Math.min(1, dt * 8); e.vx += (dx / dt - e.vx) * k; e.vz += (dz / dt - e.vz) * k; e.speed += (move / dt - e.speed) * k; }
@@ -114,7 +123,7 @@ export class Horde {
   // Os d'une partie nommée par la simulation.
   boneOf(e, id, x = 0) { const S = e.S; if (S.partBones && id in S.partBones) return S.partBones[id]; const m = id.replace(/[LR](?=\d*$)/, c => SWAP[c]); return /^(arm|leg|wing|head)/.test(m) && e.b[m] ? m : null; }
 
-  flinch(foe, d) { const e = this.live.get(foe.uid); if (!e) return; if (e.own?.flinch) { e.own.flinch(e, d); return; } e.flinch = Math.min(1, (e.flinch ?? 0) + (foe.max > 500 ? 0.14 : 0.65)); e.flinchSide = Math.sign(d?.x || foe.seed - 0.5); }
+  flinch(foe, d, zone, p) { const e = this.live.get(foe.uid); if (!e) return; if (e.own?.flinch) { e.own.flinch(e, d); return; } e.flinch = Math.min(1, (e.flinch ?? 0) + (foe.max > 500 ? 0.1 : 0.4)); e.flinchSide = Math.sign(d?.x || foe.seed - 0.5); if (!e.simple) strike(e, d, zone, p, foe.max > 500 ? 0.5 : 1); }
 
   sever(foe, limb, dir) {
     const e = this.live.get(foe.uid); if (!e || !e.s) return;
@@ -125,7 +134,7 @@ export class Horde {
   piece(e, name, dir, force = 1) {
     const s = e.s, bone = e.b?.[name]; if (!s?.J?.[name] || !bone || bone.scale.x < 0.5) return; const at = bone.getWorldPosition(new T.Vector3());
     if (!this.gore && !/plate|helm|shield|shell|tank/.test(name)) { this.sparkle(at); return; }
-    s.kids ??= Object.fromEntries(s.names.map(n => [n, s.names.filter(c => { for (let p = c; p; p = s.J[p][0]) if (p === n) return true; return false; })])); const g = (s.limbs[name] ??= cutOut(s.lod ?? s.geometry, s.names, s.kids[name])); if (!g.index?.count) return;
+    s.kids ??= Object.fromEntries(s.names.map(n => [n, s.names.filter(c => { for (let p = c; p; p = s.J[p][0]) if (p === n) return true; return false; })])); const g = (s.limbs[name] ??= cutOut(s.lods?.[1] ?? s.geometry, s.names, s.kids[name])); if (!g.index?.count) return;
     const m = new T.Mesh(g, this.pieceMaterial), pivot = new T.Group(); m.position.set(...s.J[name].slice(1)).negate(); m.castShadow = true; pivot.add(m); pivot.position.copy(at); pivot.scale.copy(e.holder.scale); pivot.quaternion.copy(e.holder.quaternion); this.scene.add(pivot);
     this.pieces.push({ m: pivot, v: new T.Vector3(((dir?.x ?? 0) * 2.5 + rnd(2)) * force, (2.5 + Math.random() * 2.5) * force, ((dir?.z ?? -1) * 2.5 + rnd(1.5)) * force), spin: new T.Vector3(rnd(6), rnd(4), rnd(6)), life: 9, drip: 0, dry: /plate|helm|shield|shell|tank/.test(name) });
     if (this.pieces.length > [60, 110, 180][this.quality]) this.scene.remove(this.pieces.shift().m);
@@ -165,7 +174,7 @@ export class Horde {
       if (!e.settled) { (BEASTS[e.S.kind]?.fall ?? fall)(e, dt); if (e.ground) { e.holder.position.y = Math.max(0, e.ground - 6 * e.t * e.t); if (e.ground < 0) e.holder.position.y = Math.min(0, e.ground + e.t * 2); } if (e.t > 2.6) e.settled = true; }
       if (e.S.husks && e.t > 0.4) e.S.husks(e, dt, this);
       const life = [14, 20, 28][this.quality]; if (e.burn) e.state.z = Math.min(1, e.t / 1.6); else if (e.t > life && e.id !== 'B001') e.holder.position.y -= dt * 0.12;
-      if (e.s.lod && !e.lodOn && e.settled && !e.simple) { const d = this.eye.distanceTo(e.holder.position); if (d > this.distance * 0.7) { e.lodOn = true; e.mesh.geometry = e.s.lod; } }
+      if (e.settled && !e.simple && e.mesh) { e.far = this.eye.distanceTo(e.holder.position) * 1.3; this.detail(e); }
     }
     this.corpses = this.corpses.filter(e => { const gone = e.over || (!e.own?.die && ((e.burn && e.t > 1.7) || e.holder.position.y < -0.5)); if (gone) this.release(e); return !gone; });
     for (const p of this.pieces) {
@@ -182,6 +191,6 @@ export class Horde {
     this.links.hang(chain ? this.links.chain : this.links.cord, new T.Vector3(f.x, y(e, chain ? 0.4 : 0.6), f.z), new T.Vector3(o.foe.x, y(o, chain ? 0.4 : 0.6), o.foe.z), t, chain ? 0.45 : 0.25);
   }
   clear() { for (const e of [...this.live.values(), ...this.corpses]) this.release(e); this.live.clear(); this.corpses = []; for (const p of this.pieces) this.scene.remove(p.m); this.pieces = []; this.links.begin(); }
-  dispose() { this.clear(); for (const l of Object.values(this.pool)) for (const e of l) { e.mesh?.material?.dispose(); e.mesh?.skeleton?.dispose(); } this.pool = {}; this.links.dispose(); this.pieceMaterial.dispose(); for (const g of Object.values(this.shardGeo ?? {})) g.dispose(); for (const s of models.values()) { s.geometry.dispose(); s.lod?.dispose(); for (const g of Object.values(s.limbs)) g.dispose(); } models.clear(); }
+  dispose() { this.clear(); for (const l of Object.values(this.pool)) for (const e of l) { e.mesh?.material?.dispose(); e.mesh?.skeleton?.dispose(); } this.pool = {}; this.links.dispose(); this.pieceMaterial.dispose(); for (const g of Object.values(this.shardGeo ?? {})) g.dispose(); for (const s of models.values()) { s.geometry.dispose(); for (const g of s.lods ?? []) g?.dispose(); for (const g of Object.values(s.limbs)) g.dispose(); } models.clear(); }
 }
 function paint(g, color, soft) { const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3), mat = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c.toArray(col, i * 3); mat.set(soft ? [0, 0, 0, 1] : [0.12, 0, 0.5, 1], i * 4); } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('aMat', new T.BufferAttribute(mat, 4)); return g; }

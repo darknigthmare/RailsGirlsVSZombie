@@ -15,14 +15,14 @@ export function uniforms() {
 }
 const COLOR = /* glsl */`
   float seed=uState.w;float px=length(fwidth(vO)),near=1.-smoothstep(.0012,.0035,px);vec3 P=vO+seed*17.;
-  float cloth=clamp(vM.y,0.,1.),hard=smoothstep(.05,.28,vM.z),metal=smoothstep(.6,.95,vM.z),lit=clamp(vM.x,0.,1.),skin=clamp(1.-cloth-hard-lit,0.,1.);gMetal=metal;gGloss=vM.w;float hole=clamp(vH.y,0.,1.),ridge=clamp(vH.x,-1.,1.);
+  float cloth=clamp(vM.y,0.,1.),hard=smoothstep(.05,.28,vM.z),metal=smoothstep(.6,.95,vM.z),lit=clamp(vM.x,0.,1.),skin=clamp(1.-cloth-hard-lit,0.,1.);kMetal=metal;kGloss=vM.w;float hole=clamp(vH.y,0.,1.),ridge=clamp(vH.x,-1.,1.);
   #ifdef MLOBES
   gL0=vec4(skin*.75,0.,cloth*.5,vM.w*.35*(1.-metal));gL1=vec4(1.,.32,.18,.25);
   #endif
   // Peau : marbrures, veines, plaies.
   float mott=n3(P*5.);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.72,.66,.86),vec3(1.16,1.04,.86),mott),skin*.8);
   float vn=abs(n3(P*13.)-.5);diffuseColor.rgb*=1.-vec3(.34,.42,.24)*skin*smoothstep(.022,.0,vn)*smoothstep(.45,.7,n3(P*3.1+5.));
-  float wound=fbm3(P*4.1);float gore=smoothstep(.575,.66,wound)*uMore.z*(skin+cloth*.75+hard*.3);
+  float wound=fbm3(P*4.1);float gore=smoothstep(.6,.68,wound)*uMore.z*(skin+cloth*.75+hard*.3);
   // Creux : crasse et sang noirci ; arêtes : peau tendue plus pâle, tissu usé, métal mis à nu. Cuit dans les sommets.
   diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.30,.13,.11),vec3(.34,.30,.27),cloth+hard),smoothstep(.25,.95,hole)*.85*(1.-lit));diffuseColor.rgb*=1.+max(ridge,0.)*mix(vec3(.32,.22,.14),vec3(.42),cloth)*(1.-hard)-max(-ridge,0.)*.35*(1.-lit);
   // Pores et rides fines, de près seulement.
@@ -53,7 +53,7 @@ const LIGHT = /* glsl */`
   totalEmissiveRadiance+=vColor.rgb*clamp(vM.x,0.,1.)*mix(1.9*uState.y,2.6*beat*max(.3,uState.y),hot)*mix(vec3(1.),vColor.rgb/max(max(vColor.r,max(vColor.g,vColor.b)),.01),.55);
   totalEmissiveRadiance+=uEyeC*gEye*7.*uState.y;
   // Chair translucide au bord, et liseré de ciel qui découpe la silhouette.
-  float sk=clamp(1.-vM.y-vM.z*4.-vM.x,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.5,.13,.08)*edge*sk+(uFogTint*.5+uFogSun*.2)*edge*.22;
+  float sk=clamp(1.-vM.y-vM.z*4.-vM.x,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.3,.07,.04)*edge*sk+(uFogTint*.5+uFogSun*.2)*edge*.2;
   totalEmissiveRadiance+=vec3(.03,.12,.2)*uState.x*.6+vec3(2.6,.55,.06)*gCrack*uSign.x*(.55+.45*sin(uTime*3.+vO.y*9.))+vec3(.9,.25,2.6)*gVein*uSign.y*beat+vec3(.1,.3,.02)*uSign.w*edge;
   if(uSign.z>0.){float z=abs(n3(vec3(vO*7.)+vec3(0.,uTime*9.,floor(uTime*14.)*3.7))-.5);totalEmissiveRadiance+=vec3(2.8,2.3,.5)*smoothstep(.025,.0,z)*uSign.z;}
   if(uState.z>0.)totalEmissiveRadiance+=uEdge*smoothstep(.1,.0,gDetail-uState.z*1.25);
@@ -63,8 +63,8 @@ const LIGHT = /* glsl */`
 export function skinMaterial(u = uniforms()) {
   const m = pbr({ vertexColors: true, roughness: 0.7, side: T.DoubleSide }, {
     space: 'object', scale: 3.4, bump: 0.02, vary: 0.5, grime: 0.4, lobes: true, wet: 0.7, key: 'horde', uniforms: { ...shared, ...u },
-    pars: 'uniform vec4 uState,uSign,uMore,uEye,uHorde;uniform vec3 uCloth,uEdge,uEyeC;varying vec4 vM;varying vec2 vH;float gEye,gCrack,gVein,gMetal,gGloss;',
-    color: COLOR, emissive: LIGHT, rough: 'roughnessFactor=mix(mix(roughnessFactor,.45,gMetal),.1,gGloss*.8);', metal: 'metalnessFactor=gMetal;',
+    pars: 'uniform vec4 uState,uSign,uMore,uEye,uHorde;uniform vec3 uCloth,uEdge,uEyeC;varying vec4 vM;varying vec2 vH;float gEye,gCrack,gVein,kMetal,kGloss;',
+    color: COLOR, emissive: LIGHT, rough: 'roughnessFactor=mix(mix(roughnessFactor,.45,kMetal),.1,kGloss*.8);', metal: 'metalnessFactor=kMetal;',
     patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;varying vec4 vM;varying vec2 vH;uniform vec4 uEye;' + (s.vertexShader.includes('attribute vec3 aWear') ? '' : 'attribute vec3 aWear;')).replace('vO=position;', 'vO=uEye.w>0.?position/uEye.w:position;vM=aMat;vH=aWear.xy;'); }
   });
   m.userData.u = u; return m;

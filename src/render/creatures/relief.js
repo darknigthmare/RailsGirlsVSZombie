@@ -8,7 +8,7 @@ export const solid = p => !p.cut && !p.paint && p.fold === undefined && p.ripple
 // Point de la surface en partant de l'intérieur vers dir. bones : ne regarder que ces os.
 export function skinPoint(parts, from, dir, bones) {
   const list = parts.filter(p => solid(p) && (!bones || bones.includes(p.bone))), n = Math.hypot(...dir) || 1, d = dir.map(v => v / n); let t = 0;
-  for (let i = 0; i < 24; i++) { const x = from[0] + d[0] * t, y = from[1] + d[1] * t, z = from[2] + d[2] * t; let m = far; for (const p of list) m = Math.min(m, away(p, x, y, z)); if (m >= -5e-4) break; t += Math.max(1e-3, -m * 0.9); }
+  for (let i = 0; i < 24; i++) { const x = from[0] + d[0] * t, y = from[1] + d[1] * t, z = from[2] + d[2] * t; let m = far; for (const p of list) { const e = away(p, x, y, z), k = p.k ?? 0.05, h = Math.abs(m - e); m = Math.min(m, e); if (h < k) { const u = (k - h) / k; m -= u * u * k * 0.25; } } if (m >= -5e-4) break; t += Math.max(1e-3, -m * 0.9); }
   return [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
 }
 // Retire du corps ce que le vêtement cache tout à fait, sauf sous les trous.
@@ -19,7 +19,7 @@ function least(q, x, y, z, enough) {
 }
 export function hide(r, cover) {
   const add = pack(cover.filter(solid)), cut = pack(cover.filter(p => p.cut)), n = r.pos.length / 3, gone = new Uint8Array(n);
-  for (let i = 0; i < n; i++) { const x = r.pos[i * 3], y = r.pos[i * 3 + 1], z = r.pos[i * 3 + 2]; if (least(add, x, y, z, -0.007) < -0.007 && least(cut, x, y, z, 0.012) > 0.012) gone[i] = 1; }
+  for (let i = 0; i < n; i++) { const x = r.pos[i * 3], y = r.pos[i * 3 + 1], z = r.pos[i * 3 + 2]; const d = least(add, x, y, z, -0.007); if (d > 0.005 || least(cut, x, y, z, 0.012) <= 0.012) continue; if (d < -0.007) gone[i] = 1; else for (let c = 0; c < 3; c++) r.pos[i * 3 + c] -= r.normal[i * 3 + c] * (d + 0.011); } // la peau qui affleure rentre sous le tissu
   const out = []; for (let i = 0; i < r.index.length; i += 3) if (!(gone[r.index[i]] && gone[r.index[i + 1]] && gone[r.index[i + 2]])) out.push(r.index[i], r.index[i + 1], r.index[i + 2]);
   return compact(r, out);
 }
