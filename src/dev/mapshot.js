@@ -17,17 +17,19 @@ import { setSky, stepAtmosphere, wearOf, WEATHER_LOOK } from '../game/atmosphere
 import { updateCamera } from '../game/camera.js';
 
 export default async function shoot(q0) {
-  const id = (q0.get('ids') ?? 'M001').split(',')[0], level = Number(q0.get('q') ?? 0), Q = Math.min(2, level), graphics = Object.fromEntries((q0.get('off') ?? '').split(',').filter(Boolean).map(k => [k, false]));
+  let id = (q0.get('ids') ?? 'M001').split(',')[0]; const level = Number(q0.get('q') ?? 0), Q = Math.min(2, level), graphics = Object.fromEntries((q0.get('off') ?? '').split(',').filter(Boolean).map(k => [k, false]));
   const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.append(renderer.domElement);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500), sky = new Sky(renderer, Q), sun = new T.DirectionalLight(0xffffff, 2), fill = new T.DirectionalLight(0x8fa6ff, 0.5), ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55), carrier = new T.Group();
   sun.castShadow = true; sun.shadow.mapSize.setScalar([1024, 2048, 4096][Q]); sun.shadow.camera.near = 1; sun.shadow.camera.far = 130; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sky.dome, sun, sun.target, fill, fill.target, ambient, carrier);
-  const fx = new Fx(scene, Q), t0 = performance.now(), world = await createMap(id, { scene, renderer, quality: Q }), built = Math.round(performance.now() - t0), options = { motion: 1, calm: false, clear: false };
+  const fx = new Fx(scene, Q); let t0 = performance.now(), world = await createMap(id, { scene, renderer, quality: Q }), built = Math.round(performance.now() - t0); const options = { motion: 1, calm: false, clear: false };
   const app = { scene, renderer, camera, sky, sun, fill, ambient, carrier, fx, world, options, mapId: id, quality: Q, shake: 0, flash: 0, bolt: 1e9, view: { pos: new T.Vector3(), look: new T.Vector3() }, sound: { play() {} } };
   app.post = new Post(renderer, scene, camera, level, graphics); let horde, gens, turret, pilot; const dt = 1 / 20;
   if (q0.get('bare') !== '1') {
     const [{ Horde }, { Generators, Turret }, { Pilot }] = await Promise.all([import('../render/infected.js'), import('../render/machines.js'), import('../render/pilot.js')]);
     horde = new Horde(scene, fx, Q); gens = new Generators(scene, fx); turret = new Turret(carrier); turret.weapon('W001'); pilot = new Pilot(carrier); pilot.dress('Ashley', 'Tactical');
   }
+  // Change de carte sans relancer la page : les programmes communs restent compilés.
+  window.load = async next => { id = next; t0 = performance.now(); const old = world; world = app.world = await createMap(id, { scene, renderer, quality: Q }); old.dispose(); built = Math.round(performance.now() - t0); app.mapId = id; app.warm = false; };
   // Chaque appel recompose la scène pour d'autres paramètres, sans reconstruire la carte.
   window.pose = search => {
     const q = new URLSearchParams(search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), day = num('day', 1), weather = q.get('weather') ?? MAPS[id].weather?.[0] ?? 'MET03', time = num('t', 1), many = num('foes', 14), mode = q.get('mode') ?? 'fight', game = app.game = new Siege({ map: id, seed: num('seed', 11) });

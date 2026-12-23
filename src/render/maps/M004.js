@@ -1,5 +1,6 @@
 // Precinct 13 : le commissariat fortifié, au croisement de trois rues. Repère : l'horloge et l'enseigne bleue PRECINCT 13 sur le beffroi du poste, face aux rails.
 // Zones : place des rails, poste au fond de la rue nord (beffroi), rue ouest, rue est, cour des fourgons, arrière.
+import { touch } from './touches.js';
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
 import { glow, pbr } from '../env.js';
@@ -38,7 +39,7 @@ export default class extends Decor {
     k.add(new T.CylinderGeometry(3.1, 3.1, 0.4, 40), M.concrete, 0, 25, z0 + 1.1, Math.PI / 2); k.add(new T.CylinderGeometry(2.7, 2.7, 0.1, 40), face, 0, 25, z0 + 1.34, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.box(M.dark, 0.16, i % 3 ? 0.4 : 0.7, 0.06, Math.sin(a) * 2.3, 25 + Math.cos(a) * 2.3, z0 + 1.42, 0, 0, -a, 0); } k.box(M.dark, 0.16, 2, 0.06, Math.sin(0.4) * 0.8, 25 + Math.cos(0.4) * 0.8, z0 + 1.46, 0, 0, -0.4, 0); k.box(M.dark, 0.22, 1.4, 0.06, Math.sin(-1.2) * 0.6, 25 + Math.cos(-1.2) * 0.6, z0 + 1.46, 0, 0, 1.2, 0); this.glowAt(0xffe2b0, 10, 12, 0, 25, z0 + 3);
     const arch = new T.Shape(); arch.moveTo(-4, 0); arch.lineTo(-4, 5.4); arch.absarc(0, 5.4, 4, Math.PI, 0, true); arch.lineTo(4, 0); arch.lineTo(2.9, 0); arch.lineTo(2.9, 5.2); arch.absarc(0, 5.2, 2.9, 0, Math.PI, false); arch.lineTo(-2.9, 0); arch.closePath(); k.add(new T.ExtrudeGeometry(arch, { depth: 1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }), M.concrete, 0, 0, z0 + 1); k.box(new T.MeshBasicMaterial({ color: 0x07090e }), 5.8, 8, 0.1, 0, 4, z0 + 1.05, 0, 0, 0, 0);
     for (let i = 0; i < 5; i++) k.box(M.concrete, 12 - i * 0.9, 0.22, 4.4 - i * 0.7, 0, 0.11 + i * 0.22, z0 + 3.4 - i * 0.35, 0, 0, 0, 0.02); for (let f = 0; f < 3; f++) for (let i = 0; i < 10; i++) { const x = -15.2 + i * 3.38; if (Math.abs(x) < 4.4) continue; k.box(M.concrete, 1.8, 0.2, 0.4, x, 1.5 + f * 4.3, z0 + 0.1); k.box(R() < 0.42 ? win : M.glass, 1.4, 2.4, 0.06, x, 2.9 + f * 4.3, z0 + 0.04, 0, 0, 0, 0); for (const e of [-0.35, 0, 0.35]) k.box(M.dark, 0.05, 2.4, 0.06, x + e, 2.9 + f * 4.3, z0 + 0.12, 0, 0, 0, 0); k.box(M.dark, 1.4, 0.06, 0.06, x, 2.9 + f * 4.3, z0 + 0.12, 0, 0, 0, 0); }
-    this.sign('PRECINCT 13', 0x4f8dff, 13, 2.2, 0, 17.4, z0 + 1.35, 0, { font: '900 170px Arial', power: 5, rate: 0.12 }); for (const e of [-1, 1]) { k.rod(M.dark, 0.16, 1.4, e * 5.4, 5.4, z0 + 1.4); k.add(new T.SphereGeometry(0.62, 18, 12), this.blue[e > 0 ? 1 : 0], e * 5.4, 6.5, z0 + 1.4); this.glowAt(0x2f6bff, 8, 9, e * 5.4, 6.5, z0 + 2); }
+    this.sign('PRECINCT 13', 0x4f8dff, 13, 2.2, 0, 17.4, z0 + 1.35, 0, { font: '900 170px Arial', power: 5, rate: 0.12 }); for (const e of [-1, 1]) { k.rod(M.dark, 0.16, 1.4, e * 5.4, 5.4, z0 + 1.4); k.box(M.dark, 0.16, 0.16, 1.7, e * 5.4, 4.9, z0 + 0.7, 0, 0, 0, 0.02); k.box(M.dark, 0.1, 0.1, 1.5, e * 5.4, 4.45, z0 + 0.75, -0.5, 0, 0, 0); k.box(M.dark, 0.5, 1.2, 0.14, e * 5.4, 4.7, z0 + 0.06, 0, 0, 0, 0.02); k.add(new T.SphereGeometry(0.62, 18, 12), this.blue[e > 0 ? 1 : 0], e * 5.4, 6.5, z0 + 1.4); this.glowAt(0x2f6bff, 8, 9, e * 5.4, 6.5, z0 + 2); }
 
     // --- Rues ----------------------------------------------------------------------------------------
     for (const e of [-1, 1]) { let z = -11.5; for (const [d, h, w] of [[13, 19, 15], [11, 26, 16], [12, 17, 13]]) { building(k, M, e * (12.6 + w / 2), z - d / 2, w, h, d, R); z -= d + 0.3; } let x = 25.5; for (const [w, h, d] of [[15, 22, 13], [16, 15, 14], [18, 27, 14]]) { building(k, M, e * (x + w / 2 + 3), -5.6 - d / 2, w, h, d, R); x += w + 0.4; } let x2 = 22; for (const [w, h] of [[14, 17], [16, 23], [18, 14]]) { building(k, M, e * (x2 + w / 2), 26, w, h, 13, R); x2 += w + 0.4; } building(k, M, e * 66, 7, 10, 34, 44, R); }
@@ -68,7 +69,7 @@ export default class extends Decor {
     this.many(q => q.add(new T.PlaneGeometry(0.21, 0.3), M.lampOff, 0, 0, 0, -Math.PI / 2), Array.from({ length: 180 }, () => [(R() - 0.5) * 60, 0.02, 14 - R() * 50, R() * 6, 0.7 + R() * 0.6]), { cast: false }); crowd(this.root, [120, 260, 480][this.quality], (i, r) => { const c = i % 3, d = r() * 16, w = (r() - 0.5) * 12; return c === 0 ? [w, 0, -36 - d * 0.7] : [(c === 1 ? -1 : 1) * (47 + d), 0, 7 + w]; });
     
     grow(this, 'herbe', [...hedge(R, [[-12.2, -12, -12.2, -46, 0.5], [12.2, -12, 12.2, -46, 0.5], [-58, -5.2, -20, -5.2, 0.5], [20, -5.2, 58, -5.2, 0.5], [-8.3, -15, -8.3, -45, 0.2], [8.3, -15, 8.3, -45, 0.2], [-50, 14.4, -10, 14.4, 0.3], [10, 14.4, 50, 14.4, 0.3]], 2)]); grow(this, 'seche', hedge(R, [[-14, 17, 14, 17, 1], [-40, 18.6, -22, 18.6, 0.6], [22, 18.6, 40, 18.6, 0.6]], 1.2)); ivy(this, [[-16, 0, -51.9, 0, 5, 10], [14.6, 0, -51.9, 0, 4, 8], [-12.5, 3.4, -34, Math.PI / 2, 5, 9]], R);
-    this.finish();
+    touch('M004', this, k); this.finish();
   }
   zoneOf(x, z) { return z < -44 ? 'poste' : z > 17 ? 'arrière' : x < -20 ? 'ouest' : x > 20 ? 'est' : z < -11 ? 'nord' : 'place'; }
   tick(t, calm, dt, game) {

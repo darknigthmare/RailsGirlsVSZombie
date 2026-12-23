@@ -1,6 +1,6 @@
 // Corps à quatre pattes et pattes d'insecte : gabarit musclé en mètres, puis jeu d'acteur (pas, galop, bond, ruade, chute). x > 0 = gauche.
 import { p } from './body.js';
-import { cone } from './geo.js';
+import { cone, feather, seeded, T } from './geo.js';
 import { clamp, ease, mix } from './actor.js';
 
 const CLAW = p(0x2a2320, 'bone', { r: 0.3 });
@@ -30,6 +30,16 @@ export function beast(b, o) {
     for (let i = 0; i < 4; i++) { const a = (i - 1.5) * 0.26; for (const [bn, v, dz] of [['hand' + n, J.wr, w * 0.3], ['foot' + n, J.hk, w * 0.42]]) { const x = k * v[0] + Math.sin(a) * W * 0.32, z = v[2] + dz + Math.cos(a) * W * 0.18; b.f(bn, paw, [k * v[0] + Math.sin(a) * W * 0.12, h * 0.05, v[2] + dz], [x, h * 0.035, z], W * 0.085, W * 0.075); if (claws) b.add(cone(W * 0.045 * claws, W * 0.26 * claws, 7), bn, CLAW, x + Math.sin(a) * W * 0.1, h * 0.028, z + W * 0.12, 1.85, a, 0); } }
   });
   b.layer(head * 0.055, { k: head * 0.16 }); o.face?.(b, H); return b;
+}
+
+// Pelage : mèches couchées vers l'arrière, plantées sur la peau. rows : [os, centre, angle min, angle max, nombre, longueur] ; angle 0 = dessus.
+export function pelt(b, paints, rows, { seed = 3, lift = 0.32, wide = 0.2, flow = [0, -0.25, -1] } = {}) {
+  const R = seeded(seed), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), m = new T.Matrix4(), S = b.s;
+  for (const [bone, c, a0, a1, n, len] of rows) for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * (i + R() * 0.8) / n, o = [Math.sin(a), Math.cos(a), 0], q = b.skin([c[0], c[1], c[2] + (R() - 0.5) * len * 0.6], o), l = len * (0.65 + R() * 0.7);
+    Y.set(o[0] * lift - flow[0] + (R() - 0.5) * 0.3, o[1] * lift + flow[1] * Math.abs(o[0]), flow[2]).normalize().negate(); Z.set(o[0], o[1], 0).addScaledVector(Y, -Y.dot(Z.set(o[0], o[1], 0))).normalize(); X.crossVectors(Y, Z);
+    m.makeBasis(X, Y, Z).scale(new T.Vector3(S * l, S * l, S * l)).setPosition((q[0] - o[0] * l * 0.05) * S, (q[1] - o[1] * l * 0.05) * S, q[2] * S); b.put(feather(1, wide), bone, paints[Math.floor(R() * paints.length)], m);
+  }
 }
 
 // Jeu d'acteur des quadrupèdes. style : { step longueur de foulée, w lourdeur }. post(G, c) ajuste avant la résolution.
