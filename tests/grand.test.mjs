@@ -34,7 +34,7 @@ test('Même graine, même marée', () => { const go = () => { const s = grand();
 
 test('La foule est immense, visible dès l’aube, et une balle au loin compte', () => {
   const s = grand(); s.day = 1; s.startDay(); assert.ok(s.grand.crowd.length >= 55, `${s.grand.crowd.length} au jour 1`); assert.ok(s.grand.crowd.every(f => f.z < -s.map.foot - 45));
-  const f = s.grand.crowd[0], before = s.credits; s.step(STEP, { fire: true, aim: at(s, f) }); const r = s.trace(at(s, f).o, at(s, f).d); assert.ok(s.stats.kills === 1 || r.foe.far); for (let i = 0; i < 90 && !s.stats.kills; i++) s.step(STEP, { fire: true, aim: at(s, f) });
+  const f = s.grand.crowd[0], before = s.credits; s.step(STEP, { fire: true, aim: at(s, f) }); const r = s.trace(at(s, f).o, at(s, f).d); assert.ok(s.stats.kills >= 1 || r?.foe.far, `${s.stats.kills} mort(s), ${r?.foe?.id}`); for (let i = 0; i < 90 && !s.stats.kills; i++) s.step(STEP, { fire: true, aim: at(s, f) });
   assert.ok(s.stats.kills > 0); assert.ok(s.credits > before); assert.ok(s.drain().some(e => e.type === 'farDeath')); assert.equal(s.grand.crowd.includes(f), false);
   const n = s.grand.crowd.length, c = s.grand.crowd[20]; s.explode({ x: c.x, z: c.z, r: 12, damage: 500 }); assert.ok(s.grand.crowd.length < n);
   const late = grand({ seed: 5 }); late.day = 10; late.startDay(); late.grand.start(); assert.ok(late.map); const big = grand({ seed: 5 }); big.phase = 'shop'; big.day = 9; big.startDay(); assert.ok(big.grand.crowd.length >= 220, `${big.grand.crowd.length} au jour 10`);
@@ -81,4 +81,12 @@ test('chaque lieu et chaque annonce du Grand Siège ont leur anglais', async () 
   for (const id in SHEETS) assert.ok(WORDS[SHEETS[id].place], id + ' : ' + SHEETS[id].place);
   const src = readFileSync(new URL('../src/sim/grand/index.js', import.meta.url), 'utf8'), said = src.split('\n').filter(l => l.includes('this.say(')).flatMap(l => [...l.slice(l.indexOf('this.say(')).matchAll(/'([A-ZÉ][^']*)'/g)].map(m => m[1]));
   assert.ok(said.length >= 10); for (const text of said) assert.ok(WORDS[text], text);
+});
+
+test('un tir qui frôle un corps compte en grand, jamais en taille normale', () => {
+  for (const scale of ['grand', undefined]) {
+    const s = new Siege({ map: 'M001', seed: 3, ...(scale && { scale }) }); s.startDay?.(); s.foes = []; if (s.grand) s.grand.crowd = []; s.props = [];
+    const f = s.spawn('Z001', 0, -40, {}); f.y = 0; const x = f.r * 1.25 + f.r * 0.35 + 0.12, hit = s.trace({ x: f.x + x + 0.05, y: 0.9, z: 0 }, { x: 0, y: 0, z: -1 });
+    assert.equal(hit?.foe ?? null, scale ? f : null, String(scale));
+  }
 });

@@ -25,9 +25,9 @@ export function tide(s) {
   }
   // Place au loin : ceux qui partent les premiers sont devant.
   out.sort((a, b) => a.at - b.at); const M = s.map, near = M.foot + TUNING.line, deep = M.grand.depth - near;
-  out.forEach((e, n) => { const k = n / Math.max(1, out.length - 1); e.z = -(near + 14 + (deep - 16) * Math.min(1, k * 0.85 + e.deep * 0.15)); e.x = Math.max(-M.grand.width, Math.min(M.grand.width, e.x * (1 - 0.15 * k))); delete e.deep; });
-  // La réserve : ceux des jours suivants attendent au fond, serrés par paquets. Ils n'avancent pas aujourd'hui, mais un tir qui porte jusque-là compte.
-  const wait = Math.max(0, Math.round(TUNING.reserve(day)) - out.length), packs = Array.from({ length: 6 }, () => [(random() * 2 - 1) * M.grand.width, deep * (0.45 + random() * 0.6), 7 + random() * 9]);
+  out.forEach((e, n) => { const k = n / Math.max(1, out.length - 1); e.z = -(near + 14 + (deep - 16) * 0.74 * Math.min(1, k * 0.8 + e.deep * 0.2)); e.x = Math.max(-M.grand.width, Math.min(M.grand.width, e.x * (1 - 0.15 * k))); delete e.deep; });
+  // La réserve : ceux des jours suivants attendent dans la plaine, par paquets. Ils n'avancent pas aujourd'hui, mais un tir qui porte jusque-là compte.
+  const wait = Math.max(0, Math.round(TUNING.reserve(day)) - out.length), packs = Array.from({ length: 9 }, (_, i) => [((i % 3 + random()) / 1.5 - 1) * M.grand.width, deep * (0.12 + 0.22 * Math.floor(i / 3) + random() * 0.18), 6 + random() * 8]);
   for (let n = 0; n < wait; n++) { const [px, pd, r] = packs[n % packs.length], a = random() * 6.283, q = Math.sqrt(random()) * r; out.push({ id: draw(random, mass).id, at: Infinity, wave: -1, lane: 0, x: Math.max(-M.grand.width - 8, Math.min(M.grand.width + 8, px + Math.cos(a) * q * 1.7)), z: -(near + pd + Math.sin(a) * q), still: true }); }
   return out;
 }

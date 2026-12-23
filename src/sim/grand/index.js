@@ -50,6 +50,10 @@ export class Grand {
       test(hitSphere(o, d, f.x, f.h - f.head, f.z, f.head * 1.25), f, 'head'); test(hitCapsule(o, d, f.x, 0, f.h - f.head * 2, f.z, f.r), f, 'torso');
     }
   }
+  // De si haut, une silhouette fait quelques pixels : un tir qui passe à moins de `margin` d'un corps, sans rien toucher d'autre, compte au torse.
+  graze(o, d, test, ignore) {
+    for (const f of [...this.s.foes, ...this.crowd]) { if (f.boss || f.parts || f.untouchable || ignore?.includes(f)) continue; const y = f.y ?? 0, dx = f.x - o.x, dy = y + f.h * 0.5 - o.y, dz = f.z - o.z, t = dx * d.x + dy * d.y + dz * d.z, R = f.h * 0.6 + f.r + T.margin; if (t < 14 || dx * dx + dy * dy + dz * dz - t * t > R * R) continue; test(hitCapsule(o, d, f.x, y, y + f.h * 0.9, f.z, f.r + T.margin), f, 'torso'); }
+  }
   // Souffle, zones et armes de surface : la foule encaisse aussi.
   burst(x, z, r, damage, falloff = 0.5, source = 'main') { let n = 0; for (const f of [...this.crowd]) { const l = Math.hypot(f.x - x, f.z - z); if (l > r + f.r) continue; this.hit(f, 'torso', 1 - falloff * Math.min(1, l / r), { x: f.x, y: 1, z: f.z }, { x: (f.x - x) / (l || 1), y: 0.3, z: (f.z - z) / (l || 1) }, { damage, source }); n++; } return n; }
   hit(f, zone, power, p, d, { damage = this.s.base.damage, source = 'main' } = {}) {

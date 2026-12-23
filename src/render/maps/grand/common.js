@@ -15,7 +15,8 @@ const room = (up, side, fog, more = {}) => ({ indoor: true, room: { up, side, cl
 const lampOf = (d, c, k = 7) => (d.lamps ??= new Map()).get(c) ?? d.lamps.set(c, glow(c, k)).get(c);
 const dress = (d, c, o = {}) => { posts(d, lampOf(d, c), { color: c }); stores(d); rail(d, (d.back ?? 9) - 0.6); if (o.beams !== false) beacons(d, { color: o.beam ?? c, h: o.h ?? 8 }); };
 const at = (d, x, q, y = 0) => d.at(x, d.m.foot + q, y);
-const name = (d, text, c, w = 10) => d.sign(text, c, w, 1.7, d.m.grand.gate, 8.4, d.m.line(d.m.grand.gate) - d.m.foot - 1.5, Math.PI, { font: '900 170px Arial', power: 3.2, frame: false, rate: 0.1 });
+// Enseigne au-dessus de la porte, tournée vers l'ennemi ; un panneau plein derrière, pour ne pas la lire à l'envers depuis le mur.
+const name = (d, text, c, w = 10) => { const x = d.m.grand.gate, y = Math.min(8.4, d.H - 4), z = d.m.line(x) - d.m.foot - 1.5; d.k.box(d.M.dark, w + 0.5, 2, 0.2, x, y, z + 0.18); return d.sign(text, c, w, 1.7, x, y, z, Math.PI, { font: '900 170px Arial', power: 3.2, frame: false, rate: 0.1 }); };
 
 const T1 = {
   M002: { ground: G('M002', { a: 0x3b3d3f, b: 0x4b4c4a, road: 0x2b2c30, slab: 4, paint: 0xb8b8b0 }), sky: { cityColor: [0.2, 0.3, 0.34], look: { shadow: [0.86, 1, 1.08], light: [0.98, 1.03, 1.02], sat: 1.05 } },

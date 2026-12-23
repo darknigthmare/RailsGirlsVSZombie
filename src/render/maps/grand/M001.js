@@ -25,7 +25,7 @@ export default class extends GrandDecor {
     this.sign('7TH AVENUE', 0xff5a7a, 7.4, 1.2, 0, H + 4.4, 5.2, 0, { font: '900 150px Arial', power: 3 }); this.sign('LAST HOPE LINE', 0x7fd4ff, 8.5, 1, m.grand.gate, 8.2, m.line(m.grand.gate) - m.foot - 1.5, Math.PI, { font: '900 150px Arial', power: 3.4 });
   }
   field() {
-    const { M, k, m, R } = this, F = m.foot; cars(this, 74, 24, 170, { half: 60 }); cars(this, 26, 30, 150, { half: 50, road: -1, kinds: [M.yellow, M.burnt] }); blocks(this, 26, 14, 90);
+    const { M, k, m, R } = this, F = m.foot; cars(this, 44, 24, 170, { half: 60 }); cars(this, 14, 30, 150, { half: 50, road: -1, kinds: [M.yellow, M.burnt] }); blocks(this, 26, 14, 90);
     for (const [x, d, ry] of [[3, 30, 0.6], [-41, 52, 2.2], [46, 44, 1.2], [-2, 96, 2.7]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
     // Rame tombée du viaduc : trois voitures cassées en travers de l'avenue.
     for (const [x, d, ry, rx] of [[-17, 44, 0.5, 0], [-3.5, 50, 0.1, 0.35], [13, 58, -0.7, 1.4]]) { const q = placed(k, ...this.at(x, F + d, rx > 1 ? 1.5 : 1.7), ry); q.box(M.steel, 14, 2.9, 2.8, 0, 0, 0, rx, 0, 0, 0.14); q.box(M.red, 14.05, 0.35, 2.86, 0, -0.5, 0, rx, 0, 0, 0.02); q.box(M.glass, 12.4, 0.9, 2.88, 0, 0.45, 0, rx, 0, 0, 0.02); }

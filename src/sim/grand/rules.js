@@ -3,18 +3,19 @@ import { SHEETS } from './sheets.js';
 export const TUNING = {
   modes: ['MODE001'],
   sight: 260, // portée utile des tirs, en mètres
+  margin: 0.45, // un tir qui frôle un corps de si près compte (m) ; jamais sur un boss
   live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
   line: 44, // la foule devient réelle à cette distance du pied du mur
   sea: [150, 380], // taille de la foule, premier et dernier jour
   march: 5.6, rush: 1.9, stride: 1.1, // vitesse de la foule lointaine, puis élan ajouté en plaine aux petits et aux gros (m/s)
-  days: d => Math.round(d + 16), credits: 2,
-  bodies: threat => 48 + threat * 1.9, // budget du jour avant densité et crise
+  days: d => Math.round(d + 16), credits: 2.5,
+  bodies: threat => 48 + threat * 1.65, // budget du jour avant densité et crise
   // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
-  crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.35,
-  reserve: day => Math.min(280, 190 + day * 10), mass: { cost: 2, share: 0.74, hp: 0.33, dps: 1 }, heavy: { hp: 0.75 },
-  pile: { need: H => Math.round(8 + H * 0.45), rise: 2.6 },
+  crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
+  reserve: day => Math.min(280, 190 + day * 10), mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
+  pile: { need: H => Math.round(11 + H * 0.4), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
-  gate: { from: 2, hp: 900, step: 90, share: 0.24, delay: 4, warn: 0.4 },
+  gate: { from: 2, hp: 1100, step: 110, share: 0.2, delay: 4, warn: 0.4 },
   spit: 40
 };
 // Nage, dort ou guette sur place : ces espèces n'ont pas de sens en plaine sous un mur.
@@ -26,7 +27,7 @@ export function tune(w) {
   return o;
 }
 export const EFFECT = { id: 'grand', stats: {
-  railSpeed: 0.55, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
+  railSpeed: 0.55, pilotDamage: -0.35, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
 } };
 // Le Grand Siège n'est ouvert qu'aux modes essayés, jamais à la campagne ni aux missions.

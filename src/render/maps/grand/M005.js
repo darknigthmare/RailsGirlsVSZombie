@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { glow, pbr } from '../../env.js';
 import { placed } from '../base.js';
-import { carKit } from '../stuff.js';
+import { autos } from './pieces.js';
 import { building, heap, jersey, lamp, mesh, razor, cruiser } from '../street.js';
 import { skyline } from '../partsC.js';
 import { tiled } from '../skins.js';
@@ -58,7 +58,7 @@ export default class extends GrandDecor {
     const fence = q => { for (const x of [-2, 2]) q.rod(M.steel, 0.05, 4, x, 2, 0, 0, 0, 0, 0.05, 6); q.rod(M.steel, 0.035, 4, 0, 3.9, 0, 0, 0, Math.PI / 2, 0.035, 5); q.rod(M.steel, 0.035, 4, 0, 0.2, 0, 0, 0, Math.PI / 2, 0.035, 5); q.add(new T.PlaneGeometry(4, 3.7), net, 0, 2.05, 0); }; for (const p of [panels[0], panels[1]]) this.many(fence, p, { cast: false }); this.many(fence, down, { cast: false }); this.many(q => razor(q, M.steel, 4, 0.3), [...panels[0], ...panels[1]].map(([x, , z, ry]) => [x, 3.95, z, ry]), { cast: false });
     // Parking : rangées de voitures, abandonnées de travers, brûlées par endroits.
     const kinds = [M.blue, M.cream, M.red, M.olive, M.burnt], cars = kinds.map(() => []); for (let row = 0; row < 5; row++) for (let i = 0; i < 36; i++) { const x = -48 + i * 3 + 1.5, z = -(F + 38) - row * 11 - (row % 2) * 3; if (R() < 0.62 || Math.abs(x - 6) < 8 || Math.abs(x + 36) < 8 || Math.abs(x - 46) < 8) continue; cars[Math.floor(R() * R() * 1.4 * kinds.length) % kinds.length].push([x, 0, z, Math.PI / 2 + (R() - 0.5) * 0.3 + (R() < 0.5 ? Math.PI : 0)]); }
-    cars.forEach((list, i) => this.many(q => carKit(q, M, 0, 0, 0, kinds[i], { burnt: i === 4 }), list)); for (const [x, d, ry] of [[4, 58, 0.5], [-33, 40, 2.3], [43, 66, 1.1], [9, 88, 2.8]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
+    cars.forEach((list, i) => autos(this, kinds[i], list)); for (const [x, d, ry] of [[4, 58, 0.5], [-33, 40, 2.3], [43, 66, 1.1], [9, 88, 2.8]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
     // Fourgon cellulaire renversé, bus, barrières, projecteurs du parking.
     for (const [x, d, ry, rz] of [[-18, 52, 0.7, Math.PI / 2], [30, 74, -0.4, 0], [58, 50, 1.3, 0]]) { const q = placed(k, ...this.at(x, F + d, rz ? 1.35 : 0), ry), y = rz ? 0 : 1.75; q.box(M.cream, 11, 2.7, 2.6, 0, y, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.12); q.box(M.blue, 11.05, 0.4, 2.64, 0, y - 0.3, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.02); q.box(M.glass, 9.6, 0.75, 2.66, -0.2, y + 0.55, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.02); for (const wx of [-3.6, 3.4]) for (const wz of [-1.2, 1.2]) q.rod(M.rubber, 0.5, 0.35, wx, rz ? wz : 0.5, rz ? -1.4 : wz, rz ? 0 : Math.PI / 2, 0, 0, 0.5, 14); }
     const block = []; for (const r of m.grand.roads) for (let i = -2; i <= 2; i++) if (R() < 0.75) block.push([r + i * 3.2, 0, m.line(r) - F - 35 - Math.abs(i) * 1.4, (R() - 0.5) * 0.5]); for (let i = 0; i < 14; i++) block.push([(R() - 0.5) * 100, 0, -(F + 44 + R() * 60), R() * 3]); this.many(q => jersey(q, M.concrete), block);

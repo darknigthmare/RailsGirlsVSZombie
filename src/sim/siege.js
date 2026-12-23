@@ -255,7 +255,7 @@ export class Siege {
       // Points faibles d'un humanoïde : { zone: 'weak', x, y, z, r } ; plus ils sont hauts, plus ils suivent la tête.
       for (const p of f.weak ?? []) if (!p.off) { const k = Math.min(1, Math.max(0, p.y / h - 0.45) / 0.45), w = this.local(f, p.x, p.y + oy * k, p.z + oz * k), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
     }
-    this.grand?.trace(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
+    this.grand?.trace(o, d, test, ignore); if (this.grand && !best) this.grand.graze(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
     return best;
   }
   scatter(d, degrees) { if (!degrees) return d; const a = this.combatRandom() * 6.283, k = Math.tan(degrees * Math.PI / 180) * Math.sqrt(this.combatRandom()), l = Math.hypot(d.x, d.z) || 1, rx = -d.z / l, rz = d.x / l; return norm({ x: d.x + rx * Math.cos(a) * k, y: d.y + Math.sin(a) * k, z: d.z + rz * Math.cos(a) * k }); }
