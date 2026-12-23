@@ -12,6 +12,7 @@ import { GENERATORS, GENERATOR_EFFECTS, placement, upgradePrice, upgradeGen, sel
 import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
 import { ARMORS } from './armors.js';
 import { SHAPES } from './shapes.js';
+import { posture, partY, partZ, headY, headZ } from './posture.js';
 import { INFECTED, BEHAVIOURS } from './infected.js';
 import { MUTATIONS } from './mutations.js';
 import { schedule } from './director.js';
@@ -23,6 +24,8 @@ import { DAY_EVENTS, rollDayEvent } from './dayevents.js';
 
 export { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, SHAPES, HEROES, rng };
 
+// Corps couché : [distance à la tête en fraction de la taille, zone].
+const LYING = [[0.17, 'torso'], [0.27, 'torso'], [0.37, 'torso'], [0.5, 'leg'], [0.62, 'leg'], [0.76, 'leg']];
 export class Siege {
   // config : { seed, hero, partner, weapon, evolution, secondaries, platform, armor, superweapon, crisis, map, mode, boss, perks (effets permanents), ...options du mode }
   constructor(config = {}) {
@@ -237,13 +240,18 @@ export class Siege {
     let best = null; const test = (t, foe, zone, part) => { if (t !== null && (!best || t < best.t)) best = { t, foe, zone, part }; };
     for (const f of this.foes) {
       if (ignore?.includes(f) || f.untouchable) continue; const y0 = f.y ?? 0;
-      if (f.parts) { for (const p of f.parts) { if (p.off) continue; const w = this.local(f, p.x, p.y, p.z); test(hitSphere(o, d, w.x, w.y, w.z, p.r), f, p.zone, p); } continue; }
-      const h = f.crawl ? f.h * 0.42 : f.h, lead = f.crawl ? 0.7 : 0.08, c = Math.cos(f.heading), s = Math.sin(f.heading);
-      test(hitSphere(o, d, f.x + s * lead, y0 + h - f.head, f.z + c * lead, f.head * 1.25), f, 'head');
-      test(hitCapsule(o, d, f.x, y0 + h * 0.48, y0 + h - f.head * 2, f.z, f.r), f, 'torso'); test(hitCapsule(o, d, f.x, y0, y0 + h * 0.48, f.z, f.r * 0.85), f, 'leg');
-      if (!f.boss) for (const k of [-1, 1]) if (!(f.lostArm && k === f.side)) test(hitCapsule(o, d, f.x + k * f.r * 1.25 * c, y0 + h * 0.45, y0 + h * 0.8, f.z - k * f.r * 1.25 * s, f.r * 0.35), f, 'arm');
-      // Points faibles d'un humanoïde : { zone: 'weak', x, y, z, r }.
-      for (const p of f.weak ?? []) if (!p.off) { const w = this.local(f, p.x, p.y, p.z), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
+      // La tête suit la posture (accroupi, couché, cabré…) ; debout, les gabarits de shapes.js sont repris tels quels.
+      const q = posture(f), oy = q.y, oz = q.z;
+      if (f.parts) { for (const p of f.parts) { if (p.off) continue; const w = this.local(f, p.x, partY(f, p, q), partZ(f, p, q)); test(hitSphere(o, d, w.x, w.y, w.z, p.r), f, p.zone, p); } continue; }
+      const h = f.crawl ? f.h * 0.42 : f.h, c = Math.cos(f.heading), s = Math.sin(f.heading), hy = headY(f, q), hz = headZ(f, q);
+      test(hitSphere(o, d, f.x + s * hz, y0 + hy, f.z + c * hz, f.head * 1.25), f, 'head');
+      // Couché, le corps s'étend vers l'avant depuis la tête.
+      if (q.lie > 0.5) { const b = Math.min(f.r * 0.62, f.h * 0.085); for (const [k, zone] of LYING) { const z = hz + k * f.h; test(hitSphere(o, d, f.x + s * z, y0 + b * 0.8, f.z + c * z, b), f, zone); } continue; }
+      const waist = Math.max(h * 0.12, h * 0.48 + Math.min(0, oy) * 0.8), top = Math.max(waist, h - f.head * 2 + oy), x = f.x + s * oz * 0.5, z = f.z + c * oz * 0.5, drop = Math.min(0, oy) * 0.9;
+      test(hitCapsule(o, d, x, y0 + waist, y0 + top, z, f.r), f, 'torso'); test(hitCapsule(o, d, f.x, y0, y0 + waist, f.z, f.r * 0.85), f, 'leg');
+      if (!f.boss) for (const k of [-1, 1]) if (!(f.lostArm && k === f.side)) test(hitCapsule(o, d, x + k * f.r * 1.25 * c, y0 + Math.max(0.1, h * 0.45 + drop), y0 + Math.max(0.2, h * 0.8 + drop), z - k * f.r * 1.25 * s, f.r * 0.35), f, 'arm');
+      // Points faibles d'un humanoïde : { zone: 'weak', x, y, z, r } ; plus ils sont hauts, plus ils suivent la tête.
+      for (const p of f.weak ?? []) if (!p.off) { const k = Math.min(1, Math.max(0, p.y / h - 0.45) / 0.45), w = this.local(f, p.x, p.y + oy * k, p.z + oz * k), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
     }
     for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
     return best;

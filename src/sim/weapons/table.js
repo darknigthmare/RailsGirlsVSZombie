@@ -58,7 +58,7 @@ export const TABLE = {
   W027: shotgun(7, 0xffc070),
   W028: shotgun(9, 0xff9050, { shieldBreak: 1.5, effect: { stats: { plateDamage: 1.5 } } }),
   W029: shotgun(12, 0xffd090, { pattern: 3.4, magazine: 2, reload: 1.1, interval: 0.45, hot: 0.55 }),
-  W030: shotgun(9, C.Glace, { element: G, area: true, pattern: 4, freezeAt: 12, freezeFor: 1.4, falloff: [12, 24, 0.3] }),
+  W030: shotgun(9, C.Glace, { element: G, area: true, pattern: 4, freezeAt: 12, freezeFor: 1.4, falloff: [16, 28, 0.4] }),
   W031: { kind: 'balls', style: 'projectile', element: P, pellets: 6, pattern: 2.2, speed: 38, size: 0.12, hops: 1, life: 3, visual: v('ball', C.Plasma, { size: 0.12 }) },
   W032: shotgun(10, 0xff6020, { element: F, burn: 28, burnFor: 3, falloff: [12, 22, 0.25], visual: v('ember', 0xff6020, { width: 0.06, length: 0.8 }) }),
   // Lanceurs

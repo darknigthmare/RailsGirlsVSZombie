@@ -122,3 +122,7 @@ test('boutique : l’armure se répare au prix affiché, sinon le bouton est gri
   g.credits = had; assert.ok(had >= cost); assert.doesNotMatch(show(), /disabled/); assert.ok(show().includes(String(cost))); SCREENS.shop.on.armor(ui); assert.equal(g.armorHp, 100); assert.equal(g.credits, had - cost);
   const r = await replay(j.text(g), worn, STEP, undefined, undefined, COMMANDS); assert.equal(r.game.armorHp, 100); assert.equal(r.game.credits, g.credits);
 });
+
+test('les jauges de générateur restent dans leur cadre, en combat comme dans l’aperçu des options', () => {
+  assert.match(readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8'), /:is\(\.h-gens, \.sample\) \.gen \{ position: relative/);
+});

@@ -4,6 +4,7 @@ import * as T from 'three';
 import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
 import { Fx } from '../render/fx.js';
+import { posture, partY, partZ, headSpheres } from '../sim/posture.js';
 import { Horde, timing, level, species } from '../render/infected.js';
 import { matterInit, matterUpdate } from '../render/matter/index.js';
 import { SHAPES } from '../sim/shapes.js';
@@ -28,7 +29,9 @@ window.sheet = (cells, { cols = 6, far = false, gore = true, phobia = false } = 
 const shown = [], TINT = { head: 0xffe040, torso: 0x40e0ff, leg: 0x60ff70, arm: 0x60ff70, weak: 0xff3040, plate: 0xffffff };
 function volumes(f) {
   const g = new T.Group(), add = (geo, zone, x, y, z) => { const m = new T.LineSegments(new T.WireframeGeometry(geo), new T.LineBasicMaterial({ color: TINT[zone], depthTest: false, transparent: true, opacity: 0.45 })); geo.dispose(); m.position.set(x, y, z); m.renderOrder = 99; g.add(m); }, ball = (zone, x, y, z, r) => add(new T.SphereGeometry(r, 10, 7), zone, x, y, z), pill = (zone, x, y0, y1, r) => add(new T.CapsuleGeometry(r, Math.max(0.01, y1 - y0), 3, 10), zone, x, (y0 + y1) / 2, 0);
-  if (f.parts) for (const p of f.parts) ball(p.zone, p.x, p.y, p.z, p.r); else { const h = f.crawl ? f.h * 0.42 : f.h; ball('head', 0, h - f.head, f.crawl ? 0.7 : 0.08, f.head * 1.25); pill('torso', 0, h * 0.48, h - f.head * 2, f.r); pill('leg', 0, 0, h * 0.48, f.r * 0.85); for (const k of [-1, 1]) pill('arm', k * f.r * 1.25, h * 0.45, h * 0.8, f.r * 0.35); for (const w of f.weak ?? []) ball('weak', w.x, w.y, w.z, w.r); }
+  const q = posture(f), h = f.crawl ? f.h * 0.42 : f.h, down = Math.min(0, q.y); for (const a of headSpheres(f)) ball('head', a.x, a.y, a.z, a.r); // mêmes règles que siege.js, trace
+  if (f.parts) { for (const p of f.parts) if (p.zone !== 'head' || p.id === 'snout') ball(p.zone, p.x, partY(f, p, q), partZ(f, p, q), p.r); }
+  else if (q.lie < 0.5) { const w = Math.max(h * 0.12, h * 0.48 + down * 0.8); pill('torso', 0, w, Math.max(w, h - f.head * 2 + q.y), f.r); pill('leg', 0, 0, w, f.r * 0.85); for (const k of [-1, 1]) pill('arm', k * f.r * 1.25, h * 0.45 + down * 0.9, h * 0.8 + down * 0.9, f.r * 0.35); for (const o of f.weak ?? []) ball('weak', o.x, o.y, o.z, o.r); }
   g.position.set(f.x, f.y ?? 0, f.z); g.rotation.y = f.heading; shown.push(g); return g;
 }
 // Une bête est plus longue que haute : la case s'ouvre pour la montrer entière.

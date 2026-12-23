@@ -52,6 +52,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D56 | Cycle du jour | Crépuscule au jour 1, aube au jour 10 | L'heure avance pendant le combat : chaque jour du siège a sa tranche d'heures (crépuscule au jour 1, vraies nuits, aube au jour 10). Réglage `clock` : `siege` par défaut, `full` pour dix journées complètes de l'aube au soir, `fixed` pour figer l'heure. | La page 19 fixe le crépuscule du jour 1 et l'aube du jour 10 ; une journée complète chaque jour les effacerait. | À confirmer |
 | D57 | Dispersion en mouvement et en tir soutenu | Cartes U104, U110 et U123, sans valeur de départ | La fiche donne l'ouverture totale (D32) : rouler ou tirer longtemps ne l'élargit pas. Ces cartes et Roxanne resserrent le cône dans ces deux situations, de 40 % au plus chacune | Le cône montait à 180 % de la fiche, ce qui faisait rater les armes et déréglait les boss | À confirmer |
 | D58 | Crossed Rails | Tenir trois jours sur la forteresse | La batterie de la Brotherhood tire avec la joueuse dès l'aube ; les deux autres restent hostiles | Trois batteries hostiles rendaient la mission perdue avec l'équipement de base ; le texte annonce déjà cette alliance | À confirmer |
+| D59 | Obstacles sur le trajet | Non précisé | Les infectés contournent les obstacles au lieu de rester coincés contre eux, sur toutes les cartes | Un infecté bloqué sort du combat sans raison lisible | À confirmer |
+| D60 | Gains d'une défaite | Non chiffrés | Une héroïne garde 40 % de l'expérience d'une victoire équivalente ; une mission rejouée paie 40 % | Perdre doit rester utile, sans devenir le plus rentable | À confirmer |
+| D61 | Réputation de départ des factions | Attitudes sans valeur | Alliée 20, Neutre 0, Rivale −30, Hostile −60 | Donne un point de départ aux seuils de réputation | À confirmer |
+| D62 | Tenue *Warden Black* | Récompense de l'Executioner, absente du registre des 300 tenues | La tenue C233 Black Ops en tient lieu, avec la livrée LIV11 du même nom | Évite une 301e tenue hors registre | À confirmer |
+| D63 | Volumes de touche et postures | Volumes décrits debout | Tête, torse et membres suivent la posture de l'infecté : accroupi, couché, en charge, cabré. Debout en marche, rien ne change | On touche ce qu'on voit | À confirmer |
 
 ## Ce que cette édition a inventé
 

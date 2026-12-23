@@ -26,13 +26,13 @@ vec3 celLight(vec3 shade,float ao,vec3 n,float edge){
   vec3 full=gFull*.33+gAmb*.32;float F=max(dot(full,vec3(.3,.55,.15)),1e-3),level=.74*(1.-exp(-F*1.4));vec3 t=(gHit*.33+gAmb*.32)/max(full,vec3(1e-3));
   float tone=clamp(dot(t,vec3(.3,.55,.15)),0.,1.);float fk=dot(n,normalize(vec3(-.62,.58,.52)))*.5+.5,form=.62*smoothstep(edge+.02,edge+.09,fk)+.38*smoothstep(.3,.95,fk);
   tone=mix(tone,gCel,.62);tone=mix(tone,min(tone,form),.8)*mix(.35,1.,ao);vec3 hue=mix(vec3(1.),clamp(full/F,vec3(.55),vec3(1.6)),.6);
-  gSun=hue*level;return hue*level*mix(shade*.72,vec3(1.08),tone)*mix(vec3(.62,.54,.62),vec3(1.),ao);
+  gSun=hue*level;return hue*level*mix(shade*.72,vec3(1.08),tone)*mix(vec3(.55,.57,.64),vec3(1.),ao);
 }
 `;
 const RIM = /* glsl */`
 outgoingLight=diffuseColor.rgb*celLight(material.shade,gAo,normal,material.edge);
 vec3 V=normalize(vViewPosition);float ndv=max(dot(normal,V),0.);vec3 sunV=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);
-float rim=smoothstep(.60,.78,1.-ndv)*(.35+.65*smoothstep(-.35,.35,dot(normal,sunV)))*rimK*(.4+.6*gAo);
+float rim=smoothstep(.60,.78,1.-ndv)*(.35+.65*smoothstep(-.35,.35,dot(normal,sunV)))*rimK*(.08+.92*gAo);
 outgoingLight+=rim*(uFogSun*.6+uFogTint*.8+gSun*.35)*(.22+diffuseColor.rgb);`;
 const OUT = `#include <opaque_fragment>\ngl_FragColor.rgb=airFog(min(gl_FragColor.rgb,vec3(7.)),vW,cameraPosition);`;
 
@@ -86,7 +86,7 @@ export function clothMaterial(colors, state) {
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
         int slot=int(vM.x+.5);gM=int(vM.y+.5);int pat=int(vM.z+.5);gK=MK[gM];gSheen=1.;gEmit=0.;
-        vec3 col=uCol[slot];float ed=vE.x,sc2=step(1.5,vE.w);gAo=clamp(vE.w-2.*sc2,0.,1.);gAo=1.-gAo*gAo*(3.-2.*gAo)*.9;
+        vec3 col=uCol[slot];float ed=vE.x,sc2=step(1.5,vE.w);gAo=clamp(vE.w-2.*sc2,0.,1.);gAo=1.-gAo*gAo*(3.-2.*gAo)*(gM==0?.5:.9);
         vec2 pu=vT.x>-50.?vT:vec2(abs(vR.z)>.0?atan(vR.x,vR.z+.02)*.105:vR.x,vR.y);
         if(pat==22){float h=vR.y*9.+vR.x*2.;col=mix(col,.55+.45*cos(6.283*(h+vec3(0.,.33,.67))),.8);}
         else if(pat==18)col=mix(uCol[4],col,smoothstep(-.02,.0,vT.x>-50.?.45-vT.y:vR.y-1.02));
@@ -105,7 +105,7 @@ export function clothMaterial(colors, state) {
         if(vE.z>0.&&ed>0.){float st=vE.y+.0042;float dash=step(.35,fract((abs(dFdx(ed))>abs(dFdy(ed))?vR.y:vR.x+vR.z)*165.));float l=1.-smoothstep(.0,.0008,abs(ed-st)-.0004);col*=1.-l*dash*.42*vE.z*(1.-smoothstep(1.2,3.6,vViewPosition.z));}
         if(ed>0.&&ed<.0016&&gM!=0)col*=.72;
         if(uWear>.01&&gM!=0&&gM!=13){float d=fbm3(vR*7.+3.),sc=smoothstep(.985,.995,n3(vec3(vR.x*30.+vR.y*160.,vR.y*22.-vR.x*70.,vR.z*28.))+.25*n3(vR*9.)-.06*(4.-uWear));
-          col=mix(col,vec3(.40,.33,.27),smoothstep(.62-.09*uWear,.85-.07*uWear,d+max(0.,.35-vR.y)*.5)*min(.72,uWear*.2));col=mix(col,col*1.5+.08,sc*step(1.5,uWear)*.6);
+          col=mix(col,col*.42+vec3(.085,.074,.062),smoothstep(.62-.09*uWear,.85-.07*uWear,d+max(0.,.35-vR.y)*.5)*min(.62,uWear*.18));col=mix(col,col*1.5+.08,sc*step(1.5,uWear)*.6);
           if(gM==10||gM==11){vec3 q=vR*13.;float c1=abs(n3(q)-.5),c2=abs(n3(q*1.9+4.)-.5);col*=1.-.72*step(2.5,uWear)*smoothstep(.022,.006,c1)*step(.5,n3(vR*5.+2.));if(uWear>3.5)col*=1.-.72*smoothstep(.02,.004,c2);}gSheen*=1.-.13*uWear;}
         if(gM==13){gEmit=1.;}
         float w=uWet;if(gM==1||gM==2||gM==6||gM==7||gM==8||gM==9||gM==14)col*=1.-.30*w;else if(gM!=0&&gM!=13)gSheen*=1.+.5*w;
@@ -118,11 +118,11 @@ export function clothMaterial(colors, state) {
           float soft=gM==1||gM==9||gM==14?1.:gM==2||gM==3?.85:gM==6?.8:gM==8||gM==15?.45:.3,h=w*e*soft*.0125*far;
           vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p),r1=cross(b,normal),r2=cross(normal,a);float det=dot(a,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-clamp(g,-abs(det)*.55,abs(det)*.55));
           diffuseColor.rgb*=1.-.30*smoothstep(.55,.05,w)*min(1.,e)*soft*far+.10*smoothstep(.7,1.,w)*min(1.,e)*soft;}`)
-      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;material.shade=gM==0?uSkin2:gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.55,.50,.62);`)
+      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
       .replace('#include <opaque_fragment>', `
         float rimK=gK.z*.55;${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
-        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.14,.02,.01)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.7*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
+        vec3 sl=gSun*.8+.08;if(gM==0){outgoingLight+=diffuseColor.rgb*vec3(.05,.012,.008)*gBand*gAo*gSun;outgoingLight+=pow(1.-ndv,3.)*vec3(.20,.09,.07)*gSun*gAo;}float hard=gM==11?smoothstep(.80,.84,hs)+.7*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
         if(gM==4||gM==5)hard+=.5*smoothstep(.30,.34,1.-ndv)*smoothstep(.52,.48,1.-ndv)*smoothstep(-.1,.3,normal.y);
         outgoingLight+=hard*gK.x*gSheen*sl*(gM==11?diffuseColor.rgb*1.5+.1:gM==0?vec3(.35,.30,.28):gM==6?diffuseColor.rgb*1.1+.06:diffuseColor.rgb*.5+.33);
@@ -142,7 +142,7 @@ export function clothLine(colors, state) {
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvM=aMat.xy;').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n{float q=aSway.x;transformed.x+=uSway.x*q+sin(uTime*2.1+aSway.y)*.02*q*uSway.w;transformed.z+=uSway.z*q+cos(uTime*1.7+aSway.y*1.3)*.02*q*uSway.w;transformed.y+=(abs(uSway.x)*.25+uSway.y)*q;}
         {float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normalize(objectNormal)*clamp(d*uPx*.55,.0005,.004)*(.7+.6*abs(sin(dot(position,vec3(9.,7.,11.)))))*(vM.y>12.5&&vM.y<13.5?0.:1.);}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*c*vec3(.20,.06,.07):c*c*.16+vec3(.007,.004,.009);}');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;uniform vec3 uCol[12];').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 c=uCol[int(vM.x+.5)];diffuseColor.rgb=vM.y<.5?c*c*vec3(.20,.10,.095):c*c*.16+vec3(.007,.004,.009);}');
   };
   m.customProgramCacheKey = () => 'pilote-trait'; return m;
 }
@@ -161,12 +161,12 @@ export function faceMaterial(u, state) {
         if(uMark.x>1.5&&uMark.x<2.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.;float f=0.;for(int i=0;i<16;i++){vec2 c=vec2(h11(float(i)*3.1)*56.-28.,34.+h11(float(i)*7.7)*13.);f=max(f,aa(length(mp-c)-.42-h11(float(i))*.3));}col=mix(col,col*vec3(.72,.50,.42),f*.8);}
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
         // Ombre portée de la frange et du menton.
-        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs=max(bs,smoothstep(.0705,.0715,abs(vR.x)+.004*sin(vR.y*150.))*step(1.5,vR.y)*step(-.0,vR.z));
+        float bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*.3*sin(vR.x*uBang.w);float bs=smoothstep(bl-.0009,bl+.0009,vR.y)*step(0.,vR.z);bs=max(bs,.42*smoothstep(.064,.074,abs(vR.x))*step(1.5,vR.y)*step(-.0,vR.z));
         bs=max(bs,step(vR.y,1.4665+.36*max(0.,.06-vR.z)));col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
       .replace('#include <opaque_fragment>', `float rimK=.32*(1.-gLit);${RIM}
-        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);outgoingLight+=diffuseColor.rgb*vec3(.12,.02,.01)*gBand*gSun*(1.-gLit);outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
+        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);outgoingLight+=diffuseColor.rgb*vec3(.06,.014,.008)*gBand*gSun*(1.-gLit);outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
   m.customProgramCacheKey = () => 'pilote-visage'; return m;
@@ -205,7 +205,7 @@ export function plainLine(u, state, hair) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normal*clamp(d*uPx*.5,.0005,.004)${hair ? '' : '*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 ${hair ? 'uHair,uHair2;uniform vec4 uHairK;varying vec4 vQ' : 'uSkin'};`)
-      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*c*.20+vec3(.008,.004,.009);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*uSkin*vec3(.20,.06,.07);');
+      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\n{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*c*.20+vec3(.008,.004,.009);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*uSkin*vec3(.20,.10,.095);');
   };
   m.customProgramCacheKey = () => (hair ? 'pilote-trait-cheveux' : 'pilote-trait-tete'); return m;
 }
