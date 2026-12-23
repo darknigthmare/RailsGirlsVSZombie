@@ -1,5 +1,7 @@
 // Corps humanoïde : squelette, chair, visage décharné, mains à doigts, vêtements en couches. Référence : 1,78 m, face vers +z.
 import { Model, M, P, Q, mirror, seeded } from './build.js';
+import { trunk, arm, leg, foot } from './anatomy.js';
+import { shirt, trousers, tears, trims, shoe } from './clothes.js';
 
 const DARK = 0x1d0706, TOOTH = 0xb9a878, BONE = 0xc9bc98;
 
@@ -20,34 +22,45 @@ function skeleton(m, f, o) {
   }
 }
 
-// face : { jaw: 'normal'|'hang'|'scream'|'torn'|'split', nose, eye, fat, teeth, half, ears }
+// face : { jaw: 'normal'|'hang'|'scream'|'torn'|'split', nose, eye, fat, teeth, half, ears, look } ; look : graine des traits, propre à chacun.
 export function faceParts(m, f, o) {
-  const { skin, face = {}, headScale: q = 1 } = o, { jaw = 'normal', nose = false, eye = 0xffa040, fat = 0, fangs = 0, half = false, ears = true, blind = false, eyes = 2 } = face, H = (x, y, z) => f.H(x * q, y * q, z * q), r = v => v * q;
-  const open = { normal: 0.012, hang: 0.03, scream: 0.075, torn: 0.05, split: 0.05 }[jaw], S = skin, shade = o.skin2 ?? skin, parts = [
-    P('head', S, H(0, 0.03, -0.03), H(0, 0.036, 0.012), r(0.086), r(0.082), 0.03, { w: 0.93 }), P('head', S, H(-0.042, 0.016, 0.066), H(0.042, 0.016, 0.066), r(0.017), r(0.017), 0.022),
-    mirror(s => P('head', S, H(s * 0.05, -0.028, 0.056), H(s * 0.069, -0.016, 0.012), r(0.015 + fat * 0.02), r(0.014 + fat * 0.02), 0.022)),
-    P('head', shade, H(0, -0.046, 0.044), H(0, -0.052, 0.062), r(0.034), r(0.028), 0.025), P('head', S, H(0, -0.06, -0.02), H(0, -0.03, 0.01), r(0.05), r(0.06), 0.04, { w: 0.95 })
+  const { skin: S, face = {}, headScale: q = 1 } = o, { jaw = 'normal', nose = false, eye = 0xffa040, fat = 0, fangs = 0, half = false, ears = true, blind = false, eyes = 2, look = o.look ?? 5 } = face, H = (x, y, z) => f.H(x * q, y * q, z * q), r = v => v * q, R = seeded(look * 53 + 11); for (let i = 0; i < 3; i++) R();
+  const open = { normal: 0.012, hang: 0.03, scream: 0.075, torn: 0.05, split: 0.05 }[jaw], shade = o.skin2 ?? S, wide = 0.9 + R() * 0.07, brow = R() * 0.006, frown = 0.003 + R() * 0.006, bony = 0.8 + R() * 0.5, drop = R() * 0.004, side = R() > 0.5 ? 1 : -1, GUM = 0x5e211f, parts = [
+    P('head', S, H(0, 0.03, -0.03), H(0, 0.036 + brow, 0.012), r(0.086), r(0.081), 0.03, { w: wide }), P('head', S, H(0, -0.01, -0.052), H(0, 0.01, -0.03), r(0.068), r(0.07), 0.04, { w: 0.95 }),
+    // Arcade froncée, tempes creuses, pommettes et leur arche.
+    mirror(s => P('head', S, H(s * 0.012, 0.011 - frown * 0.5, 0.079), H(s * 0.052, 0.017 + frown, 0.06), r(0.0125 * bony), r(0.0115 * bony), 0.012, { fine: 1 })), Q('head', S, H(0, 0.012, 0.076), r(0.0125), 0.014),
+    mirror(s => [P('head', S, H(s * 0.041, -0.029 - drop, 0.068), H(s * 0.064, -0.02, 0.04), r(0.0118 * bony + fat * 0.02), r(0.0105 * bony + fat * 0.02), 0.016), P('head', S, H(s * 0.064, -0.02, 0.04), H(s * 0.076, -0.012, 0.0), r(0.0092 + fat * 0.02), r(0.0095 + fat * 0.02), 0.016)]),
+    P('head', shade, H(0, -0.045, 0.046), H(0, -0.052, 0.062), r(0.034), r(0.0275), 0.025), P('head', S, H(0, -0.06, -0.02), H(0, -0.03, 0.01), r(0.05), r(0.06), 0.04, { w: 0.95 })
   ];
   if (fat) parts.push(mirror(s => Q('jaw', S, H(s * 0.05, -0.085, 0.03), r(0.03 + fat * 0.03), 0.04)), P('head', S, H(-0.03, -0.13, 0.02), H(0.03, -0.13, 0.02), r(0.05), r(0.05), 0.05));
-  if (nose) parts.push(P('head', S, H(0, 0.002, 0.082), H(0, -0.03, 0.1), r(0.008), r(0.013), 0.015)); else parts.push(Q('head', DARK, H(0, -0.024, 0.093), r(0.0125), 0.01, { cut: true, w: 0.75 }));
-  if (ears) parts.push(mirror(s => Q('head', S, H(s * 0.085, -0.008, -0.008), r(0.02), 0.01, { w: 0.4 })));
-  if (half) parts.push(Q('head', BONE, H(0.05, 0.01, 0.05), r(0.07), 0, { paint: true, m: M.BONE }));
-  // Mâchoire : un arc d'os mobile, ou rien, ou quatre mandibules.
+  if (nose) parts.push(P('head', S, H(0, 0.004, 0.082), H(0, -0.028, 0.102), r(0.0075), r(0.0115), 0.012, { fine: 1 }), mirror(s => Q('head', S, H(s * 0.011, -0.031, 0.093), r(0.0082), 0.006)), mirror(s => Q('head', DARK, H(s * 0.0065, -0.0395, 0.1), r(0.0042), 0.003, { cut: true })));
+  else parts.push(P('head', S, H(0, 0.006, 0.083), H(0, -0.007, 0.09), r(0.0085), r(0.0075), 0.012), mirror(s => P('head', DARK, H(s * 0.0035, -0.014, 0.094), H(s * 0.008, -0.031, 0.09), r(0.0052), r(0.0085), 0.004, { cut: true, m: M.WET, fine: 1 })));
+  if (ears) for (const s of [-1, 1]) if (s !== side || R() > 0.4) parts.push(P('head', S, H(s * 0.084, 0.006, -0.012), H(s * 0.081, -0.022, -0.004), r(0.0155), r(0.0095), 0.008, { w: 0.42 }), Q('head', undefined, H(s * 0.093, -0.004, -0.004), r(0.0095), 0.004, { cut: true })); else parts.push(Q('head', 0x6a1c1a, H(s * 0.084, -0.006, -0.008), r(0.012), 0.006, { cut: true, m: M.WET }));
+  if (half) parts.push(Q('head', BONE, H(0.05, 0.01, 0.05), r(0.07), 0, { paint: true, m: M.BONE }), P('head', 0x6a1c1a, H(-0.012, 0.075, 0.05), H(-0.006, -0.06, 0.09), r(0.0095), r(0.0085), 0, { paint: true, m: M.WET }));
+  // Mâchoire : un arc d'os mobile et ses muscles, ou rien, ou quatre mandibules.
   const jz = 0.052 - open * 0.25, jy = -0.098 - open;
-  if (jaw !== 'torn' && jaw !== 'split') parts.push(mirror(s => P('jaw', shade, H(s * 0.064, -0.05, 0.002), H(s * 0.032, jy, jz), r(0.014), r(0.015), 0.018)), P('jaw', shade, H(-0.022, jy - 0.006, jz + 0.016), H(0.022, jy - 0.006, jz + 0.016), r(0.0165), r(0.0165), 0.018), mirror(s => P('jaw', shade, H(s * 0.066, -0.035, -0.004), H(s * 0.05, -0.085 - open * 0.7, 0.03), r(0.009), r(0.008), 0.03)));
-  parts.push(mirror(s => Q('head', undefined, H(s * 0.074, -0.056, 0.05), r(0.024 * (1 - fat)), 0.022, { cut: true })), mirror(s => Q('head', undefined, H(s * 0.108, 0.012, 0.045), r(0.03), 0.03, { cut: true })));
-  parts.push(P('head', DARK, H(-0.022, -0.078 - open * 0.5, 0.072), H(0.022, -0.078 - open * 0.5, 0.072), r(0.012 + open * 0.42), r(0.012 + open * 0.42), 0.008, { cut: true, m: M.WET }));
-  if (!blind) for (const s of eyes === 1 ? [1] : [-1, 1]) parts.push(Q('head', DARK, H(s * 0.034, -0.006, 0.087), r(0.0225), 0.012, { cut: true }));
-  // Cou décharné : tendons et trachée.
-  parts.push(P('chest', S, [f.nx ?? 0, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.052 + fat * 0.02, r(0.045 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.043 + fat * 0.02), r(0.045), 0.03), mirror(s => P('head', S, H(s * 0.05, -0.07, -0.01), [(f.nx ?? 0) + s * 0.028, f.ay + 0.01, f.cz + 0.045], 0.0095, 0.0085, 0.018)));
+  if (jaw !== 'torn' && jaw !== 'split') parts.push(mirror(s => P('jaw', shade, H(s * 0.063, -0.05, 0.002), H(s * 0.032, jy, jz), r(0.0125), r(0.014), 0.018)), P('jaw', shade, H(-0.02, jy - 0.006, jz + 0.016), H(0.02, jy - 0.006, jz + 0.016), r(0.0155), r(0.0155), 0.018), mirror(s => Q('jaw', shade, H(s * 0.01, jy - 0.012, jz + 0.024), r(0.0105), 0.008)), mirror(s => P('jaw', S, H(s * 0.066, -0.03, -0.002), H(s * 0.05, -0.085 - open * 0.7, 0.03), r(0.0095), r(0.0078), 0.022)));
+  parts.push(mirror(s => Q('head', undefined, H(s * 0.074, -0.056, 0.05), r(0.0245 * (1 - fat)), 0.022, { cut: true })), mirror(s => Q('head', undefined, H(s * 0.108, 0.012, 0.045), r(0.031), 0.03, { cut: true })));
+  // Bouche : gencives à vif, lèvres rétractées, rides du nez au menton.
+  const my = -0.078 - open * 0.5, mr = 0.0115 + open * 0.42; parts.push(P('head', GUM, H(-0.021, my, 0.072), H(0.021, my, 0.072), r(mr + 0.0065), r(mr + 0.0065), 0, { paint: true, m: M.WET }), P('head', DARK, H(-0.022, my, 0.073), H(0.022, my, 0.073), r(mr), r(mr), 0.006, { cut: true, m: M.WET, fine: 1 }));
+  if (fat < 0.4) parts.push(mirror(s => ({ bone: 'head', a: H(s * 0.017, -0.026, 0.088), b: H(s * 0.036, -0.066, 0.074), ra: r(0.0115), fold: r(0.0042) })), [0.034, 0.048, 0.062].map((y, i) => ({ bone: 'head', a: H(-0.038 + i * 0.004, y + brow, 0.079 - i * 0.006), b: H(0.036, y + brow + 0.003, 0.079 - i * 0.006), ra: r(0.0105), fold: r(0.0024) })));
+  // Joue arrachée : les molaires se voient de côté.
+  const torn = !fat && jaw !== 'split' && R() > 0.45; if (torn) { parts.push(P('head', 0x5a1a18, H(side * 0.045, -0.062, 0.064), H(side * 0.058, -0.056, 0.036), r(0.0125), r(0.0095), 0.005, { cut: true, m: M.WET, fine: 1 })); for (let i = 0; i < 4; i++) for (const d of [1, -1]) m.hard(d > 0 ? 'head' : 'jaw', [0.0068, 0.0105, 0.0075, 0.002], TOOTH, H(side * (0.034 + i * 0.0042), -0.061 - d * 0.006 - (d < 0 ? open * 0.6 : 0), 0.066 - i * 0.0085), [0, side * 0.9, 0], q, M.BONE, true); }
+  // Plaie du crâne : la peau s'ouvre sur l'os.
+  if (R() > 0.55) { const a = side * (0.5 + R()), x = Math.sin(a) * 0.066, z = Math.cos(a) * 0.06 - 0.015; parts.push(P('head', BONE, H(x, 0.085, z), H(x * 1.15, 0.062, z * 1.2), r(0.0165), r(0.012), 0.003, { cut: true, m: M.BONE, fine: 1 })); }
+  // Orbites profondes, paupières tombantes.
+  const list = eyes === 1 ? [1] : [-1, 1]; if (!blind) for (const s of list) parts.push(Q('head', DARK, H(s * 0.034, -0.006, 0.088), r(0.0215), 0.009, { cut: true, m: M.WET, fine: 1 }), P('head', S, H(s * 0.019, 0.0015 - frown * 0.4, 0.0835), H(s * 0.05, 0.0035, 0.071), r(0.0052), r(0.0048), 0.004), P('head', shade, H(s * 0.02, -0.0165, 0.081), H(s * 0.048, -0.0175 - drop, 0.07), r(0.0042), r(0.0048), 0.005));
+  // Cou décharné : tendons, trachée, veine.
+  const nx = f.nx ?? 0; parts.push(P('chest', S, [nx, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.05 + fat * 0.02, r(0.042 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.041 + fat * 0.02), r(0.044), 0.03), mirror(s => P('head', S, H(s * 0.052, -0.062, -0.018), [nx + s * 0.018, f.ay + 0.012, f.cz + 0.05], 0.0095, 0.0078, 0.014)), P('head', S, H(0, -0.1, 0.004), [nx, f.ay + 0.02, f.cz + 0.036], r(0.0115), 0.0095, 0.012), Q('head', S, H(0, -0.115, 0.006), r(0.0125), 0.008));
   for (const e of o.headParts ?? []) parts.push(e(f, H, r));
-  m.flesh(0.0088 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => o.rough * 0.5 * Math.sin(x * 95 + 1) * Math.sin(y * 88) * Math.sin(z * 91) : undefined });
-  if (!blind) for (const s of eyes === 1 ? [1] : [-1, 1]) m.hard('head', 'bead', eye, H(s * 0.034, -0.007, 0.07), 0, r(0.0108), M.GLOW);
+  m.flesh(0.0094 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => o.rough * 0.5 * Math.sin(x * 95 + 1) * Math.sin(y * 88) * Math.sin(z * 91) : undefined });
+  if (!blind) for (const s of list) { m.hard('head', 'ball', s === side ? 0x9a9078 : 0xb4a888, H(s * 0.034, -0.0065, 0.0685), 0, r(0.0148), M.WET); m.hard('head', 'bead', eye, H(s * 0.0345, -0.007, 0.0788), 0, [r(0.0088), r(0.0088), r(0.0056)], M.GLOW); }
   if (open > 0.04) m.hard('head', 'bead', 0x2a0708, H(0, -0.085, 0.02), 0, [r(0.032), r(0.045), r(0.03)], M.WET);
-  const teeth = (bone, y, z, dir, n, big) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) / n * 2.5, l = big * (0.75 + 0.5 * Math.abs(Math.sin(i * 7.3 + n))); m.hard(bone, 'tooth', TOOTH, H(Math.sin(a) * 0.029, y - dir * l * 0.4, z - (1 - Math.cos(a)) * 0.03), [dir > 0 ? Math.PI : 0, a, 0], [r(0.0052), r(l), r(0.0052)], M.BONE, true); } };
-  teeth('head', -0.064, 0.084, 1, 8, 0.015 + fangs); if (jaw !== 'torn' && jaw !== 'split') teeth('jaw', jy + 0.014, jz + 0.034, -1, 7, 0.013 + fangs * 0.7);
-  if (jaw === 'torn') { m.tube('head', 0x7a2430, [H(0, -0.07, 0.045), H(0.006, -0.11, 0.075), H(-0.004, -0.17, 0.07), H(0.008, -0.205, 0.062)], u => 0.017 * (1 - u * 0.65), { sides: 6 }); }
-  if (jaw === 'split') for (const [i, a] of [0.6, -0.6, 2.5, -2.5].entries()) { const sx = Math.sin(a), sy = Math.cos(a) * 0.6 - 0.25; m.tube(i % 2 ? 'jaw' : 'head', skin, [H(sx * 0.03, -0.06 + sy * 0.02, 0.05), H(sx * 0.085, -0.065 + sy * 0.07, 0.085), H(sx * 0.075, -0.07 + sy * 0.12, 0.135)], u => 0.021 * (1 - u * 0.75), { sides: 6, tip: 0x5b1418 }); m.hard(i % 2 ? 'jaw' : 'head', 'tooth', TOOTH, H(sx * 0.062, -0.07 + sy * 0.125, 0.152), [1.2, 0, sx], [0.007, 0.035, 0.007], M.BONE); }
+  if (jaw === 'hang' || jaw === 'scream') m.tube('jaw', 0x7a2c34, [H(0, jy + 0.02, 0.02), H(0.002, jy + 0.026, 0.05), H(0.006, jy + 0.016, jz + 0.034)], u => r(0.0125 * (1 - u * 0.45)), { sides: 6 });
+  const teeth = (bone, y, z, dir, n, big) => { for (let i = 0; i < n; i++) { const lost = R() < 0.14, a = (i - (n - 1) / 2) / n * 2.5, l = big * (0.7 + R() * 0.6); if (lost && !fangs) continue; m.hard(bone, 'tooth', R() > 0.7 ? 0x8a7440 : TOOTH, H(Math.sin(a) * 0.029, y - dir * l * 0.4, z - (1 - Math.cos(a)) * 0.03), [dir > 0 ? Math.PI : 0, a, (R() - 0.5) * 0.4], [r(0.0054), r(l), r(0.005)], M.BONE, true); } };
+  teeth('head', -0.064, 0.084, 1, 9, 0.015 + fangs); if (jaw !== 'torn' && jaw !== 'split') teeth('jaw', jy + 0.014, jz + 0.034, -1, 8, 0.013 + fangs * 0.7);
+  if (jaw === 'torn') { m.tube('head', 0x7a2430, [H(0, -0.07, 0.045), H(0.006, -0.11, 0.075), H(-0.004, -0.17, 0.07), H(0.008, -0.205, 0.062)], u => r(0.017 * (1 - u * 0.65)), { sides: 6 }); for (const s of [-1, 1]) m.tube('head', 0x6a1c1a, [H(s * 0.05, -0.06, 0.04), H(s * 0.052, -0.09, 0.045), H(s * 0.046, -0.12 - R() * 0.03, 0.04)], u => r(0.007 * (1 - u * 0.8)), { sides: 5 }); }
+  if (jaw === 'split') for (const [i, a] of [0.6, -0.6, 2.5, -2.5].entries()) { const sx = Math.sin(a), sy = Math.cos(a) * 0.6 - 0.25; m.tube(i % 2 ? 'jaw' : 'head', S, [H(sx * 0.03, -0.06 + sy * 0.02, 0.05), H(sx * 0.085, -0.065 + sy * 0.07, 0.085), H(sx * 0.075, -0.07 + sy * 0.12, 0.135)], u => r(0.021 * (1 - u * 0.75)), { sides: 7, tip: 0x5b1418 }); m.hard(i % 2 ? 'jaw' : 'head', 'tooth', TOOTH, H(sx * 0.062, -0.07 + sy * 0.125, 0.152), [1.2, 0, sx], [r(0.007), r(0.035), r(0.007)], M.BONE); for (let k = 0; k < 3; k++) m.hard(i % 2 ? 'jaw' : 'head', 'tooth', TOOTH, H(sx * (0.05 + k * 0.012), -0.066 + sy * (0.05 + k * 0.022), 0.082 + k * 0.018), [1.4, 0, sx * 0.8], [r(0.0045), r(0.018), r(0.0045)], M.BONE, true); }
 }
 
 // Une main : paume, quatre doigts à deux phalanges, pouce, articulations et ongles. s : côté, W : poignet.
@@ -79,30 +92,13 @@ export function headAt(m, { bone = 'head', jaw = 'jaw', parent = 'chest', at, ya
 // Corps complet. Voir les fiches de roster*.js pour les options.
 export function human(o) {
   const m = new Model(1.78), f = frame(o), { skin, top, legs, girth: g = 1, belly = 0, muscle: mu = 0, sleeve = 1, shoes = 0x17130f, bare = false, rags = 0, thin = 0, ribs = false, hump = 0 } = o; m.f = f; m.o = o; skeleton(m, f, o); o.setup?.(m, f);
-  const T = top ?? skin, tm = top === undefined ? M.SKIN : o.topM ?? M.CLOTH, tk = top === undefined ? 0 : 0.012, L = legs ?? skin, lm = legs === undefined ? M.SKIN : o.legsM ?? M.CLOTH, lk = legs === undefined ? 0 : 0.012, z = f.cz, parts = [];
-  // Tronc.
-  parts.push(P('hips', L, [-f.hp * 0.6, 0.93, -0.012], [f.hp * 0.6, 0.93, -0.012], 0.1 * g + lk, 0.1 * g + lk, 0.06, { s: 0.9, m: lm }), P('spine', T, [0, 1.03, belly * 0.4], [0, 1.15, z * 0.4 + belly * 0.45], (0.098 - thin * 0.022 + belly) * g + tk, (0.102 - thin * 0.018 + belly * 0.8) * g + tk, 0.07, { s: 0.82, w: 1.12, m: tm }));
-  parts.push(P('chest', T, [-0.035, 1.24, z * 0.7], [-0.045, 1.35, z], 0.112 * g + tk, 0.108 * g + tk, 0.06, { s: 0.85, m: tm }), P('chest', T, [0.035, 1.24, z * 0.7], [0.045, 1.35, z], 0.112 * g + tk, 0.108 * g + tk, 0.06, { s: 0.85, m: tm }), P('chest', T, [-f.sh * 0.85, f.ay, z - 0.012], [f.sh * 0.85, f.ay, z - 0.012], 0.05 * g + tk + mu * 0.03, 0.05 * g + tk + mu * 0.03, 0.05, { m: tm }), mirror(s => P('chest', T, [s * 0.04, f.ay + 0.075, z - 0.02], [s * f.sh * 0.8, f.ay + 0.018, z - 0.01], 0.034 * g + mu * 0.03, 0.04 * g + mu * 0.02, 0.05, { m: tm })));
-  if (o.bust) parts.push(mirror(s => Q('chest', T, [s * 0.062, 1.315, z + 0.085], 0.056, 0.05, { m: tm })));
-  if (mu) parts.push(mirror(s => [P('chest', T, [s * 0.05, 1.36, z + 0.075 * g], [s * f.sh * 0.72, 1.39, z + 0.055 * g], 0.05 * g * mu + 0.02, 0.04 * g * mu + 0.02, 0.04, { m: tm }), P('chest', T, [s * 0.09, 1.2, z - 0.06], [s * f.sh * 0.8, 1.37, z - 0.06], 0.05 * mu, 0.06 * mu, 0.06, { m: tm })]));
-  if (hump) parts.push(P('chest', T, [0, 1.4, z - 0.1], [0, 1.28, z - 0.11], hump, hump * 0.8, 0.09, { m: tm }));
-  if (top === undefined || ribs) for (let i = 0; i < 7; i++) parts.push(Q('chest', skin, [0, 1.06 + i * 0.055, z * (i / 7) - 0.095 * g - (i > 2 ? 0.012 : 0)], 0.016, 0.02));
-  // Bras.
-  const SL = sleeve, sl = i => (typeof SL === 'number' ? SL : SL[i]);
-  for (const [i, [n, s]] of [['L', -1], ['R', 1]].entries()) {
-    const E = f.side(f.el, s), W = f.side(f.wr, s), A = [s * f.sh, f.ay, z - 0.005], a = 'arm' + n, r = 'fore' + n, long = sl(i), up = long > 0, mix = (p, q, t) => p.map((v, j) => v + (q[j] - v) * t), hem = up && long < 1 ? mix(A, E, 0.35 + long * 0.6) : E;
-    parts.push(P(a, skin, A, E, 0.04 * g + mu * 0.03 - thin * 0.008, 0.032 * g + mu * 0.012 - thin * 0.008, 0.03), Q(a, skin, E, 0.033 * g + mu * 0.01, 0.025), P(r, skin, mix(E, W, 0.15), mix(E, W, 0.4), 0.034 * g + mu * 0.022 - thin * 0.007, 0.032 * g + mu * 0.018 - thin * 0.007, 0.03), P(r, skin, E, W, 0.03 * g, 0.021 * g, 0.025));
-    if (mu) parts.push(P(a, skin, mix(A, E, 0.3), mix(A, E, 0.65), 0.05 * g + mu * 0.025, 0.044 * g + mu * 0.02, 0.03));
-    if (up) { parts.push(P(a, T, A, hem, 0.05 * g + mu * 0.035, 0.044 * g + mu * 0.028, 0.03, { m: tm }), Q(a, T, hem, 0.047 * g + mu * 0.028, 0.012, { m: tm })); if (long >= 1) parts.push(P(r, T, E, mix(E, W, 0.84), 0.043 * g + mu * 0.02, 0.034 * g + mu * 0.012, 0.03, { m: tm }), P(r, o.cuff ?? T, mix(E, W, 0.8), mix(E, W, 0.88), 0.037 * g + mu * 0.012, 0.039 * g + mu * 0.012, 0.01, { m: tm })); }
-    // Jambes.
-    const K = f.side(f.kn, s), N = f.side(f.an, s), l = 'leg' + n, h = 'shin' + n, leg = o.legLen ?? 1; if ((o.noLeg ?? '').includes(n)) { parts.push(P(l, L, [s * f.hp, 0.9, 0], mix([s * f.hp, 0.9, 0], K, 0.45), 0.075 * g + lk, 0.06 * g + lk, 0.03, { m: lm }), Q(l, 0x5a0f10, mix([s * f.hp, 0.9, 0], K, 0.5), 0.052 * g, 0.02, { m: M.WET })); continue; }
-    parts.push(P(l, L, [s * f.hp, 0.89, 0], K, 0.074 * g + lk + mu * 0.02 - thin * 0.012, 0.045 * g + lk + mu * 0.01, 0.035, { m: lm }), Q(l, L, [K[0], K[1], K[2] + 0.012], 0.044 * g + lk, 0.03, { m: lm }));
-    parts.push(P(h, skin, K, N, 0.04 * g, 0.027 * g, 0.025), P(h, skin, mix(K, N, 0.15), mix(K, N, 0.45), 0.044 * g + mu * 0.016, 0.034 * g + mu * 0.008, 0.03)); if (legs !== undefined) { const e = leg >= 1 ? 0.9 : leg; if (e > 0) parts.push(P(h, L, K, mix(K, N, e), 0.056 * g + mu * 0.012, 0.047 * g + mu * 0.008, 0.03, { m: lm }), Q(h, L, mix(K, N, e), 0.05 * g + mu * 0.008, 0.012, { m: lm })); }
-    const F = 'foot' + n; if (bare) { parts.push(P(F, skin, [N[0], 0.05, -0.035], [N[0] + s * 0.012, 0.03, 0.1], 0.034, 0.026, 0.03)); for (let t = 0; t < 4; t++) m.hard(F, 'bead', skin, [N[0] + s * (t * 0.017 - 0.02), 0.022, 0.132 - t * 0.008], 0, [0.0105, 0.012, 0.02], M.SKIN, true); }
-    else parts.push(P(F, shoes, [N[0], 0.05, -0.05], [N[0] + s * 0.008, 0.045, 0.03], 0.046, 0.044, 0.03, { m: M.LEATHER }), P(F, shoes, [N[0], 0.045, 0.02], [N[0] + s * 0.018, 0.036, 0.125], 0.043, 0.034, 0.03, { m: M.LEATHER }), P(o.boots ? h : F, shoes, [N[0], o.boots ? 0.26 : 0.1, N[2]], [N[0], 0.06, N[2]], o.boots ? 0.052 : 0.04, 0.045, 0.02, { m: M.LEATHER }));
-  }
-  for (const e of o.parts ?? []) parts.push(typeof e === 'function' ? e(f, m) : e);
-  const R = o.rough ?? 0.004; m.flesh(o.cell ?? 0.0215, parts, { soft: 42, noise: (x, y, zz) => R * Math.sin(x * 21 + 1.3) * Math.sin(y * 27 + x * 9) * Math.sin(zz * 23 + 0.7) });
+  const key = JSON.stringify([skin, top, legs, g, f.zc, o.sleeve, o.arm, o.face, belly]); let hash = o.look ?? 7; for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) % 99991; o.look ??= hash; const R = seeded(hash + 1); R();
+  const body = [trunk(f, o, R)], cloth = []; if (top !== undefined) cloth.push(shirt(f, o, R)); if (legs !== undefined) cloth.push(trousers(f, o, R));
+  for (const [n, s] of [['L', -1], ['R', 1]]) { const off = (o.noLeg ?? '').includes(n); body.push(arm(f, o, n, s), leg(f, o, n, s, off)); if (!off) { if (bare) foot(f, o, m, n, s); else shoe(m, f, o, n, s); } }
+  // Les creux percent le vêtement un peu plus large que la chair ; la couleur touche les deux.
+  for (const p of (o.parts ?? []).map(e => (typeof e === 'function' ? e(f, m) : e)).flat(3)) { const fabric = p.m?.[1] > 0.5; if (!fabric || p.cut) body.push(p); if (cloth.length && (fabric || p.cut || p.paint)) cloth.push(p.cut ? { ...p, ra: p.ra * 1.16, rb: (p.rb ?? p.ra) * 1.16, color: 0x2a0c0a } : p); }
+  const C = cloth.flat(4), B = body.flat(4), N = o.rough ?? 0.004, cell = o.cell ?? 0.0205; if (C.length) C.push(...tears(m, f, o, C, R, o.tears ?? 3 + Math.floor(R() * 3)));
+  m.flesh(cell, B, { soft: 42, under: C, noise: (x, y, zz) => N * Math.sin(x * 21 + 1.3) * Math.sin(y * 27 + x * 9) * Math.sin(zz * 23 + 0.7) }); if (C.length) { m.flesh(cell, C, { soft: 42 }); trims(m, f, o, C); }
   if (!o.noFace) faceParts(m, f, o); hands(m, f, o);
   o.dress?.(m, f, o); return m;
 }

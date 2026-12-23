@@ -1,7 +1,8 @@
 // Atelier des corps : un Model réunit chair sculptée, pièces dures, tubes et tissus en UN maillage à os, plus une version légère pour le lointain.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { carve, toGeometry, rgb } from '../sculpt.js';
+import { carve, fuse, toGeometry, rgb } from '../sculpt.js';
+import { hide } from './relief.js';
 
 // Matière d'une pièce : [lueur (1 = fixe, 2 = pulse), tissu, dureté (0,5 = plastique, 1 = métal), brillant].
 export const M = {
@@ -53,24 +54,26 @@ export class Model {
     for (let i = 0; i < normal.length; i += 3) { const l = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1; normal[i] /= l; normal[i + 1] /= l; normal[i + 2] /= l; }
     this.raw.push({ pos, normal, color: col, mat, index, w, fine }); return this;
   }
-  geometry(far = false) {
-    const names = Object.keys(this.J), all = this.patches.map(p => carve(p.parts, names, { ...p.opts, cell: p.cell * (far ? 2.1 : 1), grow: far ? p.cell * 0.35 : 0 }));
+  // level : 0 de près, 1 à distance moyenne, 2 au loin (true vaut 1).
+  geometry(level = 0) {
+    level = Number(level); const names = Object.keys(this.J), grow = [0, 0.18, 0.5][level], scale = [1, 1.9, 3.2][level], all = [];
+    for (const p of this.patches) {
+      const { under, ...opts } = p.opts, cell = p.cell * scale, small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5, r = carve(level ? p.parts.filter(q => !small(q)) : p.parts, this.J, { ...opts, cell, grow: p.cell * grow, refine: !level, ao: level > 1 ? 0 : opts.ao });
+      all.push(under?.length ? hide(r, under) : r);
+    }
     for (const r of this.raw) {
-      if (far && r.fine) continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);
+      if (level && r.fine) continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);
       if (r.bone) { const b = names.indexOf(r.bone); if (b < 0) throw new Error('os inconnu : ' + r.bone); for (let i = 0; i < n; i++) { r.si[i * 4] = b; r.sw[i * 4] = 1; } }
       else r.w.forEach(([a, x, b, y], i) => { r.si[i * 4] = Math.max(0, names.indexOf(a)); r.sw[i * 4] = x; r.si[i * 4 + 1] = Math.max(0, names.indexOf(b)); r.sw[i * 4 + 1] = y; });
       all.push(r);
     }
-    let nv = 0, ni = 0; for (const r of all) { nv += r.pos.length / 3; ni += r.index.length; }
-    const out = { pos: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 3), mat: new Float32Array(nv * 4), si: new Uint16Array(nv * 4), sw: new Float32Array(nv * 4), index: nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni) }; let a = 0, b = 0;
-    for (const r of all) { out.pos.set(r.pos, a * 3); out.normal.set(r.normal, a * 3); out.color.set(r.color, a * 3); out.mat.set(r.mat, a * 4); out.si.set(r.si, a * 4); out.sw.set(r.sw, a * 4); for (let i = 0; i < r.index.length; i++) out.index[b + i] = r.index[i] + a; a += r.pos.length / 3; b += r.index.length; }
-    return toGeometry(out);
+    const out = fuse(all); delete out.blend; return toGeometry(out);
   }
 }
 
 // Morceau détaché : les triangles du corps pesés d'abord sur les os voulus. Pas de nouvelle sculpture.
 export function cutOut(geometry, bones, names) {
-  const want = new Set(names.map(n => bones.indexOf(n))), si = geometry.attributes.skinIndex.array, idx = geometry.index.array, keep = [], map = new Map(), src = geometry.attributes, out = { position: [], normal: [], color: [], aMat: [] };
+  const want = new Set(names.map(n => bones.indexOf(n))), si = geometry.attributes.skinIndex.array, idx = geometry.index.array, keep = [], map = new Map(), src = geometry.attributes, out = { position: [], normal: [], color: [], aMat: [], aWear: [] };
   const put = i => { if (!map.has(i)) { map.set(i, map.size); for (const k of Object.keys(out)) { const a = src[k]; for (let c = 0; c < a.itemSize; c++) out[k].push(a.array[i * a.itemSize + c]); } } return map.get(i); };
   for (let i = 0; i < idx.length; i += 3) if (want.has(si[idx[i] * 4]) && want.has(si[idx[i + 1] * 4]) && want.has(si[idx[i + 2] * 4])) keep.push(put(idx[i]), put(idx[i + 1]), put(idx[i + 2]));
   const g = new T.BufferGeometry(); for (const [k, a] of Object.entries(out)) g.setAttribute(k, new T.Float32BufferAttribute(a, src[k].itemSize)); g.setIndex(keep); return g;
