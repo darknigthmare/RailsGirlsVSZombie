@@ -4,7 +4,7 @@ import * as T from 'three';
 import { bakery, markOf } from './bake.js';
 
 const MAX = 255, CELL = 2, N = 64, W = 5, data = new Float32Array(W * (MAX + 1) * 4), grid = new Uint8Array(N * 2 * N * 4);
-const tex = new T.DataTexture(data, W, MAX + 1, T.RGBAFormat, T.FloatType), map = new T.DataTexture(grid, N * 2, N, T.RGBAIntegerFormat, T.UnsignedByteType); map.internalFormat = 'RGBA8UI'; map.unpackAlignment = 4;
+const tex = new T.DataTexture(data, W, MAX + 1, T.RGBAFormat, T.FloatType), map = new T.DataTexture(grid, N * 2, N, T.RGBAIntegerFormat, T.UnsignedByteType); map.internalFormat = 'RGBA8UI'; map.unpackAlignment = 4; tex.needsUpdate = map.needsUpdate = true; // sans ce premier envoi, l'échantillonneur entier n'a pas de texture valable et rien ne se dessine
 export const MARK = { tDec: { value: tex }, tDecGrid: { value: map }, uDecOn: { value: 0 } };
 // mode : 0 couleur simple, 1 affiche (encre sur papier), 2 sang (suit le gore, sèche), 3 tôle (garde la peinture, met le métal à nu). relief en mètres.
 export const STAMPS = {

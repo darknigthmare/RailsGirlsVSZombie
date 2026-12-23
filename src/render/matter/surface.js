@@ -89,7 +89,7 @@ const merge = (a, b = {}) => ({ ...a, ...b, mask: b.mask === null ? undefined : 
 export function describe(name, over) { const d = typeof name === 'string' ? MATTERS[name] : name; if (!d) throw new Error(`matière inconnue : ${name}`); return merge(d, over); }
 
 const HOLO = 'if(gL0.w>0.){float hv=dot(normalize(vWN),normalize(cameraPosition-vW));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.5+1.1*(.5+.5*cos(6.283*(hv*1.6+a*.6+vec3(0.,.33,.67))))),.8);}';
-const HEAT = { pars: 'uniform float uHeat;uniform vec2 uHeatAxis;', emissive: '{float hh=uHeat*smoothstep(uHeatAxis.x,uHeatAxis.y,vO.z);hh*=.82+.3*gDetail;vec3 k=vec3(smoothstep(.12,.6,hh),smoothstep(.42,.95,hh)*.62,smoothstep(.75,1.15,hh)*.4);totalEmissiveRadiance+=k*k*(1.+7.*hh*hh)*(1.-.4*gEdge);}' };
+const HEAT = { pars: 'uniform float uHeat;uniform vec2 uHeatAxis;', emissive: '{float hh=uHeat*smoothstep(uHeatAxis.x,uHeatAxis.y,vO.z);hh*=.82+.3*gDetail;vec3 k=vec3(smoothstep(.12,.6,hh),smoothstep(.42,.95,hh)*.62,smoothstep(.75,1.15,hh)*.4);totalEmissiveRadiance+=k*k*(1.+3.*hh*hh)*(1.-.4*gEdge);}' };
 const GLASS = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{float nv=saturate(dot(gSmooth,geometryViewDir)),fr=.04+.96*pow(1.-nv,5.);float spec=dot(totalSpecular,vec3(.33));diffuseColor.a=clamp(max(max(opacity,fr),max(gWet*.12,spec)+(1.-gOcc)*.5+gCov),0.,1.);outgoingLight=totalDiffuse+totalSpecular/max(diffuseColor.a,.05);}\n#include <opaque_fragment>'); };
 
 function build(list, over = {}) {

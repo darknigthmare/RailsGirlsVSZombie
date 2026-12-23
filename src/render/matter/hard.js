@@ -21,8 +21,8 @@ const place = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => g.apply
 export { place };
 
 // Boîte biseautée : 92 triangles, contre 108 pour une boîte arrondie, avec de vraies faces planes.
-export function bevelBox(w, h, d, bevel = 0.01, spread = 2.2) {
-  const W = new Weave(), H = [w / 2, h / 2, d / 2], m = Math.min(...H), b = Math.min(bevel, m * 0.66), r = Math.min(b * spread, (m - b) * 0.8), at = {};
+export function bevelBox(w, h, d, bevel = 0.01, spread = 0.9) {
+  const W = new Weave(), H = [w / 2, h / 2, d / 2], m = Math.min(...H), b = Math.min(bevel, m * 0.66), r = Math.min(b * spread, 0.014, (m - b) * 0.8), at = {};
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
     const u = (a + 1) % 3, v = (a + 2) % 3, ring = []; for (const inset of [b, b + r]) for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[a] = s * H[a]; p[u] = su * (H[u] - inset); p[v] = sv * (H[v] - inset); n[a] = s; const i = W.v(...p, ...n, p[u], p[v], inset === b ? 1 : 0); ring.push(i); if (inset === b) { const c = [0, 0, 0]; c[a] = s; c[u] = su; c[v] = sv; at[a + ':' + c] = i; } }
     const q = (i, j, k, l) => (s > 0 ? W.quad(i, j, k, l) : W.quad(l, k, j, i)); q(ring[4], ring[5], ring[6], ring[7]); for (let i = 0; i < 4; i++) q(ring[i], ring[(i + 1) % 4], ring[4 + (i + 1) % 4], ring[4 + i]);
@@ -42,7 +42,7 @@ export function bevelProfile(points, bevel = 0.005, closed = true, limit = 0.42)
     const P = points[i], a = closed || i > 0 ? side((i + N - 1) % N) : null, b = closed || i < N - 1 ? side(i) : null; if (!a || !b) { put(P[0], P[1], a ?? b, 0); continue; }
     const turn = a.x * b.y - a.y * b.x, dot = a.x * b.x + a.y * b.y, ang = Math.atan2(turn, dot);
     if (Math.abs(ang) < limit) { const n = { x: a.x + b.x, y: a.y + b.y }, l = Math.hypot(n.x, n.y) || 1; put(P[0], P[1], { x: n.x / l, y: n.y / l }, 0); continue; }
-    const c = Math.min(bevel, a.l * 0.3, b.l * 0.3), f = Math.min(c * 2.2, a.l * 0.19, b.l * 0.19), e = ang > 0 ? 1 : -0.8;
+    const c = Math.min(bevel, a.l * 0.3, b.l * 0.3), f = Math.min(c * 0.9, 0.014, a.l * 0.19, b.l * 0.19), e = ang > 0 ? 1 : -0.8;
     put(P[0] - a.x * (c + f), P[1] - a.y * (c + f), a, 0); put(P[0] - a.x * c, P[1] - a.y * c, a, e); put(P[0] + b.x * c, P[1] + b.y * c, b, e); put(P[0] + b.x * (c + f), P[1] + b.y * (c + f), b, 0);
   }
   return out;
