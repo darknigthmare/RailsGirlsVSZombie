@@ -156,7 +156,7 @@ export function brokenConcrete(w, h, d, { bite = ['+y'], cell = Math.max(w, h, d
   for (const f of bite) {
     const a = 'xyz'.indexOf(f[1]), s = f[0] === '+' ? 1 : -1, u = (a + 1) % 3, v = (a + 2) % 3, L = H[a] * 2 * depth, n = 7 + Math.round(Math.max(H[u], H[v]) / Math.min(H[u], H[v]) * 2);
     for (let i = 0; i < n; i++) { const p = [0, 0, 0], q = Math.min(H[u], H[v]) * (0.35 + 0.5 * R()); p[a] = s * (H[a] - L * R() * 0.6 + q * 0.35); p[u] = (R() * 2 - 1) * H[u]; p[v] = (R() * 2 - 1) * H[v]; parts.push({ a: p, b: p, box: [q, q * (0.6 + R() * 0.6), q * (0.6 + R() * 0.6)], rot: [R() * 6, R() * 6, R() * 6], ra: cell * 0.3, rb: cell * 0.3, cut: true, k: cell * 0.5 }); }
-    const c = [0, 0, 0]; c[a] = s * H[a]; parts.push({ a: c, b: c, ra: Math.max(H[u], H[v]) * 1.6, rb: Math.max(H[u], H[v]) * 1.6, rough: cell * 1.6, freq: 0.32 / cell, ridge: true });
+    const c = [0, 0, 0]; c[a] = s * H[a]; parts.push({ a: c, b: c, ra: Math.max(H[u], H[v]) * 1.6, rb: Math.max(H[u], H[v]) * 1.6, rough: cell * 0.75, freq: 0.5 / cell, ridge: true });
     for (let i = 0; i < bars; i++) { const x = ((i + 0.5) / bars * 2 - 1) * H[u] * 0.8, z = (i % 2 ? 1 : -1) * H[v] * 0.55, l = L * (0.8 + 1.3 * R()), k = (R() - 0.5) * 1.6, m = (R() - 0.5) * 1.6, pt = (t, bend) => { const p = [0, 0, 0]; p[a] = s * (H[a] - L * 1.3 + t * (L * 1.3 + l)) * (1 - 0.12 * bend * Math.abs(k)); p[u] = x + k * l * bend; p[v] = z + m * l * bend; return p; }; list.push(tube([pt(0, 0), pt(0.4, 0), pt(0.7, 0.22), pt(1, 0.8)], r, { seg: 14, sides: 7, scale: t => (Math.round(t * 14) % 2 ? 1.12 : 0.92) })); }
   }
   const raw = carve(parts, ['bloc'], { cell, sharp: true, curve: cell * 0.8, ao: cell * 5 }), g = toGeometry(raw), uv = new Float32Array(raw.pos.length / 3 * 2); for (const k of ['color', 'aMat', 'aBlend', 'aJoint', 'skinIndex', 'skinWeight']) g.deleteAttribute(k); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return { concrete: g, rebar: list.length ? join(list) : null };
@@ -175,7 +175,7 @@ export function drape({ w = 1, h = 1, nx = 26, ny = 26, at, pin = () => null, so
     for (let k = 0; k < n; k++) {
       if (held[k]) continue; const i = k * 3; let hit = 0;
       for (const o of solids) {
-        if (o.box) { const [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m - Math.abs(P[i + a] - c[a])); if (e[0] > 0 && e[1] > 0 && e[2] > 0) { const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2; P[i + a] += (P[i + a] > c[a] ? 1 : -1) * e[a]; hit = 1; } continue; }
+        if (o.box) { const [c, hs] = o.box, e = [0, 1, 2].map(a => hs[a] + m + w / nx * 0.3 - Math.abs(P[i + a] - c[a])); if (e[0] > 0 && e[1] > 0 && e[2] > 0) { const a = e[0] < e[1] && e[0] < e[2] ? 0 : e[1] < e[2] ? 1 : 2; P[i + a] += (P[i + a] > c[a] ? 1 : -1) * e[a]; hit = 1; } continue; }
         let c = o.ball, r = o.ball?.[3]; if (o.cap) { const [a, b, q] = o.cap; const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.min(1, Math.max(0, ((P[i] - a[0]) * d[0] + (P[i + 1] - a[1]) * d[1] + (P[i + 2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); c = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; r = q; }
         const x = P[i] - c[0], y = P[i + 1] - c[1], z = P[i + 2] - c[2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (d < r + m) { const f = (r + m) / d; P[i] = c[0] + x * f; P[i + 1] = c[1] + y * f; P[i + 2] = c[2] + z * f; hit = 1; }
       }

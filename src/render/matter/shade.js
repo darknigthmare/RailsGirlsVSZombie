@@ -120,7 +120,7 @@ export const AFTER = /* glsl */`
 export const JOINT_PARS = 'attribute vec3 aWear;\n#ifdef USE_SKINNING\nattribute vec3 aJoint;\n#endif\n';
 export const JOINT_FIX = /* glsl */`
 #ifdef USE_SKINNING
-  if(aWear.z>0.){vec4 j=bindMatrix*vec4(aJoint,1.);vec3 r0=skinVertex.xyz-j.xyz;vec4 J=boneMatX*j*skinWeight.x+boneMatY*j*skinWeight.y+boneMatZ*j*skinWeight.z+boneMatW*j*skinWeight.w;vec3 r=skinned.xyz-J.xyz;float a=length(r0),b=length(r);r*=mix(1.,clamp(a/max(b,1e-4),1.,1.6),aWear.z);transformed=(bindMatrixInverse*vec4(J.xyz+r,1.)).xyz;}
+  if(aWear.z>0.){vec4 j=bindMatrix*vec4(aJoint,1.);vec3 r0=skinVertex.xyz-j.xyz;vec4 J=boneMatX*j*skinWeight.x+boneMatY*j*skinWeight.y+boneMatZ*j*skinWeight.z+boneMatW*j*skinWeight.w;vec3 r=skinned.xyz-J.xyz;float a=length(r0),b=length(r);r*=mix(1.,clamp(a/max(b,1e-4),1.,1.6),aWear.z*.8);transformed=(bindMatrixInverse*vec4(J.xyz+r,1.)).xyz;}
 #endif`;
 // Pour une matière écrite ailleurs (style anime, contour…) : à appeler dans son onBeforeCompile. Les géométries sans articulation ne changent pas.
 export function keepVolume(shader) { shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${JOINT_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${JOINT_FIX}`); return shader; }
