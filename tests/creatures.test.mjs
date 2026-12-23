@@ -6,6 +6,8 @@ test('les 80 fiches existent, avec une fiche de taille', () => { for (const id o
 test('chaque variante donne un corps complet, à la bonne taille et sans violet', () => {
   for (const id of ids) for (let v = 0; v < ROSTER[id].n; v++) {
     const m = ROSTER[id].make(v), g = m.geometry(2), a = g.attributes; assert.ok(g.index.count > 900, `${id}.${v} trop simple`); for (const k in a) assert.ok(finite([...a[k].array]), `${id}.${v} ${k}`); assert.ok(Math.max(...a.skinIndex.array) < Object.keys(m.J).length, id);
+    // Violet réservé à Genesis : aucun sommet franchement violet.
+    const c = a.color, hsl = {}, tint = new T.Color(); let violet = 0; for (let i = 0; i < c.count; i++) { tint.setRGB(c.getX(i), c.getY(i), c.getZ(i)).getHSL(hsl); if (hsl.h > 0.7 && hsl.h < 0.83 && hsl.s > 0.3 && hsl.l > 0.12) violet++; } assert.ok(violet < 12, `${id}.${v} : ${violet} sommets violets`);
     g.computeBoundingBox(); const h = g.boundingBox.max.y / m.h; assert.ok(h > 0.35 && h < 1.75, `${id}.${v} hauteur ${h.toFixed(2)}`);
   }
 });

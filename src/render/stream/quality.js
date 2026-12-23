@@ -8,26 +8,29 @@ export const SYSTEMS = {
 export const ORDER = Object.keys(SYSTEMS), MIN_SCALE = 0.55, STEP = 0.07;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// Définition interne : part du réglage du palier (base) et descend jusqu'au plancher de la chaîne d'image, 0,5.
+export const POST_MIN = 0.5;
+export const floorOf = base => Math.round(Math.max(MIN_SCALE, POST_MIN / base) * 100) / 100;
 export const start = tier => ({ tier, scale: 1, cut: Object.fromEntries(ORDER.map(k => [k, 0])), cpu: 0, gpu: 0, frame: 0, over: 0, under: 0, hold: 2.5, patience: 6, sinceUp: 1e9, log: [] });
 // m : { cpu, gpu (null si inconnu), frame } en millisecondes, dt en secondes, goal en images/s. boss : combat de boss en cours. fixed : systèmes réglés à la main.
 // Rend ce qui change : { scale?, system?, delta? } ou null.
-export function decide(s, m, dt, { goal = 60, boss = false, fixed = {}, canScale = true } = {}) {
+export function decide(s, m, dt, { goal = 60, boss = false, fixed = {}, canScale = true, min = MIN_SCALE } = {}) {
   const mix = (a, b) => (a ? a + (b - a) * (1 - Math.exp(-dt / 0.5)) : b), budget = 1000 / goal; s.cpu = mix(s.cpu, m.cpu); s.gpu = m.gpu === null ? 0 : mix(s.gpu, m.gpu); s.frame = mix(s.frame, Math.min(100, m.frame)); s.sinceUp += dt; s.hold -= dt;
   // Sans chronomètre de carte graphique, seule la cadence parle : sous l'objectif avec un processeur tranquille, c'est la carte qui peine. La marge haute reste alors inconnue, on ne remonte qu'à l'essai.
   const cpu = s.cpu / budget, seen = s.frame / budget, gpu = m.gpu === null ? (seen > 1.12 && cpu < 0.8 ? seen : Math.min(seen, 0.7)) : s.gpu / budget, load = Math.max(cpu, gpu, seen > 1.25 ? seen : 0), slow = load > (boss ? 1.25 : 1.08), easy = load < 0.74;
   s.load = load; s.who = cpu > gpu ? 'cpu' : 'gpu'; s.over = slow ? s.over + dt : Math.max(0, s.over - dt * 2); s.under = easy ? s.under + dt : 0; if (s.hold > 0) return null;
-  const act = (r, hold) => { s.hold = hold; s.over = s.under = 0; s.log.push(r); if (s.log.length > 20) s.log.shift(); return r; }, scale = v => { s.scale = Math.round(clamp(v, MIN_SCALE, 1) * 100) / 100; return { scale: s.scale }; };
+  const act = (r, hold) => { s.hold = hold; s.over = s.under = 0; s.log.push(r); if (s.log.length > 20) s.log.shift(); return r; }, scale = v => { s.scale = Math.round(clamp(v, min, 1) * 100) / 100; return { scale: s.scale }; };
   if (s.over > (boss ? 1.5 : 0.8)) {
     // Remontée suivie d'une rechute : on attend deux fois plus longtemps avant de réessayer.
     if (s.sinceUp < 12) { s.patience = Math.min(120, s.patience * 2); s.sinceUp = 1e9; }
     // Pendant un boss, seule la définition bouge, par très petits pas : aucune ombre ni aucun nuage ne change sous les yeux du joueur.
-    if (canScale && s.scale > MIN_SCALE && (boss || s.who === 'gpu')) return act(scale(s.scale - (boss ? 0.03 : clamp(s.scale * (1 - 1 / Math.sqrt(load)), STEP, 0.2))), boss ? 1.2 : 0.9);
+    if (canScale && s.scale > min && (boss || s.who === 'gpu')) return act(scale(s.scale - (boss ? 0.03 : clamp(s.scale * (1 - 1 / Math.sqrt(load)), STEP, 0.2))), boss ? 1.2 : 0.9);
     if (boss) return null; const k = ORDER.filter(k => !fixed[k] && s.tier - s.cut[k] > 0 && SYSTEMS[k][s.who] > 0.2).sort((a, b) => s.cut[a] - s.cut[b] || ORDER.indexOf(a) - ORDER.indexOf(b))[0]; if (k) { s.cut[k]++; return act({ system: k, delta: -1 }, 1.6); }
-    if (canScale && s.scale > MIN_SCALE) return act(scale(s.scale - STEP), 1); return null;
+    if (canScale && s.scale > min) return act(scale(s.scale - STEP), 1); return null;
   }
   if (s.under > s.patience && !boss) {
     s.sinceUp = 0; const k = ORDER.filter(k => s.cut[k] > 0).sort((a, b) => s.cut[b] - s.cut[a] || ORDER.indexOf(b) - ORDER.indexOf(a))[0];
-    if (canScale && s.scale < 1 && (s.scale < 0.8 || !k)) return act(scale(s.scale + 0.05), 1.5); if (k) { s.cut[k]--; return act({ system: k, delta: 1 }, 3); }
+    if (canScale && s.scale < 1 && (s.scale < Math.max(0.8, min) || !k)) return act(scale(s.scale + 0.05), 1.5); if (k) { s.cut[k]--; return act({ system: k, delta: 1 }, 3); }
   }
   return null;
 }

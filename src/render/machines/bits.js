@@ -4,9 +4,9 @@ const R = Math.PI / 2;
 
 export function cradle(k, style = 'spade', w = 0.17) {
   k.box('dark', w * 1.75, 0.12, 0.32, 0, -0.14, -0.02); for (const s of [-1, 1]) { k.slab('steel', [[-0.14, -0.16], [0.1, -0.16], [0.06, 0.06], [0, 0.1], [-0.08, 0.06]], 0.028, s * w); k.rod('dark', 0.045, 0.03, s * (w + 0.02), 0.03, -0.04, 0, 0, R); }
-  if (style === 'spade') for (const s of [-1, 1]) { k.rod('rubber', 0.02, 0.2, s * 0.215, -0.19, 0.5, 0.25, 0, 0, 0.022); k.tube('steel', [[s * 0.07, -0.02, 0.36], [s * 0.18, -0.02, 0.44], [s * 0.215, -0.08, 0.49]], 0.014, 10); }
+  if (style === 'spade') for (const s of [-1, 1]) { k.rod('rubber', 0.02, 0.2, s * 0.215, -0.19, 0.5, 0.25, 0, 0, 0.022); k.tube('steel', [[s * 0.07, -0.04, 0], [s * 0.07, -0.02, 0.36], [s * 0.18, -0.02, 0.44], [s * 0.215, -0.08, 0.49]], 0.014, 10); }
   if (style === 'stock') { k.slab('rubber', [[0.18, -0.06], [0.25, -0.3], [0.34, -0.3], [0.31, -0.06]], 0.05); k.ring('steel', 0.055, 0.007, 0.13, { y: -0.13, ry: R, seg: 16 }); }
-  if (style === 'loop') { k.ring('rubber', 0.2, 0.018, 0.46, { y: -0.06, seg: 24, arc: Math.PI, rz: Math.PI }); for (const s of [-1, 1]) k.box('steel', 0.03, 0.03, 0.2, s * 0.19, -0.05, 0.38); }
+  if (style === 'loop') { k.ring('rubber', 0.2, 0.018, 0.46, { y: -0.06, seg: 24, arc: Math.PI, rz: Math.PI }); for (const s of [-1, 1]) k.box('steel', 0.03, 0.03, 0.42, s * 0.19, -0.05, 0.27); }
 }
 export function rail(k, z0, z1, y, x = 0, w = 0.05) { k.box('dark', w * 0.7, 0.018, z1 - z0, x, y, (z0 + z1) / 2, 0, 0, 0, 0.003); for (let z = z0 + 0.015; z < z1; z += 0.032) k.box('dark', w, 0.014, 0.017, x, y + 0.014, z, 0, 0, 0, 0); }
 export function scope(k, z, y, { l = 0.4, r = 0.036, lens = 'g:ff3350:1.4', x = 0, role = 'black' } = {}) {
