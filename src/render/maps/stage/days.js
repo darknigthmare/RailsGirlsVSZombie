@@ -22,7 +22,7 @@ export const THINGS = {
   neige(k) { mound(k, 0xdce6ee, 0.62, 0.42); k.box(0x4a5a60, 0.1, 0.34, 0.1, 0.2, 0.44, 0.1, 0.5, 0, 0.4); }, glace(k) { for (let i = 0; i < 7; i++) k.add(0x9cc8dc, new T.ConeGeometry(0.1 + (i % 3) * 0.04, 0.5 + (i % 4) * 0.22, 5), Math.sin(i * 2.4) * 0.3, 0.28, Math.cos(i * 2.4) * 0.3, Math.cos(i) * 0.3, i, Math.sin(i) * -0.3); },
   sable(k) { mound(k, 0xb58d58, 0.68, 0.36); k.box(STEEL, 0.5, 0.3, 0.3, 0.1, 0.32, 0, 0.3, 0.4, 0.4); }, algues(k) { mound(k, 0x24372c, 0.5, 0.16); for (let i = 0; i < 7; i++) k.tube(0x2f5238, [[0, 0.1, 0], [Math.sin(i) * 0.35, 0.16, Math.cos(i) * 0.35], [Math.sin(i) * 0.62, 0.02, Math.cos(i + 0.4) * 0.62]], 0.03, 6); k.box(STEEL, 0.34, 0.03, 0.12, 0.2, 0.2, 0.1, 0, 0.7, 0.2); },
   medical(k) { k.box(0xd2d6d4, 0.55, 0.32, 0.36, -0.15, 0.16, 0, 0, 0.2); k.box(RED, 0.05, 0.02, 0.18, -0.15, 0.33, 0, 0, 0.2); k.box(RED, 0.18, 0.02, 0.05, -0.15, 0.33, 0, 0, 0.2); k.rod(STEEL, 0.018, 1.5, 0.4, 0.75, -0.1); k.box(STEEL, 0.3, 0.02, 0.02, 0.4, 1.48, -0.1); k.box(0xb8c4c0, 0.14, 0.24, 0.05, 0.3, 1.32, -0.1); k.tube(0xb8c4c0, [[0.3, 1.2, -0.1], [0.2, 0.7, 0.1], [0, 0.35, 0.1]], 0.01, 8); },
-  lances(k) { for (let i = 0; i < 4; i++) { k.rod(WOOD, 0.028, 1.9, (i - 1.5) * 0.26, 0.85, 0, -0.35, 0, (i - 1.5) * 0.14); k.add(STEEL, new T.ConeGeometry(0.05, 0.24, 5), (i - 1.5) * 0.4, 1.78, -0.34, -0.35); } sacks(k, 3, 0, 0.1, 1); }
+  lances(k) { for (let i = 0; i < 4; i++) { k.rod(WOOD, 0.028, 1.9, (i - 1.5) * 0.26, 0.85, 0, -0.35, 0, (i - 1.5) * 0.14); k.add(STEEL, new T.ConeGeometry(0.05, 0.24, 5), (i - 1.5) * 0.26 - Math.sin((i - 1.5) * 0.14) * 1.04, 0.85 + 0.98, -0.36, -0.35, 0, (i - 1.5) * 0.14); } sacks(k, 3, 0, 0.1, 1); }
 };
 // Une ligne par carte, dans l'ordre des jours de WHEN.
 export const DAYS = {

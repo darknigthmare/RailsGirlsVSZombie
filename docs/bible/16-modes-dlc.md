@@ -45,6 +45,8 @@ Trois règles propres à la hauteur, chacune annoncée par un message, un repèr
 
 La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
 
+**Décor des modes.** Chaque mode, sauf Classic Siege, pose sur la carte un objet dont les voyants suivent la partie ([D113](17-decisions.md)) : `src/render/maps/stage/modes.js`, vérifié par `tests/maps-stage.test.mjs`. Aucun décor de DLC n'est commencé ([D114](17-decisions.md)).
+
 Classements séparés par mode, crise et version des règles. Sandbox et Laboratoire ne donnent aucune récompense permanente. Aucune récompense de défi n'est exclusive dans le temps.
 
 ## DLC

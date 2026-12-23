@@ -48,7 +48,7 @@ for (const mode of Object.keys(MODE_DECOR)) test(`${mode} : l'objet suit la part
   game.startDay(); for (let i = 0; i < 1200; i++) { game.step(1 / 60, {}); game.drain(); if (i % 30 === 0) decor.update(i / 60, false, 0.5, game); } assert.ok(s.piece.lamps.every(l => Number.isFinite(l.k)));
 });
 test('les voyants disent l’état du mode', () => {
-  const level = (mode, change) => { const { decor, s } = stage('M001'), game = new Siege({ map: 'M001', mode, seed: 8 }); decor.update(1, true, 0.016, game); const a = s.piece.lamps.map(l => l.k); change(game); decor.update(1, true, 0.016, game); return [a, s.piece.lamps.map(l => l.k)]; };
+  const level = (mode, change) => { const { decor, s } = stage('M001'), game = new Siege({ map: 'M001', mode, seed: 8 }); decor.update(1, true, 0.016, game); const seen = () => s.piece.lamps.map(l => (l.off ? 0 : l.k)), a = seen(); change(game); decor.update(1, true, 0.016, game); return [a, seen()]; };
   const more = (mode, change) => { const [a, b] = level(mode, change), n = l => l.filter(k => k > 1).length; assert.ok(n(b) > n(a), `${mode} ${n(a)} ${n(b)}`); };
   more('MODE003', g => { g.day = 9; g.phase = 'shop'; }); more('MODE005', g => { g.bossesDown = 3; }); more('MODE014', g => { g.day = 5; }); more('MODE015', g => { g.gens[0].lit = true; }); more('MODE017', g => { g.superCharge = 90; }); more('MODE024', g => { g.day = 12; g.phase = 'shop'; }); more('MODE016', g => { g.travel.distance = g.travel.goal * 0.8; });
   const [a, b] = level('MODE021', g => { g.hunt[0].dead = true; }); assert.ok(b[0] < a[0] && b[1] > a[1], 'avis barré'); const [c, d] = level('MODE006', g => { g.day = 4; g.phase = 'shop'; }); assert.ok(d.filter(k => k > 1).length < c.filter(k => k > 1).length, 'les bougies fondent');

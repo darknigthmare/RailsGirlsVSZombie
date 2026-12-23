@@ -23,6 +23,8 @@ export class Ink {
   // Voyant réglable : garde sa plage de sommets. set(i, force, couleur).
   lamp(hex, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { this.box([hex, 1], w, h, d, x, y, z, rx, ry, rz); this.lamps.push({ hex, at: this.last, k: 1 }); return this.lamps.length - 1; }
   set(i, k, hex = this.lamps[i]?.hex) { const l = this.lamps[i]; if (!l || (l.k === k && l.now === hex)) return; l.k = k; l.now = hex; C.set(hex).multiplyScalar(k); const a = this.colors; for (let j = l.at[0]; j < l.at[0] + l.at[1]; j++) a.setXYZ(j, C.r, C.g, C.b); a.needsUpdate = true; }
+  // Voyant absent : ses sommets se replient en un point. Un trait non gravé ne se voit pas, il ne devient pas noir.
+  hide(i, off) { const l = this.lamps[i]; if (!l || !!l.off === off) return; l.off = off; const p = this.glow.geometry.attributes.position, a = p.array, s = l.at[0] * 3, n = l.at[1] * 3; l.shape ??= a.slice(s, s + n); for (let j = 0; j < n; j++) a[s + j] = l.shape[off ? j % 3 : j]; p.needsUpdate = true; }
   done(name) {
     const g = new T.Group(); this.kit.build(g); g.name = name; this.group = g; this.glow = g.children.find(m => m.material === this.M.light); this.colors = this.glow?.geometry.attributes.color; for (const m of g.children) if (m.material === this.M.paint) { m.geometry.computeBoundingBox(); if (m.geometry.boundingBox.max.y < 0.35) m.castShadow = false; }
     return g;
