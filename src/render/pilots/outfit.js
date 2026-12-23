@@ -41,11 +41,33 @@ const skinny = c => { const [r, g, b] = [16, 8, 0].map(k => c >> k & 255), d = r
 const ORDER = n => (n === 'jupe' ? 0 : n === 'tablier' ? 2 : 1);
 const plain = (colors, slot) => (slot < 6 && fleshy(colors[slot]) ? [1, 0, 2].find(i => !fleshy(colors[i])) ?? 7 : slot);
 
+// Version Tactical : aucun sous-vêtement ne se lit par-dessus la combinaison. Soutien-gorge et bustier deviennent un haut plein, une jupe ouverte se ferme, et un body sans bas reçoit un vrai short.
+const BOTTOMS = ['jupe', 'short', 'pantalon', 'leggings', 'combi', 'kimono'], far = (a, b) => [16, 8, 0].reduce((s, k) => s + Math.abs((a >> k & 255) - (b >> k & 255)), 0), BUSTIER = new Set(['coeur', 'droit', 'plongeant', 'licou', 'goutte']), NOIR = 0x1a1a20;
+function covered(lines, c, has) {
+  const tint = s => (s < 6 ? c.colors[s] : s === 8 ? 0xf2f2f2 : NOIR), body = lines.find(a => a.name === 'body');
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const a = lines[i];
+    if (a.name === 'soutif') { if (has('top') || body) lines.splice(i, 1); else lines[i] = { ...a, name: 'top', f: new Set([...a.f].filter(f => MATTERS.includes(f))), k: {} }; }
+    else if (a.name === 'body') { const { d, neck = 'coeur', back, ...k } = a.k; lines[i] = { ...a, k: BUSTIER.has(neck) ? { ...k, neck: 'rond' } : a.k }; }
+    else if (a.name === 'jupe' && a.f.has('ouverte')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'ouverte')) };
+  }
+  const over = body ?? lines.find(a => a.name === 'top');
+  if (over && !BOTTOMS.some(has)) { const s = [1, 0, 2].find(k => !skinny(c.colors[k]) && !fleshy(c.colors[k]) && far(c.colors[k], tint(over.slot)) > 120); lines.push(...parse(`short ${['P', 'S', 'B'][s] ?? 'n'} tactique low=0.68${has('ceinture') ? ' sport' : ''}`)); }
+  // Avec un short, l'ourlet descend à mi-cuisse et les sangles passent dessous.
+  if (has('short')) for (let i = lines.length - 1; i >= 0; i--) {
+    const a = lines[i], drop = f => new Set([...a.f].filter(n => n !== f));
+    if (a.name === 'portejarretelles') lines.splice(i, 1); else if (a.name === 'bas') lines[i] = { ...a, f: drop('noeuds') }; else if (a.name === 'harnais') lines[i] = { ...a, f: drop('croix') };
+    else if (a.name === 'short') lines[i] = { ...a, k: { ...a.k, low: Math.min(a.k.low ?? 0.68, 0.7) } }; else if (a.name === 'sangles' && (a.k.y ?? 0.76) > 0.6) lines[i] = { ...a, k: { ...a.k, y: 0.645, n: Math.min(a.k.n ?? 2, 2) } };
+  }
+  const sous = lines.findIndex(a => a.name === 'sous'); if (over && sous >= 0 && far(tint(over.slot), tint(lines[sous].slot)) < 90) lines[sous] = { ...lines[sous], slot: far(tint(over.slot), NOIR) > 90 ? SLOT.noir : [1, 2, 0].find(k => !skinny(c.colors[k]) && !fleshy(c.colors[k]) && far(c.colors[k], tint(over.slot)) > 120) ?? SLOT.noir };
+}
+
 // Liste des pièces portées pour une tenue, un niveau et une héroïne.
 export function piecesOf(id, level, hero) {
   const c = COSTUMES[id], lines = parse(c.recipe).filter(a => a.on.includes(String(level))), has = n => lines.some(a => a.name === n), extra = (text, unless = []) => { if (!unless.some(has)) lines.push(...parse(text)); };
   if (level === 0 && COVER[c.collection]) for (const b0 of parse(COVER[c.collection])) { const a = b0.name === 'sous' ? { ...b0, slot: plain(c.colors, b0.slot) } : b0, same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'ceinture' && has('jupe') || a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
   if (level === 0 && !has('sous') && !has('combi')) extra('sous n');
+  if (level === 0) covered(lines, c, has);
   // Version Tactical : ni collants chair ni étoffe couleur de peau, la tenue doit se lire comme couverte au premier regard.
   if (level === 0) lines.forEach((a, i) => { if (!CLOTH.has(a.name)) return; if (a.slot === SLOT.skin) lines[i] = { ...a, slot: SLOT.noir }; else if (a.slot < 6 && skinny(c.colors[a.slot])) lines[i] = { ...a, slot: [0, 1, 2].find(k => !skinny(c.colors[k])) ?? SLOT.noir }; });
   if (!['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has)) extra('bottes n cuir y=0.3');

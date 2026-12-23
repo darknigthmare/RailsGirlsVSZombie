@@ -254,10 +254,10 @@ function furTrim(t, slot, m) { t.shell(q => Math.max(Math.abs(q.u - m) - 0.018, 
 // Chaussure : semelle, puis talon planté au sol une fois le pied cambré. Tout reste solidaire du pied.
 export const arch = h => Math.asin(Math.min(0.82, h / 0.135));
 function shoeBase(t, h, th, slot, kind, lug) {
-  const f = arch(h), c = Math.cos(f), n = Math.sin(f), ZB = 0.085, mat = lug ? MAT.latex : MAT.vinyle, bot = z => (z < ZB ? (-th - (ZB - z) * n) / c : -th);
+  const f = arch(h), c = Math.cos(f), n = Math.sin(f), ZB = 0.085, mat = lug ? MAT.latex : MAT.vinyle;
   for (const s of S2) {
     const side = s > 0 ? 'L' : 'R', bind = footBind(side), opt = { slot, mat, bind, scale: [s, 1, 1] }; const g = sole(-Math.max(th, 0.005), 0.004, 0.0062, { lug: lug && h < 0.05 ? 1 : 0 });
-    if (kind === 'compense' && h > 0.012) for (let i = 0; i < g.pos.length; i += 3) if (g.pos[i + 1] < -0.004) g.pos[i + 1] = Math.min(g.pos[i + 1], bot(g.pos[i + 2]));
+    if (kind === 'compense' && h > 0.012) for (let i = 0; i < g.pos.length; i += 3) { const y = g.pos[i + 1], z = g.pos[i + 2]; if (y >= -0.004 || z >= ZB) continue; const L = Math.max(0, y * c + (ZB - z) * n + th); g.pos[i + 1] = y - L * c; g.pos[i + 2] = z + L * n; } // la semelle descend à la verticale du monde, jamais droit sous le pied cambré
     flipFor(g, s); t.add(g, opt); if (kind === 'compense' || h < 0.006) continue;
     const z0 = -0.034, y0 = -Math.max(th, 0.005) + 0.002, L = y0 * c + (ZB - z0) * n + th, w = kind === 'bloc' ? 0.026 : 0.017, e = kind === 'bloc' ? 0.022 : 0.0055, dz = kind === 'bloc' ? 0.03 : 0.022;
     const col = grid(6, 14, (u, v) => { const a = v * 6.2832, k = kind === 'bloc' ? 1 - u * (1 - e / w) : (1 - u) ** 1.7 * (1 - e / w) + e / w, x = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7 * w * k, z = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.7 * dz * k, y = -u * L; return [0.071 + x, y0 + y * c + z * n * u, z0 + z * (1 - u * (1 - c)) + u * L * n - (kind === 'bloc' ? 0 : 0.008 * Math.sin(u * PI))]; }, { closed: true }); flipFor(col, s);
