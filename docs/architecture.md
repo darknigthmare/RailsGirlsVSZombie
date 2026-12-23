@@ -34,6 +34,11 @@ src/audio/    synthèse Web Audio
 | `kill` `spawn` `limb` `bossStart` `bossKill` `defend` `allyDown` | |
 | `reload` {seconds} `reloaded` {perfect} `income` {credits, gained} | |
 | `genHit` {gen, value, from} `genDown` {gen, saved} `pilotHit` {value} `pilotDown` {saved} | mettre `saved = true` empêche la perte |
+| `reaction` {id, foe, elements} `plateBreak` {foe} `swap` {weapon} `module` {module, state} | |
+
+`config.perks` est une liste d'effets permanents (groupe `perks`), préparée par `siegeConfig(profile, config)` de `src/meta/economy.js`. `s.slain` liste les boss abattus.
+
+Statistiques de l'arsenal : `secondaryPower` `secondaryRate` `secondaryEnergy` `reactionCooldown` (s) `reactionPower` `shock` `arcJumps` `shotSpeed` `moduleHp` `moduleRepair` `superPower` `samples` `scrap` ; drapeaux lus ailleurs : `quiet` (Sleepers), `reveal` (brume, cachés), `scan` (fiche complète), `landing`.
 
 On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une ligne ici.
 

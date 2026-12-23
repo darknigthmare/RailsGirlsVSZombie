@@ -57,6 +57,10 @@ export const move = (value, target, rate) => value + clamp(target - value, -rate
 
 // --- Parties du corps -----------------------------------------------------------------------
 export const copy = (parts, k = 1) => parts?.map(p => ({ ...p, ...(p.hp ? { hp: p.hp * k, max: p.hp * k } : {}) }));
+// Tolérance de visée. Une arme qui disperse plus que la M60 garde des points faibles, têtes et jambes à sa mesure :
+// leur sphère de touche grandit avec le cône de tir (moitié en plus, 25 cm au plus).
+const wide = s => clamp(1 + ((s.base?.spread ?? 0) - 0.87) * 0.9, 1, 1.5);
+export const roomy = (s, list) => { const k = wide(s); if (k > 1) for (const p of list ?? []) if (['weak', 'head', 'leg'].includes(p.zone)) p.r = Math.min(p.r * k, p.r + 0.25); return list; };
 export const part = (b, id) => b.parts.find(p => p.id === id);
 export const show = (b, on, ...ids) => { for (const p of b.parts) if (ids.includes(p.id)) p.off = !on; };
 export const parts = (b, start) => b.parts.filter(p => p.id.startsWith(start));
@@ -121,7 +125,7 @@ for (const [key, a] of Object.entries(ANNEXES)) {
 }
 export function annexe(s, b, key, at, more = {}) {
   const { x, z, ...set } = { ...at, ...more }, f = s.spawn('X_' + key, x, z, { annexe: key, free: true, cost: 0, owner: b.uid, noStun: true, heavy: true, y: ANNEXES[key].fly ?? 0,
-    parts: copy(ANNEXES[key].parts, b.k), heading: Math.atan2(s.pilot.x - x, s.pilot.z - z), ...set });
+    parts: roomy(s, copy(ANNEXES[key].parts, b.k)), heading: Math.atan2(s.pilot.x - x, s.pilot.z - z), ...set });
   return f;
 }
 export const annexes = (s, b, key) => s.foes.filter(f => f.annexe && f.owner === b.uid && (!key || f.annexe === key));
@@ -183,6 +187,7 @@ export function make(def) {
   return {
     ...def,
     setup(s, b) {
+      b.parts = roomy(s, copy(b.parts));
       Object.assign(b, { def: this, k: b.max / (def.unit ?? 30000), kp: Math.min(1, b.max / (def.unit ?? 30000)), bodyH: b.h, bodyR: b.r, parts: copy(b.parts, b.max / (def.unit ?? 30000)),
         base: copy(b.parts), turn: -1, lasts: 0, openings: 0, y: 0, hidden: false, untouchable: false }); s.waves = [];
       put(s, b, 0, (def.depth ?? 20) + 12); b.heading = Math.atan2(s.pilot.x - b.x, s.pilot.z - b.z); def.setup?.(s, b); set(s, b, 'enter');

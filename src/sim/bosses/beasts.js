@@ -100,7 +100,7 @@ export const B008 = make({
 });
 
 // --- B009 Regenerator Prime : couper les tuyaux ------------------------------------------------------------
-function plug(s, b, spots) { clearProps(s, b, 'cryoPipe'); for (const k of spots) prop(s, b, 'cryoPipe', place(s, b, k, 16.5), { y: 1.3, r: 0.8, hp: 340 * b.kp, label: 'Tuyau de cryo' }); }
+function plug(s, b, spots) { clearProps(s, b, 'cryoPipe'); for (const k of spots) prop(s, b, 'cryoPipe', place(s, b, k, 16.5), { y: 1.3, r: 0.8, hp: 280 * b.kp, label: 'Tuyau de cryo' }); }
 const blow = (s, b, k = 1) => { const more = 1 + 0.15 * (b.mutations ?? 0); if (chance(s, 0.5)) menace(s, b, { kind: 'slam', harm: 32 * more * k, seconds: 1.5 }); else strike(s, b,
   { kind: 'slam', ...segment(s, s.pilot.u, 3 + 0.25 * (b.mutations ?? 0)), hurt: 22 * more, seconds: 1.4 }); };
 export const B009 = make({
@@ -109,9 +109,9 @@ export const B009 = make({
   states: {
     prowl: { time: 1.6, step: (s, b, dt) => { home(s, b, pilotK(s) * 0.5, 15, 4.5, dt); } }, slam: { time: 1.6, in: (s, b) => blow(s, b) },
     heal: { time: 9, in(s, b) { plug(s, b, [[-0.45, 0.45], [-0.7, 0, 0.7], [-0.8, -0.3, 0.3, 0.8]][b.stage]); }, step(s, b, dt) { home(s, b, 0, 21, 6, dt);
-      const n = propsOf(s, b, 'cryoPipe').length; mend(s, b, 0.0026 * n * dt); if (every(b, dt, 2.8, 0.4)) blow(s, b, 0.8); return !n; },
+      const n = propsOf(s, b, 'cryoPipe').length; mend(s, b, 0.002 * n * dt); if (every(b, dt, 2.8, 0.4)) blow(s, b, 0.8); return !n; },
       to: (s, b) => (propsOf(s, b, 'cryoPipe').length ? 'mutate' : 'overheat'), out: (s, b) => clearProps(s, b) },
-    overheat: { time: 4.8, open: true, in: (s, b) => { show(b, true, 'core'); part(b, 'core').hot = true; }, out: (s, b) => show(b, false, 'core') },
+    overheat: { time: 5.6, open: true, in: (s, b) => { show(b, true, 'core'); part(b, 'core').hot = true; }, out: (s, b) => show(b, false, 'core') },
     mutate: { time: 1.6, in(s, b) { b.mutations = Math.min(4, b.mutations + 1); show(b, true, ...['extraL', 'extraR', 'spineL', 'spineR'].slice(0, b.mutations)); s.emit('mutate',
       { foe: b, level: b.mutations }); } }
   },

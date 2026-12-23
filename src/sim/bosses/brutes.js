@@ -109,10 +109,10 @@ export const B005 = make({
     fooled: { time: 2.4, in(s, b) { mend(s, b, 0.02); menace(s, b, { kind: 'claw', harm: 50, seconds: 1.5 }); }, step: (s, b, dt) => { home(s, b, 0, 24, 9, dt); } },
     reveal: { time: 1.2, to: (s, b) => (b.stage === 2 ? 'heartOpen' : 'lunge') },
     lunge: { to: 'exposed', run: true, in: (s, b) => rush(s, b, { windup: 0.7, speed: 11, harm: 50, kind: 'claw' }), step: (s, b, dt) => (b.t > 0.6 ? rushing(s, b, dt) : false) },
-    exposed: { time: 4.6, open: true, in: (s, b) => show(b, true, 'heart'), out: (s, b) => show(b, false, 'heart') },
+    exposed: { time: 5, open: true, in: (s, b) => show(b, true, 'heart'), out: (s, b) => show(b, false, 'heart') },
     vents: { soak: 0.4, to: 'recoil', in(s, b) {
       const goals = alive(s).slice(0, 4); while (goals.length < 3) goals.push(null);
-      goals.forEach((g, i) => { const q = g ?? place(s, b, (i - 1) * 0.6, 7); annexe(s, b, 'appendice', { x: q.x + (i % 2 ? 1.2 : -1.2), z: q.z - 1.2 }, { hp: 950 * b.k, grip: g, timer: 0,
+      goals.forEach((g, i) => { const q = g ?? place(s, b, (i - 1) * 0.6, 7); annexe(s, b, 'appendice', { x: q.x + (i % 2 ? 1.2 : -1.2), z: q.z - 1.2 }, { hp: 700 * b.k, grip: g, timer: 0,
         act(s, f, dt) {
         // Il s'enroule 1,8 s avant de serrer. Sans générateur, il fouette le rail.
         f.timer += dt; if (f.grip?.hp > 0) { if (!f.warned) { f.warned = true; strikeGen(s, b, f.grip, { kind: 'grip', harm: 6, seconds: 1.8, cancel: () => f.hp <= 0 });
@@ -121,12 +121,12 @@ export const B005 = make({
       } }); });
     }, step(s, b, dt) { home(s, b, 0, 21, 5, dt); if (every(b, dt, 4, 1)) strike(s, b, { kind: 'lash', ...segment(s, s.pilot.u, 2.8), hurt: 18, seconds: 1.4 }); return !annexes(s, b,
       'appendice').length; } },
-    recoil: { time: 5.2, open: true, in: (s, b) => { show(b, true, 'heart'); }, out: (s, b) => show(b, false, 'heart') },
-    closed: { soak: 0.4, to: 'reveal', in(s, b) { [-0.65, 0, 0.65].forEach((k, i) => annexe(s, b, 'copie', place(s, b, k, 15 - (i % 2) * 2), { hp: 800 * b.k,
-      act: (s, f, dt) => mend(s, b, 0.004 * dt) })); },
+    recoil: { time: 5.6, open: true, in: (s, b) => { show(b, true, 'heart'); }, out: (s, b) => show(b, false, 'heart') },
+    closed: { soak: 0.4, to: 'reveal', in(s, b) { [-0.65, 0, 0.65].forEach((k, i) => annexe(s, b, 'copie', place(s, b, k, 13 - (i % 2) * 2), { hp: 560 * b.k,
+      act: (s, f, dt) => mend(s, b, 0.003 * dt) })); },
       step(s, b, dt) { home(s, b, 0, 20, 5, dt); if (every(b, dt, 3.4, 0.6)) (chance(s, 0.5) ? menace(s, b, { kind: 'claw', harm: 35, seconds: 1.5 }) : strike(s, b, { kind: 'lash',
         ...segment(s, s.pilot.u, 3), hurt: 22, seconds: 1.3 })); return !annexes(s, b, 'copie').length; } },
-    heartOpen: { time: 4.8, open: true, in: (s, b) => show(b, true, 'heart'), out: (s, b) => show(b, false, 'heart') }
+    heartOpen: { time: 5.4, open: true, in: (s, b) => show(b, true, 'heart'), out: (s, b) => show(b, false, 'heart') }
   },
   onPhase: { 1: (s, b) => { b.disguise = false; dismiss(s, b); }, 2: (s, b) => { b.disguise = false; dismiss(s, b); } },
   hit(s, b, c) {

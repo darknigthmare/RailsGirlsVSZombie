@@ -91,7 +91,7 @@ export const B024 = make({
 const ZONES = ['head', 'torso', 'leg'], GUARD = { head: ['guardHead'], torso: ['guardBody'], leg: ['guardLegL', 'guardLegR'] },
   zoneOf = c => (c.area ? 'torso' : c.part?.id.startsWith('guard') ? ZONES.find(z => GUARD[z].includes(c.part.id)) : c.zone === 'head' ? 'head' : c.zone === 'leg' ? 'leg' : 'torso');
 const habit = b => [...ZONES].sort((x, y) => b.study[y] - b.study[x]), place3 = b => [-1, 0, 1].sort((x, y) => b.lanes[y + 1] - b.lanes[x + 1]);
-function guard(s, b, zones) { b.adapt = { zone: zones[0], zones, third: place3(b)[0] }; for (const z of ZONES) show(b, zones.includes(z), ...GUARD[z]); b.fresh = 0;
+function guard(s, b, zones) { b.strain = 0; b.adapt = { zone: zones[0], zones, third: place3(b)[0] }; for (const z of ZONES) show(b, zones.includes(z), ...GUARD[z]); b.fresh = 0;
   for (const z of ZONES) b.study[z] *= 0.35; b.lanes = b.lanes.map(v => v * 0.4); s.emit('adapt', { foe: b, zone: zones[0], zones, third: b.adapt.third }); }
 const PLACES = { head: 'head', torso: 'chest', leg: 'kneeL' };
 export const B025 = make({
@@ -105,13 +105,15 @@ export const B025 = make({
     adapt: { time: 1.4, in: (s, b) => guard(s, b, [habit(b)[0]]) }, specialize: { time: 1.5, in: (s, b) => guard(s, b, habit(b).slice(0, 2)) },
     // Il frappe le tiers du rail où vous passez le plus de temps ; en phase III, un deuxième.
     counter: { time: 1.9, in(s, b) { const list = place3(b).slice(0, b.stage === 2 ? 2 : 1); for (const t of list) strike(s, b,
-      { kind: 'spike', ...zoneRail(s, ...LANES[t + 1]), hurt: 26, seconds: 1.8 }); menace(s, b, { kind: 'spike', harm: 34, seconds: 1.7 }); } }
+      { kind: 'spike', ...zoneRail(s, ...LANES[t + 1]), hurt: 19, seconds: 1.8 }); menace(s, b, { kind: 'spike', harm: 34, seconds: 1.7 }); } }
   },
   onPhase: { 1: (s, b) => show(b, false, 'lens'), 2: (s, b) => show(b, false, 'lens') },
   each(s, b, dt) { b.lanes[(pilotK(s) < -0.33 ? 0 : pilotK(s) > 0.33 ? 2 : 1)] += dt; },
   hit(s, b, c) {
-    const z = zoneOf(c), v = c.value / (c.zone === 'head' ? 2 : c.zone === 'leg' ? 0.8 : 1); if (!b.open) b.study[z] += v; if (b.adapt?.zones.includes(z) && !b.open) return deflect(s, b, c);
-    if (b.adapt && !b.open && (b.fresh += v) > b.max * (b.stage === 2 ? 0.075 : 0.06)) set(s, b, 'confused');
+    const z = zoneOf(c), v = c.value / (c.zone === 'head' ? 2 : c.zone === 'leg' ? 0.8 : 1); if (!b.open) b.study[z] += v; if (b.adapt?.zones.includes(z) && !b.open) {
+      // La plaque ne laisse rien passer, mais s'acharner dessus finit par le déséquilibrer, bien plus tard qu'en changeant de cible.
+      deflect(s, b, c); if ((b.strain = (b.strain ?? 0) + v) > b.max * 0.13) { b.strain = 0; set(s, b, 'confused'); } return; }
+    if (b.adapt && !b.open && (b.fresh += v) > b.max * (b.stage === 2 ? 0.045 : 0.05)) set(s, b, 'confused');
   },
   aim(s, b) { if (b.open || !b.stage) return b.stage || b.open ? defaultAim(s, b) : { foe: b, part: part(b, 'chest') }; const z = ['torso', 'head',
     'leg'].find(o => !b.adapt?.zones.includes(o)); return { foe: b, part: part(b, PLACES[z]) }; },
