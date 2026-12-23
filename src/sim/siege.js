@@ -2,7 +2,7 @@
 import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, Effects } from './core.js';
 import { weaponStats, weaponEffects, FIRE } from './weapons.js';
 import { applyElement, stepElements } from './elements.js';
-import { setupSecondaries, stepSecondaries } from './secondaries.js';
+import { setupSecondaries, setupSupport, stepSecondaries } from './secondaries.js';
 import { PLATFORMS } from './platforms.js';
 import { SUPERS } from './supers.js';
 import { cardEffects, drawCards } from './cards.js';
@@ -61,7 +61,7 @@ export class Siege {
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
     this.base = weaponStats(this.weapon, this.evolution); this.kit = HEROES[this.hero];
     this.fx.set('hero', this.kit.effects); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
-    if (more.secondaries) setupSecondaries(this, more.secondaries); this.secondaries ??= [];
+    setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;
   }

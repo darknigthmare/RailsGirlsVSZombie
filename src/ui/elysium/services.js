@@ -7,6 +7,7 @@ import { factions, donate, DONATION } from '../../meta/factions.js';
 import { chapters, chapterConfig, missionsOf, missionConfig, readArchives, endingsOpen } from '../../meta/campaign.js';
 import { storyOf } from '../../meta/story.js';
 import { CAST, room } from '../../data/elysium/index.js';
+import { levelFor, standard } from '../look.js';
 import { el, button, cost, bar } from './dom.js';
 import * as life from './life.js';
 import { head, gameRooms } from './panels.js';
@@ -81,7 +82,7 @@ export const SERVICES = {
 const detail = o => (o.kind === 'costumes' ? bible.costumes[o.id]?.collection : o.kind === 'weapons' ? bible.weapons[o.id]?.family : o.kind === 'furniture' ? room(FURNITURE.find(f => f.id === o.id)?.room)?.name : o.kind === 'beauty' ? BEAUTY.find(f => f.id === o.id)?.text : '') ?? '';
 function take(h, o) { if (buy(h.p, o.kind, o.id)) { h.play('buy'); h.toast(`${o.name} : à vous`); h.refresh(); h.draw(); } else h.play('no'); }
 const shift = (h, w = 430) => { if (innerWidth > 760) { const a = h.depot.aim; a.h = 2.3; a.y -= 0.28; a.x += w / innerWidth * a.h * h.depot.camera.aspect / 2; h.depot.cam = { ...a }; } };
-function fit(h, n, kind, id) { const s = h.depot.scenery?.cast[0]?.pilot, d = h.p.data.heroes[n]; if (!s) return; const def = d.costume ?? 'Tactical'; try { s.dress(n, kind === 'hair' ? def : id ?? def, { hair: (kind === 'hair' ? id : d.hair) ?? undefined, level: d.level }); } catch (e) { console.warn('Essayage impossible', id, e); } }
+function fit(h, n, kind, id) { const s = h.depot.scenery?.cast[0]?.pilot, d = h.p.data.heroes[n]; if (!s) return; const def = d.costume ?? 'Tactical'; try { s.dress(n, kind === 'hair' ? def : id ?? def, { hair: (kind === 'hair' ? id : d.hair) ?? undefined, level: levelFor(h.app.options, kind === 'hair' ? d.costume ?? standard(n) : id ?? d.costume ?? standard(n)) }); } catch (e) { console.warn('Essayage impossible', id, e); } }
 function campaign(h, p) {
   return el('div.egrid', {}, chapters(p).map(ch => { const s = storyOf(ch.number, p), lock = ch.state === 'locked'; return card(`${ch.number}. ${ch.name}`, lock ? 'Encore loin.' : ch.situation, ch.state === 'done' ? 'done' : lock ? 'off' : '', span(lock ? '' : `${bible.maps[ch.map].name}, ${ch.missions.filter(m => m.state === 'done').length} missions sur ${ch.missions.length}`, 'dimt'), !lock && s && button('Relire', () => { h.show('page', ch.name, [s.briefing, ch.state === 'done' && s.outro]); }, { cls: 'slim' }), !lock && missionsOf(p, ch.map).some(m => m.state === 'open') && button('Missions', () => h.show('missions', ch.map), { cls: 'slim' }), !lock && button(ch.state === 'done' ? 'Rejouer' : 'Partir', () => h.launch(chapterConfig(p, ch.number)), { cls: ch.state === 'done' ? 'slim' : 'slim.main', icon: 'flag' })); }));
 }
