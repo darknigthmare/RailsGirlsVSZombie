@@ -13,7 +13,7 @@ export function waver(e, t, amp = 1) {
 }
 
 export function human(e, dt, t) {
-  const f = e.foe, b = e.b, g = e.S.gait, sd = f.seed * 6.28, w = e.walk, s = sin(w), c = cos(w), st = f.state ?? 'walk', run = g.run ?? 0, H = g.heavy ?? 0, hurt = e.flinch, moving = e.speed > 0.08, idle = moving ? 0 : 1;
+  const f = e.foe, b = e.b, g = e.S.gait, sd = f.seed * 6.28, run = g.run ?? 0, own = e.S.kind || run || g.guard || g.shield || g.squat || g.ape || f.boss ? 0 : 1, i1 = (f.seed * 17.3) % 1, i2 = (f.seed * 31.7 + 0.2) % 1, w = e.walk + own * i1 * 0.38 * sin(e.walk), s = sin(w), c = cos(w), st = f.state ?? 'walk', H = g.heavy ?? 0, hurt = e.flinch, moving = e.speed > 0.08, idle = moving ? 0 : 1;
   const R = (n, x, y = 0, z = 0) => b[n]?.rotation.set(x, y, z), rest = e.rest, live = e.S.gait.always ?? (f.crawl ? 'crawl' : null);
   // --- Marche ------------------------------------------------------------------------------
   const amp = (g.amp ?? 0.5) * (moving ? 1 : 0.12), limp = g.limp ?? 1, sway = g.sway ?? 1, reach = g.reach ?? 0.7;
@@ -22,6 +22,8 @@ export function human(e, dt, t) {
   let sx = 0.08 + (g.lean ?? 0) * 0.5 + run * 0.12 - hurt * 0.5, cx = 0.06 + (g.lean ?? 0) * 0.35 - hurt * 0.35, cz = (e.flinchSide ?? 0) * hurt * 0.3, sy = -s * 0.14 * sway;
   const tw = sin(t * 7 + sd) > 0.955 ? 0.35 : 0; let nx = -0.12 - (g.lean ?? 0) * 0.65 + sin(t * 2.1 + sd) * 0.07 - hurt * 0.5, ny = sin(t * 0.9 + sd * 2) * 0.28 + tw, nz = (f.seed - 0.5) * 0.55 + sin(t * 1.7 + sd) * 0.1 + (g.tilt ?? 0) * (f.seed > 0.5 ? 0.7 : -0.7), jaw = 0.06 + 0.07 * (1 + sin(t * 3.1 + sd)) + hurt * 0.3;
   const armA = [-reach * (0.75 + f.seed * 0.5) - s * (run ? 0.95 : 0.16), 0.06, 0.1], armB = [-reach * (0.35 + (1 - f.seed) * 0.6) + s * (run ? 0.95 : 0.16), -0.06, -0.1]; let foreA = -0.32 - run * 0.95 - reach * 0.2, foreB = -0.3 - run * 0.95 - reach * 0.1, hand = 0.35 - reach * 0.1, hz2 = 0;
+  // Chacun marche à sa façon : pas heurté, jambe raide, épaule basse, bras mort qui ballotte.
+  if (own) { if (i1 > 0.6) { rk *= 0.35; rx *= 0.8; hz += 0.05; } hz += (i2 - 0.5) * 0.09; cz += (0.5 - i2) * 0.16; sy += (i1 - 0.5) * 0.2; if (i2 > 0.68 && !g.armR) { armB[0] = 0.05 + s * 0.3; armB[2] = -0.04; foreB = -0.12 - max(0, s) * 0.15; } else if (i2 < 0.22 && !g.armL) { armA[0] = 0.05 - s * 0.3; armA[2] = 0.04; foreA = -0.12 - max(0, -s) * 0.15; } }
   if (g.ape) { armA[0] = -0.35 - s * 0.65; armB[0] = -0.35 + s * 0.65; foreA = foreB = -0.35; }
   if (g.guard) { foreA = -1.5 + s * 0.2; foreB = -1.5 - s * 0.2; armA[0] = -0.5 - s * 0.3; armB[0] = -0.5 + s * 0.3; nz *= 0.2; }
   if (g.armR === 'axe' || g.armR === 'tool' || g.armR === 'baton') { armB[0] = -0.2 + s * 0.18; foreB = -0.85; hand = 0.1; }
