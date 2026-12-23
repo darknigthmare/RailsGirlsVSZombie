@@ -36,7 +36,7 @@ export class Player {
     }
   }
   note(d, n) {
-    const buffer = this.bank.get(keyOf(n)); if (!buffer) { this.bank.want(keyOf(n)); return; } const when = Math.max(this.c.currentTime, n.when), low = !this.m.quality; if (low && ((n.piece === 'h' && n.v < 0.8) || (n.layer === 3 && n.v < 0.4 && n.v !== 0.34 * 1))) return;
+    const buffer = this.bank.get(keyOf(n)); if (!buffer) { this.bank.want(keyOf(n)); return; } const when = Math.max(this.c.currentTime, n.when), low = !this.m.quality; if (low && n.piece === 'h' && n.v < 0.8) return;
     this.m.start(buffer, { bus: 'music', out: d.layers[n.layer], at: when, gain: n.v, rate: rateOf(n), long: n.kit ? undefined : n.long, release: n.layer === 3 || n.layer === 4 ? 0.12 : 0.03, prio: n.layer === 2 && n.piece !== 'h' ? 5 : 4, key: keyOf(n) });
     if (n.piece === 'k') { const g = d.pump.gain; g.setTargetAtTime(0.55, when, 0.008); g.setTargetAtTime(1, when + 0.05, 0.08); }
   }

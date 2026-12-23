@@ -4,7 +4,7 @@ import { Bank } from './bank.js';
 import { Mixer } from './mixer.js';
 import { Player } from './music.js';
 import { TRACKS, BOSS_THEME, trackFor } from './tracks.js';
-import { loops, spins } from './weapons.js';
+import { loops, spins, isWeapon, familyOf, OMEGA } from './weapons.js';
 import { PULSE } from './foes.js';
 import { intent } from './bosses.js';
 import { SAME, SUPER_HUSH, fxSpec, elementOf } from './effects.js';
@@ -44,7 +44,7 @@ export class Sound {
   sound(key, x = 0, o = {}) {
     const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o };
     if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.mixer.start(ready, at);
-    if (at.alert || at.now || !this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? 0.12)) this.mixer.start(b, at); } }); return null;
+    if (at.alert || at.now || !this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? 0.12) && (!this.dead || at.bus === 'ui')) this.mixer.start(b, at); } }); return null;
   }
   // Une alerte baisse le reste et coupe la parole.
   alarm(seconds = 0.9) { const t = this.c.currentTime; this.alertUntil = Math.max(this.alertUntil, t + seconds); if (t - (this.dipped ?? -9) > 0.15) { this.dipped = t; this.mixer.dip(); } if (this.speaking) { this.mixer.stop(this.speaking, 0.06); this.speaking = null; this.speaker.cut(t); } }
@@ -54,29 +54,34 @@ export class Sound {
   }
 
   // ——— Armes
-  shot(weapon, x = 0, heat = 0) {
-    if (!this.ready || this.dead) return; const t = this.c.currentTime, id = bible.weapons[weapon] ? weapon : 'W001', up = 2 ** (Math.floor(near(0, 100, heat) / 20) / 12), day = id === 'W060' ? [1, 0.84, 1.19][(this.game?.day ?? 1) % 3] : 1; this.weapon = id; this.shots++;
+  // o (facultatif) : l'événement « fire » lui-même. charging fait monter la charge au lieu de tirer ; secondary joue plus bas, sans toucher à l'arme en main.
+  shot(weapon, x = 0, heat = 0, o = {}) {
+    if (!this.ready || this.dead) return; const t = this.c.currentTime, known = isWeapon(weapon) ? weapon : 'W001', id = known === 'W060' ? OMEGA[((this.game?.day ?? 1) - 1) % OMEGA.length] : known, up = 2 ** (Math.floor(near(0, 100, heat || 0) / 20) / 12);
+    if (o.charging !== undefined && o.released === undefined) { this.sound(`w:${id}:charge`, x, { bus: 'weapons', prio: 6, gap: 1.2 }); return; }
+    if (o.secondary) { this.sound(`w:${id}:${loops(id) ? 'start' : 'shot:0'}`, x, { bus: 'weapons', prio: 4, gain: 0.5, late: 0.1, gap: loops(id) ? 0.4 : 0.05, name: 'secondary:' + id }); return; }
+    this.weapon = known; this.shots++; if (known === 'W060' && id !== known) this.sound('w:W060:mark', x, { bus: 'weapons', prio: 5, gap: 0.6, gain: 0.7 });
     if (loops(id)) {
       // Faisceau ou flamme : allumage, boucle tenue tant que les tirs arrivent, extinction.
       const b = this.beam; if (b && b.id === id && t < b.until + 0.05) { b.until = t + 0.24; b.v.g.gain.cancelScheduledValues(t); b.v.g.gain.setTargetAtTime(b.level, t, 0.02); b.v.g.gain.setTargetAtTime(0, b.until, 0.03); b.v.src.stop(b.until + 0.3); b.v.src.playbackRate.setTargetAtTime(up, t, 0.05); clearTimeout(b.timer); b.timer = setTimeout(() => this.sound(`w:${id}:end`, x, { bus: 'weapons', prio: 6, name: 'beamEnd', gain: 0.7 }), 260); return; }
       this.sound(`w:${id}:start`, x, { bus: 'weapons', prio: 6, now: true, rate: up }); const v = this.mixer.start(this.bank.now(`w:${id}:loop`), { bus: 'weapons', prio: 8, loop: true, gain: 0.0001, rate: up, pan: near(-0.6, 0.6, x / 18) }); if (!v) return; v.g.gain.setTargetAtTime(0.8, t, 0.03); v.g.gain.setTargetAtTime(0, t + 0.24, 0.03); v.src.stop(t + 0.55); this.beam = { id, v, level: 0.8, until: t + 0.24 }; return;
     }
-    const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * day * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) });
+    const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) });
     if (id === 'W013' && this.shots % 15 === 0) this.sound('el:electric:hit', x, { bus: 'weapons', prio: 6 });
     if (spins(id)) { const s = this.spin; if (s && s.id === id && t < s.until + 0.1) { s.until = t + 0.3; s.v.g.gain.cancelScheduledValues(t); s.v.g.gain.setTargetAtTime(0.6, t, 0.1); s.v.g.gain.setTargetAtTime(0, s.until, 0.05); s.v.src.stop(s.until + 0.4); clearTimeout(s.timer); s.timer = setTimeout(() => this.sound(`w:${id}:stop`, 0, { bus: 'weapons', prio: 5, gain: 0.7 }), 320); } else if (this.bank.has(`w:${id}:spin`)) { const v = this.mixer.start(this.bank.get(`w:${id}:spin`), { bus: 'weapons', prio: 7, loop: true, gain: 0.0001 }); if (v) { v.g.gain.setTargetAtTime(0.6, t, 0.12); v.src.stop(t + 0.7); this.spin = { id, v, until: t + 0.3 }; } } }
   }
-  arm(id) { if (!id || this.armed === id || !bible.weapons[id]) return; this.armed = id; const f = bible.weapons[id].family; for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
+  arm(id) { if (!id || this.armed === id || !isWeapon(id)) return; this.armed = id; const f = familyOf(id); if (id === 'W060') for (const k of OMEGA) this.bank.want(`w:${k}:${loops(k) ? 'loop' : 'shot:0'}`); if (id === 'W053') this.bank.want('w:W053:charge'); for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
 
   // ——— Événements nommés. options : { z, y, dist, hero, perfect, element, gain, rate, foe }
   play(name, x = 0, options = {}) {
     if (!this.ready) return null; if (typeof name !== 'string' || !name) return null; if (typeof x !== 'number' || Number.isNaN(x)) x = 0; if (name.startsWith('bossSound:')) name = name.slice(10); let n = SAME[name] ?? name; const o = { ...options }, boss = this.bossId; if (/^boss:B001/.test(n) && n !== name && boss) n = n.replace('B001', boss); if (this.dead && !UI.has(n)) return null;
-    const [kind, id, act = '', extra] = n.split(':'), family = bible.weapons[this.game?.weapon ?? this.armed ?? this.weapon]?.family ?? 'Mitrailleuses';
+    const [kind, id, act = '', extra] = n.split(':'), family = familyOf(this.game?.weapon ?? this.armed ?? this.weapon) ?? 'Mitrailleuses';
     if (kind === 'music') { this.music(id || null); return null; }
     if (kind === 'foe') { const z = bible.infected[id] ? id : 'Z001', a = ['signal', 'act', 'death', 'pulse'].includes(act) ? act : act === 'hurt' ? 'death' : /warn|tell|wind|charge|prep|cast/.test(act) ? 'signal' : /attack|strike|hit|fire|jump|burst|explo|spit|summon/.test(act) ? 'act' : 'approach', alert = a === 'signal'; return this.sound(`foe:${z}:${a}${a === 'approach' || a === 'death' ? ':' + Math.floor(Math.random() * 2) : ''}`, x, { bus: 'foes', prio: a === 'act' ? 5 : a === 'death' ? 3 : 2, alert, seconds: 0.8, gap: alert ? 0.25 : 0.06, late: 0.3, name: `foe:${z}:${a}`, ...o }); }
     if (kind === 'boss') { const b = bible.bosses[id] ? id : id === 'Z076' ? null : 'B001'; if (!b) return this.play('foe:Z076:signal', x, o); const calm = ['idle', 'open', 'death'].includes(intent(act || 'roar')); return this.sound(`boss:${b}:${act || 'roar'}`, x, { bus: 'foes', alert: !calm, prio: 7, late: 0.4, seconds: 1.1, gap: 0.2, ...o }); }
     if (kind === 'super' || /^SW\d+/.test(kind)) { const s = bible.supers[id ?? kind] ? id ?? kind : 'SW01'; this.hush(...(SUPER_HUSH[s] ?? [])); if (s === 'SW09') this.breath = this.c.currentTime + 12; return this.sound(`super:${s}`, 0, { bus: 'ui', prio: 9, gap: 0.5, ...o, out: this.mixer.master, late: 1 }); }
     if (['reaction', 'syn', 'synergy'].includes(kind) || /^SYN\d+/.test(kind)) return this.sound(`syn:${id ?? kind}`, x, { bus: 'weapons', prio: 5, gap: 0.07, late: 0.2, ...o });
     if (['element', 'el', 'explosion', 'zone', 'blast'].includes(kind) && elementOf(id ?? o.element)) return this.sound(`el:${elementOf(id ?? o.element)}:${kind === 'explosion' || kind === 'blast' ? 'blast' : 'hit'}`, x, { bus: 'weapons', prio: kind === 'explosion' ? 6 : 3, gap: 0.07, late: 0.2, ...o });
+    if (kind === 'w' && isWeapon(id)) return this.sound(n, x, { bus: 'weapons', prio: 5, gap: 0.1, late: 0.2, ...o });
     if (kind === 'duo') return this.sound(`duo:${bible.duos[id] ? id : bible.duos[o.id] ? o.id : 'DU01'}`, 0, { bus: 'ui', prio: 7, late: 0.5, ...o });
     if (kind === 'skill' || kind === 'signature' || kind === 'ultimate') return this.sound(`hero:${heroId(id ?? o.hero ?? this.game?.hero ?? 'H001')}:${kind === 'skill' ? 'skill' : 'signature'}`, 0, { bus: 'ui', prio: 7, late: 0.4, ...o });
     if (HANDLING.has(kind)) return this.sound(`h:${kind === 'reloaded' && o.perfect ? 'perfect' : kind}:${family}`, x, { bus: 'weapons', prio: 7, late: 0.2, ...o });

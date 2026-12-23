@@ -1,0 +1,40 @@
+// Le moteur, branché sur un faux contexte audio à horloge manuelle : voix bornées, alertes, silence, fuites.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bible } from '../src/sim/core.js';
+import { Sound } from '../src/audio/audio.js';
+
+function fake() {
+  const live = new Set(); let id = 0; const c = { currentTime: 0, sampleRate: 44100, state: 'running', live, playing: new Set() };
+  const param = v => { const p = { value: v, target: v, log: [] }; p.setTargetAtTime = (x, t) => { p.target = x; p.log.push([t, x]); }; p.cancelScheduledValues = () => {}; p.setValueAtTime = (x, t) => p.setTargetAtTime(x, t); return p; };
+  const node = (extra = {}) => { const n = { id: id++, out: new Set(), connect(to) { n.out.add(to); live.add(n); return to; }, disconnect() { n.out.clear(); live.delete(n); }, ...extra }; return n; };
+  c.destination = node(); c.createGain = () => node({ gain: param(1) }); c.createStereoPanner = () => node({ pan: param(0) }); c.createConvolver = () => node({}); c.createBiquadFilter = () => node({ frequency: param(350), Q: param(1) }); c.createDynamicsCompressor = () => node({ threshold: param(0), knee: param(0), ratio: param(1), attack: param(0), release: param(0) });
+  c.createBuffer = (channels, length, rate) => ({ length, duration: length / rate, numberOfChannels: channels, copyToChannel() {} });
+  c.createBufferSource = () => { const s = node({ playbackRate: param(1), start(t) { s.end = s.loop ? Infinity : Math.max(t, c.currentTime) + s.buffer.duration / s.playbackRate.value; c.playing.add(s); }, stop(t = c.currentTime) { s.end = Math.min(s.loop ? Infinity : s.end, t); if (s.loop) s.end = t; } }); return s; };
+  c.advance = dt => { c.currentTime += dt; for (const s of [...c.playing]) if (s.end <= c.currentTime) { c.playing.delete(s); s.onended?.(); } }; c.close = () => {}; return c;
+}
+const boot = (quality = 1) => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const gens = n => Array.from({ length: n }, (_, i) => ({ id: 'GEN0' + (i + 1), slot: i, x: i * 4 - 6, z: -8, hp: 100, max: 100, off: 0 }));
+const world = (more = {}) => ({ phase: 'combat', day: 4, weapon: 'W001', weather: 'MET02', combo: 0, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: gens(4), foes: [], ...more });
+
+test('60 s de combat chargé : voix bornées, aucune fuite de nœuds', () => {
+  const { c, s } = boot(), g = world(), ids = Object.keys(bible.infected), base = () => c.live.size - s.mixer.voices.size * 3; g.foes = ids.slice(0, 25).map((id, i) => ({ id, x: i - 12, z: -10 - i, hp: 50 })); let after10 = 0;
+  for (let f = 0; f < 3000; f++) { s.shot(f % 900 < 600 ? 'W009' : 'W041', 1, f % 100); if (f % 3 === 0) s.play('flesh', f % 9 - 4); if (f % 17 === 0) s.play(`foe:${ids[f % 80]}:signal`, 4); if (f % 23 === 0) s.play('explosion', 2); if (f % 11 === 0) s.play('death', -2); s.update({ foes: 25, level: 3, playing: true, mode: 'fight', map: 'M001', rain: 0.5, wind: 0.6, game: g }); assert.ok(s.voices <= 66, 'voix : ' + s.voices); c.advance(0.02); if (f === 500) after10 = base(); }
+  assert.ok(base() <= after10 + 60, `nœuds : ${after10} → ${base()}`); assert.ok(s.stats().started > 1000); g.foes = []; for (let f = 0; f < 200; f++) { s.update({ playing: true, mode: 'title', game: null }); c.advance(0.05); } assert.ok(s.voices < 40); assert.ok(c.live.size < 60 + s.voices * 5, 'il reste ' + c.live.size); s.dispose();
+});
+test('32 voix en basse qualité ; une alerte passe toujours et n’est jamais volée', () => {
+  const { c, s } = boot(0); for (let i = 0; i < 60; i++) { s.play('ricochet', 0, { gap: 0, name: 'x' + i }); } assert.ok(s.voices <= 32); const v = s.play('foe:Z021:signal', 3); assert.ok(v?.alert); for (let i = 0; i < 90; i++) s.shot('W001') ?? s.play('head', 0, { gap: 0, name: 'y' + i }); assert.ok(s.mixer.voices.has(v)); assert.ok(s.voices <= 33);
+  const m = s.mixer.duck.music.gain.log, w = s.mixer.duck.weapons.gain.log; assert.ok(Math.abs(20 * Math.log10(m[0][1]) + 6) < 0.1); assert.ok(Math.abs(20 * Math.log10(w[0][1]) + 3) < 0.1); assert.ok(Math.abs(m[1][0] - m[0][0] - 0.4) < 1e-9); s.dispose();
+});
+test('la hauteur monte d’un demi-ton tous les 20 de chaleur', () => { const { s, c } = boot(), rates = []; for (const h of [0, 20, 40, 100]) { c.advance(1); const before = new Set(s.mixer.voices); s.shot('W002', 0, h); rates.push([...s.mixer.voices].find(v => !before.has(v)).src.playbackRate.value); } rates.forEach((r, i) => { const want = 2 ** ([0, 1, 2, 5][i] / 12); assert.ok(Math.abs(r / want - 1) < 0.02, `${r} ${want}`); }); s.dispose(); });
+test('le son du silence : tout s’arrête une seconde, puis le néon seul', () => {
+  const { s, c } = boot(), g = world(), step = n => { for (let i = 0; i < n; i++) { s.update({ foes: 5, level: 2, playing: true, mode: 'fight', map: 'M001', game: g }); c.advance(0.05); } }; step(40); assert.ok(!s.dead); g.gens.forEach(o => { o.hp = 0; }); g.phase = 'defeat'; s.play('lose'); s.update({ playing: true, mode: 'fight', map: 'M001', game: g }); assert.ok(s.dead); const cut = s.mixer.cut.gain.log; assert.equal(cut.at(-2)[1], 0); assert.equal(cut.at(-1)[1], 1); assert.ok(cut.at(-1)[0] - cut.at(-2)[0] >= 1); assert.ok(s.neon); assert.equal(s.play('lose'), null); step(60); assert.equal(s.mixer.world.gain.target, 0); assert.ok(!s.player.deck); s.update({ mode: 'title' }); assert.ok(!s.dead); assert.equal(s.mixer.world.gain.target, 1); s.dispose();
+});
+test('musique : morceau forcé, boss, couches selon la pression, changement à la mesure', () => {
+  const { s, c } = boot(), g = world(), run = (n, o) => { for (let i = 0; i < n; i++) { s.update({ playing: true, mode: 'fight', map: 'M003', level: 0, game: g, ...o }); s.bank.idle(400); c.advance(0.05); } }; run(60); assert.equal(s.stats().music, 'M003'); run(200, { level: 3 }); assert.ok(s.player.deck.on.filter(Boolean).length >= 4); const start = s.player.deck.start, len = 4 * 60 / s.player.deck.tr.bpm; s.music('E04'); run(240); assert.equal(s.stats().music, 'E04'); const bars = (s.player.deck.start - start) / len; assert.ok(Math.abs(bars - Math.round(bars)) < 0.05, 'changement hors mesure : ' + bars); s.music(); g.phase = 'boss'; run(240, { boss: 'B003' }); assert.match(s.stats().music, /^B/); s.dispose();
+});
+test('tous les noms passent, même faux ; avant start, rien ne casse', () => {
+  const quiet = new Sound(); quiet.shot('W001'); quiet.play('boom'); quiet.update({}); quiet.apply(); assert.equal(quiet.rhythm.time(), -1); const { s, c } = boot();
+  for (const n of ['brute', 'spitter', 'plate', 'head', 'flesh', 'death', 'slam', 'overheat', 'reload', 'reloaded', 'spit', 'splash', 'critical', 'boom', 'pulse', 'skill', 'judgment', 'roar', 'drag', 'raise', 'win', 'lose', 'ui', 'buy', 'no', 'thunder', 'explosion:fire', 'reaction:SYN003', 'super:SW07', 'skill:H003', 'duo:DU02', 'gen:off', 'boss:B014:kneel', 'boss:B099:x', 'foe:Z999:signal', 'inconnu', 'heartbeat', 'quack', 'superImpact', '']) { s.play(n, 1); s.play(n); c.advance(1); } s.play(null); s.play('head', NaN); assert.deepEqual(s.stats().unknown, ['inconnu']); for (const id of ['S001', 'S002', 'S003', 'S004', 'W999']) { c.advance(1); const n = s.mixer.started; s.shot(id); assert.ok(s.mixer.started > n, id); } for (let day = 1; day <= 8; day++) { c.advance(1); s.game = { day }; const n = s.mixer.started; s.shot('W060'); assert.ok(s.mixer.started > n); } s.shot('W053', 0, 0, { charging: 0.4 }); s.shot('W053', 0, 0, { released: 1 }); s.shot('W001', 0, 0, { secondary: true }); c.advance(3); assert.ok(s.voice('H004', 'effort')); c.advance(5); assert.ok(s.say('H001', 'kill').text); assert.equal(s.say('H001', 'kill'), null); c.advance(5); s.play('foe:Z021:signal'); assert.equal(s.say('H001', 'boss'), null); s.dispose();
+});
+test('mini-jeu de rythme : jouer, lire l’heure, arrêter', async () => { const { s, c } = boot(); const p = s.rhythm.play('R01'); const t = await p; assert.ok(t.start > c.currentTime); c.advance(2); s.tick(); assert.ok(s.rhythm.time() > 1); s.rhythm.stop(); assert.equal(s.rhythm.time(), -1); s.dispose(); });

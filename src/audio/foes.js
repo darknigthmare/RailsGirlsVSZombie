@@ -103,7 +103,7 @@ export function foeSpec(id, act = 'approach', variant = 0) {
   const [body, signal, strike, fall] = V[id] ?? V.Z001, [f, a, b, size, rough, breath, len] = body, b1 = bible.infected[id] ?? bible.infected.Z001, big = Math.min(1, b1.hp / 1500), G1 = { size, rough, breath }, up = 1 + (variant - 1) * 0.07;
   if (act === 'signal') return { layers: signal, db: -17 + 2 * big, drive: 0.08 };
   if (act === 'act') return { layers: strike, db: -16 + 2 * big, drive: 0.1, seed: variant };
-  if (act === 'death') return { layers: [T(0, 0.02, len * 0.15, len * 0.45 + 0.15, 0.8, f * 1.35 * up, f * 0.62 * up, a, variant % 2 ? 'u' : b, G1), ...(FALL[fall] ?? FALL.chair)], db: -21 + 4 * big, seed: variant };
+  if (act === 'death') return { layers: [T(0, 0.02, len * 0.15, len * 0.45 + 0.15, 0.8, f * 1.35 * up, f * 0.62 * up, a, variant % 2 ? 'u' : b, G1), ...(FALL[fall] ?? FALL.chair), ...strike.slice(0, 3).map(L => ({ ...L, at: (L.at ?? 0) + 0.1, v: (L.v ?? 0.5) * 0.9, d: (L.d ?? 0.2) * 1.3 }))], db: -21 + 4 * big, seed: variant };
   if (act === 'pulse') return PULSE[id] ? { layers: PULSE[id][0], db: -19 } : foeSpec(id, 'approach', variant);
   // Cri d'approche : la gorge, plus un écho affaibli du signal pour qu'on apprenne à le reconnaître.
   return { layers: [T(0, len * 0.3, len * 0.25, len * 0.45, 0.8, f * up, f * up * (variant % 2 ? 1.18 : 0.82), a, b, { ...G1, wander: 0.35 }), T(0.02, len * 0.3, len * 0.2, len * 0.4, 0.3, f * up * 1.5, f * up * 1.3, b, a, { ...G1, size: size * 0.9 }), ...signal.slice(0, 2).map(L => ({ ...L, v: (L.v ?? 0.5) * 0.3, at: (L.at ?? 0) + len * 0.35 }))], db: -24 + 3 * big, seed: variant };
