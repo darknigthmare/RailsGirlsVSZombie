@@ -5,7 +5,7 @@ import * as G from './gear.js';
 
 export const SK = { grey: 0x8a9078, pale: 0xa39c88, ash: 0x7b8478, sick: 0x949a68, rot: 0x76744c, tan: 0x8d7355, dark: 0x5e4a3c, blue: 0x76838c, fresh: 0xb08a72 };
 const tie = (m, f, c) => { const p = m.skinAt([0, f.ay - 0.01, f.cz], [0, 0, 1]); m.hard('chest', [0.032, 0.034, 0.024], c, [0, f.ay + 0.02, p[2] + 0.004], [0.3, 0, 0], 1, M.CLOTH); m.sheet(c, 2, 8, (u, v) => { const y = f.ay + 0.01 - v * 0.36, q = m.skinAt([0, y, f.cz * Math.max(0, (y - 1) / 0.43)], [0, 0, 1]), w = v > 0.88 ? (1 - v) / 0.12 : 1; return [(u - 0.5) * (0.032 + v * 0.036) * w + v * 0.022, y, q[2] + 0.009 + v * v * 0.012 - Math.abs(u - 0.5) * 0.006]; }, (u, v) => ['chest', 1 - v * 0.6, 'spine', v * 0.6]); };
-const entrails = (m, f) => { G.guts(m, 'spine', [[-0.03, 1.02, 0.09], [0.03, 0.96, 0.13], [-0.035, 0.91, 0.13], [0.02, 0.84, 0.12], [-0.01, 0.76, 0.115]], { r: 0.017 }); };
+const entrails = (m, f) => { G.guts(m, 'spine', [[0.06, 1.1, 0.1], [0.085, 1.02, 0.135], [0.02, 0.985, 0.15], [-0.05, 1.0, 0.145], [-0.1, 1.05, 0.115]], { r: 0.017 }); G.guts(m, 'spine', [[0.0, 1.1, 0.1], [-0.02, 1.03, 0.145], [-0.09, 0.98, 0.135], [-0.145, 0.99, 0.08], [-0.17, 0.9, 0.06], [-0.165, 0.8, 0.075], [-0.185, 0.73, 0.05]], { r: 0.015, color: 0x7a2c30 }); };
 const bandage = (m, f, bone, y, r, n = 4, c = 0xb7ab8d, x = 0, z = 0) => { for (let i = 0; i < n; i++) m.hard(bone, G.plate(0, 6.283, 1, 12), c, [x, y + i * 0.026, z], [0.12 * (i % 2 ? 1 : -1), 0, 0.14 * (i % 2 ? -1 : 1)], [r, 0.034, r], M.CLOTH); };
 export const util = { tie, entrails, bandage };
 
