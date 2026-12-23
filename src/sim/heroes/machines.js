@@ -38,7 +38,7 @@ export default {
     // Une passe de mitrailleuse, du premier plan vers le fond, le long de la ligne visée.
     active: { seconds: 1.4, start: (s, input) => { const p = local(s, aimPoint(s, input)), a = Math.atan2(p.side, p.front); K(s).strafe = { a, last: -1 }; const at = n => { const q = ahead(s, Math.cos(a) * n, Math.sin(a) * n); return { x: q.x, y: 0, z: q.z }; }; s.emit('line', { a: at(4), b: at(40), width: 3, element: null, kind: 'strafe', seconds: s.active.left }); }, step: s => {
       const k = K(s).strafe; if (!k) return; const total = 1.4 * (1 + s.sum('skillDuration')), n = clamp(Math.floor((1 - s.active.left / total) * 9), 0, 8);
-      while (k.last < n) { k.last++; const q = ahead(s, Math.cos(k.a) * (6 + k.last * 4), Math.sin(k.a) * (6 + k.last * 4)); burst(s, q, 2.6, 150 * skillPower(s), { source: 'skill', kind: 'strafe' }); }
+      while (k.last < n) { k.last++; const q = ahead(s, Math.cos(k.a) * (6 + k.last * 4), Math.sin(k.a) * (6 + k.last * 4)); burst(s, q, 2.6, 105 * skillPower(s), { source: 'skill', kind: 'strafe' }); }
     } },
     signature: { seconds: 6, start: s => { K(s).missiles = { left: 3, wait: 0 }; }, step: (s, dt, input) => {
       const k = K(s).missiles; if (!k) return; k.aim = aimPoint(s, input); if (!k.left || (k.wait -= dt) > 0) return; k.left--; k.wait = 1.6; const p = s.pilot, power = signaturePower(s);

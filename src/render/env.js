@@ -76,7 +76,7 @@ export function pbr(opts = {}, detail = {}) {
   if (matter) layerOf('grime'); else if (micro) { const p = PATTERNS[micro]; own.uTx = { value: [f4(layerOf(micro), 1 / p.size, p.amp, p.g)] }; own.uTy = { value: [f4(micro === 'grain' ? 0.3 : 0.16, wear, metal ? 1 : 0, Math.min(1, grime + 0.15))] }; }
   if (cover || wet) layerOf('drops');
   const plan = () => { const Q = bakery.quality, fine = matter || (micro && Q > 0); return { Q, fine, stamps: decals && Q > 0, relief: relief && Q > 1, rain: Q > 0 && wet > 0 }; };
-  m.onBeforeCompile = (s, renderer) => {
+  const hook = m.onBeforeCompile = (s, renderer) => {
     const { Q, fine, stamps, relief, rain } = plan(); if (fine || rain) bakePending(bakery.renderer ?? renderer); m.userData.program = m.customProgramCacheKey();
     Object.assign(s.uniforms, G, TEX, MARK, own, matter, detail.uniforms);
     const def = `#define MQ ${Q}\n#define MN ${count}\n#define LGRIME ${matter ? layerOf('grime').toFixed(1) : '0.'}\n${lobes ? '#define MLOBES\n' : ''}${relief ? '#define RELIEF\n' : ''}`;
@@ -86,7 +86,10 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
         #ifdef USE_BATCHING
-        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;vO+=batchingMatrix[3].xyz*.37;
+        wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;
+        #ifndef RIG
+        vO+=batchingMatrix[3].xyz*.37; // pièce d'un équipage : son motif ne doit pas glisser quand elle avance
+        #endif
         #endif
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;vO+=instanceMatrix[3].xyz*.37;
@@ -141,7 +144,7 @@ export function pbr(opts = {}, detail = {}) {
     detail.patch?.(s);
   };
   m.customProgramCacheKey = () => { const { Q, fine, stamps, relief, rain } = plan(); return JSON.stringify([space, Q, !!matter, count, lobes, relief, !!fine, stamps, rain, !!cover, !!crack, rain && layerOf('drops'), matter && layerOf('grime'), pars, color, emissive, rough, detail.metal, detail.key]); };
-  m.userData.own = own; return m;
+  m.userData.own = own; if (detail.patch?.rigid || !/vertexShader/.test(String(detail.patch ?? ''))) m.userData.hook = hook; return m; // hook : aucun sommet retouché, la matière peut être réunie (stream/rigs.js)
 }
 
 export function glow(color, power = 4) {

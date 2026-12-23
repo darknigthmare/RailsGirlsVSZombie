@@ -80,6 +80,6 @@ export function material(role, paint = DEFAULT_PAINT, own = {}) {
   return keep(k, FIXED[k] ?? FIXED.dark);
 }
 // Métal du canon : rougit depuis la bouche (z = tip) jusqu'à start. heat est un uniforme partagé par l'arme.
-export const hotMetal = (heat, start, tip, color = 0x53565c) => pbr({ color: hex(color), roughness: 0.35, metalness: 0.95 }, { ...obj, uniforms: { uHeat: heat, uTip: { value: new T.Vector2(start, tip) } }, pars: 'uniform float uHeat;uniform vec2 uTip;', emissive: 'float hh=clamp(uHeat*1.12,0.,1.)*smoothstep(uTip.x,uTip.y,vO.z);totalEmissiveRadiance+=mix(vec3(2.6,.18,.02),vec3(5.,1.9,.5),hh)*pow(hh,2.4);', key: 'hot2' });
+export const hotMetal = (heat, start, tip, color = 0x53565c) => pbr({ color: hex(color), roughness: 0.35, metalness: 0.95 }, { ...obj, uniforms: { uHeat: heat, uTip: { value: new T.Vector2(start, tip) } }, pars: 'uniform float uHeat;uniform vec2 uTip;', emissive: 'float hh=clamp(uHeat*1.12,0.,1.)*smoothstep(uTip.x,uTip.y,vO.z);totalEmissiveRadiance+=mix(vec3(2.6,.18,.02),vec3(2.7,.62,.1),hh)*pow(hh,2.4);', key: 'hot2' });
 export const damagePaint = (paint, damage) => paintable(paint.base, paint.accent, paint.pattern, { damage });
 export function disposeMaterials() { for (const m of shared.values()) if (!m.userData.matter) m.dispose(); shared.clear(); }

@@ -27,32 +27,50 @@ const SIGN = {
   lunettesAviateur: ['lunettes M front aviateur', 'lunettes M front aviateur', ['lunettes', 'visiere', 'casque', 'oreilles', 'coiffe', 'couronne']], epauliereRaven: ['epaulieres n M metal n=3 droite + epaulieres n M metal n=1 gauche r=0.85', 'epaulieres n M metal n=1 droite r=0.8', ['epaulieres', 'epaulettes', 'ballons', 'cape', 'peignoir']],
   visiere: ['visiere E + cables E', 'cables E', ['visiere']], capeEpaule: ['cape P M velours gauche len=0.52 g=1', 'epaulettes M', ['cape', 'capelet', 'ailes', 'peignoir', 'manteau', 'epaulettes', 'epaulieres', 'kimono']], ceintureOutils: ['ceinture n outils basse off=0.026', 'collier M engrenage', ['ceinture', 'tablier', 'kimono', 'peignoir']],
   etuiFusil: ['etui n', 'boucles M losange', ['ailes', 'cape', 'sac', 'reacteur', 'lames', 'manteau', 'peignoir']], masqueGaz: ['masqueCou n E', 'ras n clous', ['masquette', 'foulard', 'col']], briquetScene: ['briquet M', 'briquet M', []], brassardMedical: ['brassard w B droit !croix off=0.022', 'boucles B !croix r=0.008', ['brassard', 'kimono', 'peignoir', 'epaulieres']],
-  bandeauSport: ['bandeau w S', 'bandeau w S', ['bandeau', 'casque', 'casquette', 'chapeau', 'coiffe', 'couronne', 'beret', 'calot', 'bonnet', 'oreilles']], microCasque: ['microcasque w', 'microcasque w', ['audio', 'casque']], canneEpee: ['canne n', 'collier M goutte B', ['fourreau']], droneEpaule: ['drone S', 'drone S', ['epaulieres', 'ailes', 'cape', 'reacteur']],
+  bandeauSport: ['bandeau w S', 'bandeau w S', ['bandeau', 'casque', 'casquette', 'chapeau', 'coiffe', 'couronne', 'beret', 'calot', 'bonnet', 'oreilles']], microCasque: ['microcasque w', 'microcasque w', ['audio', 'casque']], canneEpee: ['canne n', 'collier M goutte B', ['fourreau', 'manteau']], droneEpaule: ['drone S', 'drone S', ['epaulieres', 'ailes', 'cape', 'reacteur']],
   hacheDos: ['hache n', 'collier M losange', ['ailes', 'reacteur', 'sac', 'lames', 'peignoir']], foulard: ['foulard F triangle', 'bandeau S noue', ['foulard', 'col', 'cravate', 'jabot', 'papillon', 'bandeau', 'casque', 'chapeau', 'couronne']], lunettesFines: ['lunettes n fines', 'lunettes n fines', ['lunettes', 'visiere', 'masquette']],
   casqueBras: ['casqueHanche w S', 'collier M ailes', ['fourreau', 'peignoir', 'kimono']], fourreau: ['fourreau n B', 'fleur F r=0.026 n=1', ['fourreau']], guitareDos: ['guitare n', 'collier M note', ['ailes', 'reacteur', 'sac', 'lames', 'cape', 'peignoir', 'traine']], jointsLumineux: ['joints E', 'joints E', []]
 };
 const LIGHT = new Set(['Bikini Squad', 'Monokini', 'Glamour Lingerie', 'Nightwear', 'Evening Elegance', 'Bunny Squadron']);
 const DEPTH = { coeur: 1.262, droit: 1.288, v: 1.3, plongeant: 1.2, licou: 1.3, carre: 1.305, bateau: 1.338 };
 
+// Couleur de sous-combinaison : jamais un ton de chair, qui la ferait paraître transparente.
+const fleshy = c => { const [r, g, b] = [16, 8, 0].map(k => c >> k & 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return M > 215 && d < 45 || M > 70 && r === M && d / M < 0.62 && d / M > 0.08 && (g - b) / (d || 1) > -0.55; };
+const CLOTH = new Set(['bas', 'collants', 'soutif', 'culotte', 'body', 'top', 'manches', 'leggings', 'corset', 'gilet', 'combi']);
+const skinny = c => { const [r, g, b] = [16, 8, 0].map(k => c >> k & 255), d = r - Math.min(g, b); return r > 110 && r >= g && g >= b && d / r > 0.13 && d / r < 0.6 && (g - b) / (d || 1) < 0.85; };
+const ORDER = n => (n === 'jupe' ? 0 : n === 'tablier' ? 2 : 1);
+const plain = (colors, slot) => (slot < 6 && fleshy(colors[slot]) ? [1, 0, 2].find(i => !fleshy(colors[i])) ?? 7 : slot);
+
 // Liste des pièces portées pour une tenue, un niveau et une héroïne.
 export function piecesOf(id, level, hero) {
   const c = COSTUMES[id], lines = parse(c.recipe).filter(a => a.on.includes(String(level))), has = n => lines.some(a => a.name === n), extra = (text, unless = []) => { if (!unless.some(has)) lines.push(...parse(text)); };
-  if (level === 0 && COVER[c.collection]) for (const a of parse(COVER[c.collection])) { const same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
+  if (level === 0 && COVER[c.collection]) for (const b0 of parse(COVER[c.collection])) { const a = b0.name === 'sous' ? { ...b0, slot: plain(c.colors, b0.slot) } : b0, same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'ceinture' && has('jupe') || a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
   if (level === 0 && !has('sous') && !has('combi')) extra('sous n');
+  // Version Tactical : ni collants chair ni étoffe couleur de peau, la tenue doit se lire comme couverte au premier regard.
+  if (level === 0) lines.forEach((a, i) => { if (!CLOTH.has(a.name)) return; if (a.slot === SLOT.skin) lines[i] = { ...a, slot: SLOT.noir }; else if (a.slot < 6 && skinny(c.colors[a.slot])) lines[i] = { ...a, slot: [0, 1, 2].find(k => !skinny(c.colors[k])) ?? SLOT.noir }; });
   if (!['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has)) extra('bottes n cuir y=0.3');
   // Sous-couche : toujours là, opaque, dessinée selon le décolleté.
   if (!has('soutif') && !has('body')) { const t = lines.find(a => a.name === 'corset' && !a.f.has('sous')) ?? lines.find(a => a.name === 'top') ?? lines.find(a => a.name === 'combi'), n = t?.k.neck ?? (t?.name === 'corset' ? 'coeur' : ''), d = t?.k.d ?? DEPTH[n] ?? 1.33; lines.push(...parse(`soutif B satin ${n === 'v' || n === 'plongeant' || n === 'licou' || has('chemise') || has('kimono') ? 'plongeant' : 'bandeau'} cache d=${Math.min(1.272, d - 0.014).toFixed(3)}`)); }
   if (!has('culotte') && !has('body')) lines.push(...parse('culotte B satin c=0.35 b=0.75'));
+  // Une culotte ne se porte jamais par-dessus un legging, un collant opaque ou la combinaison : elle passe dessous, ou devient un vrai short en version Tactical.
+  const tights = lines.find(a => a.name === 'collants'), dark = tights && tights.slot !== SLOT.skin && !(tights.slot < 6 && fleshy(c.colors[tights.slot]));
+  if (has('leggings') || has('sous') || dark) lines.forEach((a, i) => {
+    if (a.name !== 'culotte') return; const shown = level === 0 && c.recipe.includes('culotte') && !['jupe', 'short', 'pantalon', 'leggings', 'combi', 'kimono', 'peignoir'].some(has);
+    lines[i] = shown ? { ...a, name: 'short', f: new Set(['sport']), k: {} } : { ...a, f: new Set([...a.f, 'dessous']) };
+  });
+  // Le volant du corset disparaît sous une traîne ou un tablier.
+  if (has('traine') || has('tablier')) lines.forEach((a, i) => { if (a.name === 'corset' && a.f.has('volant')) lines[i] = { ...a, f: new Set([...a.f].filter(f => f !== 'volant')) }; });
   const s = SIGN[HEROES[hero]?.sig]; if (s) { const text = LIGHT.has(c.collection) ? s[1] : s[0], alt = s[2].some(has); if (!alt) lines.push(...parse(text)); else if (s[1] !== s[0] && !s[2].includes(parse(s[1])[0].name) && !has(parse(s[1])[0].name)) lines.push(...parse(s[1])); }
-  return lines;
+  // Tablier et cape se posent sur la jupe : elle se coud avant eux.
+  return lines.sort((a, b) => ORDER(a.name) - ORDER(b.name));
 }
 
 const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, border: 2, glow: 5, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
 const num = v => (typeof v === 'string' ? parseInt(v.replace('#', ''), 16) : v);
-const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 54 && Math.abs(hue) < 38 ? a.reduce((v, x, i) => v * 256 + Math.round(x * [0.66, 0.6, 0.58][i]), 0) : c; };
+const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 54 && Math.abs(hue) < 38 ? a.reduce((v, x, i) => v * 256 + Math.round(x * (a[2] > a[1] + 8 && a[0] > a[1] + 20 ? [0.8, 0.46, 0.56] : [0.58, 0.62, 0.72])[i]), 0) : c; };
 export function palette(id, hero, colors) {
   const p = COSTUMES[id].colors.slice(), h = HEROES[hero]; if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
-  // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit.
+  // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit. Un rose reste rose : le violet est réservé à Genesis.
   for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }

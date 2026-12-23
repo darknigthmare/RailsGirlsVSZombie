@@ -98,7 +98,7 @@ Toutes les pages de `docs/bible`, et surtout : héroïnes adultes et ça se voit
 ```
 npm test                                                   règles et données
 node tools/qa/studio.mjs sortie.png "kind=foe&ids=Z001"    un modèle seul (foe, pilot, weapon, platform, gen, map)
-node tools/qa/shots.mjs dossier 1 titre,jour1,boss         le jeu réel, scène par scène
+node tools/qa/skygame.mjs dossier 1                         le jeu réel, jours 1, 3, 6 et 10
 node tools/qa/play.mjs dossier clavier                     un vrai parcours au clavier
 node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss, la pluie, puis dix changements de carte ; sort 1 au-delà des seuils
 ```

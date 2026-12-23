@@ -17,7 +17,7 @@ export class UI {
   }
   // Applique thème, taille, contraste et palette à toute la page.
   settings() {
-    const o = this.app.options, d = document.documentElement; if (o.lang !== lang()) setLang(o.lang); d.lang = o.lang; d.dataset.theme = o.theme; d.dataset.palette = o.palette; d.dataset.contrast = o.contrast ? 'high' : 'normal'; d.dataset.hud = o.hud; d.dataset.calm = o.calm; d.dataset.subbox = o.subtitleBox ? 'on' : 'off'; d.dataset.motion = o.motion < 1 ? 'less' : 'full';
+    const o = this.app.options, d = document.documentElement; if (o.lang !== lang()) setLang(o.lang); d.lang = o.lang; d.dataset.theme = o.theme; d.toggleAttribute('data-big', o.text >= 150); d.dataset.palette = o.palette; d.dataset.contrast = o.contrast ? 'high' : 'normal'; d.dataset.hud = o.hud; d.dataset.calm = o.calm; d.dataset.subbox = o.subtitleBox ? 'on' : 'off'; d.dataset.motion = o.motion < 1 ? 'less' : 'full';
     d.style.setProperty('--text', o.text / 100); d.style.setProperty('--thumb', o.touchSize + 'px'); d.style.setProperty('--thumb-a', o.touchOpacity / 100); d.style.setProperty('--sub', o.subtitleSize / 100); this.hud.settings();
     for (const [k, s] of [['left', '◀'], ['right', '▶'], ['up', '▲'], ['down', '▼']]) { const b = $(`[data-do=${k}]`); if (b) { b.textContent = s; b.setAttribute('aria-label', t('act.' + k)); } } for (const b of $$('#touch [data-do]')) { const k = b.dataset.do; b.setAttribute('aria-label', t('act.' + k)); if (!['left', 'right', 'up', 'down'].includes(k)) b.textContent = t('touch.' + k); }
     const r = $('#rotate'); if (r) r.textContent = t('rotate');
@@ -41,15 +41,15 @@ export class UI {
   // Redessine sans perdre ni le défilement, ni le point de lecture.
   draw(first = false) {
     const { now: s, p, menu } = this; if (!s || this.closed) return; const active = menu.contains(document.activeElement) ? document.activeElement : null, key = active && [active.dataset.act, active.dataset.arg, active.dataset.in], at = active ? $$(FOCUS, menu).indexOf(active) : -1;
-    const scroll = first ? {} : Object.fromEntries($$('[data-scroll]', menu).map(n => [n.dataset.scroll, n.scrollTop])), top = menu.scrollTop, title = typeof s.title === 'function' ? s.title(this, p) : s.title && t(s.title);
+    const scroll = first ? {} : Object.fromEntries($$('[data-scroll],.left', menu).map(n => [n.dataset.scroll ?? 'left', n.scrollTop])), top = menu.scrollTop, title = typeof s.title === 'function' ? s.title(this, p) : s.title && t(s.title);
     menu.className = 'screen ' + (s.cls ?? 'full') + ' s-' + s.id; menu.innerHTML = s.view(this, p).raw; menu.setAttribute('aria-label', title || 'Dead Siege');
-    for (const n of $$('[data-scroll]', menu)) if (scroll[n.dataset.scroll]) n.scrollTop = scroll[n.dataset.scroll]; menu.scrollTop = first ? 0 : top; s.drawn?.(this, p, menu);
+    for (const n of $$('[data-scroll],.left', menu)) { const v = scroll[n.dataset.scroll ?? 'left']; if (v) n.scrollTop = v; } menu.scrollTop = first ? 0 : top; s.drawn?.(this, p, menu);
     if (first) { if (this.keys || document.activeElement === document.body) ($('[data-focus]:not(:disabled)', menu) ?? $('.go:not(:disabled)', menu) ?? $(FOCUS, menu))?.focus({ preventScroll: true }); if (title) this.tell(title); }
     else if (key) { const list = $$(FOCUS, menu); (list.find(n => (key[0] && n.dataset.act === key[0] && n.dataset.arg === key[1]) || (key[2] && n.dataset.in === key[2])) ?? list[Math.min(at, list.length - 1)])?.focus({ preventScroll: true }); }
     this.rail();
   }
   // Le wagon rejoint l'élément choisi : c'est la seule animation des menus (120 ms).
-  rail() { for (const r of $$('.tabs,.line', this.menu)) { const s = $('[aria-selected=true],[aria-current=true]', r); if (!s) continue; let w = $('.wagon', r); if (!w) { w = document.createElement('i'); w.className = 'wagon'; r.append(w); const b = this.wagon?.[r.className]; if (b) { w.style.cssText = b; void w.offsetWidth; } } w.style.cssText = `left:${s.offsetLeft}px;top:${s.offsetTop}px;width:${s.offsetWidth}px;height:${s.offsetHeight}px`; (this.wagon ??= {})[r.className] = w.style.cssText; } }
+  rail() { for (const r of $$('.tabs,.line', this.menu)) { const s = $('[aria-selected=true],[aria-current=true]', r); if (!s) continue; if (r.scrollWidth > r.clientWidth) r.scrollLeft = s.offsetLeft - 48; let w = $('.wagon', r); if (!w) { w = document.createElement('i'); w.className = 'wagon'; r.append(w); const b = this.wagon?.[r.className]; if (b) { w.style.cssText = b; void w.offsetWidth; } } w.style.cssText = `left:${s.offsetLeft}px;top:${s.offsetTop}px;width:${s.offsetWidth}px;height:${s.offsetHeight}px`; (this.wagon ??= {})[r.className] = w.style.cssText; } }
   act(name, arg, el) { const s = this.now; if (name === 'back') return this.back(); if (name === 'go') return this.go(arg); s?.on?.[name]?.(this, arg, el, this.p); }
 
   keydown(e) {

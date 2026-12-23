@@ -56,7 +56,7 @@ export const GEN_MODELS = {
     base(b, 2.6, 2.6, 0.2); b.plate('gold', circle(1.2, 8), 0.06, 0, { y: 0.24, rx: R }); b.rod('paint', 0.95, 0.4, 0, 0.42, 0, 0, 0, 0, 0.6, 8); b.rod('gold', 0.4, 0.2, 0, 0.7, 0, 0, 0, 0, 0.22, 16); around(4, 1.02, (x, z, a) => { b.slab('paint', [[-0.16, 0], [0.2, 0], [0.12, 1.2], [-0.35, 2.05], [-0.5, 2.05], [-0.16, 1.1]], 0.16, 0, { ry: R - a, x: x * 0.9, y: 0.2, z: z * 0.9, bevel: 0.03 }); b.slab('gold', [[-0.02, 0.1], [0.23, 0.05], [0.14, 1.2], [-0.33, 2.1], [-0.37, 2.0], [0.06, 1.12]], 0.06, 0, { ry: R - a, x: x * 0.92, y: 0.2, z: z * 0.92 }); }, Math.PI / 4); for (const [i, r] of [0.62, 0.76, 0.9].entries()) { const o = b.part('orbit', { at: [0, 1.55, 0], axis: i % 2 ? 'x' : 'y', rate: 0.6 + i * 0.35, tilt: [i * 0.7, 0, 0.3 * i], boost: 0 }); o.ring('gold', r, 0.022, 0, { y: 0, seg: 56 }); around(6, r, (x, y) => o.ball('g:9b6bff:2.8', 0.035, x, y, 0, 1, 1, 1, 8)); } } }
 };
 // Rang d'amélioration : anneaux lumineux, puis pièces de la branche choisie.
-const RANK = {
+export const RANK = {
   production: (b, r) => { for (let i = 0; i < r; i++) b.rod('g:ffe08a:2.2', 0.045, 0.34, -0.62 + i * 0.16, 0.36, 0.74).rod('steel', 0.055, 0.05, -0.62 + i * 0.16, 0.54, 0.74); },
   resistance: (b, r) => { for (let i = 0; i < r; i++) around(4, 0.94, (x, z, a) => b.plate('steel', [[-0.3, -0.09], [0.3, -0.09], [0.26, 0.09], [-0.26, 0.09]], 0.05, 0, { x, y: 0.26 + i * 0.2, z, ry: R - a, rx: 0 }), 0); },
   utilite: (b, r) => { for (let i = 0; i < r; i++) { b.rod('steel', 0.014, 0.8 + i * 0.22, 0.6 - i * 0.14, 0.6 + i * 0.1, 0.72); b.ball('g:8fe6ff:2.6', 0.036, 0.6 - i * 0.14, 1.02 + i * 0.21, 0.72, 1, 1, 1, 8); } }

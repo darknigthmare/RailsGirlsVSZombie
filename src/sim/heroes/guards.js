@@ -4,22 +4,22 @@ import { K, aimGen, aimPoint, alive, burst, chill, every, freeze, gap, heal, loc
 export default {
   Raven: {
     passive: { on: { genHit: (s, c) => { if (dist(s.pilot, c.gen) < 9.5 && Math.abs(s.pilot.x - c.gen.x) < 6) c.value *= 0.85; } } },
-    // Le blindage se déploie d'un coup : il renvoie ce qui touchait déjà le réseau, puis couvre les générateurs.
-    active: { seconds: 4, start: s => { const f = threat(s); if (f) burst(s, f, 5, 150 * skillPower(s), { source: 'skill', push: 4, stun: 0.6, kind: 'bulwark' }); }, effect: { stats: { noGrip: 1 }, on: { pilotHit: (s, c) => { c.value *= 0.3; }, genHit: (s, c) => { c.value *= 0.5; } } } },
-    signature: { seconds: 5, effect: { stats: { pierce: 2, fullPierce: 1, ignorePlates: 1, damage: (s, c) => (!c || c.source === 'main' ? 2.4 * signaturePower(s) - 1 : 0) } } },
+    // Le blindage se déploie d'un coup : il renvoie ce qui touchait déjà le réseau, puis couvre les générateurs. À l'abri, elle tire mieux.
+    active: { seconds: 4, start: s => { const f = threat(s); if (f) burst(s, f, 6, 260 * skillPower(s), { source: 'skill', push: 4, stun: 0.6, kind: 'bulwark' }); }, effect: { stats: { noGrip: 1, damage: 0.5, cooling: 0.3 }, on: { pilotHit: (s, c) => { c.value *= 0.3; }, genHit: (s, c) => { c.value *= 0.5; } } } },
+    signature: { seconds: 5, effect: { stats: { pierce: 2, fullPierce: 1, ignorePlates: 1, damage: (s, c) => (!c || c.source === 'main' ? 3.3 * signaturePower(s) - 1 : 0) } } },
     // Le carreau traverse tout ce qui suit l'envahisseur.
     defense: { damage: 900, use: (s, f, p) => { const at = local(s, f), l = Math.hypot(at.front, at.side) || 1; s.emit('line', { a: { x: s.pilot.x, y: 1.5, z: s.pilot.z }, b: { x: f.x, y: 1.2, z: f.z }, width: 0.2, element: null, kind: 'bolt' }); for (const o of targetable(s)) { const b = local(s, o), along = (b.front * at.front + b.side * at.side) / l, off = Math.abs(b.front * at.side - b.side * at.front) / l; if (o !== f && along > 0 && along < 30 && off < 0.8 + o.r) strike(s, o, 400 * p, { source: 'defend' }); } } }
   },
   Elena: {
     passive: { stats: { repairPrice: -0.15 } },
     // Le tour de clé profite aussi au canon : mieux réglé pendant 8 s.
-    active: { start: (s, input) => { const g = aimGen(s, input); if (g) heal(s, g, g.max * 0.15 * skillPower(s)); s.buff('H005-T', 8, { id: 'H005-T', stats: { damage: 0.5, cooling: 0.3 } }); } },
+    active: { start: (s, input) => { const g = aimGen(s, input); if (g) heal(s, g, g.max * 0.15 * skillPower(s)); s.buff('H005-T', 8, { id: 'H005-T', stats: { damage: 0.85, cooling: 0.4 } }); } },
     // Un seul miracle par partie. Ensuite, ou si rien n'est détruit, elle resserre les boulons de tout le réseau.
     signature: { seconds: 1, start: s => {
       const lost = s.gens.filter(g => g.hp <= 0).sort((a, b) => b.charge - a.charge)[0];
       if (lost && !K(s).miracle) { K(s).miracle = true; lost.hp = lost.max * Math.min(1, 0.4 * signaturePower(s)); s.lostToday = Math.max(0, (s.lostToday ?? 0) - 1); s.emit('revive', { gen: lost }); }
-      else for (const g of alive(s)) heal(s, g, g.max * 0.12 * signaturePower(s));
-      s.buff('H005-S', 8, { id: 'H005-S', stats: { fireRate: 0.6 } });
+      else for (const g of alive(s)) heal(s, g, g.max * 0.18 * signaturePower(s));
+      s.buff('H005-S', 8, { id: 'H005-S', stats: { fireRate: 0.8 } });
     } },
     defense: { damage: 480, text: 'clé à choc qui resserre aussi la plateforme', use: (s, f, p) => { heal(s, s.pilot, 6 * p); s.stun(f, 0.8); } }
   },

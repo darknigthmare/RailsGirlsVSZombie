@@ -82,8 +82,7 @@ export default class LastTrain extends Place {
       for (let n = first; n <= last; n++) { const r = regionAt(n * CHUNK + 1); if (r.kind === 'tunnel') { tun = r; continue; } if (r.kind === 'viaduct') via = r;
         const pool = this.pools[r.kind], v = pool.variants, want = ((n * 7) % v + v) % v; let o = pool.find(c => !c.visible && c.variant === want) ?? pool.find(c => !c.visible);
         if (!o) continue; o.visible = true; o.position.z = n * CHUNK - S; used[r.kind]++; }
-      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via; if (via) {
-        this.valley.position.z = (via.start + via.end) / 2 - S; }
+      if (via) this.uVia.value.set(via.start - base, via.end - base); else this.uVia.value.set(1e9, 1e9); this.valley.visible = !!via;
       const T0 = this.tube; T0.visible = !!tun; if (tun) { const a = tun.start - S, b = tun.end - S; T0.position.z = b; T0.scale.z = tun.end - tun.start; this.gate.visible = b < 14;
         this.gate.position.z = b; this.back.visible = a > -FAR; this.back.position.z = a; this.sky.shelter = [[-12, a, 12, b, 10]]; const n0 = Math.ceil((tun.start + 0.1) / 5); for (let i = 0;
         i < this.ribs.count; i++) { const m = Math.floor((S - 175) / 5) + i, on = m >= n0 && m * 5 < tun.end - 0.5; this.hold.position.set(0, on ? 0 : -500, m * 5 - S);
@@ -222,7 +221,7 @@ export default class LastTrain extends Place {
       k.rod(M.dark, 0.09, 5, e * 10.6, LOW + 3.9, e > 0 ? 3.75 : 18.75, 0, 0, 0, 0.06, 8); k.box(M.dark, 1, 0.1, 0.1, e * 10.1, LOW + 6.4, e > 0 ? 3.75 : 18.75, 0, 0, 0, 0.02);
         k.add(new T.SphereGeometry(0.22, 12, 9), g.warm, e * 9.7, LOW + 6.15, e > 0 ? 3.75 : 18.75); }
     k.box(M.stone, 15, 44, 5, 0, LOW - 23, 15, 0, 0, 0, 0.1); k.box(M.stone, 18, 2, 6.6, 0, LOW - 4.2, 15, 0, 0, 0, 0.1); for (let i = 0; i < 9; i++) {
-      const a = Math.PI * (i + 0.5) / 9; k.box(M.stone, 20, 1.2, 4.3, 0, LOW - 14.6 + Math.sin(a) * 12.4, 30 - Math.cos(a) * 12.4, -a + Math.PI / 2, 0, 0, 0); } if (v === 1) for (let i = 0;
+      const a = Math.PI * (i + 0.5) / 9; k.box(M.stone, 20, 1.2, 4.3, 0, LOW - 14.6 + Math.sin(a) * 12.4, 30 - Math.cos(a) * 12.4, a - Math.PI / 2, 0, 0, 0); } if (v === 1) for (let i = 0;
       i < 8; i++) k.add(rock(1, i + 3), M.stone, 9 + R() * 2.4, LOW - 0.1, 17 + R() * 4, R() * 6, R() * 6, 0, 0.3 + R() * 0.5);
   }
   // Ville abandonnée au bord des voies : façades serrées, quai couvert, château d'eau, quelques fenêtres encore chaudes.
@@ -258,7 +257,7 @@ export default class LastTrain extends Place {
     const geo = new T.CylinderGeometry(11.4, 11.4, 1, 36, 1, true, -Math.PI * 0.5 - 0.12, Math.PI + 0.24).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
       const tube = this.tube = this.mesh(geo, shell, 0, LOW - 0.2, 0); tube.frustumCulled = false; tube.receiveShadow = true;
     const rib = new Kit(); for (let i = 0; i < 14; i++) { const a = Math.PI * (i + 0.5) / 14;
-      rib.box(M.concrete, 2.6, 0.5, 0.7, -Math.cos(a) * 11.1, LOW - 0.2 + Math.sin(a) * 11.1, 0, 0, 0, a + Math.PI / 2, 0.06); } for (const e of [-1, 1]) { for (let j = 0; j < 4;
+      rib.box(M.concrete, 2.6, 0.5, 0.7, -Math.cos(a) * 11.1, LOW - 0.2 + Math.sin(a) * 11.1, 0, 0, 0, Math.PI / 2 - a, 0.06); } for (const e of [-1, 1]) { for (let j = 0; j < 4;
       j++) rib.box(j % 2 ? M.rubber : M.concrete, 0.09, 0.09, 5, e * 10.72, 2.2 + j * 0.26, 2.5, 0, 0, 0, 0); } const inst = (kit, n) => {
       const src = kit.build(new T.Group()), out = new T.Group(); out.count = n; const list = src.children.map(m => { const i = new T.InstancedMesh(m.geometry, m.material, n);
       i.frustumCulled = false; i.receiveShadow = true; out.add(i); return i; }); out.setMatrixAt = (i, x) => list.forEach(l => l.setMatrixAt(i, x)); out.instanceMatrix = {
@@ -271,7 +270,7 @@ export default class LastTrain extends Place {
       face.lineTo(17, 13.4); face.lineTo(17, LOW - 1); face.lineTo(r, LOW - 1); face.absarc(0, LOW - 0.2, r, 0, Math.PI, false); face.lineTo(-r, LOW - 1); k.add(new T.ExtrudeGeometry(face, {
       depth: 1.6, bevelSize: 0.15, bevelThickness: 0.15, bevelSegments: 2, curveSegments: 32 }), M.stone, 0, 0, -1.6);
     for (let i = 0; i < 21; i++) { const a = Math.PI * (i + 0.5) / 21; k.box(M.concrete, 1.6, 1.7, 1, -Math.cos(a) * (r + 0.75), LOW - 0.2 + Math.sin(a) * (r + 0.75),
-      0.25 + (i === 10 ? 0.25 : 0), 0, 0, a + Math.PI / 2, 0.09); } for (const e of [-1, 1]) { k.box(M.stone, 2.6, 17.4, 2.8, e * 15.6, LOW + 7.6, 0, 0, 0, 0, 0.12);
+      0.25 + (i === 10 ? 0.25 : 0), 0, 0, Math.PI / 2 - a, 0.09); } for (const e of [-1, 1]) { k.box(M.stone, 2.6, 17.4, 2.8, e * 15.6, LOW + 7.6, 0, 0, 0, 0, 0.12);
       k.box(M.concrete, 3.2, 0.7, 3.4, e * 15.6, LOW + 16.6, 0, 0, 0, 0, 0.1); k.box(snow, 3, 0.4, 3.2, e * 15.6, LOW + 17.1, 0, 0, 0, 0, 0.18);
       k.box(M.dark, 0.5, 0.9, 0.5, e * 13.4, 4.4, 0.6, 0, 0, 0, 0.08); k.box(g.warm, 0.34, 0.6, 0.34, e * 13.4, 4.4, 0.72, 0, 0, 0, 0);
       } k.box(M.concrete, 19, 0.6, 2.2, 0, 14.8, 0, 0, 0, 0, 0.1); k.box(snow, 18.6, 0.45, 2, 0, 15.3, 0, 0, 0, 0, 0.2);
@@ -306,7 +305,11 @@ export default class LastTrain extends Place {
     const floor = pbr({ color: 0xffffff, roughness: 0.9 }, { key: 'M007 vallée', bump: 0.02, vary: 0, grime: 0, pars: 'uniform float uS;', uniforms: {
       uS: this.uS }, color: `vec2 lp=vec2(vW.x,vW.z+uS);float river=abs(vW.x*.05+sin(lp.y*.03)*.6+fbm2(lp*.03)*2.-1.);float ice=smoothstep(.34,.26,river);
       float wood=smoothstep(.45,.62,fbm2(lp*.045))*smoothstep(.35,.6,n2(lp*.7));diffuseColor.rgb=mix(vec3(.50,.57,.70),vec3(.03,.045,.05),wood*.9);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); this.valley = this.mesh(new T.PlaneGeometry(520, 420).rotateX(-Math.PI / 2), floor, 0, -44, 0);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24),ice);gDetail=wood;` }); const bowl = new T.PlaneGeometry(1100, 330, 60, 30).rotateX(-Math.PI / 2), bp = bowl.attributes.position;
+    // Cuvette fixe : le fond défile par la matière (uS), les bords remontent jusqu'au pied des montagnes.
+    const up = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < bp.count; i++) { const x = Math.abs(bp.getX(i)), z = 80 - bp.getZ(i); bp.setY(i, 46 * Math.max(up(120, 205, z), up(110, 330, x)) + Math.sin(x * 0.05 + z * 0.03) * 2.5); }
+    bowl.computeVertexNormals(); this.valley = this.mesh(bowl, floor, 0, -44, -80);
       this.valley.visible = false;
   }
 }

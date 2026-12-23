@@ -122,3 +122,16 @@ test('boutique : l’armure se répare au prix affiché, sinon le bouton est gri
   g.credits = had; assert.ok(had >= cost); assert.doesNotMatch(show(), /disabled/); assert.ok(show().includes(String(cost))); SCREENS.shop.on.armor(ui); assert.equal(g.armorHp, 100); assert.equal(g.credits, had - cost);
   const r = await replay(j.text(g), worn, STEP, undefined, undefined, COMMANDS); assert.equal(r.game.armorHp, 100); assert.equal(r.game.credits, g.credits);
 });
+
+test('les jauges de générateur restent dans leur cadre, en combat comme dans l’aperçu des options', () => {
+  assert.match(readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8'), /:is\(\.h-gens, \.sample\) \.gen \{ position: relative/);
+});
+
+test('Twin Reaper : l’évolution de la deuxième arme se choisit, part en jeu, et seulement là', () => {
+  setLang('fr'); globalThis.innerWidth = 1280; const profile = new Profile(), options = { ...defaults(), platform: 'T005', secondWeapon: 'W002' }; let sent = null; profile.data.platforms = [...new Set([...profile.data.platforms, 'T005'])]; profile.data.weapons.W002 = { ...profile.data.weapons.W001, level: 5 };
+  const app = { profile, options, config: {}, controls: { key: a => a }, scene3d() {}, choose(k, v) { options[k] = v; }, start(c) { sent = c; } }, p = { tab: 'platform' }, ui = { app, p, stack: [{}], now: SCREENS.loadout, draw() {} }, [first, next] = bible.weapons.W002.evolutions;
+  const show = () => SCREENS.loadout.view(ui, p).raw, tag = id => show().match(new RegExp(`<button[^>]*data-act="evolve2" data-arg="${id}"[^>]*>`))[0]; assert.doesNotMatch(tag(first.id), /disabled/); assert.match(tag(next.id), /disabled/);
+  SCREENS.loadout.on.evolve2(ui, first.id); assert.match(tag(first.id), /aria-pressed="true"/); SCREENS.loadout.on.launch(ui, '', null, p); assert.deepEqual([sent.secondWeapon, sent.secondEvolution], ['W002', first.id]);
+  const g = new Siege(live(profile, prepare(profile, { seed: 3, hero: 'Ashley', weapon: 'W001', platform: 'T005', map: 'M001', mode: 'MODE001', ...sent }))); assert.equal(g.config.secondEvolution, first.id); g.startDay(); assert.equal(g.stowed.evolution, first.id);
+  options.secondWeapon = null; assert.equal(SCREENS.loadout.view(ui, p).raw.includes('aria-pressed="true" ><span><b>' + first.name), false); options.platform = 'T001'; assert.doesNotMatch(show(), /evolve2/); SCREENS.loadout.on.launch(ui, '', null, p); assert.equal(sent.secondEvolution, undefined);
+});

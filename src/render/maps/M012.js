@@ -30,7 +30,7 @@ export default class Lazarus extends Place {
     this.sky = {
       hours: [[1, { sun: [0.25, 0.75, -0.6], sunColor: [1.15, 1.2, 1.3], zenith: [0.05, 0.055, 0.065], horizon: [0.16, 0.15, 0.19], night: 0.3 }]], indoor: true, room: {
         up: [0.24, 0.27, 0.32], side: [0.10, 0.095, 0.13], close: 1 },
-      light: 0.5, fill: 0.3, fillColor: [0.85, 0.92, 1], ambient: 0.45, env: 0.7, fog: 0.3, fogTop: 8, fogColor: [0.07, 0.055, 0.115], fogMix: 0.8, moon: false, genesis: 0.6,
+      light: 0.5, fill: 0.3, fillColor: [0.85, 0.92, 1], ambient: 0.45, env: 0.7, fog: 0.18, fogTop: 8, fogColor: [0.07, 0.055, 0.115], fogMix: 0.8, moon: false, genesis: 0.6,
         shadow: 24, rays: 0.3, floor: [0.2, 0.2, 0.23],
       look: { shadow: [0.99, 0.97, 1.07], light: [1.0, 1.01, 1.02], sat: 1.14, exposure: 1.08 }
     };
@@ -53,8 +53,8 @@ export default class Lazarus extends Place {
     this.build(k); this.build(s); this.doors(M); this.shutters(M);
 
     // --- Lumières ----------------------------------------------------------------------------------
-    this.white = [[-9, -9], [9, -9], [0, -16]].map(([x, z]) => this.point(0xdcebff, 70, 26, x, 8.6, z)); this.glowing = this.point(0x8a2cff, 850, 46, 0, 8.5, -37);
-      this.under = this.point(0xa64bff, 190, 24, 0, 2.4, -28); this.red = this.point(0xff2416, 0, 34, 0, 7.5, -5);
+    this.white = [[-9, -9], [9, -9], [0, -16]].map(([x, z]) => this.point(0xdcebff, 70, 26, x, 8.6, z)); this.glowing = this.point(0x8a2cff, 330, 46, 0, 8.5, -37);
+      this.under = this.point(0xa64bff, 80, 24, 0, 2.4, -28); this.red = this.point(0xff2416, 0, 34, 0, 7.5, -5);
     this.add(motes({ count: q ? 260 : 120, at: [0, 4, -14], box: [38, 8, 30], size: 0.03, color: [0.9, 0.92, 1], power: 0.5, vel: [0.04, -0.03, 0.05], twinkle: 0.4 }));
     this.add(motes({ count: q ? 160 : 80, at: [0, 5, -34], box: [34, 10, 18], size: 0.06, color: [0.65, 0.25, 1], power: 2, vel: [0, 0.22, 0.06], sway: 0.7, twinkle: 0.7 }));
     const cones = DOORS.map(d => ({ from: [d.x * 0.7, 5.4, WALL - 7], to: [d.x * 1.06, 0.1, WALL + 11], r0: 1.4, r: 3.6, color: 0x9a45ff, power: 2 }));
@@ -181,7 +181,7 @@ export default class Lazarus extends Place {
       vertexShader: 'varying vec3 w,o;void main(){o=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w,o;
       uniform float uTime,uBeat;${NOISE}${FOG}void main(){float a=atan(o.x,-o.z),y=o.y;vec2 p=vec2(a*2.6,y*.28-uTime*.05);float n=fbm2(p+fbm2(p*1.7+uTime*.04)*1.4);
       float ray=.6+.5*n2(vec2(a*9.+n*2.,uTime*.12));float core=exp(-a*a*1.5);vec3 c=mix(vec3(.10,.012,.30),vec3(.85,.16,2.1),smoothstep(.25,.8,n))*ray;
-      c+=vec3(2.6,.9,5.2)*core*(.45+.6*uBeat)*smoothstep(-10.,3.,y+4.);c*=.5+.55*uBeat;c*=smoothstep(-10.5,-6.,y)*.7+.5;gl_FragColor=vec4(airFog(c*1.7,w,cameraPosition),1.);}` });
+      c+=vec3(2.6,.9,5.2)*core*(.45+.6*uBeat)*smoothstep(-10.,3.,y+4.);c*=.5+.55*uBeat;c*=smoothstep(-10.5,-6.,y)*.7+.5;gl_FragColor=vec4(airFog(c*1.15,w,cameraPosition),1.);}` });
     const h = y1 - y0; this.mesh(new T.CylinderGeometry(r, r, h, 48, 1, true), inner, x, (y0 + y1) / 2, z);
     const H = this.heart = new T.Group(), flesh = new T.ShaderMaterial({ uniforms: { ...G, uBeat: this.beat }, vertexShader: `varying vec3 n,w,o;uniform float uTime,uBeat;
       ${NOISE}void main(){o=position;vec3 p=position+normal*(n3(position*1.3+vec3(0.,uTime*.12,0.))-.5)*.28*(1.+uBeat*.8);n=mat3(modelMatrix)*normal;w=(modelMatrix*vec4(p,1.)).xyz;
@@ -198,7 +198,7 @@ export default class Lazarus extends Place {
       j++) { cv.getPoint(j / 22, c); const f = 1 - j / 22 * 0.82; for (let m = 0; m <= 7; m++) { const n = j * 8 + m;
       gp.setXYZ(n, c.x + (gp.getX(n) - c.x) * f, c.y + (gp.getY(n) - c.y) * f, c.z + (gp.getZ(n) - c.z) * f); } } rk.add(g2, flesh); } this.build(rk, H); H.position.set(x, 10.8, z);
       this.add(H);
-    H.userData.light = { color: new T.Color(0x9a3cff), power: 900, radius: 40 };
+    H.userData.light = { color: new T.Color(0x9a3cff), power: 260, radius: 40 };
     const front = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...G, uBeat: this.beat }, vertexShader: `varying vec3 n,w,o;
       void main(){o=position;n=mat3(modelMatrix)*normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, fragmentShader: `varying vec3 n,w,o;
       uniform float uTime,uBeat;${NOISE}void main(){float f=pow(1.-abs(dot(normalize(n),normalize(cameraPosition-w))),3.);float a=atan(o.x,o.z)*7.4;float b=0.;for(int i=0;i<3;

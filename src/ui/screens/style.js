@@ -50,7 +50,7 @@ export const wardrobe = {
     return { kind: 'pilot', set: p.set ?? 'rose', margin: { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 320 : innerWidth * 0.3 }, viewKey: 'dress' + (p.face ? 'face' : ''), glide: true, view, list: [{ hero: p.hero, look: p.look, pose: p.pose ?? null, aim: !!p.drive }] };
   },
   view(ui, p) {
-    const tab = p.tab ??= 'costume', w = store(ui), list = [['costume', t('dress.costume')], ['hair', t('dress.hair')], ['colors', t('dress.colors')], ['level', t('set.level')], ['saved', t('dress.saved'), `${w.saved.length} / ${SAVED}`]];
+    const tab = p.tab ??= 'costume', w = store(ui), list = [['costume', t('dress.costume')], ['hair', t('dress.hair')], ['colors', t('dress.colors')], ['level', t('dress.level')], ['saved', t('dress.saved'), `${w.saved.length} / ${SAVED}`]];
     return h`${head(ui, t('menu.wardrobe'), purse(ui, ['R07', 'R01']))}<div class="left"><div class="row tight"><select data-in="hero" aria-label="${t('load.hero')}">${heroes(p.hero)}</select>
       ${button('drive', t('dress.drive'), { cls: `ghost small ${p.drive ? 'on' : ''}` })}${button('random', t('dress.random'), { cls: 'ghost small' })}</div>${tabs(t('menu.wardrobe'), list, tab)}${this[tab](ui, p, w)}</div>
       <aside class="right"><div class="panel">${this.sheet(ui, p, w)}</div></aside>`;

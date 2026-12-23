@@ -1,4 +1,5 @@
 // Chef d'orchestre : charge ce qu'il faut, relie règles, image, son et interface, et tient la boucle.
+import { prepareConfig } from './sim/modes/index.js';
 import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
@@ -34,6 +35,8 @@ import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
 const STREAM = import.meta.glob('./render/stream/index.js'), HUB = import.meta.glob('./ui/elysium/index.js'); // chargé seulement quand on y entre
+// Premier lancement : le niveau vient d'un petit test de la machine, gardé ensuite. Sans lui, Haute sur ordinateur et Basse au tactile.
+async function startTier(renderer) { try { return (await Object.values(STREAM)[0]()).Stream.firstTier(renderer, touch); } catch { return touch ? 0 : 2; } }
 const query = new URLSearchParams(location.search), STORE = 'dead-siege-options', RUN = 'dead-siege-run', touch = matchMedia('(pointer:coarse)').matches;
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = s => { try { return JSON.parse(s ?? 'null'); } catch { return null; } };
@@ -58,8 +61,8 @@ class App {
   get saved() { return this.savedRun ??= parse(read(RUN)); }
 
   async init() {
-    this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? (touch ? 0 : 2) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     const renderer = this.renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
+    this.tier = query.has('q') ? Math.min(3, Number(query.get('q'))) : options.quality === 'auto' ? await startTier(renderer) : options.quality; this.graphics = graphicsOf(options, this.tier); this.built = this.tier; const q = this.quality = Math.min(2, this.tier);
     this.top = this.maxRatio(); this.ratio = Number(query.get('ratio')) || this.top; renderer.setPixelRatio(this.ratio); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; document.body.prepend(renderer.domElement); matterInit(renderer, q);
     renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.store(); this.fail(); });
     const scene = this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
@@ -103,7 +106,7 @@ class App {
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, copy: o.hero === 'Aurora' ? o.copy : null, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, copy: o.hero === 'Aurora' ? o.copy : null, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, mode: 'MODE001', ...config }; return prepare(this.profile, prepareConfig(c)); } // prepareConfig : le mode choisit sa carte et ses contraintes quand la configuration n'en dit rien
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }

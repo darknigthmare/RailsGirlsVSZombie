@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { attribute, sibling } from './geometry.js';
 import { twin, follow } from './twin.js';
+import { OMBRE } from './layers.js';
 
 const frustum = new T.Frustum(), clip = new T.Matrix4(), ball = new T.Sphere(), eye = new T.Vector3(), SMALL = 0.35, IDENTITY = new T.Matrix4();
 // Pixels couverts par un mètre à la distance d. Une caméra orthographique (ombres) a une échelle fixe.
@@ -33,7 +34,7 @@ export class StaticBatch extends T.BatchedMesh {
     this._multiDrawCount = n; if (main) this.shown = tris / 3; this.tris = tris / 3;
   }
   // L'appel au prototype laisse passer les modules (lumière) qui s'y accrochent.
-  onBeforeRender(renderer, scene, camera, ...more) { T.Object3D.prototype.onBeforeRender.call(this, renderer, scene, camera, ...more); this.select(camera, camera === this.eyeCamera, this.height, camera === this.eyeCamera ? 1 : 2); }
+  onBeforeRender(renderer, scene, camera, ...more) { T.Object3D.prototype.onBeforeRender.call(this, renderer, scene, camera, ...more); this.select(camera, camera === this.eyeCamera, this.height, camera === this.eyeCamera ? 1 : 3); }
   onBeforeShadow(renderer, object, camera, shadow) { this.select(shadow, false, 1024, 1.5); }
   // Ajoute des niveaux calculés après coup, dans la place réservée en fin d'index : seule cette plage est renvoyée à la carte graphique.
   addLevels(lists) {
@@ -41,6 +42,18 @@ export class StaticBatch extends T.BatchedMesh {
     if (this.used > first) { ix.addUpdateRange(first, this.used - first); ix.needsUpdate = true; }
   }
   dispose() { this.geometry.dispose(); this._matricesTexture?.dispose(); this._indirectTexture?.dispose(); this.dispatchEvent({ type: 'dispose' }); return this; }
+}
+
+// Ombre du décor réuni : une seule forme, sans couleur ni relief, pour toutes les matières. Chaque plage suit celle dont elle est la doublure (cachée, déplacée) sans rien recopier.
+const plainCaster = b => b.castShadow && !b.material.alphaTest && !b.material.alphaMap && !b.material.alphaToCoverage;
+export function shadeOf(batches) {
+  const sides = new Map(), out = []; for (const b of batches) if (plainCaster(b)) { const k = `${b.material.shadowSide}|${b.material.side}`; if (!sides.has(k)) sides.set(k, []); sides.get(k).push(b); }
+  for (const list of sides.values()) {
+    if (list.length < 2) continue; let nv = 0, ni = 0; for (const b of list) { nv += b.geometry.attributes.position.count; ni += b.used; } const place = new Float32Array(nv * 3), index = new Uint32Array(ni), parts = []; let v = 0, i = 0;
+    for (const b of list) { const from = i, src = b.geometry.index.array; place.set(b.geometry.attributes.position.array.subarray(0, b.geometry.attributes.position.count * 3), v * 3); for (let k = 0; k < b.used; k++) index[i++] = src[k] + v; for (const p of b.parts) parts.push(Object.assign(Object.create(p), { start: p.start + from, levels: p.levels?.map(l => ({ ...l, start: l.start + from })) })); v += b.geometry.attributes.position.count; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(place, 3)); g.setIndex(new T.BufferAttribute(index, 1)); const m = new T.MeshBasicMaterial({ side: list[0].material.side }); m.shadowSide = list[0].material.shadowSide;
+    const s = new StaticBatch(m, g, parts, ni); s.name = 'ombre du décor'; s.castShadow = true; s.receiveShadow = false; s.userData.keep = true; s.layers.set(OMBRE); s.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); for (const b of list) b.castShadow = false; out.push(s);
+  } return out;
 }
 
 const rel = new T.Matrix4(), inv = new T.Matrix4();
@@ -53,7 +66,7 @@ export function fixed(o, f) { if (o.userData.streamed) return; f(o); for (const 
 
 export class Scenery {
   // root : groupe racine d'une carte. Les objets déjà à leur place (sans décalage par rapport à la racine) sont réunis ; les autres restent tels quels.
-  constructor(root, pool, { cell = 12, camera, detail = true } = {}) { this.root = root; this.pool = pool; this.cell = cell; this.camera = camera; this.detail = detail; this.batches = []; this.links = []; this.gone = false; this.state = 'attente'; }
+  constructor(root, pool, { cell = 12, camera, detail = true } = {}) { this.root = root; this.pool = pool; this.cell = cell; this.camera = camera; this.detail = detail; this.batches = []; this.shades = []; this.links = []; this.gone = false; this.state = 'attente'; }
   async build(report) {
     this.root.updateWorldMatrix(true, true); inv.copy(this.root.matrixWorld).invert(); const sets = new Map(); this.state = 'découpe';
     // Un état caché (décor intact, fissuré, détruit) est pris aussi : il s'affichera d'un coup, sans construction.
@@ -80,11 +93,11 @@ export class Scenery {
       const attributes = {}; for (const k of ['position', 'normal', 'color']) if (A[k]) { const s = A[k].itemSize, a = new Float32Array(back.length * s), src = A[k].array; back.forEach((v, q) => { for (let c = 0; c < s; c++) a[q * s + c] = src[v * s + c]; }); attributes[k] = { array: a, size: s }; }
       const lists = await this.pool.run('partLevels', { attributes, index, parts, steps: [{ ratio: 0.5, error: 0.02 }, { ratio: 0.2, error: 0.08 }, { ratio: 0.06, error: 0.3 }] }, { rank: 2, move: [index.buffer, ...Object.values(attributes).map(a => a.array.buffer)] });
       if (this.gone) return; if (!found.has(b)) found.set(b, []); lists.forEach((l, k) => { found.get(b)[ids[k]] = l.map(q => ({ index: q.index.map(v => back[v]), error: q.error })); }); report?.(++done / work.length);
-    })); if (this.gone) return; this.ready = [...found].map(([b, l]) => [b, b.parts.map((_, i) => l[i] ?? [])]);
+    })); if (this.gone) return; this.ready = [...found].map(([b, l]) => [b, b.parts.map((_, i) => l[i] ?? [])]); this.fine = true;
   }
   // À appeler une fois par image, avant le rendu : suit la visibilité, la place et la matière des objets d'origine.
   sync() {
-    if (this.ready?.length) { const [b, l] = this.ready.pop(); b.addLevels(l); } // un lot par image : le renvoi des tampons ne fait pas d'à-coup
+    if (this.ready?.length) { const [b, l] = this.ready.pop(); b.addLevels(l); } else if (this.fine) { this.fine = false; this.shades = shadeOf(this.batches); for (const s of this.shades) { this.root.add(s); s.updateMatrixWorld(true); } } // un lot par image : le renvoi des tampons ne fait pas d'à-coup
     for (const b of this.batches) follow(b.base, b.material); inv.copy(this.root.matrixWorld).invert(); const owners = new Map();
     for (const l of this.links) {
       if (l.free) continue; const { m } = l, o = m.parent; let on = !!o && m.visible;
@@ -98,5 +111,5 @@ export class Scenery {
   release(l) { l.free = true; l.m.layers.mask = l.mask; this.toggle(l, false); }
   each(f) { for (const b of this.batches) for (const p of b.parts) f(p, b); }
   // Les originaux reprennent la main : quitter le streaming en cours de partie ne vide pas la rue.
-  dispose() { this.gone = true; for (const l of this.links) l.m.layers.mask = l.mask; for (const b of this.batches) { b.removeFromParent(); b.dispose(); } this.batches = []; this.links = []; this.ready = null; }
+  dispose() { this.gone = true; for (const l of this.links) l.m.layers.mask = l.mask; for (const b of this.batches) { b.removeFromParent(); b.dispose(); } for (const s of this.shades) { s.removeFromParent(); s.material.dispose(); s.customDepthMaterial.dispose(); s.dispose(); } this.shades = []; this.batches = []; this.links = []; this.ready = null; }
 }
