@@ -1,6 +1,6 @@
 // Squelette, cinématique inverse des bras et des jambes, chaînes souples des cheveux.
 import * as T from 'three';
-import { JOINTS, NAMES, ARMDIR, FINGERS } from './body.js';
+import { JOINTS, NAMES, ARMDIR, FINGERS, HALF } from './body.js';
 
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, _e = new T.Euler(), _m = new T.Matrix4();
 export const quat = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(_e.set(x * D, y * D, z * D, 'YXZ'));
@@ -27,19 +27,20 @@ export class Rig {
       // Bras : cible du poignet dans un repère (h bassin, c buste, k tête, w sol), coude orienté par un pôle.
       const a = p[n] ?? {}, fr = a.in ?? 'c', F = { h: ['hips', R.hips], c: ['chest', R.chest], k: ['head', R.head] }[fr], loc = (x, scale = S) => v(x[0] * s * scale, x[1] * scale, x[2] * scale), dirW = x => { const d = v(x[0] * s, x[1], x[2]).normalize(); return F ? d.applyQuaternion(W[F[0]]) : d; };
       const at = a.at ?? [0.235, -0.36, 0.03], target = F ? loc(at).applyQuaternion(W[F[0]]).add(P[F[0]]) : a.world ? v(...a.world) : loc(at), pole = dirW(a.pole ?? [0.55, -0.25, -0.8]);
-      let q = id(), sh; for (let i = 0; i < 2; i++) { put('clav' + n, q); sh = v().subVectors(R['arm' + n], R['clav' + n]).applyQuaternion(W['clav' + n]).add(P['clav' + n]); if (i) break; const d = v().subVectors(target, sh).applyQuaternion(W.chest.clone().invert()).normalize(), up = Math.max(0, d.y + 0.25), fw = Math.max(0, d.z), inn = Math.max(0, -d.x * s); q = quat(0, -s * (fw * 10 + inn * 12), s * up * 26); }
+      let q = id(), sh; for (let i = 0; i < 2; i++) { put('clav' + n, q); sh = v().subVectors(R['arm' + n], R['clav' + n]).applyQuaternion(W['clav' + n]).add(P['clav' + n]); if (i) break; const d = v().subVectors(target, sh).applyQuaternion(W.chest.clone().invert()).normalize(), up = Math.max(0, d.y + 0.25), fw = Math.max(0, d.z), inn = Math.max(0, -d.x * s); q = quat(0, -s * (fw * 10 + inn * 12), s * (up * 24 + Math.max(0, up - 0.55) * 22)); }
       const ik = this.limb(sh, target, pole, this.len.up, this.len.fo); const rd = v(ARMDIR[0] * s, ARMDIR[1], 0), rb = basis(rd, v(0, 0, 1)), wu = basis(ik.u, ik.bend).multiply(rb.clone().invert()), wf0 = basis(ik.f, ik.bend).multiply(rb.clone().invert());
       let wh = wf0; if (a.f || a.p) { const f = a.f ? dirW(a.f) : ik.f.clone(), palm = a.p ? dirW(a.p) : v(-s, 0, 0); wh = basis(f, palm).multiply(basis(rd, v(-0.75 * s, -0.66, 0)).invert()); } else if (a.wrist) wh = wf0.clone().multiply(quat(...a.wrist.map((x, i) => (i ? x * s : x))));
       // La torsion se répartit entre l'avant-bras et le poignet.
       const rel = wf0.clone().invert().multiply(wh), ax = rd, dp = rel.x * ax.x + rel.y * ax.y + rel.z * ax.z, tw = new T.Quaternion(ax.x * dp, ax.y * dp, ax.z * dp, rel.w); if (tw.lengthSq() < 1e-6) tw.identity(); else tw.normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w); const half = id().slerp(tw, 0.55), wf = wf0.clone().multiply(half);
       const set = (m, q2) => { const par = JOINTS[m][0]; put(m, W[par].clone().invert().multiply(q2)); }; set('arm' + n, wu); set('fore' + n, wf); set('hand' + n, wh);
-      const H = HANDS[a.hand ?? 'souple'], axis = v(0, 0, -s); FINGERS.forEach((f, i) => { const g = H[0][i] * D, sp = (H[2] ?? 0) * (1.5 - i) * D * s; const nx = v(0.75 * s, 0.66, 0); out[f.n + 'A' + n] = new T.Quaternion().setFromAxisAngle(nx, -sp).multiply(new T.Quaternion().setFromAxisAngle(axis, g * 0.95)); out[f.n + 'B' + n] = new T.Quaternion().setFromAxisAngle(axis, g * 1.05); });
+      const H = HANDS[a.hand ?? 'souple'], axis = v(0, 0, -s); FINGERS.forEach((f, i) => { const g = H[0][i] * D, sp = (H[2] ?? 0) * (1.5 - i) * D * s; const nx = v(0.75 * s, 0.66, 0); out[f.n + 'A' + n] = new T.Quaternion().setFromAxisAngle(nx, -sp).multiply(new T.Quaternion().setFromAxisAngle(axis, g * 0.86)); out[f.n + 'B' + n] = new T.Quaternion().setFromAxisAngle(axis, g * (g > 0 ? 1.06 : 0.6)); out[f.n + 'C' + n] = new T.Quaternion().setFromAxisAngle(axis, g * (g > 0 ? 0.62 : 0.2)); });
       const th = H[1] * D, tx = v(0.55 * s, 0.35, -0.75 * 1).normalize(); out['pouceA' + n] = new T.Quaternion().setFromAxisAngle(tx, -th * 0.7 * s); out['pouceB' + n] = new T.Quaternion().setFromAxisAngle(v(0.7 * s, 0.6, 0.1).normalize(), th * 0.9 * s);
       // Jambe : cheville visée dans le repère du sol, genou vers l'avant.
       const g = p[n + 'F'] ?? {}, pt = g.at ?? [0.075, 0, 0], yaw = g.yaw ?? 8, pitch = (g.pitch ?? 0), hp = v().subVectors(R['leg' + n], R.hips).applyQuaternion(W.hips).add(P.hips), fq = quat(0, s * yaw, 0).multiply(quat(pitch, 0, (g.roll ?? 0) * s)), ankle = v(pt[0] * s * S, pt[1] * S + (g.free ? 0 : heel.ankle), pt[2] * S);
       if (g.in === 'h') ankle.copy(v(pt[0] * s * S, pt[1] * S, pt[2] * S).applyQuaternion(W.hips).add(P.hips)); else if (pitch && !g.free) { const ball = v(0, -heel.ankle, 0.1 * S), r = ball.clone().applyQuaternion(quat(0, s * yaw, 0)), r2 = ball.applyQuaternion(fq); ankle.add(r).sub(r2); }
       const kp = v(...(g.knee ?? [0.14, 0, 1]).map((x, i) => (i ? x : x * s))).normalize(), lk = this.limb(hp, ankle, kp, this.len.th, this.len.sh), ld = v(0, -1, 0), lb = basis(ld, v(0, 0, -1)).invert();
       set('leg' + n, basis(lk.u, lk.bend).multiply(lb)); set('shin' + n, basis(lk.f, lk.bend).multiply(lb)); set('foot' + n, fq.multiply(quat(heel.pitch, 0, 0))); out['toe' + n] = quat(-heel.pitch - Math.max(0, pitch) * (g.free ? 0 : 0.8), 0, 0);
+      for (const [h, k] of HALF) out[h + n] = id().slerp(out[k + n], 0.5);
     }
     return out;
   }

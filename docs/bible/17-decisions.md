@@ -62,6 +62,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D70 | Dire non pendant une romance | Prévu page 11, sans scène écrite | Le neuvième moment de chaque romance propose un refus joué, à sa voix. Il rapporte autant que les autres réponses, passe la relation en amitié, et le moment se rejoue sans gain ni perte si le joueur change d'avis | Dire non sans rien perdre doit être une vraie réponse, pas une absence de réponse | À confirmer |
 | D71 | Fin des romances et contenu adulte (suite de D65) | Une seule fin pour tous | Deux fins par scène : contenu adulte coupé, la scène s'arrête à la complicité ; actif, elle va jusqu'au baiser et à la porte qui se ferme. Mêmes gains, aucun souvenir perdu en passant de l'une à l'autre | Une option de confort ne doit ni punir ni récompenser | À confirmer |
 | D72 | « La suite » | Dix moments par héroïne | Un onzième moment par héroïne, deux soirs après le dixième, en version amitié et en version romance. Il cite les choix déjà faits. Les 200 événements de la bible ne changent pas | Un arc a besoin d'un lendemain ; il donne au palier A5 plus qu'une seule scène | À confirmer |
+| D75 | Silhouettes des pilotes | Huit gabarits partagés | Chaque héroïne garde son gabarit MOR et reçoit ses propres écarts de carrure, taille, hanches et membres, plus une attente et une victoire à elle | Trois héroïnes d'un même gabarit se confondaient de loin ; toujours adultes, sans effet en jeu | À confirmer |
 
 ## Ce que cette édition a inventé
 
