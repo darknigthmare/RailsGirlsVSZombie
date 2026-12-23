@@ -116,7 +116,7 @@ export class Stream {
   // Qualité : appelé une fois par image par main.js. Change app.ratio et les paliers ; rien d'autre.
   adapt(dt, app = this.app) {
     if (document.hidden || !this.last) return; const opts = app.options ?? {}, g = opts.graphics ?? {}, auto = opts.quality === 'auto' || opts.quality === undefined; if (!auto) return; const boss = app.game?.phase === 'boss', fixed = {}; for (const k of ORDER) if (g[k] !== undefined && g[k] !== 'auto') fixed[k] = true;
-    const r = decide(this.quality, { cpu: this.last.cpu, gpu: this.last.gpu, frame: dt * 1000 }, dt, { goal: app.graphics?.fps ?? 60, boss, fixed, canScale: (g.scale ?? 'auto') === 'auto' && !this.lockScale }); if (!r) return; if (r.scale) { app.ratio = this.top * r.scale; if (!app.post?.setScale?.(r.scale)) app.resize(); } if (r.system) this.pending = true;
+    const r = decide(this.quality, { cpu: this.last.cpu, gpu: this.last.gpu, frame: dt * 1000 }, dt, { goal: app.graphics?.fps ?? 60, boss, fixed, canScale: (g.scale ?? 'auto') === 'auto' && !this.lockScale }); if (!r) return; if (r.scale) { if (app.post?.setScale?.(r.scale)) app.ratio = this.top; else { app.ratio = this.top * r.scale; app.resize(); } } if (r.system) this.pending = true;
   }
   get top() { return this.app.top ?? Math.min(devicePixelRatio, [1, 1.25, 1.75][this.app.quality] ?? 1.5); }
   // L'interface a changé un réglage : on repart de sa demande, nos réductions s'appliquent par-dessus à l'image suivante.
