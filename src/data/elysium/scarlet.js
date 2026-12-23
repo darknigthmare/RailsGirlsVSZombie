@@ -207,7 +207,7 @@ V: Une pomme de terre ?
 - J'ai donc le regret de vous informer que je suis amoureuse. Je l'ai vérifié dans les romans. Tous les symptômes y sont. C'est d'une banalité navrante.
 V: Tous ?
 - Je relis vos rapports. Vos RAPPORTS. Vous y parlez d'aiguillages.
-? Elle a dit cela en regardant le rosier. Ses gants sont posés dans l'herbe. Ses mains nues, sans eux, ont l'air très jeunes et très franches.
+? Elle a dit cela en regardant le rosier. Ses gants sont posés dans l'herbe. Ses mains nues, sans eux, ont l'air très franches.
 > main | Prendre sa main nue. | Vous avez pris la main nue de Scarlet, sous le rosier. Elle n'a pas remis ses gants de la soirée.
 - … Mes gants sont juste là.
 V: Je sais.
@@ -217,11 +217,20 @@ V: Non.
 - Tous les symptômes ?
 V: Je relis vos étiquettes. « Mauvais romans ».
 - Mon Dieu. C'est grave.
+> non~ | Vous méritez une réponse sans fard : non. Et je tiens à votre amitié. | Vous avez éconduit Scarlet avec égards. Elle vous a mis neuf sur dix, à cause de la cravate.
+- Ah. Voilà un « non » impeccable. Ni excuse, ni fuite. Mon grand-père en aurait pleuré.
+V: Et vous ?
+- Moi ? Jamais en public. … Il y a du pollen. Ce jardin est très mal tenu.
+* Vous lui tendez un mouchoir. Elle l'examine, vérifie qu'il est repassé, et consent.
+- C'est donc cela, demander sans rien devoir. On demande, on n'obtient pas, et personne n'inscrit rien au registre. Quelle curieuse comptabilité.
+V: Vous me prêterez encore des romans ?
+- Les mauvais, exclusivement. Les bons finissent en mariage, et je crains, ce mois-ci, de les annoter.
 =
 - J'y mets une condition : que vous ne m'acquittiez jamais. Aimez-moi avec la dette. Je ne supporterais pas d'être aimée par erreur.
 V: J'ai lu le verso.
 - … Oui. C'est vrai. Vous avez lu le verso.
-* Elle vous embrasse avec une lenteur de velours. La canne-épée glisse dans l'herbe, et elle, qui ne laisse jamais rien tomber, ne la ramasse pas. « Quel manque de tenue », dit-elle, contre votre bouche.
+[adulte] * Elle vous embrasse avec une lenteur de velours. La canne-épée glisse dans l'herbe, et elle, qui ne laisse jamais rien tomber, ne la ramasse pas. « Quel manque de tenue », dit-elle, contre votre bouche.
+[sobre] * Elle vous tend sa main nue avec une lenteur de velours. La canne-épée glisse dans l'herbe, et elle, qui ne laisse jamais rien tomber, ne la ramasse pas. « Quel manque de tenue », dit-elle, tout près de votre oreille.
 
 # EVT120 Q18
 * La nuit, la bibliothèque. Deux cent six cahiers sont alignés sur la plus belle étagère. Un par nom. Ils sont presque vides. Elle a convoqué tout Elysium, par carton crème.
@@ -249,15 +258,20 @@ Bruno: Et ça finit bien ?
 - Blanche. Comme c'est imprudent.
 V: On la remplira.
 - J'ai une très belle écriture. Prévoyez du papier.
-> roman | Rayon « Mauvais romans ». L'étiquette ne mentait pas. | Vous avez embrassé Scarlet au rayon des mauvais romans, comme dans un mauvais roman.
+> roman+ | Rayon « Mauvais romans ». L'étiquette ne mentait pas. | Vous avez embrassé Scarlet au rayon des mauvais romans, comme dans un mauvais roman.
 - Il manquait une scène à ce rayon. Ils se jettent un regard, il fait nuit…
 V: Et ?
 - Et l'auteur n'a aucune retenue.
+> etiquette- | Rayon « Mauvais romans ». Il manque un volume. | Vous avez rangé vos rapports d'aiguillage au rayon des mauvais romans. Scarlet les emprunte tous les soirs.
+- Vos rapports ? Ici ? Entre deux vicomtes ?
+V: Vous disiez les relire.
+- C'est exact. Le chapitre des signaux est d'une tension insoutenable.
 =
 - J'ai passé ma vie à recevoir pour que l'on ne voie pas que je n'étais chez moi nulle part. Ce soir, je n'ai invité personne à rester. Sauf vous.
 V: Tenue correcte ?
 - À défaut, sincère.
-* Le lit à colonnes a un tuyau peint, et il tient mieux que les trois autres. Elle retire ses gants et les pose sur le registre fermé. Puis elle souffle la chandelle avec beaucoup, beaucoup de tenue. C'est la dernière chose qu'elle en garde.
+[adulte] * Le lit à colonnes a un tuyau peint, et il tient mieux que les trois autres. Elle retire ses gants et les pose sur le registre fermé. Puis elle souffle la chandelle avec beaucoup, beaucoup de tenue. C'est la dernière chose qu'elle en garde.
+[sobre] * Le lit à colonnes a un tuyau peint, et il tient mieux que les trois autres. Vous n'en saurez pas davantage : elle vous offre un fauteuil, un sirop de cassis et un chapitre à voix haute. À l'aube, elle vous reconduit avec beaucoup de tenue, et garde votre place dans le livre.
 `,
   talks: `
 Un garde a corné une page. J'ai demandé la peine maximale. | Laquelle ? => Il doit lire le tome deux. | Épargnez-le. => Je l'ai épargné. Je lui ai prêté un marque-page. Il l'a perdu. Je suis à bout.

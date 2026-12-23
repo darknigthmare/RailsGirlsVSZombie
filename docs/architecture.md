@@ -119,3 +119,12 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 - Caches : `const models = shelf('infectés', { bytes })` remplace une Map et reste borné. Au changement de partie, ce qui ne sert plus est rendu.
 - Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
 - F8 affiche les mesures. Les seuils sont dans `src/render/stream/limits.js`. Aucune mesure n'a encore été faite sur une vraie carte graphique.
+
+## Textes anglais et Elysium
+
+- Le catalogue, la campagne et les archives sont écrits en français dans les données. Leur anglais vit dans `src/ui/text/en/`, enregistré par `tables.js` et chargé au premier passage en anglais. `tests/ui-anglais.test.mjs` échoue si un texte manque ou reste en français. `src/data/bible.json` n'est jamais modifié.
+- Panneaux et mini-jeux d'Elysium : `see('…')` et `` L`…${x}` ``, avec une ligne `français = anglais` dans `src/ui/text/en/elysium.js`. `tests/elysium-anglais.test.mjs` cherche les lignes absentes. Les scènes elles-mêmes restent en français ; l'écran le dit en anglais.
+- Scénario (`src/data/elysium/format.js`) : `[adulte]` et `[sobre]` en tête de ligne ; après la clé d'une réponse, `!` blesse, `~` refuse et termine la scène, `+` n'existe qu'avec le contenu adulte, `-` que sans. Toute lecture passe par `shown(étapes, adult)` et `offered(étape, adult)`.
+- Bavardages : `src/data/elysium/ambiance.js` (seule, à deux, par lieu et par chapitre), choisis par `chatter()` dans `life.js`. Les décors changent aux chapitres 6, 11 et 16 (`src/ui/elysium/growth.js`).
+- Mini-jeux : `games/shell.js` porte le compte à rebours, les commandes selon l'appareil, la vibration et la place des touches à l'écran. Un jeu ne déclare que `pads`, `rules` et `Play`.
+- Captures : `node tools/qa/elysium.mjs <dossier> ages,bulles,manette,tactile [LxH]`.

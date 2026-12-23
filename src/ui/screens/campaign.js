@@ -1,6 +1,6 @@
 // Campagne : plan de l'Aorte (20 stations, cinq lignes), missions secondaires et briefing.
 import { h, raw, button, facts } from '../dom.js';
-import { t, num } from '../text.js';
+import { say, t, num } from '../text.js';
 import { icon } from '../icons.js';
 import { head, purse, price, crisisName } from './common.js';
 import { bible, heroByName } from '../../sim/core.js';
@@ -35,7 +35,7 @@ export const campaign = {
         ${pick && h`<h3>${t('campaign.choice')}</h3><p>${pick.question}</p><div class="stack">${pick.options.map(x => h`<button class="item" data-act="choose" data-arg="${pick.id}:${x.id}" aria-pressed="${String(d.campaign.choices[pick.id] === x.id)}"><span><b>${x.name}</b><small>${x.text}</small></span></button>`)}</div>`}
         ${ends.length > 0 && h`<h3>${t('campaign.endings')}</h3><div class="stack">${ends.map(e => h`<button class="item" data-act="ending" data-arg="${e.id}" ${e.open ? '' : raw('disabled')}><span><b>${e.secret && !e.seen ? t('campaign.secret') : e.name}</b><small>${e.secret && !e.seen ? '' : e.condition}</small></span>${e.seen && icon('check', 'ok')}</button>`)}</div>`}
         <div class="row">${button('brief', done ? t('campaign.again') : t('campaign.brief'), { arg: n, cls: 'go' })}</div>
-        <h3>${t('campaign.missions')}</h3>${!list.length && h`<p class="note">${t('campaign.nomissions')}</p>`}${list.map(m => h`<button class="item" data-act="mission" data-arg="${m.id}" ${m.state === 'locked' ? raw('disabled') : ''}><span><b>${m.name}</b><small>${m.type}. ${m.goal}${done && m.state === 'locked' && m.hero ? `. ${t('campaign.need', { name: m.hero })}` : ''}</small></span>${m.state === 'done' ? icon('check', 'ok') : price(m.reward)}</button>`)}${!done && list.length > 0 && h`<p class="note">${t('campaign.after')}</p>`}`}</aside></div>`;
+        <h3>${t('campaign.missions')}</h3>${!list.length && h`<p class="note">${t('campaign.nomissions')}</p>`}${list.map(m => h`<button class="item" data-act="mission" data-arg="${m.id}" ${m.state === 'locked' ? raw('disabled') : ''}><span><b>${m.name}</b><small>${say(m.type)}. ${m.goal}${done && m.state === 'locked' && m.hero ? `. ${t('campaign.need', { name: m.hero })}` : ''}</small></span>${m.state === 'done' ? icon('check', 'ok') : price(m.reward)}</button>`)}${!done && list.length > 0 && h`<p class="note">${t('campaign.after')}</p>`}`}</aside></div>`;
   },
   on: {
     choose(ui, arg) { const [id, x] = arg.split(':'), r = meta('campaign').choose(ui.app.profile, id, x); if (r?.name) ui.toast(t('campaign.chosen', { name: r.name }), 'good'); ui.draw(); }, ending(ui, id) { const e = meta('campaign').seeEnding(ui.app.profile, id); if (e) tellEnding(ui, e); },
@@ -49,7 +49,7 @@ export const briefing = {
   view(ui, p) {
     const c = p.chapter && bible.chapters[p.chapter - 1], m = p.mission && meta('missions').missionById?.(p.mission), map = bible.maps[(c || m).map], hero = speaker(p), said = c && meta('story').storyOf?.(p.chapter, ui.app.profile).briefing, gone = c && meta('campaign').absent?.(ui.app.profile, p.chapter);
     const lines = said?.length ? said : [{ who: hero, text: c ? `${c.situation}.` : m.text }, ...(c ? [{ who: hero, text: t('brief.mechanic', { text: c.mechanic.toLowerCase() }) }] : [])];
-    return h`${head(ui, (c || m).name)}<div class="column"><p class="note">${c ? act(c) : m.type}</p><div class="talk">${lines.map(l => h`<p>${l.who && h`<b>${l.who}</b> `}${l.text}</p>`)}</div>${gone && h`<p class="warn">${t('brief.gone', { name: gone })}</p>`}
+    return h`${head(ui, (c || m).name)}<div class="column"><p class="note">${c ? act(c) : say(m.type)}</p><div class="talk">${lines.map(l => h`<p>${l.who && h`<b>${l.who}</b> `}${l.text}</p>`)}</div>${gone && h`<p class="warn">${t('brief.gone', { name: gone })}</p>`}
       <dl class="facts"><div><dt>${t('map')}</dt><dd>${map.name}, ${map.light.toLowerCase()}</dd></div><div><dt>${t('brief.terrain')}</dt><dd>${map.effect}</dd></div><div><dt>${t('brief.use')}</dt><dd>${map.interaction}</dd></div><div><dt>${t('brief.weather')}</dt><dd>${skies(map.weatherText)}</dd></div><div><dt>${t('pause.goal')}</dt><dd>${m ? m.goal : t('brief.goal', { boss: c.boss })}</dd></div></dl>
       <div class="foot">${button('ready', t('brief.go'), { cls: 'go', focus: true })}</div></div>`;
   },

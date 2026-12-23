@@ -241,11 +241,20 @@ V: Pardon ?
 > gauche | Se pencher à son oreille gauche, et le lui dire. | Vous avez dit « moi aussi » à l'oreille gauche de Roxanne. Elle a demandé à l'entendre avec la main.
 * Vous le dites à gauche, tout contre. Elle ferme les yeux. Puis elle pose sa paume sur votre poitrine.
 - Redis-le. … Ouais. Ça vibre. C'est en ré aussi.
+> non~ | C'était assez fort. Et c'est non. Je te le dis à gauche. | Vous avez dit non à Roxanne, à gauche, en face. Elle a dit que ça au moins, c'était du bon son.
+- … Ouais. Ouais, j'ai bien entendu.
+V: Tu montes le volume ?
+- J'ai envie. J'ai TRÈS envie. … Non. J'le garde bas. T'as été réglo, j'vais pas t'exploser un tympan pour ça. J'sais c'que c'est.
+* Elle remet sa veste. Elle la retire. Elle fait trop chaud pour être vexée, dit-elle, et le frigo s'arrête pile à ce moment-là.
+- Traître. Il était en ré, il me lâche. … Bon. On est toujours en studio, demain ?
+V: À droite, comme d'habitude.
+- À droite. T'es mon oreille. Ça, j'le donne à personne d'autre. Et j'ai une chanson, maintenant. Elle va être ÉNORME.
 =
 - J'suis pénible. J'te préviens. J'ronfle, j'casse des trucs, et quand j'ai peur j'monte le volume. Alors, si j'gueule, tu mets ta main là, sur mon bras. Ça veut dire « baisse ». J'baisserai. Et si un jour c'est fini, tu m'le dis en face. À gauche.
 V: Et toi, si je parle trop bas ?
 - J'dirai « quoi ? ». Avec amour.
-* Elle vous embrasse comme elle accorde sa guitare : trop fort, puis juste, puis exactement. Le disque muet tourne toujours. Vous avez encore la main sur le meuble. Quelque part, tout au fond du bois, quelqu'un danse et se cogne.
+[adulte] * Elle vous embrasse comme elle accorde sa guitare : trop fort, puis juste, puis exactement. Le disque muet tourne toujours. Vous avez encore la main sur le meuble. Quelque part, tout au fond du bois, quelqu'un danse et se cogne.
+[sobre] * Elle prend votre main comme elle accorde sa guitare : trop fort, puis juste, puis exactement. Le disque muet tourne toujours. Vous avez l'autre main sur le meuble. Quelque part, tout au fond du bois, quelqu'un danse et se cogne.
 
 # EVT190 Q30
 * ENREGISTREMENT EN COURS. Le panneau est au-dessus de la porte du nightclub. L'album a dix pistes. Il en manque une. Roxanne a convoqué tout Elysium : quatre cents personnes, serrées, avec un feutre et une feuille.
@@ -288,8 +297,10 @@ Luna: Tu pleures en ré !
 * Bien plus tard, la chambre est rouge sous le panneau. Il est toujours allumé. Vous tendez la main pour l'éteindre.
 - Laisse. C'est pas fini. C'est jamais fini, ces trucs-là. C'est en cours.
 V: Tu veux que je me mette à gauche ?
-- J'veux que tu te mettes là.
-* Elle pose sa tête sur votre poitrine, côté droit, l'oreille qui n'entend rien. « Si, dit-elle. Si, j'entends. » L'enceinte sous le lit a gardé la dernière note. Elle descend tout doucement, jusqu'à ce qu'elle ne soit plus qu'une chaleur.
+[adulte] - J'veux que tu te mettes là.
+[adulte] * Elle pose sa tête sur votre poitrine, côté droit, l'oreille qui n'entend rien. « Si, dit-elle. Si, j'entends. » L'enceinte sous le lit a gardé la dernière note. Elle descend tout doucement, jusqu'à ce qu'elle ne soit plus qu'une chaleur.
+[sobre] - J'veux que tu te mettes là. Par terre. Contre l'enceinte. Et tu dis rien.
+[sobre] * Elle s'assoit dos contre dos avec vous. « J'entends », dit-elle. L'enceinte a gardé la dernière note. Elle descend tout doucement, jusqu'à ce qu'elle ne soit plus qu'une chaleur. Plus tard, elle éteint le panneau, et vous signe « bonne nuit » avec beaucoup trop de gestes.
 `,
   talks: `
 TU SAIS CE QUI MANQUE, DANS CETTE CANTINE ? | Du calme ? => UN GONG ! J'en ai parlé à Bruno. Il a pleuré. De joie, je pense. | Une guitare ? => Y'EN A UNE. Elle est dans le placard à balais. Par sécurité.

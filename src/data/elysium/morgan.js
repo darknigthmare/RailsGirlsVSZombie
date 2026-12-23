@@ -215,11 +215,19 @@ Marcus: Bien reçu, quai deux.
 - Oh non. OH NON. Ha ! Tant pis ! TANT MIEUX !
 > bas | Moi aussi. Tout bas. | Vous avez répondu tout bas à Morgan. Elle a dit que c'était le plus gros son de sa vie.
 - Tout bas. … Tu te rends compte, cinq mille watts, des stades, et c'est ça, le truc qui m'a décoiffée.
+> non~ | Je t'adore, Morgan. Mais je ne ressens pas la même chose. | Vous avez dit non à Morgan, tout bas. Elle a répondu à voix normale, ce qui n'arrive jamais.
+- D'accord. … Tu vois, je ne crie pas. Je pourrais. Je n'en ai pas envie.
+V: Tu as froid, maintenant ?
+- Non ! C'est ça qui est fou. J'ai mis le feu, il n'y a rien qui a brûlé, et j'ai toujours chaud. Toi, tu m'as dit la vérité, et tu es encore là, dans mes cendres.
+V: Je peux rester ?
+- Tu DOIS rester. J'ai un paquet de saucisses et une braise parfaite. On ne gâche pas une braise pour un chagrin, c'est la règle numéro un.
+* La première saucisse tombe dans le feu. La deuxième aussi. À la troisième, vous riez ensemble, fort, et Marcus répond au micro qu'il a bien reçu.
 =
 - Conditions ! Tu me dis si je brûle trop. Je dis toujours où sont les sorties. Et on ne se couche jamais sur une engueulade sans bouffer d'abord.
 V: Et si c'est toi qui as besoin d'eau ?
 - … Alors j'appelle. Promis. J'appelle.
-* Vous passez un doigt sur une cicatrice, après avoir demandé, et elle a dit oui. Elle vous embrasse comme on ouvre une vanne. La braise s'éteint toute seule. Il n'y a plus rien à rallumer.
+[adulte] * Vous passez un doigt sur une cicatrice, après avoir demandé, et elle a dit oui. Elle vous embrasse comme on ouvre une vanne. La braise s'éteint toute seule. Il n'y a plus rien à rallumer.
+[sobre] * Vous passez un doigt sur une cicatrice, après avoir demandé, et elle a dit oui. Elle vous serre contre elle comme on ferme une vanne : d'un coup, à fond. La braise s'éteint toute seule. Il n'y a plus rien à rallumer.
 
 # EVT080 Q30
 * Une affiche sur chaque porte : LES PHÉNIX, première date. En dessous, les noms. Roxanne, guitare. Luna, voix. Un certain Marcus, basse. Et, tout en haut : MORGAN, CHANT.
@@ -258,8 +266,10 @@ V: C'est toujours toi qui dis ça.
 V: Tu n'as plus froid.
 - Je n'ai plus froid.
 * Tard, dans la loge aux caisses, il y a cinq tabourets. Elle ouvre le rideau rouge, au lieu de le fermer. Derrière, il y a juste une fenêtre peinte et deux verres.
-- Le rappel, c'est privé.
-* Elle vérifie l'extincteur, par principe. Puis elle souffle les bougies, une à une, et garde la dernière pour vous.
+[adulte] - Le rappel, c'est privé.
+[adulte] * Elle vérifie l'extincteur, par principe. Puis elle souffle les bougies, une à une, et garde la dernière pour vous.
+[sobre] - Le rappel, c'est privé. C'est toi, moi, et une assiette de frites.
+[sobre] * Elle vérifie l'extincteur, par principe. Elle vous rejoue le concert entier à voix basse, avec les doigts, sur le bord de la table. À l'aube, elle souffle la dernière bougie et vous met à la porte en vous embrassant sur le front.
 `,
   talks: `
 Bruno a un sourcil ! Un ! Le gauche ! On a trinqué ! | Et le droit ? => Le droit réfléchit. | À ta santé, Bruno. => Il va pleurer si tu lui dis. Dis-lui !

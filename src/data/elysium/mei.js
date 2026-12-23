@@ -222,12 +222,21 @@ V: Même à lui ?
 > lumiere | Appuyer sur la boîte. Longtemps. | Vous avez répondu à Mei par une lumière qui ne s'éteignait plus. Elle a compris au bout de quatre secondes.
 * Sa boîte s'allume. Reste allumée. Elle compte tout bas. Une, deux, trois, quatre. Vous ne lâchez pas.
 - Ça ne s'éteint pas. … Oh. OH. C'est un oui. C'est un signal continu, c'est un OUI !
+> non~ | Je t'ai entendue. Je réponds avec des mots : non, pas comme ça. Mais je suis là. | Vous avez répondu à Mei avec des mots, comme elle le demandait. Elle a gardé les deux boîtes allumées.
+- Merci. C'est très clair. Je n'ai pas besoin de chercher la panne.
+* Elle sort un petit tournevis d'une manche, le regarde, le range. Ce n'est pas quelque chose qui se dévisse.
+V: Tu es triste ?
+- Oui. Je crois. C'est au milieu, là, un peu à gauche. Ça n'empêche rien de fonctionner.
+V: Et les boîtes ?
+- Elles disent « je suis là ». Ça reste vrai des deux côtés. J'ai vérifié : je n'ai rien à recâbler.
+* Numéro 91 ouvre un œil, constate, et vient se poser sur votre genou à vous. Mei dit qu'il n'a pas été programmé pour ça.
 =
 - J'ai une liste de conditions. Elle est courte. Quand je suis dans la lune, tu tires sur ma manche. Tu ne te sacrifies pas. Jamais. Il faut un câble. Et si ça s'arrête, tu me le dis avec des mots, parce que les silences, je les prends pour des pannes.
 V: Avec des mots. Et un câble.
 - Est-ce que je peux… Il paraît qu'on demande. J'ai lu.
 V: Oui.
-* Elle monte sur le banc pour être à la bonne hauteur. Elle vous embrasse avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
+[adulte] * Elle monte sur le banc pour être à la bonne hauteur. Elle vous embrasse avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
+[sobre] * Elle monte sur le banc pour être à la bonne hauteur. Elle vous prend dans ses bras avec beaucoup d'attention, comme une première mise sous tension. « Je le savais », dit Numéro 91. Elle l'éteint, sans se retourner, du bout du doigt.
 
 # EVT130 Q10
 * Le laboratoire a poussé ses murs. Il y a vingt établis, et derrière chacun, quelqu'un : une aide-soignante, un vieux docker, deux sœurs réfugiées, Filou. C'est la première classe de l'école de drones.
@@ -266,7 +275,8 @@ V: Il préfère aller vers le bas.
 - J'ai écrit une nouvelle ligne, dans le carnet. Il n'y a pas de numéro. Il y a ton nom. Et à la place de la date, j'ai mis un tiret.
 V: C'est quoi, le tiret ?
 - C'est « en cours ».
-* Elle pose les deux boîtes côte à côte sur la table de nuit. Elles s'allument, toutes les deux, alors que personne n'a appuyé. C'est peut-être un défaut. Elle ne le corrige pas.
+[adulte] * Elle pose les deux boîtes côte à côte sur la table de nuit. Elles s'allument, toutes les deux, alors que personne n'a appuyé. C'est peut-être un défaut. Elle ne le corrige pas.
+[sobre] * Elle garde une boîte et vous met l'autre dans la main, pour le chemin. Elle s'allume avant le bout du couloir. C'est peut-être un défaut. Elle ne le corrige pas.
 `,
   talks: `
 Numéro 91 s'est disputé avec la porte automatique. | Qui a gagné ? => La porte. Elle a plus d'expérience. | À quel sujet ? => Une question de priorité. Il a déposé un recours.
