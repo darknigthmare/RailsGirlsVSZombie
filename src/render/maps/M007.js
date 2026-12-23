@@ -41,7 +41,7 @@ export default class LastTrain extends Place {
     this.uS = { value: 0 }; this.uTail = { value: 0 }; this.uVia = { value: new T.Vector2(1e9, 1e9) }; this.inside = 0;
 
     // --- Wagons ------------------------------------------------------------------------------------
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: DECKING, size: 130, key: 'M007', polish: 0.12, puddles: 0.55, roughness: 0.62 }); this.inject(this.ground.mesh.material, 'uniform float uTail;float gIron=0.;', { uTail: this.uTail }, 'metalnessFactor=gIron;'); this.rails(k, M, { sleeper: 0.9 });
+    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${DECKING}}`, size: 130, key: 'M007', polish: 0.12, puddles: 0.55, roughness: 0.62 }); this.inject(this.ground.mesh.material, 'uniform float uTail;float gIron=0.;', { uTail: this.uTail }, 'metalnessFactor=gIron;'); this.rails(k, M, { sleeper: 0.9 });
     this.wagon(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.tail(M, g, R); this.lever(M);
 
     // --- Paysage ------------------------------------------------------------------------------------

@@ -31,7 +31,7 @@ export default class ForgottenVillage extends Place {
     }); M.rail = M.steel;
     const g = this.g = { window: glow(0xffa246, 1.9), warm: glow(0xffb45e, 3.4) };
 
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: SURFACE, key: 'M015', puddles: 0.9 }); this.rails(k, M, { sleeper: 0.58 });
+    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, key: 'M015', puddles: 0.9 }); this.rails(k, M, { sleeper: 0.58 });
     this.street(k, s, M, g, R); this.belfry(k, M); this.wishes(k, s, M, R); this.woods(k, M, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.lights(M); this.people(M);
 
     this.add(plumes([[-9, -9], [8, -14], [-7, -22], [9, -27], [-3, -33], [4, -40], [-12, -34], [13, -36]].map(([x, z], i) => ({ x, y: 0.1, z, r: 2.2, h: 1.3, n: 5, dx: 3 + i % 3, dark: 0x3c4552, speed: 0.035, grow: 2.2 })), { opacity: 0.32 }));

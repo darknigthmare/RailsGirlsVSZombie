@@ -32,7 +32,7 @@ export default class IronFortress extends Place {
     }); M.rail = M.steel; M.top = M.plate; M.body = M.olive;
     const g = this.g = { sodium: glow(0xff9a2e, 6), window: glow(0xffa347, 1.8), red: glow(0xff2412, 5), white: glow(0xfff1dc, 5) };
 
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: SURFACE, key: 'M013', puddles: 1 }); this.rails(k, M, { sleeper: 0.7 });
+    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, key: 'M013', puddles: 1 }); this.rails(k, M, { sleeper: 0.7 });
     this.rampart(k, s, M, g, R); this.walls(k, s, M, g, R); this.yard(k, s, M, g, R); this.keep(k, s, M, g, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.guns(M); this.flags(M);
 
     // --- Lampes au sodium, projecteurs, braseros, vapeur --------------------------------------------------

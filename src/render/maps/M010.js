@@ -25,7 +25,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     const lamp = glow(0xffa24a, 6), white = glow(0xfff0d8, 5), alarm = glow(0xff2a10, 5), hot = glow(0xff6a14, 4.5);
 
     // --- Sol, voies, passerelle de la voie haute ------------------------------------------
-    this.fires = LEAKS.map(l => new T.Vector4(l.x, l.z, 0, 0)); this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: SURFACE, key: 'M010' });
+    this.fires = LEAKS.map(l => new T.Vector4(l.x, l.z, 0, 0)); this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, key: 'M010' });
     this.floorFires(); this.rails(k, M, { sleeper: 0.7 });
     const deckY = 5.05, z0 = 3.4; k.box(M.grate, 21.4, 0.05, 3, 0, deckY, z0, 0, 0, 0, 0); for (const z of [z0 - 1.5, z0 + 1.5]) k.box(M.yellow, 21.6, 0.28, 0.14, 0, deckY - 0.1, z);
     for (let x = -10.5; x <= 10.6; x += 1.75) k.box(M.dark, 0.1, 0.18, 3, x, deckY - 0.13, z0, 0, 0, 0, 0);

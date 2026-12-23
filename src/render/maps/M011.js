@@ -44,7 +44,7 @@ export default class Reactor extends Place {
     const lamp = glow(0xd7ecff, 5), blue = this.blue = glow(0x35b6ff, 5), alarm = this.alarm = glow(0xff2a14, 5), door = glow(0xffa055, 1.1); this.heat = { value: 0.3 }; this.rodsIn = { value: 0 };
 
     // --- Sol, piscine, passerelles ------------------------------------------------------------
-    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: SURFACE, size: 92, key: 'M011' }); const gm = this.ground.mesh.material, old = gm.onBeforeCompile;
+    this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, surface: `{${SURFACE}}`, size: 92, key: 'M011' }); const gm = this.ground.mesh.material, old = gm.onBeforeCompile;
     gm.onBeforeCompile = c => { old(c); c.fragmentShader = c.fragmentShader.replace('float gDetail,', 'float gBlue=0.,gMetal=0.;float gDetail,').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gBlue*vec3(.02,.35,.95);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;roughnessFactor=min(roughnessFactor,.62);'); };
     const pool = this.pool = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'black', y: -0.62, size: [62, 62], depth: '5.', share: this.ground, tint: [0, 0.3, 0.8], flow: [0.05, 0.03] }); pool.u.uHeat = this.heat; pool.u.uRods = this.rodsIn; pool.u.uFoam.value = 0.12;
     pool.material.fragmentShader = pool.material.fragmentShader.replace('float depthAt(', `${RODS}float depthAt(`).replace('vec3 col=mix(below,refl', 'below+=cherenkov(v,n,vW);vec3 col=mix(below,refl');
