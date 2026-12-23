@@ -20,7 +20,7 @@ export const WEATHER_LOOK = {
   MET07: { ...CALM, cover: 0.66, dense: 0.95, low: 0.55, shade: 0, wet: 0.3, snow: 0.55, fog: 0.014, sun: 0.62, grey: 0.6, mix: 0.16, tint: [0.46, 0.5, 0.58], storm: 0.05, rays: 0.4, frost: 0.12, curtain: 0.4, seconds: 30 },
   MET08: { ...CALM, cover: 0.85, dense: 1.2, low: 1, shade: 0, wet: 0.2, snow: 1, fog: 0.046, sun: 0.4, grey: 0.85, mix: 0.4, tint: [0.5, 0.55, 0.63], bank: 0.45, storm: 1.7, rays: 0.2, frost: 0.85, curtain: 1, wall: 0.8, wallTint: [0.42, 0.46, 0.54], blow: 1, seconds: 40 },
   MET09: { ...CALM, cover: 0.45, dense: 0.8, veil: 0.7, shade: 0, wet: 0, sand: 1, fog: 0.046, sun: 0.55, grey: 0.7, mix: 0.75, tint: [0.62, 0.39, 0.17], bank: 0.5, storm: 1.9, rays: 0.35, wall: 1, wallTint: [0.5, 0.31, 0.14], seconds: 60 },
-  MET10: { ...CALM, cover: 0.6, dense: 1.15, low: 0.6, veil: 0.6, shade: 0.2, ash: 0.75, ember: 1, fog: 0.017, sun: 0.75, grey: 0.35, mix: 0.6, tint: [0.62, 0.23, 0.06], bank: 0.35, storm: 0.25, rays: 0.7, seconds: 40 }
+  MET10: { ...CALM, cover: 0.6, dense: 1.15, low: 0.6, veil: 0.6, shade: 0.2, ash: 0.75, ember: 1, fog: 0.017, sun: 0.75, grey: 0.45, mix: 0.9, tint: [0.85, 0.29, 0.07], bank: 0.35, storm: 0.25, rays: 0.7, seconds: 40 }
 };
 const DEFAULTS = { fog: 1, fogTop: 16, light: 1, ambient: 1, fill: 1, env: 1, wind: 1, city: 1, stars: 1, genesis: 1, aurora: 0, ground: 0, shadow: 26, look: {}, shelter: [], frontFrom: [0, -1] };
 const ease = k => k * k * (3 - 2 * k), late = k => ease(Math.min(1, Math.max(0, (k - 0.62) / 0.38))), clamp1 = v => Math.min(1, Math.max(0, v)), mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), grey = c => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
@@ -47,7 +47,7 @@ function compose(app, dt, now) {
   const s = skyFor(S.dayF, M.hours); if (M.sun) s.sun = M.sun;
   // Couleurs : éteintes, puis teintées par l'air du moment.
   const lum = 0.25 + 1.6 * grey(s.horizon), air = c => mixv(mixv(c, [grey(c) * 0.97, grey(c), grey(c) * 1.05], W.grey), W.tint.map(v => v * lum * 0.85), W.mix);
-  s.horizon = air(s.horizon); s.zenith = mixv(air(s.zenith), s.zenith, 0.35); s.sunColor = mixv(s.sunColor, W.tint.map(v => v * grey(s.sunColor) * 2), W.mix * 0.6).map(v => v * (0.3 + 0.7 * W.sun)); sky.set(s);
+  s.horizon = air(s.horizon); s.zenith = mixv(air(s.zenith), s.zenith, 0.35 * (1 - W.mix)).map((v, i) => v + W.tint[i] * W.mix * W.mix * lum * 0.22); s.sunColor = mixv(s.sunColor, W.tint.map(v => v * grey(s.sunColor) * 2), W.mix * 0.6).map(v => v * (0.3 + 0.7 * W.sun)); sky.set(s);
   u.uCover.value = W.cover + (M.clouds?.cover ?? 0); u.uDense.value = W.dense; u.uLow.value = clamp1(W.low + (M.clouds?.low ?? 0)); u.uVeil.value = clamp1(W.veil + (M.clouds?.veil ?? 0)); u.uAurora.value = M.aurora * (1 - W.low * 0.8); u.uNight.value *= M.stars; if (M.moon === false) u.uMoonOn.value = 0; u.uPhase.value = -2.2 + S.dayF * 0.42;
   // Le réseau tient la ville allumée ; éteint, il rend les étoiles.
   const gens = g?.gens ?? [], alive = gens.length ? gens.filter(o => o.hp > 0).length / gens.length : 1; S.alive = now ? alive : (S.alive ?? 1) + (alive - (S.alive ?? 1)) * Math.min(1, dt * 0.6);
@@ -56,7 +56,7 @@ function compose(app, dt, now) {
   u.uRoom.value = M.room ? M.room.close ?? 1 : 0; if (M.room) { u.uRoomUp.value.fromArray(M.room.up); u.uRoomSide.value.fromArray(M.room.side); } sky.floor.material.color.setRGB(...(M.floor ?? [0.0035, 0.0035, 0.005]).map(v => v + G.uSnow.value * 0.12));
   // Front : mur visible au loin, puis dans la rue, puis partout.
   const to = WEATHER_LOOK[S.weather], wall = S.k < 1 ? to.wall * (1 - ease(clamp1((S.k - 0.8) / 0.2))) * Math.min(1, S.k * 8) : 0, far = 250 * (1 - Math.min(1, S.k / 0.85)) - 25, f = M.frontFrom;
-  G.uFront.value.set(f[0], f[1], far, wall * (indoor && !M.room ? 0 : 0.05)); G.uFrontTint.value.setRGB(...(S.k < 1 ? to.wallTint : W.wallTint).map((v, i) => v * (0.35 + 0.9 * lum * 0.9) + s.sunColor[i] * 0.02)); u.uWall.value = Math.min(1, wall * 1.6); u.uWallTop.value = Math.sin(Math.atan2(26 + 40 * to.wall, Math.max(8, far + 45))); u.uWallColor.value.set(G.uFrontTint.value.r, G.uFrontTint.value.g, G.uFrontTint.value.b); u.uWallDir.value.set(f[0], f[1]); u.uCurtain.value = W.curtain;
+  G.uFront.value.set(f[0], f[1], far, wall * (indoor && !M.room ? 0 : 0.05)); G.uFrontTint.value.setRGB(...(S.k < 1 ? to.wallTint : W.wallTint).map((v, i) => v * (0.12 + 0.62 * lum) + s.sunColor[i] * 0.012)); u.uWall.value = Math.min(1, wall * 1.6); u.uWallTop.value = Math.sin(Math.atan2(26 + 40 * to.wall, Math.max(8, far + 45))); u.uWallColor.value.set(G.uFrontTint.value.r, G.uFrontTint.value.g, G.uFrontTint.value.b); u.uWallDir.value.set(f[0], f[1]); u.uCurtain.value = W.curtain;
   // Lumières.
   const dir = u.uSun.value; G.uSunDir.value.copy(dir); S.sun = 2.1 * W.sun * M.light; app.sun.color.setRGB(...s.sunColor.map(v => v / Math.max(0.3, 0.3 + 0.7 * W.sun))); if (M.sunColor) app.sun.color.setRGB(...M.sunColor);
   app.fill.color.setRGB(s.zenith[0] * 4 + 0.25, s.zenith[1] * 4 + 0.27, s.zenith[2] * 3 + 0.4); if (M.fillColor) app.fill.color.setRGB(...M.fillColor); S.fill = 1.15 * M.fill; if (app.ambient) app.ambient.intensity = 0.55 * M.ambient * (1 + G.uSnow.value * 0.7);

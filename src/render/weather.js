@@ -18,22 +18,22 @@ export class Precipitation {
       m.frustumCulled = false; m.renderOrder = order; m.visible = false; scene.add(m); this.meshes.push(m); return m;
     };
     const n = (a, b, c) => [a, b, c][quality];
-    this.rain = make('rain', n(1000, 2600, 5000), [32, 18, 32], {}, /* glsl */`uniform float uRain;
+    this.rain = make('rain', n(1300, 3200, 6000), [26, 15, 26], {}, /* glsl */`uniform float uRain;
       void main(){vec3 p=wrap(aSeed.xyz,1.+aSeed.w*.4);vec3 dir=normalize(vec3(uWind.x*.12,-1.,uWind.y*.12)),r=normalize(cross(dir,cameraPosition-p));float l=length(cameraPosition-p);
-      q=position.xy;w=p;k=aSeed.w;a=step(aSeed.w,uRain*1.02)*(1.-shelter(p))*step(.03,p.y)*smoothstep(1.,2.6,l)*(.5+.5*uRain);p+=r*position.x*.013*(1.+l*.05)-dir*position.y*(.45+.5*uRain);
-      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`, 'void main(){float f=smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.0,abs(q.y));gl_FragColor=vec4(uLit*f*a*.42*(1.+uFlashLight*4.),1.);}', true, 7);
+      q=position.xy;w=p;k=aSeed.w;a=step(aSeed.w,uRain*1.02)*(1.-shelter(p))*step(.03,p.y)*smoothstep(1.,2.6,l)*(.5+.5*uRain);p+=r*position.x*.017*(1.+l*.06)-dir*position.y*(.45+.5*uRain);
+      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`, 'void main(){float f=smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.0,abs(q.y));gl_FragColor=vec4(uLit*f*a*(.95+k*.5)*(1.+uFlashLight*4.),1.);}', true, 7);
     this.splash = make('rain', n(260, 700, 1500), [26, 1, 26], { uGround: this.ground }, /* glsl */`uniform float uRain,uGround;
       void main(){float t=fract(uTime*2.6+aSeed.w*7.),cell=floor(uTime*2.6+aSeed.w*7.);vec3 s=vec3(fract(aSeed.x+cell*.618),0.,fract(aSeed.z+cell*.414));vec3 o=cameraPosition+uAhead*.7-uBox*.5,p=o+mod(s*uBox-o,uBox);p.y=uGround+.01;
       q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);
       vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(.05+.16*t)+vec3(0.,(position.y+.5)*(.05+.13*t),0.);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
-      'void main(){float crown=abs(q.x)-(.25+.5*(q.y*.5+.5));float f=smoothstep(.22,.0,abs(crown))*smoothstep(1.,-.6,q.y)*.8+smoothstep(.16,.0,length(q-vec2(0.,-1.+k*2.4*(1.-k*.6))));gl_FragColor=vec4(uLit*f*a*.5,1.);}', true, 6);
-    this.flakes = make('flake', n(900, 2200, 4400), [30, 15, 30], { uBlow: this.blow }, /* glsl */`uniform float uSnowFall,uAshFall,uBlow;
+      'void main(){float crown=abs(q.x)-(.25+.5*(q.y*.5+.5));float f=smoothstep(.22,.0,abs(crown))*smoothstep(1.,-.6,q.y)*.8+smoothstep(.16,.0,length(q-vec2(0.,-1.+k*2.4*(1.-k*.6))));gl_FragColor=vec4(uLit*f*a*.9,1.);}', true, 6);
+    this.flakes = make('flake', n(1500, 3600, 7000), [22, 11, 22], { uBlow: this.blow }, /* glsl */`uniform float uSnowFall,uAshFall,uBlow;
       void main(){float ash=step(uSnowFall,uAshFall),amt=max(uSnowFall,uAshFall);vec3 p=wrap(aSeed.xyz,.75+aSeed.w*.6);float ph=aSeed.w*40.+uTime*(1.2+aSeed.x);p.x+=sin(ph)*.28*(1.-uBlow*.7);p.z+=cos(ph*.8)*.28*(1.-uBlow*.7);
-      q=position.xy*2.;k=ash;w=p;float l=length(cameraPosition-p);a=step(aSeed.w,amt)*(1.-shelter(p))*step(.02,p.y)*smoothstep(.5,1.8,l)*smoothstep(17.,11.,l);
-      vec3 v=vec3(uWind.x*3.2,-1.4,uWind.y*3.2);vec3 dir=normalize(v),r=normalize(cross(dir,cameraPosition-p)),u=dir;float size=mix(.024+.03*aSeed.y,.03+.04*aSeed.y*aSeed.y,ash)*(1.+l*.035),st=1.+uBlow*7.;
+      q=position.xy*2.;k=ash;w=p;float l=length(cameraPosition-p);a=step(aSeed.w,amt)*(1.-shelter(p))*step(.02,p.y)*smoothstep(.5,1.8,l)*smoothstep(14.,9.,l);
+      vec3 v=vec3(uWind.x*3.2,-1.4,uWind.y*3.2);vec3 dir=normalize(v),r=normalize(cross(dir,cameraPosition-p)),u=dir;float size=mix(.02+.028*aSeed.y,.03+.04*aSeed.y*aSeed.y,ash)*(1.+l*.035),st=1.+uBlow*7.;
       float tw=ash*(aSeed.z*6.+uTime*(1.+aSeed.x*2.));vec2 c=vec2(position.x*cos(tw)-position.y*sin(tw)*.6,position.x*sin(tw)+position.y*cos(tw)*.6);p+=(r*c.x/sqrt(st*.6+.4)+u*c.y*st)*size*2.;
       gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
-      'void main(){float r=length(q);float f=k>.5?smoothstep(1.,.7,abs(q.x)*.9+abs(q.y)*.7+.25*sin(q.x*7.+q.y*5.)):smoothstep(1.,.15,r);vec3 c=k>.5?uLit*vec3(.42,.39,.38):uLit*vec3(1.05,1.1,1.2)+.05;gl_FragColor=vec4(airFog(c,w,cameraPosition),f*a*(k>.5?.85:.9));}', false, 7);
+      'void main(){float r=length(q);float f=k>.5?smoothstep(1.,.7,abs(q.x)*.9+abs(q.y)*.7+.25*sin(q.x*7.+q.y*5.)):smoothstep(1.,.15,r);vec3 c=k>.5?uLit*vec3(.8,.74,.72)+.03:uLit*vec3(1.7,1.8,1.95)+.12;gl_FragColor=vec4(airFog(c,w,cameraPosition),f*a*(k>.5?.85:.9));}', false, 7);
     this.sand = make('sand', n(700, 1700, 3400), [30, 9, 30], {}, /* glsl */`uniform float uSandFall;
       void main(){vec3 p=wrap(aSeed.xyz,.8+aSeed.w*.5);p.y=cameraPosition.y-3.+aSeed.y*8.+sin(uTime*2.+aSeed.w*50.)*.3;vec3 dir=normalize(vec3(uWind.x,.03*sin(aSeed.w*90.),uWind.y)+1e-4),r=normalize(cross(dir,cameraPosition-p));float l=length(cameraPosition-p);
       q=position.xy*2.;k=aSeed.x;w=p;a=step(aSeed.w,uSandFall)*(1.-shelter(p))*step(.02,p.y)*smoothstep(.7,2.4,l);p+=r*position.x*.014*(1.+l*.05)+dir*position.y*(.35+.6*aSeed.z);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
@@ -44,7 +44,7 @@ export class Precipitation {
       vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(11.+6.*aSeed.x)+vec3(0.,position.y*(3.2+2.*aSeed.z),0.);gl_Position=a>.005?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
       'uniform float uSandFall;void main(){vec2 s=vec2(q.x*2.4+k*30.,q.y*2.6+k*17.);float n=fogN(s)*.6+fogN(s*2.3+uTime*.6)*.4;float f=smoothstep(1.,.1,length(q*vec2(.95,1.)))*smoothstep(.3,.75,n);vec3 c=mix(uLit*1.05,uFrontTint*1.5,step(.02,uSandFall));gl_FragColor=vec4(airFog(c,w,cameraPosition),f*a*.34);}', false, 6);
     // Poussière dans les rayons par temps clair, braises sous la cendre.
-    this.motes = make('mote', n(160, 380, 700), [20, 9, 20], { uDust: this.dust }, /* glsl */`uniform float uDust,uEmber;
+    this.motes = make('mote', n(220, 520, 900), [20, 9, 20], { uDust: this.dust }, /* glsl */`uniform float uDust,uEmber;
       void main(){float em=step(aSeed.w,uEmber*.6);vec3 p=wrap(aSeed.xyz,.5+aSeed.w);float ph=uTime*(.5+aSeed.x)+aSeed.w*50.;p+=vec3(sin(ph),sin(ph*1.7)*.6,cos(ph*.8))*(.22+.5*em);q=position.xy*2.;k=em;w=p;float l=length(cameraPosition-p);
       a=max(em*(.5+.5*sin(uTime*9.+aSeed.z*60.)),uDust*(.25+.75*pow(max(dot(normalize(p-cameraPosition),normalize(uAhead+vec3(0.,.001,0.))),0.),3.)))*smoothstep(.5,1.6,l)*smoothstep(12.,7.,l);
       vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);p+=(r*position.x+u*position.y)*mix(.022,.05,em)*(1.+aSeed.y);gl_Position=a>.004?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,

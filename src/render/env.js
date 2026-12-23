@@ -34,7 +34,7 @@ vec3 airFog(vec3 col,vec3 w,vec3 cam){
   vec3 air=uFogTint*(1.+uFlashLight*2.)+uFogSun*s*.55;
   if(dot(uGlowCol,vec3(1.))>.001){vec3 q=cam-uGlowPos.xyz;float b=dot(d,q),k=1./sqrt(max(dot(q,q)-b*b,.12));col+=uGlowCol*k*(atan((l+b)*k)-atan(b*k))*min(dens,.08);}
   col=mix(col,air,clamp(f,0.,1.));
-  if(uFront.w>1e-4){float b=dot(w.xz,uFront.xy)-uFront.z;b=min(max(b,0.),l);col=mix(col,uFrontTint*(1.+uFlashLight*1.5+s*.6),1.-exp(-b*uFront.w*exp(-max(w.y-45.,0.)*.03)));}
+  if(uFront.w>1e-4){float b=dot(w.xz,uFront.xy)-uFront.z;b=min(max(b,0.),l);float vol=fogN(vec2(dot(w.xz,vec2(-uFront.y,uFront.x))*.05+uCloudOff.x*9.,w.y*.07-uCloudOff.x*4.));col=mix(col,uFrontTint*(.55+.7*vol+uFlashLight*1.5+s*.4),1.-exp(-b*uFront.w*exp(-max(w.y-45.,0.)*.03)));}
   return col;
 }`;
 
