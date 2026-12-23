@@ -35,6 +35,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D29 | Ambition visuelle | Bon rendu web | Le plus beau possible dans un navigateur, avec les mêmes intentions que la version Unreal : [page 19](19-rendu-next-gen.md) | Votre décision du 22 décembre 2026 | Tranché |
 | D30 | Plateformes | Web, mobile, PC | Navigateur sur PC d'abord, mobile en qualité légère. PC natif et consoles avec Unreal, plus tard | Conséquence de D28 | Tranché |
 | D31 | Météo | Un élément de décor, 80 effets prévus | Dix états, avec image, son et règles | Une météo qu'on voit doit compter | Tranché |
+| D32 | Enrage d'Omega | 180 s pour tous les boss | L'horloge s'arrête pendant la phase IV | Last Hope est déjà un compte à rebours, et on y perd en laissant tomber le réseau | À confirmer |
 
 ## Ce que cette édition a inventé
 

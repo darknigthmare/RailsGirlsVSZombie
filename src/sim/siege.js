@@ -29,7 +29,7 @@ export class Siege {
     const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config }, seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
     this.crisis = c.crisis; this.mode = MODES[c.mode] ?? MODES.MODE001; this.map = MAPS[c.map] ?? MAPS.M001;
-    this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', bossHp: data.boss.hp, enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
+    this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
     this.fx = new Effects(this);
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
     this.modules = { power: 0, cooling: 0 }; this.cards = {}; this.offers = []; this.stalls = []; this.rerolls = 0;
@@ -158,7 +158,7 @@ export class Siege {
     w.step?.(this, dt, input); if (this.super.t >= w.seconds) { w.end?.(this); this.emit('superEnd', { id: this.super.id }); this.super = null; }
   }
   startBoss(id = this.rules.boss, more = {}) {
-    const def = BOSSES[id], hp = (more.hp ?? this.rules.bossHp ?? def.hp) * this.rules.crisis ** 0.5; this.phase = 'boss';
+    const def = BOSSES[id], hp = (more.hp ?? this.rules.bossHp ?? def.hp ?? data.boss.hp) * this.rules.crisis ** 0.5; this.phase = 'boss';
     const b = { ...SHAPES[id], ...def.shape, uid: this.nextId++, id, name: def.name, boss: true, tags: ['boss'], x: 0, y: 0, z: -34, hp, max: hp, speed: 1, dps: 10, range: 2, cost: 0, state: 'enter', t: 0, stage: 0, open: false, slow: 0, slowBy: 0, stun: 0, heading: 0, seed: 0.5, side: 1, marks: {}, ...more.set };
     this.boss = b; this.bossTime = 0; this.foes.push(b); Object.assign(this.gun, { ammo: this.magazine, heat: 0 }); def.setup?.(this, b); this.emit('boss', { foe: b }); this.fx.run('bossStart', { foe: b }); return b;
   }
