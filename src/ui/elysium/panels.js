@@ -9,6 +9,7 @@ import * as life from './life.js';
 import { castOf } from './play.js';
 import { L } from '../text.js';
 import { saying } from '../said.js';
+import { refuge } from '../../meta/refuge.js';
 
 export const name = id => sceneOf(id)?.name ?? id, adult = h => h.app.options?.adult === true;
 export const head = (title, sub, face, color) => el('div.ehead', { css: color ? `--c:${color}` : '' }, face && el('img.eface', { src: face, alt: '' }), el('div', {}, sub && el('small', {}, sub), el('h2', {}, title)));
@@ -55,9 +56,21 @@ export const VIEWS = {
         next && group('Moment à vivre', button(name(next.id), () => h.scene('event', next.id), { icon: 'star', cls: 'main', off: none(p), first: true, ...pay })), !next && waiting(h, n),
         lv >= 4 && !d.route && button('Choisir : amitié ou romance', () => h.show('route', n), { icon: 'heart', cls: 'main' }),
         group('Ce soir', button(day.talked.includes(n) ? 'Vous avez déjà discuté ce soir' : 'Discuter', () => h.scene('talk', n), { icon: 'talk', off: !life.canTalk(p, n) || far, ...pay }), button('Jouer ensemble', () => h.show('arcade', n), { icon: 'play', off: !life.canAct(p, n) || far, ...pay }), button(day.gifted.includes(n) ? 'Cadeau déjà offert ce soir' : 'Offrir un cadeau', () => h.show('gifts', n), { icon: 'gift', off: day.gifted.includes(n) || far }), button('S’entraîner avec elle', () => { const r = life.train(p, n); if (r) { h.toast(L`${n} : ${r.xp} points d’expérience`); h.refresh(); h.draw(); } }, { icon: 'up', off: none(p) || far, ...pay })),
-        group('Avec elle', button('Album de souvenirs', () => h.show('album', n), { icon: 'book', note: L`${seen} sur 11` }), button('Son appartement', () => h.show('flat', n), { icon: 'home', off: !life.isOpen(p, 'Q14'), note: life.isOpen(p, 'Q14') ? null : L`chapitre ${room('Q14').open}` }), d.route && button('Votre relation', () => h.show('route', n), { icon: 'heart' }))];
+        group('Avec elle', button('Ce qu’elle cherche', () => h.show('aims', n), { icon: 'flag', note: ['Le début', 'En chemin', 'Trouvé'][life.stage(p, n)] }), button('Album de souvenirs', () => h.show('album', n), { icon: 'book', note: L`${seen} sur 11` }), button('Son appartement', () => h.show('flat', n), { icon: 'home', off: !life.isOpen(p, 'Q14'), note: life.isOpen(p, 'Q14') ? null : L`chapitre ${room('Q14').open}` }), d.route && button('Votre relation', () => h.show('route', n), { icon: 'heart' }))];
     }
   },
+  // Son objectif à elle : ce qu'elle veut, où elle se trompe, à qui elle tient, et le chemin parcouru avec vous.
+  aims: {
+    side: true, view(h, n) {
+      const p = h.p, b = Object.values(bible.heroes).find(q => q.name === n), way = life.path(p, n), cap = t => t[0].toUpperCase() + t.slice(1), seen = CAST[n].events.filter(e => p.data.heroes[n].events[e.id]).length;
+      return [head('Ce qu’elle cherche', n, face(h, n), c(n)), el('dl.eaims', {}, el('dt', {}, 'Elle veut'), el('dd', {}, cap(b.wants)), el('dt', {}, 'Elle se trompe'), el('dd', {}, cap(b.wrong)), el('dt', {}, 'Son lien'), el('dd', {}, cap(b.bond))),
+        el('div', {}, el('b', {}, 'Le chemin'), bar(seen, 10), el('p.dimt', {}, L`${seen} moments vécus sur 10`)), el('ol.epath', { css: `--c:${c(n)}` }, way.map((t, i) => el('li', { class: i === way.length - 1 ? 'on' : null }, t)), way.length < 3 && el('li.off', {}, 'La suite s’écrit avec vous.'))];
+    }
+  },
+  // Les 36 salles, étage par étage : deux gestes suffisent pour aller n'importe où.
+  rooms: { view(h) {
+    const p = h.p, names = ['Surface', '−1 Commandement', '−2 Recherche', '−3 Résidences', '−4 Loisirs', '−5 Réacteur']; return [head('Les salles', L`${life.roomsReady(p)} ouvertes sur ${ROOMS.length}`), el('div.escroll', {}, names.map((t, level) => el('div.egroup', {}, el('b', {}, t), el('div.egrid', {}, ROOMS.filter(r => r.level === level).map(r => { const open = life.isOpen(p, r.id), w = open ? life.present(p, r.id) : null, n = w ? w.heroes.length + w.people.length : 0; return el('button.eperson.eroom', { onclick: () => h.show('room', r.id), disabled: !open, css: open ? `--c:${r.hue}` : 'opacity:.45', 'data-k': r.id }, el('span', {}, el('b', {}, r.name), el('small', {}, open ? (w.heroes.length ? w.heroes.join(', ') : n ? L`${n} ${n > 1 ? 'personnes' : 'personne'}` : 'Personne pour l’instant') : L`Ouvre au chapitre ${r.open}`))); })))))];
+  } },
   route: {
     side: true, view(h, n) {
       const p = h.p, now = p.data.heroes[n].route, set = r => { life.setRoute(p, n, r); h.toast(r === 'romance' ? L`${n} et vous : c’est dit, doucement.` : r ? L`${n} et vous : une amitié pour de bon.` : 'Rien n’est décidé. Rien ne presse.'); h.refresh(); h.draw(); };
@@ -84,10 +97,14 @@ export const VIEWS = {
   },
   roster: { view(h) { const p = h.p, all = Object.keys(CAST), here = life.recruited(p), far = life.gone(p); return [head('Les pilotes', L`${here.length + (far ? 1 : 0)} sur 20`), el('div.escroll', {}, el('div.egrid', {}, all.map(n => { const d = p.data.heroes[n], ok = d.unlocked; return el('button.eperson', { onclick: () => h.show('hero', n), css: `--c:${c(n)};${ok ? '' : 'opacity:.5'}` }, el('img.eface', { src: face(h, n), alt: '' }), el('span', {}, el('b', {}, n), el('small', {}, !ok ? 'Pas encore recrutée' : far === n ? 'Partie, joignable par radio' : L`${room(life.whereIs(p, n)).name}. ${bible.affinity[p.affinityLevel(n)].name}`), ok && bar(d.affinity, 100)), ok && life.nextMoment(p, n) && icon('star')); })))]; } },
   duos: { view(h) { const p = h.p, ready = new Set(life.duosReady(p).map(d => d.id)); return [head('Conversations', 'À deux'), el('p.dimt', {}, 'Les écouter une première fois rapproche chacune de vous. Aucun moment n’est dépensé.'), el('div.escroll', {}, el('div.egrid', {}, DUOS.map((d, i) => { const again = DUOS.slice(0, i).filter(q => q.title === d.title).length, ok = ready.has(d.id), seen = life.duoSeen(p, d.id); return el('div', { class: `ecard${seen ? ' done' : ok ? '' : ' off'}` }, el('h4', {}, again ? L`${d.title}, la suite` : d.title), el('p', {}, L`${d.pair[0]} et ${d.pair[1]}, ${room(d.place)?.name ?? d.place}`), el('div.foot', {}, el('span.dimt', {}, seen ? 'Entendue' : ok ? '' : L`Toutes deux au palier A${d.level}`), ok && button(seen ? 'Réécouter' : 'Écouter', () => h.scene('duo', d.id), { cls: 'slim', icon: 'talk' }))); })))]; } },
-  board: { side: true, view(h) { const p = h.p, n = p.data.campaign.civilians; return [head('Nouvelles du dépôt', 'Cantine'), el('p', {}, L`${life.crowd(p)} personnes dorment ici ce soir. ${n.saved ?? 0} doivent leur place à votre wagon.`), group('Qui est où', life.people(p).map(r => person(h, r.name, room(r.at).name)))]; } },
-  morning: { side: true, view: (h, news) => [head('Le matin', 'Pendant la nuit'), group(null, news.map(t => el('p', {}, t))), button('Commencer la soirée', () => h.back(), { cls: 'main', first: true })] },
+  board: { side: true, view(h) { const p = h.p, n = p.data.campaign.civilians; return [head('Nouvelles du dépôt', 'Cantine'), el('p', {}, L`${life.crowd(p)} personnes dorment ici ce soir. ${n.saved ?? 0} doivent leur place à votre wagon.`), helpers(p), group('Qui est où', life.people(p).map(r => person(h, r.name, room(r.at).name)))]; } },
+  morning: { side: true, view: (h, news) => [head('Le matin', 'Pendant la nuit'), group(null, news.map(t => el('p', {}, t))), group('Marcus, au micro', radio(h.p).map(t => el('p.quote', {}, t))), button('Commencer la soirée', () => h.back(), { cls: 'main', first: true })] },
   reactor: { side: true, view(h) { const p = h.p, on = life.isOpen(p, 'Q36'), n = p.data.campaign.archives.length; return [head('Réacteur secret', '−5'), el('p.quote', {}, 'Il bat à cinquante-quatre coups par minute. Aurora dit que c’est lent, pour quelqu’un qui a peur.'), el('p', {}, on ? L`${n} archives sur 120 ont été remontées ici. Chacune ajoute un mot à ce que le réacteur essaie de dire.` : ''), button('Lire les archives', () => h.show('files', 'archives'), { icon: 'book' })]; } }
 };
+// Ce que Marcus dit au micro ce matin : trois trains, et la victoire de la veille si la dernière partie en est une.
+export function radio(p) { const r = life.trains(p); return [...r.trains.map(t => t.text), r.last && L`Et la ligne de ${r.last} est rouverte depuis hier. Merci au wagon.`].filter(Boolean); }
+// Ceux que le wagon a ramenés tiennent les services : leur nombre, leur aide, et le prochain palier.
+function helpers(p) { const r = refuge(p); return group('Ils ont pris un poste', r.level ? r.trades.map(t => el('div.ecard', {}, el('h4', {}, `${t.name}, ${t.people}`), el('p', {}, t.texts.replace('{n}', t.percent)))) : el('p.dimt', {}, 'Personne encore. Ramenez du monde, et l’atelier, la pharmacie, le stand de tir et le mobilier y gagneront.'), r.next && el('p.dimt', {}, L`Prochaine étape à ${r.next} personnes sauvées.`)); }
 function waiting(h, n) { const e = [...life.eventsOf(h.p, n), life.epilogueOf(h.p, n)].find(q => q.state !== 'vu'); return e ? el('p.dimt', {}, L`Prochain moment : ${name(e.id)}. ${e.text}.`) : el('p.good', {}, 'Vous avez vécu tous ses moments.'); }
 // Données d'un appartement et clé de son moule : il change quand on y ajoute quelque chose.
 export function flatOf(p, n) { const data = { name: n, home: CAST[n].home, decor: CAST[n].decor.map(d => life.hasDecor(p, d.id)), objects: life.objectsOf(p, n).map(o => [o.id, p.data.heroes[n].events[o.id].choice]) }; return [data, JSON.stringify([data.decor, data.objects])]; }

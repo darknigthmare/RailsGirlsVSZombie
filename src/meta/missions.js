@@ -74,7 +74,22 @@ export const FESTIVAL_MISSIONS = [
   F('FEST03', 'M018', 'Christmas Siege', 'Un sapin de douze mètres, quatre mille ampoules, cinq générateurs. Marcus a dit que c’était déraisonnable, puis il a demandé où brancher la guirlande.', 'Garder le sapin allumé trois jours, trois générateurs debout', { kind: 'hold', keep: 3, gens: 5 }, { R01: 1200, R06: 60, R07: 500 }),
   F('FEST04', 'M003', 'Valentine Apocalypse', 'Le facteur d’Elysium a perdu cinq sacs dans la galerie marchande. Deux cents lettres, dont une qu’Elena jure ne pas avoir écrite.', 'Récupérer les 5 sacs de courrier', { kind: 'gather', label: 'Sac de courrier', count: 5, hold: 5 }, { R01: 1200, R06: 60, R07: 500 })
 ];
-export const missionById = id => MISSIONS.find(m => m.id === id) ?? FESTIVAL_MISSIONS.find(m => m.id === id) ?? null;
+// La diplomatie ouvre des missions (page 08) : une par faction, en plus des 60, dès le palier allié. Elles rendent service à cette faction-là et rapprochent du palier partenaire.
+const A = (faction, map, name, text, goal, rule, more = {}) => { const at = Number(map.slice(1)); return { id: 'DIP' + faction.slice(1), map, chapter: at, type: 'Diplomatie', name, text, goal, rule, days: 3, reward: { R01: 900 + at * 45, R07: 250, R08: 1 }, faction, diplomacy: true, ...more }; };
+export const FACTION_MISSIONS = [
+  A('F01', 'M001', 'Night Shift', 'Les gardes tiennent l’avenue depuis onze nuits. Marcus voudrait leur en offrir une. Il a déjà fait chauffer la soupe.', 'Relever la garde : trois jours, quatre générateurs debout', { kind: 'hold', keep: 4, gens: 5 }),
+  A('F02', 'M012', 'Inside Job', 'Un service entier d’Aeternum a démissionné sans prévenir. Il a laissé ses dossiers dans des cartons, étiquetés « à jeter », bien en vue.', 'Récupérer 4 cartons de dossiers', { kind: 'gather', label: 'Carton', count: 4, hold: 5 }),
+  A('F03', 'M005', 'Back Pay', 'La solde des disparus de Blackgate n’a jamais quitté la prison. Kane la réclame. Pour les familles, précise Kane, en regardant ailleurs.', 'Récupérer 5 caisses de solde', { kind: 'gather', label: 'Caisse de solde', count: 5, hold: 4 }),
+  A('F04', 'M003', 'Market Day', 'La galerie rouvre un samedi, le temps d’un marché. Quatre charrettes de légumes doivent traverser le parking. Martha a fait une liste de courses.', 'Escorter les charrettes : 60 % des marchands au moins', { kind: 'convoy', label: 'Charrette', groups: 4, people: 10, hp: 150, quota: 0.6 }),
+  A('F05', 'M015', 'Second Sermon', 'Father Ash a dit à ses fidèles qu’on ne tirerait pas sur ceux qui dorment debout. Il aimerait que ce soit vrai, au moins deux jours.', 'Tenir deux jours sans abattre plus de 3 infectés dociles', { kind: 'docile', label: 'Infecté docile abattu', count: 8, max: 3 }, { days: 2 }),
+  A('F06', 'M013', 'Common Front', 'Le Colonel Steel propose un exercice conjoint. Il a prévu les munitions, l’itinéraire et votre défaite. Il sera très poli dans les deux cas.', 'Abattre 25 infectés à moins de 18 m du rail', { kind: 'near', label: 'Infecté abattu de près', count: 25, radius: 18 }),
+  A('F07', 'M018', 'Cold Chain', 'Cinq caisses de sérum attendent au froid, ce qui est bien, derrière la horde, ce qui l’est moins. Le Dr Weiss a promis un café à qui les rapporte.', 'Récupérer 5 caisses de sérum', { kind: 'gather', label: 'Caisse de sérum', count: 5, hold: 4 }),
+  A('F08', 'M008', 'Blind Spot', 'Le réseau d’Echo voit toute la ville, sauf cinq endroits. Quelqu’un les a choisis. On regarde, on ne touche à rien, on ne dit pas qui a demandé.', 'Observer 5 angles morts sans dépasser 200 tirs', { kind: 'scan', label: 'Angle mort', count: 5, hold: 2.2, shots: 200 }),
+  A('F09', 'M016', 'Listening Post', 'La forêt a prononcé un prénom, à peine, puis un autre. Aurora dit que ce n’est pas un piège. Elle dit aussi qu’elle peut se tromper, et qu’elle y va.', 'Écouter 5 arbres sans dépasser 200 tirs', { kind: 'scan', label: 'Arbre', count: 5, hold: 2.2, shots: 200 }),
+  A('F10', 'M019', 'Long Caravan', 'Cinq camions, un désert, et Dimitri qui jure ne pas savoir ce qu’il y a dedans. Il a pourtant l’air de savoir combien ça vaut.', 'Escorter les camions : 60 % des chauffeurs au moins', { kind: 'convoy', label: 'Camion', groups: 5, people: 4, hp: 150, quota: 0.6 })
+];
+const ALL = [MISSIONS, FESTIVAL_MISSIONS, FACTION_MISSIONS];
+export const missionById = id => { for (const l of ALL) { const m = l.find(o => o.id === id); if (m) return m; } return null; };
 // Mission liée à un événement personnel (les événements « mission » de chaque héroïne).
 export const missionForEvent = id => MISSIONS.find(m => m.event === id) ?? null;
 export const missionTypes = bible.missionTypes;

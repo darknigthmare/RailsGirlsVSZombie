@@ -1,7 +1,7 @@
 // Campagne : chapitres, missions secondaires, choix, civils, réputation, fins. Aucune règle de combat ici ; on prépare la configuration de Siege et on lit son résultat.
 import { bible, clamp } from '../sim/core.js';
 import { BOSSES } from '../sim/bosses/index.js';
-import { MISSIONS, FESTIVAL_MISSIONS, missionById, missionForEvent } from './missions.js';
+import { MISSIONS, FESTIVAL_MISSIONS, FACTION_MISSIONS, missionById, missionForEvent } from './missions.js';
 import { missionEffect } from './missionrules.js';
 import { addReputation, factionRule, partners } from './factions.js';
 import { researchRule } from './research.js';
@@ -11,7 +11,7 @@ import { ARCHIVES } from './archives.js';
 import { storyOf } from './story.js';
 import { ENDINGS } from './endings.js';
 import { echoesOf, futureOf } from '../sim/modes/aftermath.js';
-export { MISSIONS, FESTIVAL_MISSIONS, missionById, missionForEvent, ENDINGS, ARCHIVES };
+export { MISSIONS, FESTIVAL_MISSIONS, FACTION_MISSIONS, missionById, missionForEvent, ENDINGS, ARCHIVES };
 
 const names = new Set(Object.values(bible.heroes).map(h => h.name));
 // Stalker Prime est une variante d'élite, pas un trente et unième boss : son identifiant dépend de l'équipe des boss, on le cherche par son nom.
@@ -87,6 +87,8 @@ export function completeChapter(profile, game) {
 
 // --- Missions ------------------------------------------------------------------------------------------------------
 export function missionsOf(profile, map) { return MISSIONS.filter(m => !map || m.map === map).map(m => ({ ...m, state: profile.data.campaign.missions[m.id] ? 'done' : !profile.data.campaign.done[m.chapter] ? 'locked' : m.hero && !profile.has('heroes', m.hero) ? 'locked' : 'open' })); }
+// Mission d'une faction : ouverte dès le palier allié, une fois sa carte libérée. why dit ce qui manque : 'palier' ou 'chapitre'.
+export function factionMission(profile, faction) { const m = FACTION_MISSIONS.find(o => o.faction === faction); if (!m) return null; const why = (profile.data.factions[faction] ?? 0) < 50 ? 'palier' : !profile.data.campaign.done[m.chapter] ? 'chapitre' : null; return { ...m, state: why ? 'locked' : profile.data.campaign.missions[m.id] ? 'done' : 'open', why }; }
 // Un seul jour pour s'équiper avant ces trois boss : PV propres à la mission et dégâts reçus réduits pendant le duel seulement. La mécanique du boss ne change pas.
 const DUELS = { B017: { hp: 9500, armor: 0.75 }, B025: { hp: 12500, armor: 0.4 }, B018: { hp: 16000, armor: 0.4 } };
 const duelEffect = m => { const d = DUELS[m.rule.boss]; return d ? [{ id: m.id + '-duel', stats: { pilotDamage: s => (s.phase === 'boss' ? -d.armor : 0) }, on: { setup(s) { s.rules.bossHp = d.hp; } } }] : []; };
