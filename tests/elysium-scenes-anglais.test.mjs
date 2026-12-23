@@ -9,7 +9,6 @@ import { setLang, english } from '../src/ui/text.js';
 const all = () => [...NAMES.flatMap(n => [...CAST[n].events, ...CAST[n].talks]), ...Object.values(EPILOGUES), ...DUOS], before = JSON.stringify(all());
 await english();
 const { SPOKEN, DUO_TEXT } = await import('../src/ui/text/en/elysium-scenes.js'), { PAIRS } = await import('../src/ui/text/en/tables.js');
-const PENDING = ['DUOS'];
 const LETTERS = /[àâäçèêëîïôöùûÀÇÈÊÎÔœŒ’«»`]|[\p{L}\d] [:;!?%]/u, WORDS = /\b(?:le|la|les|des|une|et|est|dans|pour|avec|sur|du|qui|que|vous|nous|au|aux|ou|je|tu|elle|pas|mais|c'est)\b/i, french = s => LETTERS.test(s) || WORDS.test(s);
 // La charpente d'une scène, sans ses mots : qui parle, dans quelle branche, sous quelle condition, quels choix et ce qu'ils entraînent.
 const frame = l => l.map(s => ({ who: s.who ?? null, line: s.text !== undefined, when: s.when ?? null, adult: s.adult ?? null, route: s.route ?? null, steps: s.route ? frame(s.steps) : null, options: s.options?.map(o => ({ key: o.key, hurt: !!o.hurt, stop: !!o.stop, adult: o.adult ?? null, steps: frame(o.steps) })) ?? null }));
@@ -17,7 +16,7 @@ const words = (l, out = []) => { for (const s of l) { if (s.text !== undefined) 
 const checks = (id, fr, en) => { assert.ok(en, `${id} : scène absente`); assert.equal(en.place, fr.place, id); assert.deepEqual(frame(en.steps), frame(fr.steps), id); const a = words(fr.steps), b = words(en.steps); assert.equal(b.length, a.length, id); b.forEach((t, i) => { assert.ok(t, `${id} : texte vide face à « ${a[i]} »`); assert.ok(!french(t), `${id} : ${t}`); if (t === a[i]) assert.ok(t.split(' ').length < 4, `${id} : non traduit, ${t}`); }); };
 
 test('Chaque héroïne a ses scènes, sa suite et ses discussions en anglais', () => {
-  assert.deepEqual([...Object.keys(SPOKEN), ...PENDING].filter(n => n !== 'DUOS'), NAMES);
+  assert.deepEqual(Object.keys(SPOKEN), NAMES);
   for (const [name, r] of Object.entries(SPOKEN)) {
     const events = parse(r.events, name, plain); assert.deepEqual(events.map(e => e.id), CAST[name].events.map(e => e.id), name); CAST[name].events.forEach((e, i) => checks(e.id, e, events[i]));
     const last = Object.values(EPILOGUES).find(e => e.hero === name), epilogue = parse(r.epilogue, name, plain); assert.deepEqual(epilogue.map(e => e.id), [last.id]); checks(last.id, last, epilogue[0]);
@@ -26,7 +25,7 @@ test('Chaque héroïne a ses scènes, sa suite et ses discussions en anglais', (
   }
 });
 
-test('Les conversations à deux ont leur version anglaise', { skip: PENDING.includes('DUOS') && 'traduction en cours' }, () => {
+test('Les conversations à deux ont leur version anglaise', () => {
   const list = parse(DUO_TEXT, '', plain); assert.deepEqual(list.map(d => d.id), DUOS.map(d => d.id)); DUOS.forEach((d, i) => checks(d.id, d, list[i]));
 });
 

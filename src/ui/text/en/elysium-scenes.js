@@ -7,8 +7,10 @@ import Elena from '../../../data/elysium/en/elena.js'; import Jillian from '../.
 import Rebecca from '../../../data/elysium/en/rebecca.js'; import Sasha from '../../../data/elysium/en/sasha.js'; import Luna from '../../../data/elysium/en/luna.js'; import Scarlet from '../../../data/elysium/en/scarlet.js';
 import Mei from '../../../data/elysium/en/mei.js'; import Freya from '../../../data/elysium/en/freya.js'; import Carmen from '../../../data/elysium/en/carmen.js'; import Iris from '../../../data/elysium/en/iris.js';
 import Bianca from '../../../data/elysium/en/bianca.js'; import Yuki from '../../../data/elysium/en/yuki.js'; import Roxanne from '../../../data/elysium/en/roxanne.js'; import Aurora from '../../../data/elysium/en/aurora.js';
+import DUO_TEXT from '../../../data/elysium/en/duos.js';
 
-export const SPOKEN = { Ashley, Raven, Akira, Victoria, Elena, Jillian, Nyx, Morgan, Rebecca, Sasha, Luna, Scarlet, Mei, Freya, Carmen, Iris, Bianca, Yuki, Roxanne, Aurora }, DUO_TEXT = null;
+export const SPOKEN = { Ashley, Raven, Akira, Victoria, Elena, Jillian, Nyx, Morgan, Rebecca, Sasha, Luna, Scarlet, Mei, Freya, Carmen, Iris, Bianca, Yuki, Roxanne, Aurora };
+export { DUO_TEXT };
 function pair(put, id, fr, en, path) {
   fr.forEach((s, i) => {
     const t = en?.[i], at = `${path}${i}`; if (s.text !== undefined) put('scènes', id, at, s, 'text', t?.text);
@@ -23,5 +25,5 @@ export function bindScenes(put) {
     pair(put, later[name].id, later[name].steps, parse(r.epilogue, name, plain)[0]?.steps, '');
     const list = talks(r.talks, name, plain); CAST[name].talks.forEach((t, i) => { const e = list[i]; put('discussions', t.id, 'open', t, 'open', e?.open); t.replies.forEach((q, j) => { for (const k of ['label', 'text']) put('discussions', t.id, `${j}.${k}`, q, k, e?.replies[j]?.[k]); }); });
   }
-  if (DUO_TEXT) { const list = parse(DUO_TEXT, '', plain); DUOS.forEach((d, i) => pair(put, d.id, d.steps, list[i]?.id === d.id ? list[i].steps : null, '')); }
+  const list = parse(DUO_TEXT, '', plain); DUOS.forEach((d, i) => pair(put, d.id, d.steps, list[i]?.id === d.id ? list[i].steps : null, ''));
 }

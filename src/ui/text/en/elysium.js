@@ -297,7 +297,6 @@ Unité 6 = Unit 6
 Cela la blessera = This will hurt her
 Les musiciens s’accordent… = The band is tuning up…
 Pause = Pause
-Scène en français = Scene text is in French for now
 Espace = Space
 Maj = Shift
 Échap = Esc
