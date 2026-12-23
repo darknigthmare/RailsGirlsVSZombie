@@ -55,11 +55,13 @@ export class Model {
     this.raw.push({ pos, normal, color: col, mat, index, w, fine }); return this;
   }
   // level : 0 de près, 1 à distance moyenne, 2 au loin (true vaut 1).
-  geometry(level = 0) {
+  geometry(level = 0) { const g = this.slices(level); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+  // La même construction, morceau par morceau : une pièce de chair par appel de next(), pour ne pas figer l'image.
+  *slices(level = 0) {
     level = Number(level); const names = Object.keys(this.J), grow = [0, 0.18, 0.5][level], scale = [1, 1.9, 3.2][level], all = [];
     for (const p of this.patches) {
       const { under, ...opts } = p.opts, cell = p.cell * scale, small = q => (q.ripple ?? q.fold ?? q.rough) !== undefined && q.ra < cell * 1.5, r = carve(level ? p.parts.filter(q => !small(q)) : p.parts, this.J, { ...opts, cell, grow: p.cell * grow, refine: !level, ao: level > 1 ? 0 : opts.ao });
-      all.push(under?.length ? hide(r, under) : r);
+      all.push(under?.length ? hide(r, under) : r); yield;
     }
     for (const r of this.raw) {
       if (level && r.fine) continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);
