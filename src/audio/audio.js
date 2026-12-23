@@ -1,48 +1,152 @@
-// Tout le son est synthétisé : aucun fichier, aucune licence. Bus séparés, réverbération de rue, musique en couches.
+// Tout le son est synthétisé : aucun fichier, aucune licence. Les recettes (weapons, foes, bosses, effects, ambience, instruments, voice) sont cuites par bank.js, mélangées par mixer.js ; music.js joue la partition.
+import { bible } from '../sim/core.js';
+import { Bank } from './bank.js';
+import { Mixer } from './mixer.js';
+import { Player } from './music.js';
+import { TRACKS, BOSS_THEME, trackFor } from './tracks.js';
+import { loops, spins } from './weapons.js';
+import { PULSE } from './foes.js';
+import { intent } from './bosses.js';
+import { SAME, SUPER_HUSH, fxSpec, elementOf } from './effects.js';
+import { PLACES } from './ambience.js';
+import { Speaker, heroId, syllables } from './lines.js';
+export { RHYTHM_TRACKS } from './compose.js';
+export { TRACKS } from './tracks.js';
+export { say } from './lines.js';
+
+const JINGLE = new Set(['win', 'winFull', 'lose']), UI = new Set('ui hover back open close tab toggle pause resume buy no card reroll loot credit levelUp achievement type camera hit:perfect hit:good hit:miss ball dart claw coin cook splashWater whistle crowd superReady combo energy build repair chest'.split(' ')), VARIED = { flesh: 0.09, plate: 0.12, head: 0.03, death: 0.12, limb: 0.08, ricochet: 0.15, ground: 0.15, propHit: 0.1 };
+const GAP = { flesh: 0.035, plate: 0.05, death: 0.05, ground: 0.05, genHit: 0.12, spawn: 0.4, credit: 0.05, hover: 0.04, brake: 0.3 }, INDOOR = { M002: 0.25, M003: 0.3, M007: 0.6, M008: 0, M009: 0.1, M011: 0.3, M012: 0, ELY: 0 }, WEATHER = { MET06: ['fog', 0.9], MET07: ['snow', 1], MET08: ['blizzard', 1], MET09: ['sand', 1], MET10: ['ash', 1] }, HANDLING = new Set(['reload', 'reloaded', 'perfect', 'overheat', 'cooled']);
+const near = (a, b, s) => Math.max(a, Math.min(b, s));
+
 export class Sound {
-  constructor() { this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9 }; this.level = 0; this.voices = 0; }
-  start() {
-    if (this.ready) { this.c.resume(); return; }
-    const C = window.AudioContext ?? window.webkitAudioContext; if (!C) return;
-    const c = this.c = new C(); this.ready = true;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(c.destination);
-    this.master = c.createGain(); this.master.connect(comp); this.sfx = c.createGain(); this.sfx.connect(this.master); this.music = c.createGain(); this.duck = c.createGain(); this.music.connect(this.duck).connect(this.master); this.apply();
-    const n = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const ir = c.createBuffer(2, c.sampleRate * 2.2, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); for (let i = 0; i < a.length; i++) { const t = i / c.sampleRate; a[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 3.4) * 0.5 + (Math.abs(t - 0.11 - ch * 0.02) < 0.004 ? 0.9 : 0) + (Math.abs(t - 0.23) < 0.005 ? 0.45 : 0)); } }
-    this.reverb = c.createConvolver(); this.reverb.buffer = ir; const w = c.createGain(); w.gain.value = 0.34; this.send = c.createGain(); this.send.connect(this.reverb).connect(w).connect(this.sfx);
-    const loop = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(this.sfx); s.start(); return { g, b }; };
-    this.rain = loop('highpass', 2600, 0.3); this.windy = loop('bandpass', 320, 1.6); this.windy.g.gain.value = 0.05; this.horde = loop('bandpass', 190, 3); this.next = c.currentTime + 0.1; this.beat = 0;
+  constructor() {
+    this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8 }; this.ending = false; this.forced = null; this.loops = new Map(); this.last = new Map(); this.speaker = new Speaker(); this.alertUntil = 0; this.pulses = new Map(); this.due = []; this.shots = 0; this.met = new WeakSet();
+    this.rhythm = { play: (id, delay) => { this.start(); return this.player ? this.player.play(id, delay) : Promise.resolve(null); }, stop: () => this.player?.stop(), time: () => this.player?.time() ?? -1, playing: () => !!this.player?.rhythm };
   }
-  apply() { if (!this.ready) return; this.master.gain.value = this.volume.master; this.music.gain.value = this.volume.music * 0.55; this.sfx.gain.value = this.volume.sfx; }
-  pan(x) { const p = this.c.createStereoPanner(); p.pan.value = Math.max(-0.9, Math.min(0.9, x / 14)); p.connect(this.sfx); p.connect(this.send); return p; }
-  hit({ f = 1000, q = 0.7, type = 'lowpass', v = 0.4, d = 0.15, f2 = f * 0.3, x = 0, at = 0 }) { const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(b).connect(g).connect(this.pan(x)); s.start(t, Math.random()); s.stop(t + d + 0.02); }
-  tone({ f = 200, f2 = f, type = 'sine', v = 0.3, d = 0.2, x = 0, at = 0, out }) { const c = this.c, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g).connect(out ?? this.pan(x)); o.start(t); o.stop(t + d + 0.02); }
-  alert() { const g = this.duck.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.5, t); g.linearRampToValueAtTime(1, t + 0.8); }
+  // context et worker ne servent qu'aux bancs d'essai (rendu hors ligne).
+  start({ context, worker = true, quality } = {}) {
+    if (this.ready) { if (this.c.state === 'suspended') this.c.resume?.(); return; }
+    const C = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!context && !C) return; let c = context; if (!c) try { c = new C({ sampleRate: 44100, latencyHint: 'interactive' }); } catch { c = new C(); }
+    this.c = c; const low = quality ?? (globalThis.matchMedia?.('(pointer:coarse)').matches ? 0 : 1); this.bank = new Bank(c, { worker, budget: low ? 110e6 : 60e6 }); this.mixer = new Mixer(c, this.bank, low); this.player = new Player(this.mixer, this.bank); this.ready = true; this.apply(); this.place('M001');
+    for (const k of ['fx:ui', 'fx:buy', 'fx:no', 'fx:flesh', 'fx:head', 'fx:plate', 'fx:death', 'fx:critical', 'fx:genDown', 'fx:genOff', 'fx:pilotHit', 'fx:board', 'fx:telegraph', 'fx:warn', 'fx:slam', 'fx:explosion', 'fx:boom', 'fx:blackout', 'bed:neon']) this.bank.want(k);
+    if (!context) { this.timer = setInterval(() => this.tick(), 60); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.seen = () => (document.hidden ? c.suspend() : c.resume())); }
+  }
+  dispose() { clearInterval(this.timer); if (this.seen) document.removeEventListener('visibilitychange', this.seen); this.bank?.dispose(); this.c?.close?.(); this.ready = false; }
+  apply() { if (this.ready) this.mixer.volume(this.volume); }
+  setQuality(q) { this.mixer?.setQuality(q ? 1 : 0); }
+  get voices() { return this.mixer?.voices.size ?? 0; }
+  tick() { if (!this.ready || this.c.state === 'suspended') return; this.bank.idle(); this.player.ending = this.ending; this.player.tick(); }
 
-  shot(w, x, heat) { if (!this.ready) return; const up = 2 ** (Math.floor(heat / 20) / 12); // la chaleur s'entend
-    if (w === 'W017') { this.tone({ f: 1500 * up, f2: 190, type: 'sawtooth', v: 0.1, d: 0.26, x }); this.hit({ f: 6000, f2: 900, type: 'bandpass', v: 0.32, d: 0.32, x }); this.tone({ f: 95, f2: 42, v: 0.5, d: 0.2, x }); return; }
-    const m = w === 'W009'; this.hit({ f: (m ? 4200 : 3000) * up, f2: 320, v: m ? 0.3 : 0.46, d: m ? 0.075 : 0.13, x }); this.tone({ f: (m ? 175 : 140) * up, f2: 44, v: m ? 0.32 : 0.58, d: m ? 0.07 : 0.12, x }); this.hit({ f: 5200, type: 'highpass', v: 0.09, d: 0.025, x }); }
-  play(e, x = 0) {
-    if (!this.ready) return; const h = a => this.hit({ x, ...a }), n = a => this.tone({ x, ...a });
-    ({ flesh: () => h({ f: 900, f2: 180, v: 0.16, d: 0.07 }), head: () => { h({ f: 2600, f2: 400, type: 'bandpass', v: 0.42, d: 0.09 }); n({ f: 1500, f2: 900, type: 'square', v: 0.05, d: 0.05 }); }, plate: () => n({ f: 1900 + Math.random() * 500, f2: 1300, type: 'triangle', v: 0.13, d: 0.18 }),
-      death: () => { if (Math.random() < 0.6) this.groan(x, 0.13, 0.45); h({ f: 480, f2: 90, v: 0.26, d: 0.2 }); }, overheat: () => { h({ f: 7000, f2: 2000, type: 'highpass', v: 0.3, d: 1.1 }); n({ f: 720, f2: 180, type: 'sawtooth', v: 0.1, d: 0.5 }); }, reload: () => { h({ f: 2400, type: 'bandpass', v: 0.3, d: 0.05 }); h({ f: 1500, type: 'bandpass', v: 0.36, d: 0.07, at: 0.28 }); }, reloaded: () => { h({ f: 3000, type: 'bandpass', v: 0.36, d: 0.045 }); n({ f: 210, f2: 90, v: 0.22, d: 0.06 }); },
-      brute: () => { this.alert(); n({ f: 74, f2: 46, type: 'sawtooth', v: 0.42, d: 1.1 }); h({ f: 330, f2: 90, v: 0.35, d: 1.1 }); }, spitter: () => { this.alert(); n({ f: 560, f2: 1300, type: 'sawtooth', v: 0.09, d: 0.35 }); n({ f: 1200, f2: 420, type: 'sawtooth', v: 0.08, d: 0.4, at: 0.33 }); }, spit: () => h({ f: 700, f2: 2400, type: 'bandpass', v: 0.3, d: 0.2 }), splash: () => h({ f: 1900, f2: 240, v: 0.3, d: 0.4 }),
-      critical: () => { this.alert(); for (let i = 0; i < 3; i++) n({ f: 880, f2: 620, type: 'square', v: 0.09, d: 0.14, at: i * 0.18 }); }, boom: () => { this.alert(); h({ f: 1400, f2: 40, v: 0.95, d: 1.3 }); n({ f: 88, f2: 24, v: 0.9, d: 0.9 }); }, slam: () => { h({ f: 900, f2: 40, v: 0.85, d: 0.7 }); n({ f: 70, f2: 26, v: 0.9, d: 0.6 }); n({ f: 640, f2: 280, type: 'triangle', v: 0.16, d: 0.8 }); }, drag: () => { this.alert(); h({ f: 3200, f2: 2100, type: 'bandpass', q: 8, v: 0.5, d: 1.3 }); }, raise: () => { this.alert(); n({ f: 90, f2: 210, type: 'sawtooth', v: 0.32, d: 1.1 }); }, roar: () => { this.alert(); for (const f of [62, 93, 128]) n({ f: f * 1.4, f2: f * 0.7, type: 'sawtooth', v: 0.26, d: 1.7 }); h({ f: 700, f2: 140, v: 0.5, d: 1.6 }); },
-      thunder: () => { h({ f: 2600, f2: 60, v: 0.5, d: 0.35 }); h({ f: 220, f2: 38, v: 0.85, d: 3.2, at: 0.12 }); }, ui: () => n({ f: 660, f2: 880, type: 'triangle', v: 0.08, d: 0.07 }), buy: () => { n({ f: 620, type: 'triangle', v: 0.12, d: 0.09 }); n({ f: 930, type: 'triangle', v: 0.12, d: 0.16, at: 0.08 }); }, no: () => n({ f: 160, f2: 120, type: 'square', v: 0.08, d: 0.14 }), skill: () => { n({ f: 300, f2: 1400, type: 'sawtooth', v: 0.12, d: 0.3 }); h({ f: 900, f2: 6000, type: 'bandpass', v: 0.25, d: 0.35 }); }, pulse: () => { n({ f: 58, f2: 220, v: 0.7, d: 0.7 }); h({ f: 300, f2: 5000, type: 'bandpass', v: 0.35, d: 0.8 }); },
-      judgment: () => { for (const [f, a] of [[41, 0], [82, 0.05], [123, 0.1]]) n({ f, f2: f * 0.8, type: 'sawtooth', v: 0.35, d: 4.2, at: a }); h({ f: 5200, f2: 160, v: 0.7, d: 4.2 }); }, win: () => [0, 4, 7, 11, 14].forEach((s, i) => n({ f: 330 * 2 ** (s / 12), type: 'triangle', v: 0.16, d: 1.5, at: i * 0.16 })), lose: () => [0, -2, -5, -9].forEach((s, i) => n({ f: 220 * 2 ** (s / 12), type: 'sawtooth', v: 0.1, d: 1.4, at: i * 0.34 })) })[e]?.();
+  // ——— Lecture d'une prise
+  spot(x, o) { // Position monde → panoramique et distance vus de la pilote.
+    const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist };
   }
-  groan(x, v = 0.09, d = 0.9) { if (!this.ready || this.voices > 5) return; const c = this.c, t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = 68 + Math.random() * 55; this.voices++; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (0.7 + Math.random() * 0.6), t + d); l.frequency.value = 19 + Math.random() * 13; lg.gain.value = 17; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + d * 0.25); g.gain.exponentialRampToValueAtTime(0.0008, t + d); const out = this.pan(x); for (const [F, a] of [[520 + Math.random() * 220, 1], [1150, 0.5]]) { const b = c.createBiquadFilter(), q = c.createGain(); b.type = 'bandpass'; b.frequency.value = F; b.Q.value = 5; q.gain.value = a * 2.4; o.connect(b).connect(q).connect(g); } g.connect(out); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); o.onended = () => { this.voices--; }; }
+  sound(key, x = 0, o = {}) {
+    const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o };
+    if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.mixer.start(ready, at);
+    if (at.alert || at.now || !this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? 0.12)) this.mixer.start(b, at); } }); return null;
+  }
+  // Une alerte baisse le reste et coupe la parole.
+  alarm(seconds = 0.9) { const t = this.c.currentTime; this.alertUntil = Math.max(this.alertUntil, t + seconds); if (t - (this.dipped ?? -9) > 0.15) { this.dipped = t; this.mixer.dip(); } if (this.speaking) { this.mixer.stop(this.speaking, 0.06); this.speaking = null; this.speaker.cut(t); } }
+  loop(name, key, gain, o = {}) {
+    let l = this.loops.get(name); const t = this.c.currentTime; if (l && l.key !== key) { this.mixer.stop(l.v, 0.5); this.loops.delete(name); l = null; } if (!l) { if (gain < 0.004) return; const b = this.bank.get(key); if (!b) { this.bank.want(key); return; } const v = this.mixer.start(b, { bus: 'ambience', loop: true, prio: 8, keep: true, gain: 0.0001, key, ...o }); if (!v) return; l = { v, key, gain: 0 }; this.loops.set(name, l); }
+    if (Math.abs(l.gain - gain) > 0.004) { l.v.g.gain.setTargetAtTime(gain, t, o.fade ?? 0.5); l.gain = gain; } if (o.rate && Math.abs(o.rate - (l.rate ?? 0)) > 0.002) { l.v.src.playbackRate.setTargetAtTime(o.rate, t, 0.08); l.rate = o.rate; } l.seen = t; if (gain < 0.004) { if ((l.idle ??= t) < t - 3) { this.mixer.stop(l.v, 0.2); this.loops.delete(name); } } else l.idle = undefined;
+  }
 
-  // Synthwave industrielle, 112 bpm. Le thème compte cinq notes ; la dernière manque.
-  update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true }) {
-    if (!this.ready) return; const c = this.c, t = c.currentTime; this.rain.g.gain.setTargetAtTime(rain * 0.19, t, 0.6); this.windy.g.gain.setTargetAtTime(0.03 + wind * 0.05, t, 0.8); this.windy.b.frequency.setTargetAtTime(260 + wind * 170, t, 0.7); this.horde.g.gain.setTargetAtTime(Math.min(0.17, foes * 0.007), t, 0.5); if (foes && Math.random() < 0.004 * Math.min(12, foes)) this.groan((Math.random() - 0.5) * 24);
-    const s16 = 60 / 112 / 4; if (this.next < t - 0.5) this.next = t; while (playing && this.next < t + 0.14) { const at = this.next - t, b = this.beat, s = b % 16, bar = Math.floor(b / 16) % 8, root = [41.2, 41.2, 49, 36.7, 41.2, 41.2, 55, 46.25][bar], m = this.music;
-      const N = a => this.tone({ ...a, at, out: m });
-      if (s % 2 === 0) N({ f: root * (s % 8 === 6 ? 2 : 1), type: 'sawtooth', v: 0.1 + level * 0.02, d: 0.13 });
-      if (level >= 1 && s % 4 === 0) N({ f: 135, f2: 40, v: 0.5, d: 0.17 }); if (level >= 2) { if (s % 8 === 4) this.snare(at); if (s % 2) this.snare(at, true); }
-      if (level >= 2) N({ f: root * 4 * [1, 1.5, 2, 1.2, 1.5, 2.4, 2, 1.5][b % 8], type: 'square', v: 0.028, d: 0.1 }); if (level >= 3 && s === 0) for (const q of [2, 3, 4]) N({ f: root * q, type: 'sawtooth', v: 0.06, d: 1.7 });
-      if (bar >= 4 && s === 0 && bar < 8) { const note = [0, 3, 7, 5][bar - 4]; N({ f: 329.6 * 2 ** (note / 12), type: 'triangle', v: 0.085, d: 1.9 }); }
-      if (level === 0 && s === 0) for (const q of [4, 4.76, 6]) N({ f: root * q, type: 'triangle', v: 0.045, d: 2 }); this.beat++; this.next += s16; }
+  // ——— Armes
+  shot(weapon, x = 0, heat = 0) {
+    if (!this.ready || this.dead) return; const t = this.c.currentTime, id = bible.weapons[weapon] ? weapon : 'W001', up = 2 ** (Math.floor(near(0, 100, heat) / 20) / 12), day = id === 'W060' ? [1, 0.84, 1.19][(this.game?.day ?? 1) % 3] : 1; this.weapon = id; this.shots++;
+    if (loops(id)) {
+      // Faisceau ou flamme : allumage, boucle tenue tant que les tirs arrivent, extinction.
+      const b = this.beam; if (b && b.id === id && t < b.until + 0.05) { b.until = t + 0.24; b.v.g.gain.cancelScheduledValues(t); b.v.g.gain.setTargetAtTime(b.level, t, 0.02); b.v.g.gain.setTargetAtTime(0, b.until, 0.03); b.v.src.stop(b.until + 0.3); b.v.src.playbackRate.setTargetAtTime(up, t, 0.05); clearTimeout(b.timer); b.timer = setTimeout(() => this.sound(`w:${id}:end`, x, { bus: 'weapons', prio: 6, name: 'beamEnd', gain: 0.7 }), 260); return; }
+      this.sound(`w:${id}:start`, x, { bus: 'weapons', prio: 6, now: true, rate: up }); const v = this.mixer.start(this.bank.now(`w:${id}:loop`), { bus: 'weapons', prio: 8, loop: true, gain: 0.0001, rate: up, pan: near(-0.6, 0.6, x / 18) }); if (!v) return; v.g.gain.setTargetAtTime(0.8, t, 0.03); v.g.gain.setTargetAtTime(0, t + 0.24, 0.03); v.src.stop(t + 0.55); this.beam = { id, v, level: 0.8, until: t + 0.24 }; return;
+    }
+    const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * day * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) });
+    if (id === 'W013' && this.shots % 15 === 0) this.sound('el:electric:hit', x, { bus: 'weapons', prio: 6 });
+    if (spins(id)) { const s = this.spin; if (s && s.id === id && t < s.until + 0.1) { s.until = t + 0.3; s.v.g.gain.cancelScheduledValues(t); s.v.g.gain.setTargetAtTime(0.6, t, 0.1); s.v.g.gain.setTargetAtTime(0, s.until, 0.05); s.v.src.stop(s.until + 0.4); clearTimeout(s.timer); s.timer = setTimeout(() => this.sound(`w:${id}:stop`, 0, { bus: 'weapons', prio: 5, gain: 0.7 }), 320); } else if (this.bank.has(`w:${id}:spin`)) { const v = this.mixer.start(this.bank.get(`w:${id}:spin`), { bus: 'weapons', prio: 7, loop: true, gain: 0.0001 }); if (v) { v.g.gain.setTargetAtTime(0.6, t, 0.12); v.src.stop(t + 0.7); this.spin = { id, v, until: t + 0.3 }; } } }
   }
-  snare(at, hat) { const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = 'highpass'; b.frequency.value = hat ? 8000 : 1500; g.gain.setValueAtTime(hat ? 0.05 : 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + (hat ? 0.04 : 0.16)); s.connect(b).connect(g).connect(this.music); s.start(t, Math.random()); s.stop(t + 0.2); }
+  arm(id) { if (!id || this.armed === id || !bible.weapons[id]) return; this.armed = id; const f = bible.weapons[id].family; for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
+
+  // ——— Événements nommés. options : { z, y, dist, hero, perfect, element, gain, rate, foe }
+  play(name, x = 0, options = {}) {
+    if (!this.ready) return null; if (typeof name !== 'string' || !name) return null; if (typeof x !== 'number' || Number.isNaN(x)) x = 0; if (name.startsWith('bossSound:')) name = name.slice(10); let n = SAME[name] ?? name; const o = { ...options }, boss = this.bossId; if (/^boss:B001/.test(n) && n !== name && boss) n = n.replace('B001', boss); if (this.dead && !UI.has(n)) return null;
+    const [kind, id, act = '', extra] = n.split(':'), family = bible.weapons[this.game?.weapon ?? this.armed ?? this.weapon]?.family ?? 'Mitrailleuses';
+    if (kind === 'music') { this.music(id || null); return null; }
+    if (kind === 'foe') { const z = bible.infected[id] ? id : 'Z001', a = ['signal', 'act', 'death', 'pulse'].includes(act) ? act : act === 'hurt' ? 'death' : /warn|tell|wind|charge|prep|cast/.test(act) ? 'signal' : /attack|strike|hit|fire|jump|burst|explo|spit|summon/.test(act) ? 'act' : 'approach', alert = a === 'signal'; return this.sound(`foe:${z}:${a}${a === 'approach' || a === 'death' ? ':' + Math.floor(Math.random() * 2) : ''}`, x, { bus: 'foes', prio: a === 'act' ? 5 : a === 'death' ? 3 : 2, alert, seconds: 0.8, gap: alert ? 0.25 : 0.06, late: 0.3, name: `foe:${z}:${a}`, ...o }); }
+    if (kind === 'boss') { const b = bible.bosses[id] ? id : id === 'Z076' ? null : 'B001'; if (!b) return this.play('foe:Z076:signal', x, o); const calm = ['idle', 'open', 'death'].includes(intent(act || 'roar')); return this.sound(`boss:${b}:${act || 'roar'}`, x, { bus: 'foes', alert: !calm, prio: 7, late: 0.4, seconds: 1.1, gap: 0.2, ...o }); }
+    if (kind === 'super' || /^SW\d+/.test(kind)) { const s = bible.supers[id ?? kind] ? id ?? kind : 'SW01'; this.hush(...(SUPER_HUSH[s] ?? [])); if (s === 'SW09') this.breath = this.c.currentTime + 12; return this.sound(`super:${s}`, 0, { bus: 'ui', prio: 9, gap: 0.5, ...o, out: this.mixer.master, late: 1 }); }
+    if (['reaction', 'syn', 'synergy'].includes(kind) || /^SYN\d+/.test(kind)) return this.sound(`syn:${id ?? kind}`, x, { bus: 'weapons', prio: 5, gap: 0.07, late: 0.2, ...o });
+    if (['element', 'el', 'explosion', 'zone', 'blast'].includes(kind) && elementOf(id ?? o.element)) return this.sound(`el:${elementOf(id ?? o.element)}:${kind === 'explosion' || kind === 'blast' ? 'blast' : 'hit'}`, x, { bus: 'weapons', prio: kind === 'explosion' ? 6 : 3, gap: 0.07, late: 0.2, ...o });
+    if (kind === 'duo') return this.sound(`duo:${bible.duos[id] ? id : bible.duos[o.id] ? o.id : 'DU01'}`, 0, { bus: 'ui', prio: 7, late: 0.5, ...o });
+    if (kind === 'skill' || kind === 'signature' || kind === 'ultimate') return this.sound(`hero:${heroId(id ?? o.hero ?? this.game?.hero ?? 'H001')}:${kind === 'skill' ? 'skill' : 'signature'}`, 0, { bus: 'ui', prio: 7, late: 0.4, ...o });
+    if (HANDLING.has(kind)) return this.sound(`h:${kind === 'reloaded' && o.perfect ? 'perfect' : kind}:${family}`, x, { bus: 'weapons', prio: 7, late: 0.2, ...o });
+    if (kind === 'gen') return this.play({ down: 'genDown', off: 'genOff', on: 'genOn', critical: 'critical', hit: 'genHit', build: 'build', heal: 'heal' }[act || id] ?? 'genHit', x, o);
+    if (kind === 'weather') return this.play(id === 'MET05' ? 'thunder' : 'waveEnd', x, o);
+    if (n === 'blackout') { this.blackout(); return null; }
+    const f = n === 'win' && this.ending ? 'winFull' : n, s = fxSpec(f); if (!s) { (this.unknown ??= new Set()).add(name); return this.sound(`?:${name}`, x, { bus: 'ui', prio: 1, gap: 0.12, ...o }); }
+    const vary = VARIED[f]; return this.sound(`fx:${f}`, x, { bus: UI.has(f) ? 'ui' : JINGLE.has(f) ? 'music' : f === 'thunder' || f === 'thunderFar' ? 'ambience' : 'foes', prio: UI.has(f) || JINGLE.has(f) ? 7 : f in GAP ? 2 : 5, alert: !!s.alert, gap: GAP[f] ?? 0.03, late: JINGLE.has(f) ? 1.5 : 0.25, ...(vary ? { rate: 1 - vary + Math.random() * vary * 2 } : {}), ...o });
+  }
+
+  // ——— Voix
+  voice(hero, kind = 'effort', options = {}) { if (!this.ready || this.dead) return null; const id = heroId(hero), n = /^talk/.test(kind) ? 0 : Math.floor(Math.random() * 2); return this.sound(`voc:${id}:${kind}:${n}`, 0, { bus: 'voice', prio: 5, gap: 0.12, late: 0.25, ...options }); }
+  // Dit une réplique : rend { hero, name, text, seconds, situation } à sous-titrer, ou null si l'instant ne s'y prête pas.
+  say(hero, situation) {
+    if (!this.ready) return this.speaker.say(hero, situation); if (this.dead) return null; const line = this.speaker.say(hero, situation, this.c.currentTime, this.alertUntil); if (!line) return null; const key = `voc:${line.hero}:talk${near(2, 12, Math.round(syllables(line.text)))}`, go = b => { if (this.c.currentTime < this.alertUntil || this.dead) return; this.speaking = this.mixer.start(b, { bus: 'voice', prio: 6, key }); }, b = this.bank.get(key); if (b) go(b); else if (this.bank.worker) this.bank.want(key, { first: true, then: go }); else go(this.bank.now(key)); return line;
+  }
+
+  // ——— Musique, silence
+  // Force un morceau (identifiant de TRACKS, carte, boss, salle…) ; sans argument, le jeu reprend la main.
+  music(id = null) { this.forced = id && trackFor(id); if (this.ready && this.forced) this.player.set(this.forced); return this.forced; }
+  beat() { return this.player?.beat() ?? null; }
+  hush(level, seconds, delay = 0) { if (level === undefined) return; const t = this.c.currentTime; this.hushed = { level, from: t + delay, until: t + delay + seconds }; }
+  // Le réseau s'éteint : une seconde de rien, puis le néon seul. lasting : jusqu'au prochain écran.
+  blackout(lasting = true) {
+    if (!this.ready || this.dead) return; const m = this.mixer, t = this.c.currentTime; m.start(this.bank.now('fx:blackout'), { bus: 'ui', prio: 9, out: m.master }); this.silent = t + 1.06;
+    m.world.gain.cancelScheduledValues(t); m.world.gain.setTargetAtTime(0, t, 0.012); if (!lasting) { this.hushed = { level: 0, from: t, until: t + 1.06 }; return; }
+    this.dead = true; this.player.close(this.player.deck, 0.05); this.player.set(null); m.cut.gain.cancelScheduledValues(t); m.cut.gain.setTargetAtTime(0, t + 0.05, 0.004); m.cut.gain.setTargetAtTime(1, t + 1.06, 0.004); for (const v of m.voices) if (!v.keep && v.key !== 'fx:blackout' && v.key !== undefined) m.stop(v, 0.08);
+    const b = this.bank.now('bed:neon'); this.neon = m.start(b, { bus: 'ambience', out: m.master, loop: true, keep: true, prio: 9, gain: 0.5 * this.volume.ambience, at: t + 1.06, pan: 0.15 });
+  }
+  revive() { if (!this.dead) return; this.dead = false; this.mixer.stop(this.neon, 0.6); this.neon = null; this.wasLit = false; }
+
+  // ——— Lieu
+  place(id) { const p = PLACES[id] ? id : id === undefined ? this.placed : 'M001'; if (!p || p === this.placed) return; this.placed = p; const key = `ir:${p}:${this.c.sampleRate}:${this.mixer.quality ? 0 : 1}`, set = b => { if (this.placed === p) this.mixer.place(b, PLACES[p].room[4]); }; if (this.bank.worker) this.bank.want(key, { first: true, then: set }); else set(this.bank.now(key)); this.bank.want('bed:' + p); PLACES[p].on.forEach((_, i) => this.bank.want(`ev:${p}:${i}`)); this.due = PLACES[p].on.map(e => this.c.currentTime + e[1] * Math.random() + 1); }
+
+  // ——— À chaque image
+  update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true, mode = 'fight', map, boss, heat = 0, game, room, weather, quality } = {}) {
+    if (!this.ready) return; const c = this.c, t = c.currentTime, m = this.mixer, dt = Math.min(0.2, t - (this.before ?? t)); this.before = t; this.game = game; this.bossId = boss && bible.bosses[boss] ? boss : null; if (quality !== undefined) this.setQuality(quality);
+    const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon);
+    // Réseau : s'il s'éteint, le silence.
+    const gens = game?.gens ?? [], lit = gens.some(g => g.hp > 0); if (this.dead && (!/fight|end/.test(mode) || (lit && game !== this.lost))) this.revive(); if (fight && this.wasLit && gens.length && !lit) { this.lost = game; this.blackout(game.phase === 'defeat' || !['boss', 'judgment'].includes(game.phase)); } this.wasLit = fight && lit;
+    const h = this.hushed && t >= this.hushed.from && t < this.hushed.until ? this.hushed.level : 1; if (this.hushed && t > this.hushed.until) this.hushed = null; const level_ = this.dead ? 0 : playing ? h : 0.4 * h; if (level_ !== this.loud) { m.world.gain.setTargetAtTime(level_, t, level_ === 0 ? 0.01 : 0.12); this.loud = level_; }
+    const muffled = !playing; if (muffled !== this.muffled) { this.muffled = muffled; m.tone.frequency.setTargetAtTime(muffled ? 520 : 19000, t, 0.12); }
+    this.loop('breath', 'bed:breath', t < (this.breath ?? 0) ? 0.9 : 0, { bus: 'voice', out: m.master, fade: 0.3 });
+
+    // Lieu et météo. La neige et le brouillard étouffent l'air ; la pluie prend le timbre de ce qu'elle frappe.
+    const sky = weather ?? game?.weather, air = INDOOR[place] ?? 1, [special, amount] = WEATHER[sky] ?? []; this.loop('bed', 'bed:' + place, 1, { fade: 1.5 }); const surface = PLACES[place].rain, wet = elysium ? 0 : near(0, 1.2, rain); this.loop('rain', `bed:${sky === 'MET05' ? 'storm' : 'rain'}:${surface}`, surface === 'none' ? wet * 0.3 : wet, { fade: 0.8 });
+    this.loop('wind', 'bed:wind', elysium ? 0 : near(0, 1.3, 0.12 + wind * 0.55) * (0.25 + air * 0.75) * (special === 'blizzard' || special === 'sand' ? 0.3 : 1), { fade: 0.9, rate: 0.92 + near(0, 1, wind) * 0.22 }); this.loop('weather', `bed:${special ?? this.special ?? 'snow'}`, special && !elysium ? amount * (0.3 + air * 0.7) : 0, { fade: 2 }); if (special) this.special = special;
+    const hushAir = special === 'snow' ? 3200 : special === 'fog' ? 4200 : special === 'blizzard' ? 5200 : 18000; if (hushAir !== this.hushAir) { this.hushAir = hushAir; m.air.frequency.setTargetAtTime(hushAir, t, 1.5); m.damp.frequency.setTargetAtTime(Math.min(9000, hushAir), t, 1.5); }
+    if (playing && !this.dead) PLACES[place].on.forEach(([, a, b], i) => { if (t < this.due[i]) return; this.due[i] = t + a + Math.random() * (b - a); this.sound(`ev:${place}:${i}`, (Math.random() - 0.5) * 22, { bus: 'ambience', prio: 0, gain: 0.6 + Math.random() * 0.5, rate: 0.94 + Math.random() * 0.12, late: 2, dist: 6 + Math.random() * 14 }); });
+
+    // Horde : un fond qui grossit, des cris pris parmi ceux qui sont vraiment là, et le rappel périodique de ceux qu'on doit entendre venir.
+    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 : 0, { bus: 'foes', fade: 1.5 });
+    if (live && playing && game.foes?.length) {
+      const list = game.foes; if (Math.random() < dt * Math.min(2.6, 0.35 + list.length * 0.12)) { const f = list[Math.floor(Math.random() * list.length)]; if (!f.boss && !f.hidden) this.play(`foe:${f.id}:approach`, f.x, { z: f.z, gain: 0.8 }); }
+      const seen = new Map(); for (const f of list) if (PULSE[f.id] && f.hp > 0) { const d = this.spot(f.x, { z: f.z ?? -20 }).dist, best = seen.get(f.id); if (!best || d < best.d) seen.set(f.id, { f, d }); }
+      for (const [id, { f, d }] of seen) { const [, far, close] = PULSE[id], next = this.pulses.get(id) ?? 0; if (t < next) continue; this.pulses.set(id, t + close + (far - close) * near(0, 1, d / 30)); this.sound(`foe:${id}:pulse`, f.x, { bus: 'foes', prio: 5, z: f.z ?? -20, out: id === 'Z076' ? m.alert : undefined, late: 0.3, gain: near(0.35, 1, 1.25 - d / 40) }); }
+    }
+    // Générateurs : ils ronronnent, halètent sous la moitié, hachent sous le quart. En basse qualité, seuls les trois plus faibles.
+    const hum = live ? [...gens].filter(g => g.hp > 0 && !(g.off > 0)).sort((a, b) => a.hp / (a.max ?? 100) - b.hp / (b.max ?? 100)).slice(0, m.quality ? 8 : 3) : [], names = new Set(); for (const g of hum) { const k = g.hp / (g.max ?? g.maxHp ?? 100), state = k < 0.25 ? 'critical' : k < 0.5 ? 'half' : 'ok', name = 'gen' + (g.slot ?? g.id ?? gens.indexOf(g)), s = this.spot(g.x ?? 0, { z: g.z ?? -9 }); names.add(name); this.loop(name, `gen:${bible.generators[g.id] ? g.id : 'GEN01'}:${state}`, (state === 'critical' ? 0.9 : 0.5) / (1 + s.dist / 14), { pan: s.pan, fade: 0.25 }); }
+    for (const name of [...this.loops.keys()]) if (name.startsWith('gen') && !names.has(name)) { this.mixer.stop(this.loops.get(name).v, 0.4); this.loops.delete(name); }
+
+    // Musique : le lieu choisit le morceau, la pression ouvre les couches.
+    if (!this.dead) {
+      const combo = game?.combo ?? 0, weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (combo >= 50 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) - (game.phase === 'judgment' ? 3 : 0));
+      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? 'B08' : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (game?.phase === 'victory' ? 'N05' : null) : trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
+      if (fight && game.phase === 'combat' && game.day >= (game.lastDay ?? 10) - 1 && !this.primed) { this.primed = true; const b = Object.values(bible.bosses).find(o => o.arena === map)?.id; if (b) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${b}:${s}`); this.player.load(BOSS_THEME[b]); } } if (!fight || game.day < 2) this.primed = false;
+    }
+    if (live) for (const f of game.foes ?? []) if (!this.met.has(f)) { if (f.boss) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${f.id}:${s}`); } else for (const a of ['signal', 'approach:0', 'death:0', 'act', 'approach:1', 'death:1', ...(PULSE[f.id] ? ['pulse'] : [])]) this.bank.want(`foe:${f.id}:${a}`); this.met.add(f); }
+    this.tick();
+  }
+  // Pour les outils : combien de voix, combien de sons cuits.
+  stats() { const m = this.mixer; return { voices: m.voices.size, peak: m.peak, started: m.started, dropped: m.dropped, stolen: m.stolen, loops: this.loops.size, cooked: this.bank.cooked, bytes: this.bank.bytes, slowest: this.bank.worst, music: this.player.deck?.tr.id ?? null, unknown: [...(this.unknown ?? [])] }; }
 }
