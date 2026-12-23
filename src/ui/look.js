@@ -19,6 +19,8 @@ export function levelFor(options, costumeId) {
   return mature(costumeId) ? LEVELS[0] : OPEN_LEVELS.includes(level) ? level : OPEN_LEVELS.at(-1);
 }
 export function lookOf(app, hero) { const h = app.profile.data.heroes[hero] ?? {}, costume = h.costume ?? standard(hero); return { costume, hair: h.hair ?? null, colors: h.colors ?? null, level: levelFor(app.options, costume) }; }
+// Coud d'avance une tenue visée par le pointeur ou le clavier, sans rien changer à l'écran.
+export const ahead = (hero, look, options) => pick('prepare')?.(hero, look.costume, { hair: look.hair ?? undefined, level: levelFor(options, look.costume) });
 // Avec les réglages du joueur, le niveau demandé par l'appelant ne compte pas : levelFor tranche toujours.
 export function wear(pilot, hero, look, options) {
   const level = options ? levelFor(options, look.costume) : look.level;
