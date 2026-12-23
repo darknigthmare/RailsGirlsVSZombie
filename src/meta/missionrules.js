@@ -41,10 +41,10 @@ const KINDS = {
       if (o.t >= r.hold) { s.props = s.props.filter(p => p.id !== 'objective'); m.part = 0; advance(s); }
     }
   },
-  // Des infectés immobiles parmi la horde : les épargner.
+  // Des infectés immobiles parmi la horde : les épargner. Ils se tiennent sur les côtés, jamais dans l'axe d'arrivée de la horde.
   docile: {
     setup(s, r, m) { m.need = r.max; m.max = true; },
-    day(s, r) { for (let i = 0; i < r.count; i++) { const p = spot(s, i, r.count, 0.25); s.spawn('Z010', p.x, p.z, { docile: true, free: true, speed: 0, dps: 0, range: 0, noStun: true }); } },
+    day(s, r) { for (let i = 0; i < r.count; i++) { const p = spot(s, i, r.count, 0.25), side = s.map.bounds.x * 0.55; s.spawn('Z010', (p.x < 0 ? -1 : 1) * Math.max(Math.abs(p.x), side), p.z, { docile: true, free: true, speed: 0, dps: 0, range: 0, noStun: true }); } },
     kill(s, r, m, c) { if (!c.foe.docile || c.source === 'allié') return; m.progress++; say(s, `${r.label} : ${m.progress} / ${r.max} tolérés`); if (m.progress > r.max) fail(s); },
     end: s => s.win()
   },

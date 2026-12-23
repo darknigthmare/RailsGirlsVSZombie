@@ -6,7 +6,7 @@ import { setupSecondaries, setupSupport, stepSecondaries } from './secondaries.j
 import { PLATFORMS } from './platforms.js';
 import { SUPERS } from './supers.js';
 import { cardEffects, drawCards } from './cards.js';
-import { HEROES } from './heroes.js';
+import { HEROES, heroTuning } from './heroes.js';
 import { DUOS, duoFor } from './duos.js';
 import { GENERATORS, GENERATOR_EFFECTS, placement, upgradePrice, upgradeGen, sellPrice, sellGen } from './generators.js';
 import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
@@ -60,7 +60,7 @@ export class Siege {
     for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
     this.base = weaponStats(this.weapon, this.evolution); this.kit = HEROES[this.hero];
-    this.fx.set('hero', this.kit.effects); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
+    this.fx.set('hero', this.kit.effects); this.fx.set('tuning', heroTuning(this.hero)); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;
@@ -215,13 +215,17 @@ export class Siege {
   healPilot(value) { this.pilot.hp = Math.min(this.pilot.max, this.pilot.hp + value); }
   // Un infecté monte à bord : 1,2 s pour riposter (input.defend), deux au plus. Raven en garde ne craint rien.
   board(f) { if (this.invaders.length >= 2 || this.sum('noGrip') > 0) { this.push(f, 0, -4); return false; } f.aboard = true; const i = { foe: f, t: 0, limit: 1.2 + this.sum('boardTime') }; this.invaders.push(i); this.emit('board', { foe: f, seconds: i.limit }); return true; }
+  // Garde : V maintenu (input.guard). Au bout d'un quart de seconde, la pilote s'abrite : dégâts reçus divisés par deux, aucune agrippe ne passe, mais son arme se tait.
+  get guarding() { return this.guardTime >= 0.25; }
+  stepGuard(dt, input) { const was = this.guarding; this.guardTime = input.guard ? (this.guardTime ?? 0) + dt : 0; if (this.guarding && !was) this.emit('guard', { target: this.pilot }); }
   stepBoard(dt, input) {
     this.jam = Math.max(0, (this.jam ?? 0) - dt);
     for (const i of [...this.invaders]) {
       i.t += dt; const f = i.foe, p = this.pilot; f.x = p.x + f.side * 1.1; f.z = p.z - 0.9; const done = () => { this.invaders = this.invaders.filter(o => o !== i); f.aboard = false; };
       if (!this.foes.includes(f)) done();
       else if (input.defend) { input.defend = false; done(); this.emit('defend', { foe: f, ok: true }); const c = this.fx.run('defend', { foe: f, damage: 400 }); if (c.damage > 0) this.hurt(f, c.damage, { zone: 'torso', source: 'defend' }); if (f.hp > 0) this.push(f, f.side * 3, -5); }
-      else if (i.t >= i.limit) { done(); this.hurtPilot(15, f); this.jam = 1.5; this.push(f, f.side * 2, -3); this.emit('defend', { foe: f, ok: false }); }
+      else if (i.t >= i.limit && this.guarding) { done(); this.push(f, f.side * 3, -5); this.stun(f, 0.6); this.emit('defend', { foe: f, ok: true, guard: true }); }
+      else if (i.t >= i.limit) { done(); this.hurtPilot(this.pilot.max * 0.15, f); this.jam = 1.5; this.push(f, f.side * 2, -3); this.emit('defend', { foe: f, ok: false }); }
     }
   }
 
@@ -334,7 +338,8 @@ export class Siege {
     this.stepPilot(dt, input);
     if (this.phase === 'judgment') { this.judgment += dt; this.stepSuper(dt, input); if (!this.super) this.startBoss(); return; }
     this.stepGun(dt, input); this.stepSkills(dt, input); if (!this.fighting) return; const slow = dt * this.foeTime;
-    if (input.fire && input.aim) { this.gun.firing += dt; this.fire(input.aim); } else this.gun.firing = 0;
+    this.stepGuard(dt, input);
+    if (input.fire && input.aim && !this.guarding) { this.gun.firing += dt; this.fire(input.aim); } else this.gun.firing = 0;
     if (!this.fighting) return; if ((this.comboTime -= dt) <= 0) this.combo = 0;
     if (this.timed.length) { for (const b of this.timed) b.left -= dt; if (this.timed.some(b => b.left <= 0)) { this.timed = this.timed.filter(b => b.left > 0); this.fx.set('timed', this.timed.map(b => b.effect)); } }
     stepSecondaries(this, dt, input); this.stepProjectiles(dt); this.stepZones(dt); this.stepFoes(slow); this.stepShots(slow); this.stepBoard(dt, input); this.stepTelegraphs(slow); for (const g of this.gens) g.off = Math.max(0, g.off - dt);

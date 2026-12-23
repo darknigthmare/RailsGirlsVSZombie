@@ -71,3 +71,7 @@ test('les dix duos : jauge pleine, une fois par partie, effet propre', () => {
 });
 test('la mort prolonge le tir croisé d’Ashley et Raven', () => { const s = field({ hero: 'Raven', partner: 'Ashley' }); s.duo = 100; run(s, STEP, { duo: true }); const left = s.duoLeft; hit(s, still(s, 'Z001', 0, -30), { damage: 999 }); assert.ok(near(s.duoLeft, left + 0.2)); });
 test('chaque héroïne finit une journée réelle', () => { for (const hero of Object.keys(HEROES)) { const s = new Siege({ seed: 9, hero, crisis: 'I' }); s.day = 6; s.startDay(); s.energy = 100; give(s, 'U001', 1); run(s, 20, g => ({ fire: true, aim: g.foes[0] && aim(g, g.foes[0]), skill: true, ultimate: true, move: 1, defend: true })); assert.ok(finite(s), hero); assert.ok(s.stats.kills > 3, hero); } });
+test('réglage fin des armes chaudes : nul avec W001 et W017, petit et borné avec les rotatives', async () => {
+  const { HOT } = await import('../src/sim/heroes.js'), sum = (hero, weapon) => { const s = new Siege({ seed: 1, hero, weapon }); return s.fx.sum('damage', { source: 'main', foe: { marks: {} }, part: null }); };
+  for (const [hero, v] of Object.entries(HOT)) { assert.ok(HEROES[hero] && Math.abs(v) <= 0.35, hero); const cold = sum(hero, 'W001'); assert.equal(sum(hero, 'W017'), cold, hero); assert.ok(Math.abs(sum(hero, 'W009') - cold - v) < 0.02, `${hero} ${sum(hero, 'W009') - cold}`); }
+});

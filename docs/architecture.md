@@ -50,7 +50,7 @@ On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une l
 
 **Corps.** `SHAPES[id]` donne `h`, `r`, `head` pour un humanoïde, ou `parts` : sphères locales `{ id, zone, x, y, z, r }` (z vers l'avant) partagées avec le rendu. `weak` ajoute des points faibles (×2,5). Champs utiles d'un infecté : `y` (altitude), `hidden`, `untouchable`, `plate`, `immune`, `resist`, `heavy`, `stun`, `burn`, `marks`, `attack`, `state`, `mutation`, `tags` (famille ; `Élites` pour les élites).
 
-**Voies.** Une carte a des `tracks` avec `at(u) → { x, y, z, yaw }`. yaw 0 regarde vers −z, positif tourne à gauche. `pilot.x/y/z/yaw` suivent. `input.climb` ±1 emprunte un lien.
+**Voies.** Une carte a des `tracks` avec `at(u) → { x, y, z, yaw }`. yaw 0 regarde vers −z, positif tourne à gauche. `pilot.x/y/z/yaw` suivent. `input.climb` ±1 emprunte un lien. `input.guard` tenu : garde (`s.guarding`), l'arme se tait.
 
 ## Modes, météo et événements
 

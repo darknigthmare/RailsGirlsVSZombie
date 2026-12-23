@@ -22,7 +22,7 @@ test('réparation : le générateur le plus abîmé, lentement, jamais un géné
 test('refroidissement et bouclier', () => {
   assert.ok(Math.abs(day({ support: 'cooling' }).cooling / day().cooling - 1 - SUPPORT_TUNING.cooling) < 1e-9);
   const s = day({ support: 'shield' }), { points, every } = SUPPORT_TUNING.shield; let e = go(s, 4); assert.equal(e.filter(x => x.type === 'shield').length, 1); assert.equal(s.pilot.shield, points);
-  s.hurtPilot(5); assert.equal(s.pilot.hp, 100); s.hurtPilot(5); assert.equal(s.pilot.hp, 98); e = go(s, every); assert.equal(s.pilot.shield, points); assert.equal(e.filter(x => x.type === 'shield').length, 1);
+  s.hurtPilot(5); assert.equal(s.pilot.hp, 100); s.hurtPilot(5); assert.equal(s.pilot.hp, 100 - (10 - points)); e = go(s, every); assert.equal(s.pilot.shield, points); assert.equal(e.filter(x => x.type === 'shield').length, 1);
 });
 test('support refusé sur Cerberus, inconnu, ou avec une alimentation hors service ; il prend la place d’une secondaire quand l’énergie manque', () => {
   assert.equal(day({ platform: 'T018', support: 'cooling' }).support, null); assert.equal(day({ platform: 'T018', support: 'cooling' }).cooling, day({ platform: 'T018' }).cooling); assert.equal(day({ support: 'laser' }).support, null);
