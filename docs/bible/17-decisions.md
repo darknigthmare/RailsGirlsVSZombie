@@ -39,6 +39,12 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D33 | Super-arme en assaut final | Durées de 4 à 15 s | Toutes jouent 4 s, puis le boss entre | Attendre 15 s devant un terrain vide casse le rythme | Tranché |
 | D34 | Enrage d'Omega | 180 s pour tous les boss | L'horloge s'arrête pendant la phase IV | Last Hope est déjà un compte à rebours, et on y perd en laissant tomber le réseau | À confirmer |
 | D35 | Dispersion contre les boss | Aucune règle | Une arme qui disperse plus que W001 touche des points faibles, têtes et jambes de boss élargis à sa mesure (moitié en plus, 25 cm au plus). Insister sur une protection finit par la faire céder, plus lentement qu'en suivant la mécanique | W009 manquait la plupart des points faibles et perdait à l'enrage ; aucun boss ne doit pouvoir bloquer un combat | Tranché |
+| D50 | Budget d'énergie du canon | Un budget, sans pénalité écrite | Un point de dépassement coûte 1 % de cadence et de refroidissement | Le joueur garde le choix d'une configuration trop gourmande, et la paie | Tranché |
+| D51 | Cible « gelée » | Terme non défini | Gelée par un effet, ou ralentie d'au moins 40 % par la glace | Les cartes de glace servent aussi contre les boss, qu'on ne fige pas | Tranché |
+| D52 | Compétences « à X m » | Rayon sans centre | Le rayon part du point visé, et une case vaut 1,5 m | Un rayon autour d'une plateforme fixe ne toucherait presque rien | Tranché |
+| D53 | Défense personnelle | Outil et recharge | L'outil sert aussi contre un infecté à moins de 7 m. Déchargé, la pilote repousse à mains nues pour 150 dégâts | Un envahisseur doit toujours pouvoir être repoussé | Tranché |
+| D54 | Technologies et ravitaillement | Catégories et prix, sans liste | Huit articles de chaque, chiffrés dans `src/sim/cards/goods.js` | La boutique en avait besoin | À valider |
+| D55 | Signature d'Elena sans générateur détruit | Rien ne se passait | Elle répare alors 12 % de tout le réseau | Une signature ne doit jamais être perdue | Tranché |
 
 ## Ce que cette édition a inventé
 
