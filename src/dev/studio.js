@@ -11,6 +11,7 @@ import { SHAPES } from '../sim/shapes.js';
 const q = new URLSearchParams(location.search), kind = q.get('kind') ?? 'foe', ids = (q.get('ids') ?? 'Z001').split(','), time = Number(q.get('t') ?? 1), level = Number(q.get('q') ?? 0), Q = Math.min(2, level), day = Number(q.get('day') ?? 2);
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 async function main() {
+  if (kind === 'sky') return (await import('./skylab.js')).default(q);
   if (kind === 'map') return (await import('./mapshot.js')).default(q);
   const renderer = new T.WebGLRenderer({ antialias: false }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.1, 500), sky = new Sky(renderer, 0), s = skyFor(day); sky.set(s); sky.uniforms.uCover.value = 0.5; sky.uniforms.uDense.value = 1; scene.add(sky.dome); sky.render(true); scene.environment = sky.environment(); scene.environmentIntensity = 1.3;
