@@ -19,7 +19,10 @@ export class Robot {
   // S'écarte d'une zone annoncée, en gardant son élan, et repart de l'autre côté au bout du rail.
   flee(z) { const p = this.s.pilot, t = this.s.track, away = Math.abs(p.v) > 0.3 ? Math.sign(p.v) : p.x >= z.x ? 1 : -1; if (!t.loop && (away > 0 ? t.max - p.u : p.u - t.min) < 1) return -away; return away; }
   front(o) { const p = this.s.pilot, e = eye(p), x = o.x - e.x, z = o.z - e.z, d = Math.hypot(x, z) || 1; return (-Math.sin(p.yaw) * x - Math.cos(p.yaw) * z) / d; }
-  toward(o, near = 0) { const p = this.s.pilot, t = this.s.track, a = t.at(Math.min(t.max, p.u + 0.5)), b = t.at(Math.max(t.min, p.u - 0.5)), d = q => Math.hypot(q.x - o.x, (q.z ?? 0) - o.z), f = faceOf(this.s, o); if (f.track === p.track) { const l = t.max - t.min; let g = f.u - p.u; if (t.loop) g = ((g + l / 2) % l + l) % l - l / 2; return Math.abs(g) < 0.5 + near ? 0 : Math.sign(g); } return d(a) < d(b) ? 1 : -1; }
+  toward(o, near = 0) { const p = this.s.pilot, t = this.s.track, a = t.at(Math.min(t.max, p.u + 0.5)), b = t.at(Math.max(t.min, p.u - 0.5)), d = q => Math.hypot(q.x - o.x, (q.z ?? 0) - o.z), f = faceOf(this.s, o); if (f.track === p.track) { const l = t.max - t.min; let g = f.u - p.u; if (t.loop) g = ((g + l / 2) % l + l) % l - l / 2; return Math.abs(g) < 0.5 + near ? 0 : Math.sign(g); } 
+    // Le repère est sur une autre voie : rejoindre l'aiguillage qui y mène, puis l'emprunter.
+    const l = this.s.map.links?.find(k => k.track === p.track && k.to === f.track) ?? this.s.map.links?.find(k => k.track === p.track && k.to === 0); if (l && near === 0) { if (Math.abs(l.u - p.u) < 1.4) { this.climb = l.dir || 1; return 0; } return Math.sign(l.u - p.u); }
+    return d(a) < d(b) ? 1 : -1; }
   aim(o, head) {
     const e = eye(this.s.pilot), part = o.parts?.find(p => !p.off && (p.zone === 'weak' || p.zone === 'head')) ?? o.parts?.find(p => !p.off), at = part ? this.s.local(o, part.x, part.y, part.z) : { x: o.x, z: o.z, y: (o.y ?? 0) + (o.h ? (o.crawl ? 0.4 : head ? o.h - o.head : o.h * 0.65) : 0) };
     const x = at.x - e.x, y = at.y - e.y, z = at.z - e.z, l = Math.hypot(x, y, z), k = Math.PI / 180, dx = x / l + this.off.x * k * (z / l), dy = y / l + this.off.y * k, dz = z / l - this.off.x * k * (x / l), m = Math.hypot(dx, dy, dz); return { o: e, d: { x: dx / m, y: dy / m, z: dz / m } };
@@ -43,8 +46,8 @@ export class Robot {
       if (best !== this.goal) { this.wait = this.k.wait; this.head = this.random() < this.k.head; } this.goal = best; this.threat = top; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r };
     }
     this.wait -= STEP; const g = this.goal, side = s.waves?.[0]?.side ?? (s.boss?.state === 'raise' && s.boss.id !== 'Z076P' ? s.boss.side : 0), danger = s.telegraphs.find(t => !t.friendly && t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r + 0.6), go = marks.find(m => m.kind === 'aller');
-    input.move = side ? (p.x * side < -1.6 ? 0 : -side) : danger ? this.flee(danger) : s.trial?.goal === 'drive' ? (this.way = p.u > s.track.max - 1 ? -1 : p.u < s.track.min + 1 ? 1 : this.way ?? 1) : go ? this.toward(go.ref) : g && this.front(g) < 0.35 ? this.toward({ x: g.x, z: g.z }) : 0;
-    const noise = marks.some(m => m.kind === 'épargner' && s.task?.kind === 'study') && s.task.noise > 55 && this.threat > 3, scan = s.task?.kind === 'observe' && this.threat > 9 && marks.find(m => m.kind === 'viser');
+    input.move = side ? (p.x * side < -1.6 ? 0 : -side) : danger ? this.flee(danger) : s.trial?.goal === 'drive' ? (this.way = p.u > s.track.max - 1 ? -1 : p.u < s.track.min + 1 ? 1 : this.way ?? 1) : go ? this.toward(go.ref) : g && this.front(g) < 0.35 ? this.toward({ x: g.x, z: g.z }, 0.01) : 0;
+    if (this.climb) { input.climb = this.climb; this.climb = 0; } const noise = marks.some(m => m.kind === 'épargner' && s.task?.kind === 'study') && s.task.noise > 55 && this.threat > 3, scan = s.task?.kind === 'observe' && this.threat > 9 && marks.find(m => m.kind === 'viser');
     if (scan) { this.off = { x: 0, y: 0 }; input.aim = this.aim(scan.ref); return input; } if (!g) return input;
     input.aim = this.aim(g, this.head); const spare = s.task?.kind === 'observe' && s.foes.some(f => { if (!f.docile) return false; const { o, d } = input.aim, x = f.x - o.x, y = (f.y ?? 0) + f.h * 0.5 - o.y, z = f.z - o.z; return (x * d.x + y * d.y + z * d.z) / Math.hypot(x, y, z) > 0.9985; });
     input.fire = this.wait <= 0 && s.gun.heat < this.k.heat && !noise && !spare; return input;
