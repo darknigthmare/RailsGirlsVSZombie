@@ -29,7 +29,7 @@ export function bevelBox(w, h, d, bevel = 0.01, spread = 0.9) {
   }
   for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const s of [-1, 1]) for (const t of [-1, 1]) { const c = k => { const e = [0, 0, 0]; e[a] = k; e[u] = s; e[v] = t; return e; }, i = [at[u + ':' + c(-1)], at[v + ':' + c(-1)], at[v + ':' + c(1)], at[u + ':' + c(1)]]; if (s * t > 0) W.quad(i[3], i[2], i[1], i[0]); else W.quad(...i); } }
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const c = [x, y, z], i = [0, 1, 2].map(a => at[a + ':' + c]); if (x * y * z > 0) W.tri(...i); else W.tri(i[0], i[2], i[1]); }
-  return fix(W.geometry());
+  const g = fix(W.geometry()); g.type = 'BevelBoxGeometry'; g.parameters = { width: w, height: h, depth: d }; return g;
 }
 // Remet chaque triangle dans le sens de ses normales : plus sûr que de compter les cas.
 function fix(g) { const p = g.attributes.position.array, n = g.attributes.normal.array, I = g.index.array; for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; const d = (uy * vz - uz * vy) * (n[a] + n[b] + n[c]) + (uz * vx - ux * vz) * (n[a + 1] + n[b + 1] + n[c + 1]) + (ux * vy - uy * vx) * (n[a + 2] + n[b + 2] + n[c + 2]); if (d < 0) { const k = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = k; } } return g; }
