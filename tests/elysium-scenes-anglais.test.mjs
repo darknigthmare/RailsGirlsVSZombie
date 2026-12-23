@@ -9,7 +9,7 @@ import { setLang, english } from '../src/ui/text.js';
 const all = () => [...NAMES.flatMap(n => [...CAST[n].events, ...CAST[n].talks]), ...Object.values(EPILOGUES), ...DUOS], before = JSON.stringify(all());
 await english();
 const { SPOKEN, DUO_TEXT } = await import('../src/ui/text/en/elysium-scenes.js'), { PAIRS } = await import('../src/ui/text/en/tables.js');
-const PENDING = ['Rebecca', 'Sasha', 'Luna', 'Scarlet', 'Mei', 'Freya', 'Carmen', 'Iris', 'Bianca', 'Yuki', 'Roxanne', 'Aurora', 'DUOS'];
+const PENDING = ['Mei', 'Freya', 'Carmen', 'Iris', 'Bianca', 'Yuki', 'Roxanne', 'Aurora', 'DUOS'];
 const LETTERS = /[àâäçèêëîïôöùûÀÇÈÊÎÔœŒ’«»`]|[\p{L}\d] [:;!?%]/u, WORDS = /\b(?:le|la|les|des|une|et|est|dans|pour|avec|sur|du|qui|que|vous|nous|au|aux|ou|je|tu|elle|pas|mais|c'est)\b/i, french = s => LETTERS.test(s) || WORDS.test(s);
 // La charpente d'une scène, sans ses mots : qui parle, dans quelle branche, sous quelle condition, quels choix et ce qu'ils entraînent.
 const frame = l => l.map(s => ({ who: s.who ?? null, line: s.text !== undefined, when: s.when ?? null, adult: s.adult ?? null, route: s.route ?? null, steps: s.route ? frame(s.steps) : null, options: s.options?.map(o => ({ key: o.key, hurt: !!o.hurt, stop: !!o.stop, adult: o.adult ?? null, steps: frame(o.steps) })) ?? null }));

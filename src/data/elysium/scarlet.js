@@ -52,7 +52,7 @@ V: Vous en avez trouvé ?
 # EVT113 Q19
 * Le dressing, transformé en tribunal. Scarlet juge les ourlets, assise, la canne en travers des genoux. Rose plaide. Ashley est l'accusée.
 Ashley: C'est une cape ! À paillettes ! Avec un crâne ! C'est gothique !
-- C'est un accident de théâtre, mon enfant. Le gothique n'est pas une couleur. C'est une façon d'attendre.
+- C'est un accident de théâtre, ma chère. Le gothique n'est pas une couleur. C'est une façon d'attendre.
 Rose: Je l'avais prévenue, pour les paillettes.
 Ashley: Attendre QUOI ?
 - Précisément.
