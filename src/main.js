@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
+import { setOrder, ORDERS } from './sim/secondaries.js';
+import { setProfile } from './sim/platforms.js';
 import { schedule } from './sim/director.js';
 import { G } from './render/env.js';
 import { Sky } from './render/sky.js';
@@ -21,6 +23,7 @@ import { defaults, restore, assisted, graphicsOf } from './ui/settings.js';
 import { assistAim, onTarget, nearest, foePoint } from './ui/aim.js';
 import { lookOf, wear } from './ui/look.js';
 import { t, setLang } from './ui/text.js';
+import { ARMS } from './ui/screens/common.js';
 import { live, prepare, meta } from './ui/meta.js';
 import { Profile } from './meta/profile.js';
 import { consume } from './game/events.js';
@@ -33,12 +36,15 @@ const query = new URLSearchParams(location.search), STORE = 'dead-siege-options'
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = s => { try { return JSON.parse(s ?? 'null'); } catch { return null; } };
 const options = restore(parse(read(STORE)), defaults(matchMedia('(prefers-reduced-motion:reduce)').matches, touch)); setLang(options.lang);
-for (const k of ['weapon', 'map', 'mode', 'platform', 'superweapon']) if (!bible[{ weapon: 'weapons', map: 'maps', mode: 'modes', platform: 'platforms', superweapon: 'supers' }[k]][options[k]]) options[k] = defaults()[k];
+for (const k of ['weapon', 'map', 'mode', 'platform', 'superweapon']) if (!(k === 'weapon' ? ARMS : bible[{ weapon: 'weapons', map: 'maps', mode: 'modes', platform: 'platforms', superweapon: 'supers' }[k]])[options[k]]) options[k] = defaults()[k];
 if (!HEROES[options.hero]) options.hero = 'Ashley'; if (!(options.crisis in data.crisis)) options.crisis = '0';
 const breathe = () => new Promise(r => setTimeout(r, 0)), curtain = document.querySelector('#load');
 const progress = (n, text) => { curtain.hidden = false; curtain.classList.remove('off'); curtain.querySelector('i').style.width = n + '%'; if (text) curtain.querySelector('span').textContent = text; return breathe(); }, reveal = () => { curtain.classList.add('off'); };
 // Les objets de la partie passent dans le journal sous forme d'identifiants.
 const pack = v => (v?.gen && v.uid !== undefined ? { $gen: v.uid } : v), unpack = (g, v) => (v?.$gen !== undefined ? g.gens.find(o => o.uid === v.$gen) : v);
+
+// Ordres qui ne sont pas des méthodes de la partie, mais que le journal doit aussi rejouer.
+const COMMANDS = { setOrder, setProfile };
 
 class App {
   constructor() {
@@ -94,7 +100,7 @@ class App {
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
-  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
+  full(config = {}) { const o = options, c = { seed: Number(query.get('seed')) || (Date.now() & 0xffffff), hero: o.hero, partner: o.partner, weapon: o.weapon, evolution: o.evolution, secondaries: o.secondaries, platform: o.platform, armor: o.armor, superweapon: o.superweapon, superVariant: o.superVariant, profile: o.profile, secondWeapon: o.platform === 'T005' && o.secondWeapon !== o.weapon ? o.secondWeapon : null, crisis: o.crisis, map: 'M001', mode: 'MODE001', ...config }; return prepare(this.profile, c); }
   begin() { return this.start(); }
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
@@ -112,7 +118,7 @@ class App {
   // Observateur sans effet sur les règles : qui a coûté quoi au réseau, pour le bilan du soir.
   watch(game) { game.ledger = { gens: {}, foes: {} }; game.fx.set('zz-ledger', [{ id: 'ledger', on: { genHit: (s, c) => { const l = game.ledger, v = Math.min(c.gen.hp, Math.max(0, c.value)), who = c.from?.name ?? 'other'; l.gens[c.gen.uid] = (l.gens[c.gen.uid] ?? 0) + v; l.foes[who] = (l.foes[who] ?? 0) + v; }, dayStart: () => { game.ledger = { gens: {}, foes: {} }; } } }]); }
   // Toute action de menu passe par ici : jouée sur la partie, et notée pour la reprise.
-  act(name, ...args) { const g = this.game, ok = g[name](...args); if (ok !== false && ok !== null) this.journal?.act(name, ...args.map(pack)); return ok; }
+  act(name, ...args) { const g = this.game, ok = COMMANDS[name] ? COMMANDS[name](g, ...args) : g[name](...args); if (ok !== false && ok !== null) this.journal?.act(name, ...args.map(pack)); return ok; }
   next() { this.sound.start(); this.act('startDay'); this.ui.close(); this.setMode('fight'); this.controls.clear(); this.store(); this.consume(); }
   judge() { if (this.act('launchJudgment')) { this.ui.close(); this.setMode('fight'); this.controls.clear(); this.consume(); } }
   pause(on = !this.paused) { if (this.mode !== 'fight') return; this.paused = on; this.controls.clear(); this.pending = {}; if (on) { this.ui.pause(); this.renderer.domElement.style.cursor = ''; this.store(); } else { this.ui.close(); this.renderer.domElement.style.cursor = 'none'; } }
@@ -125,7 +131,7 @@ class App {
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start(); this.ui.close(); await progress(5, t('load.replay'));
     try {
-      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack);
+      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
     } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
@@ -150,9 +156,11 @@ class App {
     const g = this.game, i = this.controls.read({ aboard: g.invaders.length > 0 }), a = this.aim(), foes = g.foes; if (i.lock) { const f = nearest(foes, g.pilot); if (f) { const p = foePoint(f), q = this.project(p.x, p.y, p.z); if (!q.behind) { this.pointer.x += (q.x - this.pointer.x) * 0.25; this.pointer.y += (q.y - this.pointer.y) * 0.25; this.ui.cross(this.pointer.x, this.pointer.y); } } }
     const help = i.lock ? 1 : this.controls.device === 'mouse' && !options.aimAssist ? 0 : options.aimAssist / 100; a.d = assistAim(a.o, a.d, foes, help); if (i.auto && g.gun.heat < 92 && (onTarget(a.o, a.d, foes) || g.props.some(p => p.kind === 'chest' && onTarget(a.o, a.d, [{ ...p, h: 0, hp: 1 }])))) i.fire = true; i.aim = a; this.ray = a;
     // Un appui n'est jamais perdu, même si l'image ne contient aucun pas de simulation.
-    for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash']) this.pending[k] ||= i[k]; if (i.climb) this.pending.climb = i.climb; this.precise = i.precise; return i;
+    for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash']) this.pending[k] ||= i[k]; if (i.climb) this.pending.climb = i.climb; if (i.order) this.order(); this.precise = i.precise; return i;
   }
   project(x, y, z) { const v = (this.projV ??= new T.Vector3()).set(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, behind: v.z > 1 }; }
+  // Fait passer toutes les secondaires à la consigne suivante, et l'annonce.
+  order() { const g = this.game, list = g.secondaries ?? []; if (!list.length) return; const all = Object.keys(ORDERS), next = all[(all.indexOf(list[0].order) + 1) % all.length]; list.forEach((s, i) => this.act('setOrder', i, next)); this.ui.say(t('load.order'), t('order.' + next), 1.2); }
   bump(v) { this.shake = Math.min(1.4, this.shake + v); }
 
   // --- Boucle ------------------------------------------------------------------------------------

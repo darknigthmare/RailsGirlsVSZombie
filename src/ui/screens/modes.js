@@ -2,9 +2,11 @@
 import { h, raw, button, choice, tabs } from '../dom.js';
 import { t, tr } from '../text.js';
 import { icon } from '../icons.js';
-import { head, energy, mounts, ORDERS, bars, has, buyBox, buy, crisisName } from './common.js';
+import { head, energy, mounts, ORDERS, bars, has, buyBox, buy, crisisName, ARMS, armsOf } from './common.js';
 import { bible, data } from '../../sim/core.js';
 import { MODES } from '../../sim/modes/index.js';
+import { PROFILES } from '../../sim/platforms.js';
+import { VARIANTS } from '../../sim/supers.js';
 import { duoFor } from '../../sim/duos.js';
 import { lookOf } from '../look.js';
 import { PLAY_NOTHING } from '../meta.js';
@@ -46,7 +48,7 @@ const KIND = { weapon: 'weapons', platform: 'platforms', armor: 'armors', superw
 const LV = [5, 10, 15];
 export const loadout = {
   id: 'loadout', title: 'load.title', cls: 'sides',
-  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; for (const [k, kind] of Object.entries(KIND)) if (!ui.app.profile.has(kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => ui.app.profile.has('weapons', s.weapon)); },
+  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); },
   stage(ui, p) {
     const o = ui.app.options, k = p.look?.[p.tab], margin = { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 300 : innerWidth * 0.3 }, hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
     if (!p.tab || p.tab === 'crisis' || p.tab === 'armor' || hero) { const n = hero ?? o.hero; return { kind: 'pilot', set: 'dock', margin, viewKey: 'pilot', view: { yaw: 0.35, pitch: 0.03, dist: 4.3, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; }
@@ -60,14 +62,14 @@ export const loadout = {
       <footer class="launch"><div class="power ${e.ok ? '' : 'bad'}"><span>${t('load.energy', { used: e.used, max: e.max })}</span><span class="bar"><i style="width:${Math.min(100, e.used / e.max * 100)}%"></i></span></div>${!e.ok && h`<p class="warn">${t('load.over')}</p>`}${over && h`<p class="warn">${t('load.mounts', { n: max })}</p>`}
         ${button('launch', t('load.go'), { cls: 'go big', off: ((!e.ok || over) && !training) || (p.config?.gone && [o.hero, o.partner].includes(p.config.gone)), focus: true })}</footer>`;
   },
-  current(o, k) { return k === 'hero' ? o.hero : k === 'partner' ? o.partner ?? t('none') : k === 'crisis' ? crisisName(o.crisis) : k === 'secondaries' ? o.secondaries.map(s => bible.weapons[s.weapon]?.name).join(', ') || t('none') : bible[KIND[k]][o[k]]?.name ?? t('none'); },
+  current(o, k) { return k === 'hero' ? o.hero : k === 'partner' ? o.partner ?? t('none') : k === 'crisis' ? crisisName(o.crisis) : k === 'secondaries' ? o.secondaries.map(s => ARMS[s.weapon]?.name).join(', ') || t('none') : (k === 'weapon' ? ARMS : bible[KIND[k]])[o[k]]?.name ?? t('none'); },
   heroes(ui, o, act, value, more = []) { return h`<div class="grid tight" role="radiogroup">${more}${Object.values(bible.heroes).map(x => h`<button class="tile ${has(ui, 'heroes', x.name) ? '' : 'locked'}" role="radio" aria-checked="${String(x.name === value)}" data-act="${act}" data-arg="${x.name}" data-hover="${x.name}"><b>${x.name}</b><small>${x.verb}</small></button>`)}</div>`; },
   hero(ui, o, p) { const c = p.config ?? {}; return h`${c.gone && h`<p class="warn">${t('brief.gone', { name: c.gone })}</p>`}${c.needs && h`<p class="note">${t('load.needs', { name: c.needs })}</p>`}${this.heroes(ui, o, 'hero', o.hero)}`; },
   partner(ui, o) { return this.heroes(ui, o, 'partner', o.partner, [h`<button class="tile" role="radio" aria-checked="${String(!o.partner)}" data-act="partner" data-arg=""><b>${t('none')}</b><small>${t('load.alone')}</small></button>`]); },
-  arms(ui, act, isOn) { const by = {}; for (const w of Object.values(bible.weapons)) (by[w.family] ??= []).push(w); return Object.entries(by).map(([f, l]) => h`<h3>${f}</h3><div class="grid tight" role="${act === 'weapon' ? 'radiogroup' : 'group'}">${l.map(w => h`<button class="tile ${has(ui, 'weapons', w.id) ? '' : 'locked'}" ${act === 'weapon' ? h`role="radio" aria-checked` : raw('aria-pressed')}="${String(isOn(w.id))}" data-act="${act}" data-arg="${w.id}" data-hover="${w.id}"><b>${w.name}</b><small>${w.text}</small></button>`)}</div>`); },
+  arms(ui, act, isOn) { const by = {}; for (const w of armsOf(ui)) (by[w.family] ??= []).push(w); return Object.entries(by).map(([f, l]) => h`<h3>${f}</h3><div class="grid tight" role="${act === 'weapon' ? 'radiogroup' : 'group'}">${l.map(w => h`<button class="tile ${has(ui, 'weapons', w.id) ? '' : 'locked'}" ${act === 'weapon' ? h`role="radio" aria-checked` : raw('aria-pressed')}="${String(isOn(w.id))}" data-act="${act}" data-arg="${w.id}" data-hover="${w.id}"><b>${w.name}</b><small>${w.text}</small></button>`)}</div>`); },
   weapon(ui, o) { return this.arms(ui, 'weapon', id => id === o.weapon); },
   secondaries(ui, o) {
-    const max = mounts(o.platform); return h`<p class="note">${t('load.secondaries.x', { n: max })}</p>${o.secondaries.map((s, i) => h`<div class="field"><span class="name">${bible.weapons[s.weapon].name}</span><select data-in="order:${i}" aria-label="${t('load.order')}">${Object.entries(ORDERS).map(([x, say]) => h`<option value="${x}" ${x === s.order ? raw('selected') : ''}>${x}, ${(tr('order.' + x) ?? say).toLowerCase()}</option>`)}</select></div>`)}
+    const max = mounts(o.platform); return h`<p class="note">${t('load.secondaries.x', { n: max })}</p>${o.secondaries.map((s, i) => h`<div class="field"><span class="name">${ARMS[s.weapon].name}</span><select data-in="order:${i}" aria-label="${t('load.order')}">${Object.entries(ORDERS).map(([x, say]) => h`<option value="${x}" ${x === s.order ? raw('selected') : ''}>${x}, ${(tr('order.' + x) ?? say).toLowerCase()}</option>`)}</select></div>`)}
       ${this.arms(ui, 'second', id => o.secondaries.some(s => s.weapon === id))}`;
   },
   list(ui, kind, key, o, text) { return h`<div class="grid tight" role="radiogroup">${Object.values(bible[kind]).map(x => h`<button class="tile ${has(ui, kind, x.id) ? '' : 'locked'}" role="radio" aria-checked="${String(o[key] === x.id)}" data-act="equip" data-arg="${key}:${x.id}" data-hover="${x.id}"><b>${x.name}</b><small>${text(x)}</small></button>`)}</div>`; },
@@ -83,11 +85,15 @@ export const loadout = {
         ${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
-      const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = bible.weapons[id], own = d.weapons[id], level = own?.level ?? 0;
-      return h`<h2>${w.name}</h2><p>${w.text}.</p>${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3><div class="stack">${w.evolutions.map((e, i) => { const ok = own && level >= LV[i] || (own && !ui.app.profile.evolutions); return h`<button class="item" data-act="evolve" data-arg="${e.id}" aria-pressed="${String(o.weapon === id && o.evolution === e.id)}" ${ok && o.weapon === id ? '' : raw('disabled')}><span><b>${e.name}</b><small>${e.text}${!ok ? `. ${t('mastery', { n: LV[i] })}` : ''}</small></span></button>`; })}</div>`}${buyBox(ui, 'weapons', id)}`;
+      const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
+      return h`<h2>${w.name}</h2><p>${w.text}.</p>${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3><div class="stack">${(w.evolutions ?? []).map((e, i) => { const ok = own && level >= LV[i] || (own && !ui.app.profile.evolutions); return h`<button class="item" data-act="evolve" data-arg="${e.id}" aria-pressed="${String(o.weapon === id && o.evolution === e.id)}" ${ok && o.weapon === id ? '' : raw('disabled')}><span><b>${e.name}</b><small>${e.text}${!ok ? `. ${t('mastery', { n: LV[i] })}` : ''}</small></span></button>`; })}</div>`}${buyBox(ui, 'weapons', id)}`;
     }
     const kind = KIND[p.tab]; if (!kind) return h`<h2>${crisisName(o.crisis)}</h2><p>${t('crisis.who.' + o.crisis)}</p><dl class="facts"><div><dt>${t('crisis.threat')}</dt><dd>×${data.crisis[o.crisis]}</dd></div><div><dt>${t('crisis.gain')}</dt><dd>×${{ 0: 0.8, I: 1, II: 1.25, III: 1.6, IV: 2.2 }[o.crisis]}</dd></div></dl>`;
     const id = k ?? o[p.tab], x = bible[kind][id]; return h`<h2>${x.name}</h2>${x.text && h`<p>${x.text}.</p>`}${x.stats && bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}${x.drawback && h`<p class="note">${x.drawback}</p>`}${p.tab === 'platform' && h`<p class="note">${t('load.mounts.is', { n: mounts(id), v: String(x.speed).replace('.', ',') })}</p>`}
+      ${p.tab === 'platform' && id === 'T005' && o.platform === id && h`<h3>${t('load.second')}</h3><select data-in="secondWeapon" aria-label="${t('load.second')}">${armsOf(ui).filter(w => has(ui, 'weapons', w.id) && w.id !== o.weapon).map(w => h`<option value="${w.id}" ${w.id === o.secondWeapon ? raw('selected') : ''}>${w.name}</option>`)}</select><p class="note">${t('load.second.x', { key: ui.app.controls.key('swap') })}</p>`}
+      ${p.tab === 'platform' && id === 'T020' && o.platform === id && h`<h3>${t('load.profile')}</h3>${choice(t('load.profile'), 'profile', [['', t('load.profile.turn')], ...Object.keys(PROFILES).map(k => [k, t('profile.' + k)])], o.profile ?? '', 'rows')}`}
+      ${p.tab === 'platform' && ['T012', 'T016'].includes(id) && h`<p class="note">${t('load.dash', { key: ui.app.controls.key('dash') })}</p>`}
+      ${p.tab === 'superweapon' && o.superweapon === id && h`<h3>${t('load.variant')}</h3>${choice(t('load.variant'), 'variant', [['', t('load.variant.none')], ...VARIANTS.map(k => [k, t('variant.' + k), t('variant.' + k + '.x')])], o.superVariant ?? '', 'rows')}`}
       ${p.tab === 'armor' && h`<p class="note">${t('armor.hidden')}</p>`}${buyBox(ui, kind, id)}`;
   },
   // Survol : l'objet se montre en 3D et sa fiche s'ouvre, sans le choisir.
@@ -101,7 +107,8 @@ export const loadout = {
     second(ui, id, el, p) { const o = ui.app.options, i = o.secondaries.findIndex(s => s.weapon === id); if (i < 0 && !has(ui, 'weapons', id)) return refuse(ui, el, p, id); const list = [...o.secondaries]; if (i >= 0) list.splice(i, 1); else { if (list.length >= mounts(o.platform)) list.shift(); if (mounts(o.platform)) list.push({ weapon: id, order: 'Focus' }); } ui.app.choose('secondaries', list); shown(ui, p, id); },
     equip(ui, arg, el, p) { const [k, id] = arg.split(':'); if (!has(ui, KIND[k], id)) return refuse(ui, el, p, id); ui.app.choose(k, id); shown(ui, p, id); },
     crisis(ui, v) { ui.app.choose('crisis', v); ui.draw(); },
-    input(ui, k, v) { const i = Number(k.split(':')[1]), l = structuredClone(ui.app.options.secondaries); l[i].order = v; ui.app.choose('secondaries', l); },
+    variant(ui, v) { ui.app.choose('superVariant', v || null); ui.draw(); }, profile(ui, v) { ui.app.choose('profile', v || null); ui.draw(); },
+    input(ui, k, v) { if (k === 'secondWeapon') { ui.app.choose(k, v); return; } const i = Number(k.split(':')[1]), l = structuredClone(ui.app.options.secondaries); l[i].order = v; ui.app.choose('secondaries', l); },
     launch(ui, a, el, p) { const { gone, needs, ...c } = p.config ?? {}; ui.app.start(c); }
   }
 };

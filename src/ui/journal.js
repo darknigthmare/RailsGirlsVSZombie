@@ -38,10 +38,10 @@ export class Journal {
 }
 // Rejoue un journal par tranches ; progress(0..1) laisse l'écran respirer. Lève une erreur claire si l'état obtenu diffère.
 // resolve(partie, valeur) redonne l'objet derrière un identifiant noté.
-export async function replay(text, create, dt, progress = () => {}, resolve = (g, v) => v) {
+export async function replay(text, create, dt, progress = () => {}, resolve = (g, v) => v, commands = {}) {
   const d = JSON.parse(text); if (d.v !== VERSION) throw new Error('version'); const game = create(d.config), journal = new Journal(d.config); let done = 0;
   for (const part of d.parts) {
-    if (Array.isArray(part)) { const [name, ...args] = part; if (typeof game[name] !== 'function') throw new Error('version'); game[name](...args.map(v => resolve(game, v))); journal.act(name, ...args); }
+    if (Array.isArray(part)) { const [name, ...args] = part; const run = commands[name] ?? (typeof game[name] === 'function' ? (g, ...a) => g[name](...a) : null); if (!run) throw new Error('version'); run(game, ...args.map(v => resolve(game, v))); journal.act(name, ...args); }
     else {
       const bytes = from64(part), v = new DataView(bytes.buffer); journal.close(); journal.parts.push(bytes); journal.size += bytes.length * 4 / 3;
       for (let at = 0; at < bytes.length; at += 16) { for (let n = v.getUint8(at + 3); n--;) game.step(dt, decode(v, at)); game.events.length = 0; if (at % 8192 === 0) await progress((done + at / bytes.length) / d.parts.length); }

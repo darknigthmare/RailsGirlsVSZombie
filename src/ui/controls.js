@@ -51,7 +51,7 @@ export class Controls {
   read({ aboard = false } = {}) {
     const { o } = this, any = a => this.hit(a) || this.hits.has('Touch:' + a), on = a => this.is(a) || this.down.has('Touch:' + a), i = {}; let move = (on('right') ? 1 : 0) - (on('left') ? 1 : 0) || this.axes?.x || 0;
     i.climb = any('up') || this.tilt === 'Pad12' ? 1 : any('down') || this.tilt === 'Pad13' ? -1 : 0; for (const n of HELD) i[n] = this.held(n, n === 'guard' ? 'defend' : n);
-    for (const a of ['reload', 'skill', 'defend', 'super', 'duo', 'swap', 'dash']) i[a] = any(a); i.ultimate = any('signature'); i.brake = on('brake');
+    for (const a of ['reload', 'skill', 'defend', 'super', 'duo', 'swap', 'dash', 'order']) i[a] = any(a); i.ultimate = any('signature'); i.brake = on('brake');
     if (o.oneHand === 'mouse') {
       // Une main, souris seule : les bords de l'écran déplacent la plateforme ; clic droit, molette et clic central font le reste.
       const x = this.pointer.x / innerWidth; move = move || (x < 0.16 ? -(0.16 - x) / 0.1 : x > 0.84 ? (x - 0.84) / 0.1 : 0); i.precise = false; i.auto = true; if (this.hits.has('Mouse2')) i.skill = true; if (this.hits.has('Mouse1')) i.ultimate = true;

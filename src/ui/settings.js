@@ -18,7 +18,7 @@ export const defaults = (reduced = false, touch = false) => ({
   quality: 'auto', graphics: { gi: 'auto', reflections: 'auto', clouds: 'auto', shadows: 'auto', water: 'auto', volumes: 'auto', aa: 'auto', scale: 'auto', fps: 60 }, motion: reduced ? 0.35 : 1, shake: reduced ? 20 : 100, hitstop: 100, fov: 55, camera: 'CAM001', blur: !reduced, calm: false, clear: false,
   speed: 100, autoFire: touch, aimAssist: touch ? 35 : 0, holdFire: 'hold', holdAim: 'hold', holdGuard: 'hold', oneHand: 'off', padSpeed: 100, touchSize: 62, touchOpacity: 70, layout: 'azerty', hints: true, bindings: {},
   master: 0.8, music: 0.5, weapons: 0.9, enemies: 0.9, voice: 0.9, ambience: 0.7, ui: 0.8,
-  hero: 'Ashley', partner: null, weapon: 'W001', evolution: null, secondaries: [], platform: 'T001', armor: 'ARM02', superweapon: 'SW01', crisis: '0', map: 'M001', mode: 'MODE001', learned: {}
+  hero: 'Ashley', partner: null, weapon: 'W001', evolution: null, secondaries: [], platform: 'T001', armor: 'ARM02', superweapon: 'SW01', superVariant: null, profile: null, secondWeapon: null, crisis: '0', map: 'M001', mode: 'MODE001', learned: {}
 });
 
 // { k, kind, ... } : pick (choix), range (min, max, step, unité), flag (oui/non), color. Les libellés sont dans text.js sous 'set.<clé>'.
@@ -53,7 +53,7 @@ export const assisted = o => o.speed < 100 || o.aimAssist > 50 || o.oneHand !== 
 // Actions de jeu et touches de départ. Les codes désignent la position physique : KeyA est Q sur un clavier français, A sur un clavier américain.
 export const ACTIONS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], brake: ['Space', 'Pad4'], fire: ['Mouse0', 'Pad7'], precise: ['Mouse2', 'Pad6'], reload: ['KeyR', 'Pad2'],
-  skill: ['KeyE', 'Pad5'], defend: ['KeyV', 'Pad1'], signature: ['KeyX', 'Pad10+11'], super: ['KeyF', 'Pad0'], duo: ['KeyC', 'Pad3'], swap: ['KeyQ', 'Pad14'], dash: ['ShiftLeft', 'Pad15'], pause: ['Escape', 'Pad9']
+  skill: ['KeyE', 'Pad5'], defend: ['KeyV', 'Pad1'], signature: ['KeyX', 'Pad10+11'], super: ['KeyF', 'Pad0'], duo: ['KeyC', 'Pad3'], swap: ['KeyQ', 'Pad14'], dash: ['ShiftLeft', 'Pad15'], order: ['KeyG', 'Pad8'], pause: ['Escape', 'Pad9']
 };
 export const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
 const FRENCH = { KeyA: 'Q', KeyQ: 'A', KeyW: 'Z', KeyZ: 'W', Semicolon: 'M', KeyM: ',' };
