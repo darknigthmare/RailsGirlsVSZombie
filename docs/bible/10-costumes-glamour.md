@@ -1,0 +1,176 @@
+# 10 — Costumes et glamour
+
+Cette page applique la [règle glamour et violence](01-vision.md#glamour-et-violence--la-règle). Toutes les tenues sont portées par des adultes, jamais explicites, jamais liées aux dégâts.
+
+## Intention
+
+Une tenue doit répondre à une question : *qui est-elle aujourd'hui ?* Raven en robe de gala n'est pas une Raven plus dévêtue, c'est une Raven qui a accepté une invitation. Un bon costume se reconnaît à la silhouette, garde un détail du personnage et raconte d'où il vient.
+
+## Les quatre niveaux de tenue
+
+| Niveau | Rendu | Exemple sur Ashley |
+|---|---|---|
+| Tactical | Couvert, équipé | Pink Recruit, gilet fermé |
+| Glamour | Ajusté, élégant | Pin-up Bunny, collants, veste |
+| Ecchi | Suggestif | Maillot Summer Pink |
+| Ecchi accentué | Suggestif, physique secondaire plus ample | Même tenue, mouvements appuyés |
+
+Le niveau choisit une **variante** de la même tenue. Au niveau Tactical, chaque costume du jeu possède une version couverte : personne n'est privé d'une collection par son réglage. La physique secondaire se règle à part (désactivée, réduite, normale) et suit l'option « mouvements réduits ».
+
+### Contenu adulte
+
+L'option « Contenu adulte » ([D65](17-decisions.md)) est coupée au départ. L'activer passe par une page qui dit ce que cela change et demande de confirmer ses 18 ans ; la couper se fait d'un geste, avec effet immédiat.
+
+| | Coupé (par défaut) | Actif |
+|---|---|---|
+| Niveaux proposés | Tactical, Glamour | Les quatre |
+| Bikini Squad, Monokini, Glamour Lingerie, Bunny Squadron, Nightwear | Version couverte, signalée sur la fiche | Selon le niveau choisi |
+| 35 tenues d'autres collections, coupées comme un body, un maillot ou un bandeau (liste ci-dessous) | Version couverte, signalée sur la fiche | Selon le niveau choisi |
+| Le reste des quatorze autres collections | Tactical ou Glamour | Selon le niveau choisi |
+| Romances | Jusqu'à la complicité | Complètes, tendres, consenties, fondu au noir |
+
+Une tenue couverte s'obtient, s'essaie et se porte comme les autres. L'option ne change ni les règles, ni le score, ni le gore, et n'autorise ni nudité, ni acte sexuel, ni transparence.
+
+Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)` de `src/ui/look.js` ; `mature(costumeId)` dit si une tenue fait partie des cinq collections ou de la liste `MATURE_ONLY`. Aucun écran ne lit `options.level` pour habiller quelqu'un.
+
+**Les 35 tenues de la liste.** Au niveau Glamour, soit rien ne couvre les jambes en dehors d'un body ou d'une culotte, soit le torse ne porte qu'un soutien-gorge ou un haut qui s'arrête sous la poitrine. Bas, collants et accessoires ne comptent pas ; une veste, une chemise ou un corset couvre le torse. `tests/ui-adulte.test.mjs` relit les 300 recettes et refuse un oubli comme une entrée en trop.
+
+- Military Pin-up : C021, C024, C025, C029, C030, C031, C033, C038, C042, C044
+- Special Forces : C056
+- Wasteland Survivor : C062, C063, C066, C067, C075, C078
+- Cyber Dolls : C082, C083, C086, C091, C093, C095, C098
+- Gothic Nightmare et Punk Apocalypse : C108, C117
+- Combat Maid et Bodysuit : C211, C212, C229
+- Fitness Girls : C257, C259, C260, C262, C265
+- Seasonal : C300
+
+## 300 costumes, 19 collections
+
+| Collection | IDs | Nb | Couleur et matière | Source principale |
+|---|---|---:|---|---|
+| Military Classic | C001–020 | 20 | Kaki, toile, laiton | Campagne |
+| Military Pin-up | C021–045 | 25 | Années 40, satin, rivets | Boutique Rose |
+| Special Forces | C046–060 | 15 | Noir mat, kevlar | Maîtrise |
+| Wasteland Survivor | C061–080 | 20 | Cuir, denim, rouille | Récupération |
+| Cyber Dolls | C081–100 | 20 | Vinyle, néon, chrome | Acte III |
+| Gothic Nightmare | C101–115 | 15 | Dentelle, velours, noir | Boss |
+| Punk Apocalypse | C116–130 | 15 | Tartan, chaînes, résille | Nyx, Morgan, Roxanne |
+| Bikini Squad | C131–150 | 20 | Maillots, paréos | Piscine d'Elysium |
+| Monokini | C151–160 | 10 | Une pièce, découpes | Festivals |
+| Glamour Lingerie | C161–185 | 25 | Satin, soie, dentelle opaque | Boutique, butin de combat |
+| Bunny Squadron | C186–200 | 15 | Velours, oreilles, nœuds | Défis d'arcade |
+| Combat Maid | C201–215 | 15 | Tablier, métal, dentelle | Maid café |
+| Medical Glamour | C216–225 | 10 | Blanc, turquoise | Missions médicales |
+| Bodysuit | C226–245 | 20 | Néoprène, latex | Boss |
+| Evening Elegance | C246–255 | 10 | Robes, bijoux | Galas |
+| Fitness Girls | C256–265 | 10 | Maille, couleurs vives | Mini-jeux |
+| Nightwear | C266–275 | 10 | Coton, peignoirs | Affinité A3, butin de combat |
+| Powered Armor | C276–285 | 10 | Composite, lumière | Plateformes lourdes |
+| Seasonal | C286–300 | 15 | Variable | Festivals, rejouables toute l'année |
+
+Les 300 noms figurent en [annexe](18-annexe-catalogues.md). **Aucune collection n'est réservée au QG** : Glamour Lingerie et Nightwear se portent au combat comme les autres.
+
+## Trouver des tenues en combat
+
+Une horde a traversé des boutiques, des théâtres et des valises. On y retrouve des **coffres de garde-robe**.
+
+| Source | Chance |
+|---|---|
+| Élite | 4 % |
+| Mini-boss | 15 % |
+| Boss, première victoire par pilote | Assurée |
+| Caisse cachée ou ravitaillement tenu | 10 % |
+
+- Le coffre est visible sur le champ de bataille et se ramasse d'un tir. Il s'ouvre au bilan, jamais au milieu de l'action.
+- Toutes les collections peuvent en sortir, lingerie comprise. Une tenue déjà possédée est exclue du tirage ; quand il ne reste rien, le coffre donne des coupons glamour.
+- Aucun bonus de combat, aucun achat en argent réel, et chaque tenue garde un autre moyen d'obtention.
+- Au niveau Tactical, la version couverte s'affiche. Le contenu du coffre reste acquis.
+
+Chances non testées, à régler en jeu.
+
+## Signatures de la slice
+
+Quatre costumes, deux par pilote.
+
+| ID | Pilote | Nom | Description |
+|---|---|---|---|
+| C001 | Ashley | Pink Recruit | Blouson court rose et kaki, pantalon cargo, genouillères chromées |
+| C186 | Ashley | Pin-up Bunny | Body rose à queue-de-pie, collants, oreilles pliables sous le casque |
+| C002 | Raven | Dark Soldier | Manteau blindé, col haut, bottes à boucles |
+| C101 | Raven | Gothic Lace | Corset noir sur chemise, jupe longue fendue, gants de dentelle |
+
+Chaque héroïne a cinq signatures : standard, glamour, tactique, détente, prestige. Soit 100 des 300 costumes, à ne pas compter deux fois.
+
+| ID | Standard | Glamour | Tactique | Détente | Prestige |
+|---|---|---|---|---|---|
+| H001 | Pink Recruit | Pin-up Bunny | Urban Assault | Summer Pink | Apocalypse Queen |
+| H002 | Dark Soldier | Gothic Lace | Iron Raven | Midnight | Black Empress |
+| H003 | Tech Operator | Neon Vinyl | Cyber Armor | Digital Casual | Neon Goddess |
+| H004 | Officer | Royal Bunny | Commander Armor | Evening Dress | Iron Empress |
+| H005 | Mechanic | Workshop Maid | Engineer Armor | Denim Casual | Mechanical Angel |
+| H006 | Ghost Agent | Spy Glamour | Stealth Suit | Cocktail | Black Widow |
+| H007 | Street Punk | Toxic Latex | Hazard Armor | Punk Casual | Toxic Queen |
+| H008 | Rock Soldier | Hellfire Leather | Flame Armor | Rock Star | Inferno Queen |
+| H009 | Medic | Glamour Nurse | Rescue Armor | Soft Casual | Medical Angel |
+| H010 | Athlete | Fitness Glamour | Shock Armor | Sportswear | Thunder Goddess |
+| H011 | Idol | Pop Bunny | Sonic Armor | Stage Casual | Superstar |
+| H012 | Gothic Lady | Vampire Lace | Crimson Armor | Evening Gothic | Blood Empress |
+| H013 | Rail Engineer | Tech Maid | Drone Armor | Workshop Casual | Cyber Empress |
+| H014 | Valkyrie | Arctic Pin-up | Frost Armor | Winter Casual | Ice Goddess |
+| H015 | Explorer | Desert Pin-up | Ranger | Beachwear | Desert Queen |
+| H016 | Scientist | Lab Glamour | Bio Suit | Elegant Casual | Project Venus |
+| H017 | Pilot | Race Queen | Flight Suit | Aviator Casual | Sky Empress |
+| H018 | Kunoichi | Silk Kimono | Shadow Armor | Yukata | Shadow Blossom |
+| H019 | Metal Girl | Rock Corset | Sonic Suit | Concert Outfit | Metal Queen |
+| H020 | Android | Chrome Doll | Synthetic Armor | Digital Lounge | Omega Angel |
+
+Sept noms de la V0.8 absents du registre C001–C300 et deux doublons sont ici remplacés par un costume proche du registre : voir [D19](17-decisions.md).
+
+## Comment une tenue est construite
+
+**24 emplacements** : tête, cheveux, lunettes, masque, oreilles, collier, sous-couche haute, haut, veste, torse, épaule gauche, épaule droite, bras gauche, bras droit, gants, ceinture, sous-couche basse, bas, jupe, cuisses, jambes, chaussures, dos, décoration.
+
+**Sept couches** : L0 corps, L1 sous-couches, L2 vêtements, L3 vestes, L4 armures, L5 accessoires, L6 effets.
+
+**Douze matières** : coton, denim, cuir, latex synthétique, vinyle, satin, dentelle, maille, textile tactique, composite, métal, fibre holographique.
+
+**Six couleurs** modifiables : primaire, secondaire, bordures, métal, motifs, émission.
+
+L1 est toujours présente et opaque. Aucune combinaison de pièces ne peut la retirer.
+
+## Apparence et protection : deux inventaires
+
+Le profil de protection est invisible et indépendant du costume. On peut porter un maillot avec l'armure la plus lourde.
+
+| Profil | Résistance | Mobilité | Énergie |
+|---|---:|---:|---:|
+| ARM01 Lightweight | 10 % | +10 % | 0 |
+| ARM02 Tactical | 25 % | 0 | 0 |
+| ARM03 Heavy | 45 % | −15 % | 0 |
+| ARM04 Thermal | 20 % | −5 % | 5 |
+| ARM05 Cryogenic | 20 % | −5 % | 5 |
+| ARM06 Chemical | 25 % | −5 % | 5 |
+| ARM07 Electrical | 25 % | 0 | 10 |
+| ARM08 Energy Shield | 35 % | 0 | 15 |
+| ARM09 Adaptive | 30 % | +5 % | 10 |
+| ARM10 Omega | 50 % | −5 % | 20 |
+
+Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation : 2 crédits par point.
+
+**Usure visuelle** : cinq états, de la poussière à la plaque fendue. Désactivable, remise à neuf gratuite hors mission. Elle ne découvre jamais le corps.
+
+## Dressing et studio photo
+
+- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
+- Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
+- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions, 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.
+
+## Contrôle qualité d'une tenue
+
+1. Lisible en silhouette à 30 pixels.
+2. Testée sur huit morphologies ; une incompatibilité déclarée est un résultat valide.
+3. Assise, debout, recul, recharge, agrippe, sous la pluie et le vent : aucune traversée visible à la caméra de jeu.
+4. Existe en version Tactical.
+5. Aucun code enfantin ou scolaire.
+6. Source et licence de chaque texture renseignées.

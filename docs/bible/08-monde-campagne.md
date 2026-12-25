@@ -1,0 +1,207 @@
+# 08 — Monde, campagne et cartes
+
+## Ce qui s'est passé
+
+| Date | Événement |
+|---|---|
+| 2038 | Fondation d'**Aeternum Corporation**, énergie et biotechnologies |
+| 2041 | **Genesis** : un organisme qui répare les tissus en puisant dans un champ électrique |
+| 2043 | Premiers essais humains. Iris signe |
+| 2045 | Laboratoires souterrains, reliés par **l'Aorte**, un réseau ferré privé sous et dans la ville |
+| 2046 | Souche **G-OMEGA** : les cellules communiquent entre hôtes. Iris alerte. On la mute |
+| 2047, J0 | Rupture de confinement à Project Lazarus |
+| J3 | Contamination de la mégapole |
+| J7 | Effondrement des institutions |
+| J14 | Dernière évacuation, Terminal Zero ferme |
+| J21 | Elena arme un wagon de maintenance. Les tourelles sur rail sont nées |
+| J30 | Fondation d'**Elysium** dans un dépôt de l'Aorte |
+| J45 | Premiers mutants |
+| J60 | Escadron Valkyrie |
+| J90 | Colosses |
+| J120 | Début de la campagne |
+| J180 | Opération Omega |
+
+## Les trois réponses
+
+Le monde répond aux trois questions que tout joueur pose.
+
+- **Pourquoi des rails ?** L'Aorte relie tous les sites d'Aeternum. C'est le seul chemin praticable, et il mène aux coupables.
+- **Pourquoi des générateurs ?** Genesis se nourrit de champs électriques. Les générateurs attirent la horde *et* alimentent la riposte. On se bat donc toujours à côté de ce qui nous condamne.
+- **Pourquoi dix jours ?** Judgment est un satellite d'Aeternum. Sa fenêtre orbitale au-dessus d'un site dure dix jours.
+
+## Thème
+
+**Tenir ensemble.** Le Collectif est l'unité parfaite : personne n'y est seul, personne n'y choisit. Elysium est l'inverse : vingt femmes qui se disputent, se trompent et restent. Chaque acte pose la même question autrement : *qu'est-ce qu'on accepte de perdre pour ne pas être seul ?*
+
+## Factions
+
+| ID | Faction | Posture | Veut | Figure |
+|---|---|---|---|---|
+| F01 | Elysium Defense Force | Alliée | Un lieu où vivre | Commandant Marcus |
+| F02 | Aeternum Corporation | Hostile | Reprendre Genesis | Director Voss |
+| F03 | Black Shield | Neutre | Être payée | Kane |
+| F04 | The Last Citizens | Alliée | Rouvrir la ville | Martha |
+| F05 | Genesis Cult | Hostile | Rejoindre le Collectif | Father Ash |
+| F06 | Iron Brotherhood | Rivale | L'ordre par la force | Colonel Steel |
+| F07 | Phoenix Research | Alliée | Comprendre | Dr Weiss |
+| F08 | Ghost Network | Neutre | Tout savoir | Echo |
+| F09 | Omega Collective | Hostile | Que plus personne ne soit seul | — |
+| F10 | Free Traders | Neutre | Que ça circule | Dimitri |
+
+Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne.
+
+---
+
+# Campagne
+
+Vingt chapitres, cinq actes. Chacun introduit **une** mécanique, **un** visage et **un** fait nouveau.
+
+## Acte I — Survivre
+
+| Ch. | Titre et carte | Boss | Recrue | Situation | Mécanique | Ce qu'on découvre |
+|---:|---|---|---|---|---|---|
+| 1 | First Blood, M001 | Executioner | Ashley, Elena | Évacuer Dead Downtown avec un seul wagon | Tir, générateurs, Judgment | Les infectés visent l'énergie |
+| 2 | Code Red, M002 | Patient Zero | Rebecca | L'hôpital émet encore un appel | Pannes, ambulances à couvrir | Le premier malade venait d'Aeternum |
+| 3 | Shopping Hell, M003 | Butcher | Carmen | Vider un centre commercial avant l'hiver | Rail multiniveau, boutique complète | Des gens vivent là et refusent de partir |
+| 4 | Last Authority, M004 | General | Victoria | Récupérer le réseau radio de la police | Rails ramifiés, barricades | La horde manœuvre |
+
+## Acte II — Reconquérir
+
+| Ch. | Titre et carte | Boss | Recrue | Situation | Mécanique | Ce qu'on découvre |
+|---:|---|---|---|---|---|---|
+| 5 | Prison Break, M005 | Warden | Raven | Une escouade oubliée tient Blackgate | Cellules à ouvrir ou non | Black Shield a vendu les siens |
+| 6 | Final Departure, M006 | Raven King | Bianca | Un avion doit décoller | Volants, évacuation | L'avion de Sasha n'a jamais atterri |
+| 7 | Last Train, M007 | Iron Corpse | Sasha | Convoi de 300 civils | Le rail bouge | L'Aorte descend plus bas que les plans |
+| 8 | Into Darkness, M008 | Stalker Prime | Jillian | Suivre l'Aorte dans le noir | Obscurité, son | Quelqu'un a coupé les caméras avant J0 |
+
+## Acte III — Comprendre
+
+| Ch. | Titre et carte | Boss | Recrue | Situation | Mécanique | Ce qu'on découvre |
+|---:|---|---|---|---|---|---|
+| 9 | Beneath the City, M009 | Crocodile Alpha | Nyx | Traverser les eaux | Niveau d'eau variable | Nyx est exposée depuis deux ans et immunisée |
+| 10 | Burning Truth, M010 | Flesh Titan | Morgan | Sauver les archives en feu | Incendie qui progresse | Aeternum savait depuis 2046 |
+| 11 | Critical Mass, M011 | Colossus | Akira | Empêcher la fusion | Énergie à doser | Akira avait les preuves |
+| 12 | Project Lazarus, M012 | Lazarus | Iris, Mei | Entrer là où tout a commencé | Confinement, portes | Genesis fonctionne comme prévu |
+
+## Acte IV — Contre-attaquer
+
+| Ch. | Titre et carte | Boss | Recrue | Situation | Mécanique | Ce qu'on découvre |
+|---:|---|---|---|---|---|---|
+| 13 | Iron Rebellion, M013 | War Machine | Roxanne | Négocier ou prendre une base | Défenses piratables | La Brotherhood veut Judgment |
+| 14 | Abyss Rising, M014 | Leviathan | Aurora | Fermer le port | Grues, météo | Aurora a été faite pour parler à Omega |
+| 15 | Forgotten Souls, M015 | Cerberus | Luna | Un village vit sans murs | Civils à protéger | Le culte le nourrit d'infectés dociles |
+| 16 | Blackwood Hunt, M016 | Plague Bear | Yuki | Trouver le foyer | Brouillard, faune | La forêt pense |
+
+## Acte V — Extinction
+
+| Ch. | Titre et carte | Boss | Recrue | Situation | Mécanique | Ce qu'on découvre |
+|---:|---|---|---|---|---|---|
+| 17 | Crimson Night, M017 | Mother | Scarlet | Nuit de siège au cimetière | Rail circulaire | Les morts ne sont pas morts |
+| 18 | White Death, M018 | Regenerator Prime | Freya | Prendre la cryogénie | Gel des rails | Le froid coupe le lien |
+| 19 | Beneath the Sand, M019 | Worm | — | Le premier laboratoire | Sable, sol mouvant | Omega demande la paix |
+| 20 | Dead Siege, M020 | Omega | Toutes | Tenir pendant que Last Hope charge | Tout, 8 générateurs, 30 vagues | Ce que vaut une voix |
+
+Au chapitre 19, l'absence de recrue est voulue : c'est le chapitre où l'on peut *perdre* quelqu'un. La pilote à la plus faible affinité part seule. On la retrouve au chapitre 20 si l'on a joué ne serait-ce qu'un de ses événements.
+
+## Last Hope
+
+Ce n'est pas une bombe. C'est l'inverse de Judgment : une impulsion qui **coupe le lien** entre les hôtes. Elle rend aussi muet tout ce qui porte du Genesis, donc Nyx et Aurora. Personne ne sait ce que ça leur fera. La décision leur appartient, et elles en parlent dans leurs deux derniers événements.
+
+## Les cinq fins
+
+Résolues dans cet ordre, la première condition remplie l'emporte. Toutes les autres sont ensuite rejouables depuis le chapitre 20.
+
+| Priorité | Fin | Condition | Image |
+|---:|---|---|---|
+| 1 | **Omega Awakening** (secrète) | Accepter l'offre du ch. 19 et avoir vaincu Hive Heart, Parasite Queen et Prototype X | La ville se tait, parfaitement calme. La radio appelle. Personne ne répond |
+| 2 | **Elysium Forever** | Trois factions partenaires | Des trains arrivent de partout |
+| 3 | **Genesis Contained** | 60 archives sur 120 et l'événement 10 d'Iris | Genesis soigne enfin quelqu'un |
+| 4 | **Humanity Rising** | 80 % des civils sauvés | Martha rallume une rue |
+| 5 | **Last Hope** | Par défaut | Aube, vingt silhouettes, une chaise vide ou non |
+
+## Les sept choix
+
+Chaque choix est réversible en rejouant son chapitre. Ses suites arrivent plus tard, à jour fixe, sans hasard ([D66](17-decisions.md)).
+
+| Choix | Décision | Effet durable | Suite visible | Chapitres |
+|---|---|---|---|---|
+| Galerie (3) | Leur laisser le chauffage | Boutique −5 % | Deux dépanneurs réparent le réseau | 7, 12, 15 |
+| | Les évacuer | Crédits +5 % | La galerie vide devient un nid : une meute arrive | 6, 11, 15 |
+| Radio (4) | Fréquence publique | Une carte de plus au choix | Un auditeur laisse un colis de crédits | 8, 12, 16 |
+| | Canal militaire | Dégâts +4 % | Trois obus de mortier amis | 8, 12, 16 |
+| Cellules (5) | Ouvrir | Réparations −10 % | L'incendiaire allume un contre-feu | 9, 13, 16 |
+| | Laisser fermé | Générateurs +5 % | Les prisonniers reviennent, infectés | 9, 13, 17 |
+| Archives (10) | Tout diffuser | Crédits +8 % | Aeternum envoie son équipe de confinement ; des dockers offrent un colis | 12, 14, 16, 18 |
+| | Les confier à Phoenix | Dégâts élémentaires +8 % | Deux soignants montent sur le quai | 12, 16, 18 |
+| Trêve (13) | Signer | Générateurs +10 % | Une section de la Brotherhood tire avec vous | 14, 17, 20 |
+| | Prendre la base | Dégâts +6 % | La garnison perdue revient, infectée | 14, 17, 20 |
+| Village (15) | Leur dire | Crédits +8 % | Des veilleurs sonnent la cloche : la horde ralentit | 16, 17, 20 |
+| | Attendre | Infectés 4 % moins rapides | Les fidèles de Father Ash rejoignent la horde | 17, 20 |
+| Omega (19) | Refuser | Dégâts +6 % | Orage aux vagues 10, 20 et 30 | 20 |
+| | Accepter | Infectés 6 % moins rapides | Ciel calme, et un quart de la horde s'écarte toutes les dix vagues | 20 |
+
+## Missions secondaires
+
+60 missions, trois par carte, jouables après le chapitre.
+
+| Type | Nombre | Exemple |
+|---|---:|---|
+| Sauvetage | 12 | *Last Bus* : le bus roule, on le suit sur le rail |
+| Récupération | 10 | *Black Box* : rapporter la boîte noire de Terminal Zero |
+| Reconnaissance | 8 | *Dead Air* : ne rien tuer qui ne soit pas hostile |
+| Défense | 10 | *Shelter Siege* : un seul générateur, deux cents réfugiés |
+| Recherche | 10 | *Hive Heart* : approcher un nœud sans le réveiller |
+| Personnelles | 10 | *Fallen Squad* : retourner à Blackgate avec Raven |
+
+Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, Last Bus, Hospital Blackout, Survivor Convoy, Shelter Siege, Research Rescue, Broken Train, Lost Patrol, Final Evacuation.
+
+**Archives** : 120 documents, six par carte. Journal, message radio, dossier, témoignage, rapport de mutation, vidéo. Aucune n'est nécessaire pour comprendre l'histoire ; ensemble, elles racontent Aeternum de l'intérieur.
+
+---
+
+# Les 20 cartes
+
+Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours. Ciel, météo et eau de chaque carte : [page 19](19-rendu-next-gen.md#météo-par-carte).
+
+| ID | Carte | Tracé | Gén. | Lumière et couleur | Ce que la carte fait au joueur | Interaction |
+|---|---|---|---:|---|---|---|
+| M001 | Dead Downtown | Linéaire | 5 | Crépuscule magenta, feux de voitures | Rien : elle enseigne | Bus à faire sauter |
+| M002 | Mercy Hospital | Double | 4 | Néons blancs qui clignotent | Coupe la lumière | Groupe électrogène |
+| M003 | Dead Mall | Circulaire, 2 niveaux | 6 | Rose et or fanés | Attaque par-dessus | Escalators, verrière |
+| M004 | Precinct 13 | Ramifié | 4 | Gyrophares bleus et rouges | Oblige à choisir une branche | Barricades mobiles |
+| M005 | Blackgate Prison | Rectangle, aiguillages | 5 | Projecteurs jaunes, béton | Ouvre des portes derrière lui | Commande des cellules |
+| M006 | Terminal Zero | Long, ramifié | 5 | Aube grise, balises | Étire les distances | Camions de carburant |
+| M007 | Last Train | Rail mobile | 4 | Tunnels, éclairs de lumière | Change le décor sans prévenir l'œil, mais l'oreille oui | Décrocher un wagon |
+| M008 | Underground | Double | 3 | Noir, lampes frontales | Prive de la vue | Fusées éclairantes |
+| M009 | Sewer Nightmare | Courbe | 4 | Vert sombre, reflets | Monte et descend l'eau | Vannes |
+| M010 | Inferno Refinery | Ramifié, multiniveau | 5 | Orange, fumée noire | Réduit la surface sûre | Couper le gaz |
+| M011 | Reactor Meltdown | Circulaire | 6 | Bleu Tcherenkov | Punit la surproduction | Barres de contrôle |
+| M012 | Project Lazarus | Ramifié | 5 | Blanc clinique, violet | Enferme | Sas |
+| M013 | Iron Fortress | Double | 6 | Acier, sodium | Lui tire dessus | Pirater les tourelles |
+| M014 | Dead Harbor | Linéaire, quais mobiles | 5 | Pluie, cuivre | Fait bouger les abris | Grues et conteneurs |
+| M015 | Forgotten Village | Courbe, étroit | 4 | Lampions, brume | Met des civils dans la ligne de tir | Cloche d'alerte |
+| M016 | Blackwood Forest | Courbe, relief | 4 | Bleu nuit, lucioles violettes | Brouille le son | Brûler une clairière |
+| M017 | Graveyard Rising | Circulaire | 5 | Lune, roses noires | L'entoure | Mausolées à refermer |
+| M018 | White Death | Linéaire, coupures | 4 | Blanc sur blanc, aurore | Gèle le rail | Chauffer un tronçon |
+| M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
+| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
+
+## M001 en détail *(slice)*
+
+Avenue de 60 m de profondeur sur 36 m de large. Le rail longe le trottoir sud sur 28 m. Immeubles de part et d'autre, avenue principale bouchée par un carambolage.
+
+```
+        NORD — apparitions (3 bouches : rue O, avenue, rue E)
+   ▓▓▓  \      ↓↓↓      /  ▓▓▓
+   ▓▓▓   ·  épaves · bus ·  ▓▓▓     38 m : apparition
+   ▓▓▓      ↓    ↓    ↓     ▓▓▓     20 m : épaves, bus explosif
+   ▓▓▓    [s]        [s]    ▓▓▓     14 m : deux emplacements libres
+   ▓▓▓  [G] [G] [G] [G] [G] ▓▓▓      9 m : ligne des générateurs
+   ▓▓▓          [s]         ▓▓▓      5 m : emplacement libre, abrité
+   ══════════ RAIL 28 m ══════════   0 m : la pilote
+```
+
+- **Trois bouches** : ouest et est au jour 3, l'avenue seule avant.
+- **Le bus** : explose une fois par partie, 800 dégâts à 5 m. Le joueur choisit quand.
+- **La façade ouest** se fissure au jour 6 et ouvre un raccourci pour les Brutes au jour 9, annoncé à la boutique.
+- **Repère** : une enseigne au néon rose, encore allumée, au bout de l'avenue. Elle s'éteint avec le dernier générateur.
