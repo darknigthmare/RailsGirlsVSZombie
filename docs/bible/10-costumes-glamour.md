@@ -79,7 +79,8 @@ Une tenue spéciale par héroïne, C301 à C320, **en plus** des 300 du registre
 - **Réservée à son héroïne**, avec une seule version, couverte de la tête aux pieds : elle est identique quel que soit le niveau de tenue, et n'a donc pas de version glamour ([D146](17-decisions.md)).
 - **Matière animée sobre** : veines, étoiles, courant, braise ou nacre changent sur plusieurs secondes, sans clignotement ([D147](17-decisions.md)).
 - **Armure de plaques** : le plastron est une seule pièce à arête centrale, jamais moulée sur la poitrine, avec placard riveté, filets roulés, gravure et cuir dessous. Gantelets et jambières sont articulés de la même façon ([D146](17-decisions.md)).
-- **Repliée au poste de tir** : dans la tourelle, cape raccourcie, ailes et disques rabattus, lumières au moins divisées par deux ; tout se déploie de nouveau au salon et aux victoires ([D147](17-decisions.md)).
+- **Repliée au poste de tir** : dans la tourelle, cape raccourcie, ailes et disques rabattus, gardes de hanche resserrées sans découvrir la tenue ([D178](17-decisions.md)), lumières au moins divisées par deux ; tout se déploie de nouveau au salon et aux victoires ([D147](17-decisions.md)).
+- **Rien ne flotte** : l'aile part du dos par un bras et des plumes de couverture, la gravure s'efface avec l'éloignement au lieu de tacher ([D178](17-decisions.md)).
 - Les six couleurs restent modifiables. L'usure et la pluie s'y voient comme ailleurs.
 
 | ID | Héroïne | Nom | Ce qu'on voit |
@@ -219,7 +220,7 @@ Le profil de protection est invisible et indépendant du costume. On peut porter
 
 Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation : 2 crédits par point.
 
-**Usure visuelle** : cinq états, de la poussière à la plaque fendue. Désactivable, remise à neuf gratuite hors mission. Elle ne découvre jamais le corps.
+**Usure visuelle** : cinq états, de la poussière à la plaque fendue, selon les coups reçus et l'état de l'armure. Désactivable, remise à neuf gratuite hors mission. C'est une peinture : elle ne découvre jamais le corps, ne retire aucune pièce et ne dépend pas du niveau de tenue ([D201](17-decisions.md)).
 
 ## Dressing et studio photo
 

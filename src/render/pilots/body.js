@@ -52,8 +52,12 @@ function torso(x, y, z) {
   if (y < 1.02 && z < 0.03) d = smin(d, ball(x - 0.07, y - 0.876, z + 0.052, 0.074, 0.084, 0.07), 0.035);
   if (y > 1.3) {
     d = smin(d, cone(x, y, z, [0.014, 1.428, -0.03], [0.125, 1.384, -0.022], 0.0185, 0.0245), 0.052);
-    if (z > -0.03) { d = smin(d, cone(x, y, z, [0.02, 1.386, 0.022], [0.135, 1.396, 0.004], 0.0075, 0.0065), 0.014); d += 0.0045 * gauss((x - 0.055) / 0.035) * gauss((y - 1.408) / 0.012) * smooth(-0.03, 0.01, z); d += 0.005 * gauss(x / 0.011) * gauss((y - 1.395) / 0.016) * smooth(0, 0.02, z); }
+    if (z > -0.03) { d = smin(d, cone(x, y, z, [0.02, 1.386, 0.022], [0.135, 1.396, 0.004], 0.0075, 0.0065), 0.014); d += 0.0058 * gauss((x - 0.058) / 0.034) * gauss((y - 1.408) / 0.013) * smooth(-0.03, 0.01, z); d += 0.005 * gauss(x / 0.011) * gauss((y - 1.395) / 0.016) * smooth(0, 0.02, z); }
   }
+  // Cou : les deux tendons qui descendent de l'oreille à la fourchette du sternum, et la gorge entre eux.
+  if (y > 1.385 && z > -0.04) { d = smin(d, cone(x, y, z, [0.0385, 1.482, -0.014], [0.0125, 1.396, 0.0165], 0.0052, 0.0046), 0.013); d += 0.0014 * gauss(x / 0.007) * smooth(1.40, 1.425, y) * smooth(1.462, 1.445, y) * smooth(0, 0.015, z); }
+  // Passage taille-hanches : l'oblique s'enroule sur la crête iliaque, avec un léger creux au-dessus ; à l'arrière, deux fossettes.
+  if (y > 0.9 && y < 1.09) d += -0.0026 * gauss((x - 0.112) / 0.026) * gauss((y - 0.992) / 0.017) * smooth(-0.05, 0.0, z) + 0.0022 * gauss((y - 0.966 - (x - 0.06) * 0.55) / 0.010) * gauss((x - 0.09) / 0.032) * smooth(0.0, 0.03, z) + 0.0020 * gauss((x - 0.036) / 0.010) * gauss((y - 0.975) / 0.012) * smooth(0, -0.03, z);
   // Modelés fins : ligne du ventre, nombril, sillon du dos, omoplates, clavicules.
   if (z > 0) d += 0.0028 * gauss(x / 0.011) * smooth(0.98, 1.03, y) * smooth(1.19, 1.13, y) + 0.0014 * gauss((x - 0.058) / 0.012) * smooth(1.0, 1.05, y) * smooth(1.17, 1.12, y) + 0.008 * gauss(x / 0.0055) * gauss((y - 1.022) / 0.0085);
   else d += 0.0065 * gauss(x / 0.016) * smooth(0.93, 1.0, y) * smooth(1.37, 1.26, y) + 0.005 * gauss(x / 0.007) * smooth(0.95, 0.91, y) - 0.0035 * gauss((x - 0.075) / 0.032) * gauss((y - 1.285) / 0.045);

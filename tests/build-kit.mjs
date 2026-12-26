@@ -3,8 +3,10 @@ import { Siege, STEP } from '../src/sim/siege.js';
 import { cardById } from '../src/sim/cards.js';
 export { Siege, STEP };
 export const give = (s, id, rank = cardById[id].ranks) => { for (let i = 0; i < rank; i++) s.addCard(id); return s; };
+// Réglages communs à toutes les parties d'un test : le mode, par exemple.
+export const setting = {};
 export function field(config = {}, cards = []) {
-  const s = new Siege({ seed: 4, ...config }); for (const [id, rank] of [cards].flat().map(c => (Array.isArray(c) ? c : [c]))) give(s, id, rank);
+  const s = new Siege({ seed: 4, ...setting, ...config }); for (const [id, rank] of [cards].flat().map(c => (Array.isArray(c) ? c : [c]))) give(s, id, rank);
   s.startDay(); s.queue = []; s.left = 9999; s.drain(); return s;
 }
 export const run = (s, seconds, input = {}) => { const list = []; for (let t = 0; t < seconds - 1e-9; t += STEP) { s.step(STEP, typeof input === 'function' ? input(s, t) : { ...input }); list.push(...s.drain()); } return list; };

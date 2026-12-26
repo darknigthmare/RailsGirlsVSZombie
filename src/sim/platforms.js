@@ -50,7 +50,7 @@ const covered = (s, o) => { const a = s.pilot.yaw, dx = o.x - s.pilot.x, dz = o.
 function stow(s) {
   const weapon = s.config.secondWeapon ?? ((s.swapped ? s.stowed?.weapon : s.weapon) === 'W009' ? 'W001' : 'W009'), evolution = s.config.secondEvolution ?? null;
     if (s.stowed?.asked === weapon + evolution) return s.stowed;
-  const base = weaponStats(weapon, evolution, s.day); return s.stowed = { asked: weapon + evolution, weapon, evolution, base, gun: {
+  const base = s.fit(weaponStats(weapon, evolution, s.day)); return s.stowed = { asked: weapon + evolution, weapon, evolution, base, gun: {
     ammo: Math.max(1, Math.round(base.magazine * (1 + s.sum('magazine')))), heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 } };
 }
 export function swapWeapon(s) {
@@ -74,7 +74,10 @@ export const PROFILES = {
   Assaut: { stats: { fireRate: 0.12, cooling: 0.1 } }, Rempart: { stats: { pilotDamage: -0.25, genDamage: -0.12 } },
   Vitesse: { stats: { railSpeed: 0.3, evade: 0.15 } }, Soutien: { stats: { secondaryRate: 0.35, repairPrice: -0.1 } }
 };
-export function setProfile(s, name) { if (s.platform !== 'T020' || !PROFILES[name] || !s.canBuild) return false; s.config.profile = name; s.emit('profile', { profile: name }); return true; }
+// name nul : à tour de rôle. L'annonce part au début de la journée, quand le profil s'applique.
+export function setProfile(s, name) { if (s.platform !== 'T020' || (name !== null && !PROFILES[name]) || !s.canBuild) return false; s.config.profile = name; return true; }
+// Profil de la prochaine journée : celui qu'on a choisi, sinon le suivant dans la liste.
+export const nextProfile = (s, day) => s.config.profile ?? Object.keys(PROFILES)[(day - 1) % 4];
 const omega = key => s => (s.rules.normalized ? 0 : PROFILES[s.hull?.profile]?.stats[key] ?? 0);
 
 function dash(s, input, kind, length, wait, seconds) {
@@ -142,7 +145,7 @@ const OWN = {
   T018: { stats: { spread: 0.15 } },
   T019: { on: { pilotHit(s, c) { if (c.from?.hostile || c.from?.zone) c.value = 0; }, step(s) { s.hull.submerged = true; } } },
   T020: { stats: Object.fromEntries(['fireRate', 'cooling', 'pilotDamage', 'genDamage', 'railSpeed', 'evade', 'secondaryRate', 'repairPrice'].map(k => [k, omega(k)])), on: { dayStart(s) {
-    const names = Object.keys(PROFILES), h = s.hull; h.profile = s.config.profile ?? names[(s.day - 1) % names.length]; s.emit('profile', { profile: h.profile });
+    const h = s.hull; h.profile = nextProfile(s, s.day); s.emit('profile', { profile: h.profile });
     }, bossStart(s) { s.hull.profile ??= s.config.profile ?? 'Assaut'; } } }
 };
 
@@ -156,5 +159,7 @@ export const LIVERIES = [
     pattern: 'rouille' }
 ];
 // zoom : grossissement du tir précis (1,4 d'ordinaire) ; steady : visée stabilisée ; fov : champ étroit, en fraction.
-const VIEW = { T004: { steady: true }, T010: { zoom: 2.1, fov: 0.85 } };
+// fit : ce que la plateforme change à l'arme montée. Longshot : portée, distance de pleine puissance et durée de vol +50 %.
+const longer = w => ({ ...w, ...(w.range && { range: w.range * 1.5 }), ...(w.reach && { reach: w.reach * 1.5 }), ...(w.falloff && { falloff: [w.falloff[0] * 1.5, w.falloff[1] * 1.5, w.falloff[2]] }) });
+const VIEW = { T004: { steady: true }, T010: { zoom: 2.1, fov: 0.85, fit: longer } };
 export const PLATFORMS = Object.fromEntries(Object.values(bible.platforms).map(p => [p.id, { ...p, zoom: 1.4, ...VIEW[p.id], effects: [UPKEEP, armor(p), { id: p.id, ...OWN[p.id] }, HULL] }]));
