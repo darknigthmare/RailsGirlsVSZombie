@@ -250,3 +250,4 @@ body:has(#menu:not([hidden])) :is(#hud, #touch) { visibility: hidden; } #hud { p
 /* Atelier de tenue */
 .s-wardrobe .tile.cannot { opacity: .72; border-style: dashed; } .s-wardrobe .tile .why { color: var(--amber); } .s-wardrobe .tile.bare1 b { color: var(--dim); } .chips.fabrics { justify-content: flex-start; margin-bottom: .6rem; } .chips.fabrics .chip[aria-checked=true] { outline: 2px solid var(--rose); outline-offset: -2px; } .s-wardrobe .share { margin-top: 1rem; }
 @media (max-height: 520px) { .s-wardrobe .picks > .note:first-child { display: none; } }
+@media (pointer: coarse) { .s-wardrobe :is(button, select, summary, input[type=text]) { min-height: 44px; min-width: 44px; } .s-wardrobe .share summary { display: flex; align-items: center; } }
