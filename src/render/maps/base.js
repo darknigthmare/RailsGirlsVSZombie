@@ -4,7 +4,8 @@
 // Pour le streaming, finish() range les pièces par zone (this.zoneOf) dans des groupes marqués userData.chunk = true ; userData.zone donne leur nom.
 import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
-import { G, FOG, lightCone, pbr } from '../env.js';
+import { G, FOG, lightCone } from '../env.js';
+import { pbr } from './aged.js';
 import { NOISE } from '../glsl.js';
 import { Ground } from '../ground.js';
 import { Kit, seeded } from '../kit.js';
@@ -60,11 +61,13 @@ export class Decor {
   sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { const m = neon(text, color, w, h, opt); m.position.set(x, y, z); m.rotation.y = ry; const s = { m, rate: opt.rate ?? 0.1, on: 1, now: 1 };
     m.userData.light = { color, power: opt.power ?? 5, radius: Math.max(w, h) * 1.6, on: () => s.now }; this.signs.push(s); return this.add(m); }
   // Petites pièces peintes : plusieurs couleurs unies tiennent dans une seule matière, la teinte passe dans les sommets. Un appel au lieu d'un par couleur.
-  // this.small : matières fondues dans les pièces répétées et mobiles. this.plain : matières fondues aussi dans les zones. À remplir avant de dessiner.
+  // this.small : matières fondues dans les pièces répétées et mobiles. this.plain : matières fondues aussi dans les zones. À remplir avant de dessiner. this.bake : jusqu'à combien de copies une pièce répétée se fond dans sa zone.
   fuse(kit, list) { return fuse(kit, list, this.tinted ??= tinted()); }
   // Pièce répétée : fill(kit) la dessine une fois, places donne [x, y, z, ry, échelle, rx, rz] pour chaque copie. Une matière = un appel de dessin.
   many(fill, places, { cast = true } = {}) {
     if (!places.length) return []; const k = new Kit(), g = new T.Group(); fill(k); this.fuse(k, this.small).build(g); const o = new T.Object3D();
+    // Peu de copies, toutes peintes : elles rejoignent la pièce fondue de leur zone, un appel de moins par passe.
+    if (cast && this.bake && this.k && places.length <= this.bake) for (const c of [...g.children]) if (c.material === this.tinted) { const l = this.k.sets.get(c.material) ?? []; for (const [x, y, z, ry = 0, s = 1, rx = 0, rz = 0] of places) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.scale.setScalar(s); o.updateMatrix(); l.push(c.geometry.clone().applyMatrix4(o.matrix)); } this.k.sets.set(c.material, l); g.remove(c); }
     return g.children.map(c => { const m = new T.InstancedMesh(c.geometry, c.material, places.length); places.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ'); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast && c.castShadow; m.receiveShadow = c.receiveShadow; m.computeBoundingSphere(); const c0 = m.boundingSphere.center; this.zone(c0.x, c0.z).add(m); return m; });
   }
   // Objet mobile ou qui disparaît : groupe à part. when(game) décide s'il est visible.
