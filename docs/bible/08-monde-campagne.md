@@ -203,30 +203,30 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 
 ## Les 20 cartes en Grand Siège
 
-Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. « Commun » veut dire : jouable et reconnaissable, bâti avec des pièces partagées, sans décor sur mesure. Hauteurs, profondeurs et nombres de bastions sont à confirmer (D80).
+Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. Chaque lieu a sa structure : forme du rail, mur, garde-corps, consoles et repères. Les générateurs sont sur des consoles, 3 m sous le rail, pour laisser voir le vide. Hauteurs, profondeurs et nombres de consoles sont à confirmer (D80).
 
-| Où roule la tourelle | Carte | Famille | Hauteur | Bastions | Profondeur | Ils montent par | Décor |
+| Où roule la tourelle | Carte | Famille | Hauteur | Consoles | Profondeur | Ils montent par | Ce qu'on reconnaît |
 |---|---|---|---:|---:|---:|---|---|
-| Viaduc de l’avenue | M001 | Viaduc | 12 m | 8 | 220 m | Échelles | Sur mesure |
-| Toit des urgences | M002 | Toit ou galerie | 14 m | 7 | 190 m | Monte-charges | Commun, à enrichir |
-| Verrière du centre commercial | M003 | Toit ou galerie | 13 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
-| Toit-terrasse du commissariat | M004 | Toit ou galerie | 11 m | 7 | 180 m | Échelles | Commun, à enrichir |
-| Mur d’enceinte | M005 | Rempart | 13 m | 8 | 220 m | Échelles | Sur mesure |
-| Passerelle du terminal | M006 | Viaduc | 11 m | 8 | 250 m | Monte-charges | Commun, à enrichir |
-| Pont ferroviaire | M007 | Viaduc | 18 m | 7 | 200 m | Échelles | Commun, à enrichir |
-| Mezzanine de la grande gare | M008 | Toit ou galerie | 9 m | 6 | 150 m | Monte-charges | Commun, à enrichir |
-| Digue du grand collecteur | M009 | Barrage | 10 m | 7 | 160 m | Échelles | Commun, à enrichir |
-| Passerelle des colonnes | M010 | Viaduc | 16 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
-| Couronne du réacteur | M011 | Barrage | 17 m | 8 | 200 m | Monte-charges | Commun, à enrichir |
-| Galerie du laboratoire | M012 | Toit ou galerie | 10 m | 7 | 160 m | Monte-charges | Commun, à enrichir |
-| Rempart de la forteresse | M013 | Rempart | 15 m | 8 | 240 m | Échelles | Commun, à enrichir |
-| Pont du porte-conteneurs | M014 | Navire | 16 m | 8 | 210 m | Échelles | Commun, à enrichir |
-| Murs du vieux village | M015 | Rempart | 9 m | 7 | 180 m | Échelles | Commun, à enrichir |
-| Crête aux lucioles | M016 | Crête | 12 m | 7 | 190 m | Échelles | Commun, à enrichir |
-| Terrasse des mausolées | M017 | Rempart | 9 m | 7 | 180 m | Échelles | Commun, à enrichir |
-| Barrage gelé | M018 | Barrage | 20 m | 8 | 240 m | Monte-charges | Sur mesure |
-| Falaise du puits | M019 | Crête | 15 m | 7 | 250 m | Monte-charges | Commun, à enrichir |
-| Dernier rempart | M020 | Rempart | 19 m | 9 | 250 m | Échelles | Commun, à enrichir |
+| Viaduc de l’avenue | M001 | Viaduc | 15 m | 8 | 220 m | Échelles | Rails de métro et glissières ; la rame pend dans le vide |
+| Toit des urgences | M002 | Toit ou galerie | 19 m | 7 | 190 m | Monte-charges | Héliport en encorbellement, croix géante, garde-corps de verre |
+| Verrière du centre commercial | M003 | Toit ou galerie | 16 m | 8 | 200 m | Monte-charges | Verrières en berceau, consoles de verre |
+| Toit-terrasse du commissariat | M004 | Toit ou galerie | 17 m | 7 | 180 m | Échelles | Proue de pierre crénelée, gargouilles, antenne et château d’eau |
+| Mur d’enceinte | M005 | Rempart | 16 m | 8 | 220 m | Échelles | Tours pleines, miradors, barbelés |
+| Passerelle du terminal | M006 | Viaduc | 20 m | 8 | 250 m | Monte-charges | Passerelle sur pilotis, tour de contrôle, avion accosté |
+| Pont ferroviaire | M007 | Viaduc | 24 m | 7 | 200 m | Échelles | Pont de bois à chevalets, téléphérique au-dessus de la foule |
+| Mezzanine de la grande gare | M008 | Toit ou galerie | 13 m | 7 | 150 m | Monte-charges | Balcon à balustres, colonnes, tableau des départs |
+| Digue du grand collecteur | M009 | Barrage | 13 m | 7 | 160 m | Échelles | Tuyaux et cuves, deux conduites qui se déversent |
+| Passerelle des colonnes | M010 | Viaduc | 21 m | 8 | 200 m | Monte-charges | Passerelle d’acier ouverte, colonnes, torchère allumée |
+| Couronne du réacteur | M011 | Barrage | 22 m | 8 | 200 m | Monte-charges | Couronne de béton, tour de refroidissement, dôme |
+| Galerie du laboratoire | M012 | Toit ou galerie | 14 m | 7 | 160 m | Monte-charges | Galerie vitrée, bras de manutention, cuves suspendues |
+| Rempart de la forteresse | M013 | Rempart | 17 m | 8 | 240 m | Échelles | Conteneurs empilés, sacs, radar et batterie |
+| Pont du porte-conteneurs | M014 | Navire | 20 m | 8 | 210 m | Échelles | Coque, pavois, étrave et portique de quai |
+| Murs du vieux village | M015 | Rempart | 13 m | 7 | 180 m | Échelles | Palissade de pieux, tour de guet en bois, moulin |
+| Crête aux lucioles | M016 | Crête | 17 m | 7 | 190 m | Échelles | Crête rocheuse, garde-corps de corde, tour d’incendie, arbres géants |
+| Terrasse des mausolées | M017 | Rempart | 14 m | 7 | 180 m | Échelles | Grilles forgées, échauguettes, clocher de l’abbaye |
+| Barrage gelé | M018 | Barrage | 25 m | 8 | 240 m | Monte-charges | Voûte de béton prise par la glace, conduites forcées |
+| Falaise du puits | M019 | Crête | 23 m | 7 | 250 m | Monte-charges | Falaise, squelette de colosse à cheval sur le bord |
+| Dernier rempart | M020 | Toit ou galerie | 32 m | 9 | 250 m | Monte-charges | Toit de gratte-ciel, nacelles, tours brisées, grue |
 
 ## M001 en détail *(slice)*
 

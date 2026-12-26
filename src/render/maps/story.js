@@ -2,7 +2,8 @@
 // Valable pour les trois bases de décor (base.js, partsB.js, partsC.js). k : un Kit ; M : la palette de la carte, avec au moins dark, steel, rust, rubber, wood, cloth.
 // Les pièces sont dessinées autour de l'origine, face à +z : placed(k, x, y, z, ry) les pose.
 import * as T from 'three';
-import { G, FOG, pbr } from '../env.js';
+import { G, FOG } from '../env.js';
+import { pbr } from './aged.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { Decor as Open } from './partsC.js';

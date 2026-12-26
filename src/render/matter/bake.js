@@ -11,7 +11,8 @@ export const bakery = { quality: 1, renderer: null, ms: 0, layers: 0, bytes: 0, 
 let hgt = null, msk = null, mark = null, scratch = null, room = 0;
 
 const vertexShader = 'out vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', quad = new T.Mesh(new T.PlaneGeometry(2, 2)), eye = new T.Camera(); quad.frustumCulled = false;
-const shader = (fragmentShader, uniforms = {}) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader, fragmentShader: `precision highp float;precision highp sampler2D;in vec2 q;out vec4 outC;${fragmentShader}`, uniforms, depthTest: false, depthWrite: false, blending: T.NoBlending });
+// userData.giOff : la lumière globale n'ajoute pas ses tampons à la cuisson. Sans cela, un motif demandé en cours de partie (deuxième carte) ne compilait pas et restait vide.
+const shader = (fragmentShader, uniforms = {}) => new T.ShaderMaterial({ userData: { giOff: true }, glslVersion: T.GLSL3, vertexShader, fragmentShader: `precision highp float;precision highp sampler2D;in vec2 q;out vec4 outC;${fragmentShader}`, uniforms, depthTest: false, depthWrite: false, blending: T.NoBlending });
 const draw = (renderer, material, target, layer = 0) => { quad.material = material; renderer.setRenderTarget(target, layer); renderer.render(quad, eye); };
 const array = (size, depth) => { const t = new T.WebGLArrayRenderTarget(size, size, depth, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: bakery.quality > 1 ? 8 : bakery.quality ? 4 : 1 }); return t; };
 

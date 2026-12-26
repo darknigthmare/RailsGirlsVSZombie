@@ -1,21 +1,25 @@
 // Réglages communs du Grand Siège. Tous « à confirmer » (D80). Le Classic Siege de référence n'en lit aucun.
 import { SHEETS } from './sheets.js';
 export const TUNING = {
-  modes: ['MODE001'],
+  modes: ['MODE001', 'MODE003', 'MODE006', 'MODE009'], // siège, sans fin, nuit noire à la lampe, défi du jour ; pas la campagne, dont chaque chapitre a son propre terrain
   sight: 260, // portée utile des tirs, en mètres
   margin: 0.45, // un tir qui frôle un corps de si près compte (m) ; jamais sur un boss
   live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
-  line: 44, // la foule devient réelle à cette distance du pied du mur
+  line: 38, // la foule devient réelle à cette distance du pied du mur
   sea: [150, 380], // taille de la foule, premier et dernier jour
   march: 5.6, rush: 1.9, stride: 1.1, // vitesse de la foule lointaine, puis élan ajouté en plaine aux petits et aux gros (m/s)
-  days: d => Math.round(d + 16), credits: 2.5,
-  bodies: threat => 48 + threat * 1.65, // budget du jour avant densité et crise
+  days: d => Math.round(d + 16), credits: 3,
+  bodies: threat => 54 + threat * 1.1, // budget du jour avant densité et crise
   // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
   crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
-  reserve: day => Math.min(280, 190 + day * 10), mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
-  pile: { need: H => Math.round(11 + H * 0.4), rise: 2.6 },
+  crisis: k => 1 + Math.max(0, k - 1) * 0.9, // points de vie en plus aux Crises II à IV : le nombre seul, tassé au-delà de 260, ne suffisait pas
+  reserve: day => Math.min(780, 560 + day * 22), creep: { v: 0.45, far: 22 }, watch: 300, // foule visible dès l'aube ; la réserve avance à petits pas ; spectateurs du boss
+  boss: { over: 3, most: 9, long: 15, every: 15, hold: 7, rise: 1.4, lift: 0.16 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois et sans avancer de plus de `long` mètres ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
+  mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
+  pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
   gate: { from: 2, hp: 1100, step: 110, share: 0.2, delay: 4, warn: 0.4 },
+  wings: day => 3 + Math.floor(day / 4), // volants réels en même temps
   spit: 40
 };
 // Nage, dort ou guette sur place : ces espèces n'ont pas de sens en plaine sous un mur.
@@ -26,8 +30,10 @@ export function tune(w) {
   if (w.range) o.range = w.range * 2.3; if (w.radius) o.radius = w.radius * 1.35; if (w.speed) o.speed = w.speed * 2; if (w.falloff) o.falloff = [w.falloff[0] * 3, w.falloff[1] * 3, w.falloff[2]]; if (w.pierce !== undefined || w.kind === 'bullet') o.pierce = (w.pierce ?? 0) + 2;
   return o;
 }
+// 0 jusqu'à la Crise I, puis 0,25, 0,5 et 1 : les allègements du Grand Siège s'effacent à mesure que la crise monte.
+const harder = s => Math.max(0, s.rules.crisis - 1);
 export const EFFECT = { id: 'grand', stats: {
-  railSpeed: 0.55, pilotDamage: -0.35, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
+  railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66) + harder(s) * 0.25, genDamage: (s, c) => (c?.from?.over ? -0.7 : -0.78) + harder(s) * 0.4, charge: s => 0.22 - harder(s) * 0.3, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
 } };
 // Le Grand Siège n'est ouvert qu'aux modes essayés, jamais à la campagne ni aux missions.

@@ -26,7 +26,7 @@ export const GENERATOR_EFFECTS = [
     for (const g of s.gens) {
       if (g.id !== 'GEN08' || g.hp <= 0 || g.off) continue; g.coil = Math.max(0, (g.coil ?? 2) - dt); if (g.coil > 0) continue;
       const list = targetable(s).filter(f => !f.boss && gap(f, g) <= reach(s, g)), f = nearest(list.filter(o => o.attack || o.cost >= 4), g) ?? nearest(list, g); if (!f) continue;
-      g.coil = 8 * (g.branch === 'utility' ? 1 - 0.15 * g.rank : 1) / (1 + s.sum('install')); s.emit('arc', { kind: 'tesla', a: { x: g.x, y: 2.6, z: g.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); f.marks.Électricité = 4; interrupt(s, f, 1.2); s.fx.run('arc', { foe: f });
+      g.coil = 8 * (g.branch === 'utility' ? 1 - 0.15 * g.rank : 1) / (1 + s.sum('install')); s.emit('arc', { kind: 'tesla', a: { x: g.x, y: (g.y ?? 0) + 2.6, z: g.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); f.marks.Électricité = 4; interrupt(s, f, 1.2); s.fx.run('arc', { foe: f });
     }
   } } },
   { id: 'GEN09', stats: { charge: (s, c) => (c?.gen?.id === 'GEN09' ? solar(s) / c.gen.charge - 1 : 0) } },

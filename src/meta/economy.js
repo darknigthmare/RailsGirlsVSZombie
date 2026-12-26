@@ -75,10 +75,10 @@ export function craftCost(profile, id) {
 // Toujours réussi, jamais de casse. Renvoie { upgrade, text } ou null.
 export function craft(profile, id) { const cost = craftCost(profile, id); if (!cost || !profile.pay(cost)) return null; const w = profile.data.weapons[id]; w.upgrade = (w.upgrade ?? 0) + 1; profile.save(); return { upgrade: w.upgrade, text: CRAFT_STEPS[w.upgrade - 1].text }; }
 // La maîtrise d'une arme vendue est gardée pour son rachat.
-// 40 % du prix d'origine, +3 points par amélioration, 70 % au plus. Les objets uniques ou offerts sont protégés.
+// 40 % du prix d'origine, +3 points par amélioration, 70 % au plus. Les objets uniques ou offerts sont protégés, armes alternatives comprises.
 const PROTECTED = new Set(['W001', 'W009', 'W017', 'T001', 'T002', 'ARM01', 'ARM02']);
 export function sellValue(profile, kind, id) {
-  if (!['weapons', 'platforms', 'armors'].includes(kind) || !profile.has(kind, id) || PROTECTED.has(id) || isOmega(id) || id === 'ARM10') return null; const up = profile.data.weapons[id]?.upgrade ?? 0, rate = Math.min(0.7, 0.4 + 0.03 * up);
+  if (!['weapons', 'platforms', 'armors'].includes(kind) || !profile.has(kind, id) || PROTECTED.has(id) || bible.weapons[id]?.alt || isOmega(id) || id === 'ARM10') return null; const up = profile.data.weapons[id]?.upgrade ?? 0, rate = Math.min(0.7, 0.4 + 0.03 * up);
   return { R01: Math.floor(entryOf(kind, id).price.R01 * rate), ...(kind === 'weapons' && { R02: 15 + 20 * up }) };
 }
 export function sell(profile, kind, id) { const v = sellValue(profile, kind, id); if (!v) return null; const c = profile.data[kind]; if (Array.isArray(c)) c.splice(c.indexOf(id), 1); else { profile.data.mastery[id] = { level: c[id].level, xp: c[id].xp }; delete c[id]; } profile.grant(v); return v; }

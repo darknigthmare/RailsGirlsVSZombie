@@ -7,6 +7,8 @@ import { LINES_EN } from '../src/audio/lines-en.js';
 import { HOME, COLLECTIONS, remark, wearing } from '../src/data/voices/index.js';
 import { KINDS } from '../src/data/voices/home-fr.js';
 import { HOME_EN } from '../src/data/voices/home-en.js';
+import { LEGEND_SAID, LEGEND_SAID_EN } from '../src/data/voices/legendes.js';
+import { legendOf } from '../src/data/legends.js';
 import { CAST, DUOS, EPILOGUES } from '../src/data/elysium/index.js';
 import { AMBIENT } from '../src/data/elysium/ambiance.js';
 
@@ -29,4 +31,8 @@ test('l’anglais suit ligne à ligne, et se dit aussi vite en combat', () => {
 test('une tenue appelle le mot de sa collection, sans se répéter aussitôt', () => {
   assert.deepEqual([...new Set(Object.values(bible.costumes).map(c => c.collection))].sort(), [...COLLECTIONS].sort());
   const c = Object.values(bible.costumes)[0], a = wearing('Freya', c.id), b = wearing('Freya', c.id); assert.equal(a, HOME.H014.wear[COLLECTIONS.indexOf(c.collection)]); assert.notEqual(a, b); const seen = new Set(Array.from({ length: 10 }, () => remark('Freya', 'hello'))); assert.equal(seen.size, 10); assert.equal(remark('Personne', 'hello'), '');
+});
+test('la tenue Legends a son mot à elle, en français et en anglais', () => {
+  const all = heroes.map(h => { const s = wearing(h.name, legendOf(h.name).id); assert.equal(s, LEGEND_SAID[h.id][0]); assert.ok(LEGEND_SAID_EN[h.id] && !/[«»’]| [?!:;]/.test(LEGEND_SAID_EN[h.id])); return s; }); assert.equal(new Set(all).size, heroes.length);
+  assert.notEqual(wearing('Ashley', legendOf('Raven').id), LEGEND_SAID.H002[0]);
 });

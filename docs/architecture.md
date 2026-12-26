@@ -139,17 +139,19 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 
 `new Siege({ map, scale: 'grand' })`. Sans `scale`, rien de ce qui suit n'est actif. Règles dans `src/sim/grand/` : `sheets.js` (une fiche par carte), `place.js` (la fiche devient une carte de simulation), `rules.js` (tous les nombres), `horde.js` (foule du jour), `index.js` (pile, porte, échelles, foule lointaine). Ailleurs, seuls de petits `if (s.grand)`.
 
-Image dans `src/render/maps/grand/` : `base.js` (mur, bastions, portail, pièces mobiles), `crowd.js` (foule lointaine), `pieces.js` (façades, montagnes, voitures, feux…), `common.js` (un thème par carte sans décor sur mesure).
+Image dans `src/render/maps/grand/` : `forms.js` (structure de chaque lieu : mur, garde-corps, consoles, explosifs, repères), `base.js` (assemblage, portail, pièces mobiles), `vista.js` (brume, oiseaux, explosions lointaines, convoi, effondrement), `crowd.js` (foule lointaine, torches, poussière), `pieces.js` (façades, montagnes, voitures, feux…), `common.js` (terrain, ciel et matières d'une carte sans classe à elle).
 
 ### Ajouter une carte en grand
 
-1. Fiche : une ligne dans `SHEETS`. Les champs sont expliqués en tête de fichier. Garder les citernes hors des voies `roads`, et la porte entre deux bastions.
+1. Fiche : une ligne dans `SHEETS`. Les champs sont expliqués en tête de fichier. Garder les citernes hors des voies `roads`, et la porte entre deux consoles.
 2. Nom du lieu : sa traduction dans `src/ui/text/en/words.js`.
-3. Décor : un thème dans `common.js` suffit pour jouer. Pour un décor sur mesure, créer `grand/M0xx.js` qui exporte une classe `extends GrandDecor`, avec `skin()` (matières), `wall()` (le mur), `field()` (le champ de bataille) et `far()` (l'horizon). Il passe devant le thème. Modèles : `M005.js`, `M001.js`, `M018.js`.
-4. Position : `d.at(x, q, y)` place un objet à `q` mètres devant le pied du mur. Laisser libres les voies et les alentours des citernes : `strew` et `cars` le font seuls.
-5. Regarder : `SCALE=grand node tools/qa/maps.mjs …`, de la tourelle et de loin, de jour et de nuit.
-6. Mesurer : `node tools/qa/budget.mjs --q 1 --scale grand --maps M0xx`. Les seuils sont les mêmes qu'en taille normale.
-7. `node --test tests/grand.test.mjs`.
+3. Structure : une ligne dans `FORMS` (`forms.js`) choisit `wall`, `guard`, `ledge`, `fuel` et dessine les repères des deux bouts dans `flank(d)`. Ne rien poser entre z = 0 et la caméra (5 m derrière le rail) sous 7 m de haut.
+4. Décor : un thème dans `common.js` suffit pour jouer. Pour un décor sur mesure, créer `grand/M0xx.js` qui exporte une classe `extends GrandDecor`, avec `skin()` (matières), `wall()` (le mur), `field()` (le champ de bataille) et `far()` (l'horizon). Il passe devant le thème. Modèles : `M005.js`, `M001.js`, `M018.js`.
+5. Position : `d.at(x, q, y)` place un objet à `q` mètres devant le pied du mur. Laisser libres les voies et les alentours des citernes : `strew` et `cars` le font seuls.
+6. Regarder : `SCALE=grand node tools/qa/maps.mjs …`, de la tourelle et de loin, de jour et de nuit.
+7. Mesurer : `node tools/qa/budget.mjs --q 1 --scale grand --maps M0xx`. Les seuils sont les mêmes qu'en taille normale.
+8. Boss, super-armes, drones, panne, pile et lampe en vrai jeu : `node tools/qa/grand-scenes.mjs <dossier> M0xx boss:B004,super:SW01,panne`.
+9. `node --test tests/grand.test.mjs`.
 
 ## Textes anglais et Elysium
 

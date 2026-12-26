@@ -1,4 +1,5 @@
 // Dead Downtown : la rue de world.js, plus tout ce qui bouge avec la partie. Bus explosif, façade ouest qui se fissure puis s'ouvre, feux de voitures, foule au loin.
+import { gravel } from './street.js';
 import { touch } from './touches.js';
 import * as T from 'three';
 import { canopy, grow, hedge, ivy } from './flora.js';
@@ -55,12 +56,12 @@ export default class extends World {
       let y = 0.3, z = z0; const pts = []; for (let i = 0; i < len; i++) { pts.push([y, z]); y += 0.5 + R() * 0.6; z += (R() - 0.5) * 1.3 + drift * 0.14; }
       for (let i = 1; i < len; i++) { const [ya, za] = pts[i - 1], [yb, zb] = pts[i], l = Math.hypot(yb - ya, zb - za); g.box(M.rubber, 0.03, l + 0.06, 0.16 * (1 - i / len) + 0.04, 0, (ya + yb) / 2, (za + zb) / 2, Math.atan2(zb - za, yb - ya), 0, 0, 0); if (i % 2) g.box(M.rubber, 0.03, 0.9, 0.05, 0, yb, zb + 0.35, i % 4 > 1 ? 1.1 : -1.1, 0, 0, 0); }
     };
-    this.item(g => { for (const [z, d, n] of [[-1.6, -1, 13], [0.4, 0.4, 16], [2, 1, 12], [0, -0.6, 9]]) crack(g, z, d, n); for (let i = 0; i < 16; i++) g.add(new T.DodecahedronGeometry(0.16 + R() * 0.24, 0), M.concrete, 0.6 + R() * 1.4, 0.25, (R() - 0.5) * 6, R() * 6, R() * 6); }, { at: [-17.92, 0, BREACH.z], when: g => g.day >= BREACH.crack });
+    this.item(g => { for (const [z, d, n] of [[-1.6, -1, 13], [0.4, 0.4, 16], [2, 1, 12], [0, -0.6, 9]]) crack(g, z, d, n); for (let i = 0; i < 16; i++) g.add(gravel(R, 0.16 + R() * 0.24), M.concrete, 0.6 + R() * 1.4, 0.25, (R() - 0.5) * 6, R() * 6, R() * 6); }, { at: [-17.92, 0, BREACH.z], when: g => g.day >= BREACH.crack });
     const w = hole(R, 2.9, 5.2, 0.2), dark = new T.MeshBasicMaterial({ color: 0x030304 });
     this.item(g => {
       g.add(new T.ShapeGeometry(w.s), dark, 0.02, 0, 0, 0, Math.PI / 2); const o = hole(R, 3.6, 6, 0.14); o.s.holes.push(new T.Path(w.p.map(([x, y]) => new T.Vector2(x, y)))); g.add(new T.ExtrudeGeometry(o.s, { depth: 0.14, bevelEnabled: false }), M.concrete, 0, 0, 0, 0, Math.PI / 2);
       w.p.forEach(([x, y], i) => { if (y < 0.4) return; for (let j = 0; j < 3; j++) g.box(M.red, 0.34, 0.14, 0.4, 0.12 + R() * 0.14, y + (R() - 0.5) * 0.5, -x + (R() - 0.5) * 0.5, (R() - 0.5) * 0.5, 0, 0, 0); if (i % 4 === 0) g.tube(M.rust, [[0.05, y, -x], [0.35, y * 0.93, -x * 0.9], [0.5, y * 0.84, -x * 0.84 + 0.2]], 0.018, 8); });
-      for (let i = 0; i < 60; i++) { const q = R(), z = (R() - 0.5) * 6 * (0.5 + q); g.add(new T.DodecahedronGeometry(0.14 + R() * 0.4, 0), i % 3 ? M.concrete : M.red, 0.2 + q * 3.4, Math.max(0.08, 0.6 * (1 - q)), z, R() * 6, R() * 6, 0, 1, 0.7); }
+      for (let i = 0; i < 60; i++) { const q = R(), z = (R() - 0.5) * 6 * (0.5 + q); g.add(gravel(R, 0.14 + R() * 0.4), i % 3 ? M.concrete : M.red, 0.2 + q * 3.4, Math.max(0.08, 0.6 * (1 - q)), z, R() * 6, R() * 6, 0, 1, 0.7); }
       g.box(M.concrete, 2.2, 0.3, 1.1, 1.6, 0.5, -2.6, 0.2, 0.5, 0.35); g.box(M.concrete, 1.8, 0.28, 0.9, 1.9, 0.35, 2.4, -0.3, -0.4, 0.2);
     }, { at: [-17.95, 0, BREACH.z], when: g => g.decor?.breach });
 
@@ -76,7 +77,7 @@ export default class extends World {
     bench(neat, -15.2, -12.4, 1.57, 0); bench(neat, 15.2, -15, 1.57, 0); bench(worn, 14.6, -15.4, 1.1, 0.4);
     neat.rod(M.blue, 0.36, 1.2, 15.4, 0.8, -7.6, 0, 0, 0, 0.36, 18); neat.box(M.blue, 0.7, 0.3, 0.7, 15.4, 1.45, -7.6, 0, 0, 0, 0.12); worn.rod(M.blue, 0.36, 1.2, 14.6, 0.55, -8, 0, 0.6, 1.45, 0.36, 18);
     // Débris qui s'accumulent : tas contre les murs, plaques de façade, poutrelles, lampadaire couché.
-    const heap = (g, x, z, r, n) => { for (let i = 0; i < n; i++) { const a = R() * 6.28, q = Math.sqrt(R()) * r; g.add(new T.DodecahedronGeometry(0.18 + R() * 0.42, 0), R() < 0.75 ? M.concrete : M.red, x + Math.cos(a) * q, 0.15 + (1 - q / r) * r * 0.42 * R(), z + Math.sin(a) * q, R() * 6, R() * 6, 0, 1, 0.7); } };
+    const heap = (g, x, z, r, n) => { for (let i = 0; i < n; i++) { const a = R() * 6.28, q = Math.sqrt(R()) * r; g.add(gravel(R, 0.18 + R() * 0.42), R() < 0.75 ? M.concrete : M.red, x + Math.cos(a) * q, 0.15 + (1 - q / r) * r * 0.42 * R(), z + Math.sin(a) * q, R() * 6, R() * 6, 0, 1, 0.7); } };
     for (const [x, z, r, n] of [[-16, -5, 1.6, 26], [16.2, -12, 1.5, 24], [15.6, -27.5, 1.8, 30], [-15.6, -23, 1.6, 24]]) { heap(worn, x, z, r, n); heap(ruin, x, z, r * 1.5, n * 2); }
     const slab = (g, x, y, z, w2, h, rx, ry, rz) => { g.box(M.concrete, w2, h, 0.32, x, y, z, rx, ry, rz); for (let i = 0; i < 4; i++) { const q = (i - 1.5) * w2; g.tube(M.rust, [[x + q * 0.2, y + h * 0.3, z], [x + q * 0.22, y + h * 0.55, z + 0.2], [x + q * 0.25, y + h * 0.62, z + 0.5]], 0.018, 6); } };
     slab(worn, 15.8, 1, -31, 3.4, 2.6, -0.9, 0.5, 0.1); slab(ruin, 14.8, 1.4, -31, 4.6, 4.2, -0.7, 0.4, 0.15); slab(ruin, -14.8, 1.1, -26.5, 4, 3.4, -1, -0.5, -0.2); slab(ruin, 16, 1.6, -9.5, 3.4, 3.6, -0.3, -1.2, 0.1); slab(ruin, -11, 0.4, -36, 6, 3, -1.45, 0.3, 0); slab(ruin, 5, 0.6, -40, 5, 4, -1.2, -0.4, 0.1);
