@@ -30,6 +30,9 @@ void main(){
 }`;
 const FRAG = /* glsl */`
 #include <common>
+#ifndef WEAVE
+#define WEAVE 620.
+#endif
 varying vec3 vP,vN,vC,vQ,vV,vW;varying vec4 vM,vA;uniform float uTime,uBeat,uOn,uPick,uCalm;uniform vec4 uL[3],uBox;uniform vec3 uLC[3],uAmb,uWall,uSkyC;uniform sampler2D tMir;uniform mat4 uMir;uniform float uMirK,uFine;
 #ifdef ACTOR
 uniform float uBlush;uniform vec3 uRim;
@@ -57,10 +60,14 @@ void main(){
   }
   else if(kind<1.5){vec2 w=an.x>.6?vP.zy:an.y>.6?vP.xz:vP.xy;float rings=n2(vec2(w.x*2.2,w.y*26.)+gr*2.);col*=.72+.5*rings;h=rings*.35;rough+=(.5-rings)*.2;}
   else if(kind<2.5){float s=n2(uv*vec2(3.,90.));col*=.8+.35*s;float wear=smoothstep(.62,.8,gr);col=mix(col,col*vec3(.55,.42,.34),wear*.5);rough=clamp(rough+(s-.5)*.22+wear*.3,.08,1.);h=s*.12;}
-  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;
+  else if(kind<3.5){vec2 w=uv*WEAVE;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*(WEAVE>1000.?1.:.55),0.,1.);
+    #ifdef ACTOR
+    vec2 wz=vQ.zy*WEAVE;t=mix(t,sin(wz.x)*sin(wz.y)*clamp(1.3-length(fwidth(wz))*(WEAVE>1000.?1.:.55),0.,1.),smoothstep(.35,.8,an.x));
+    #endif
+    float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;
     #ifdef ACTOR
     // Plis aux coudes, à la taille et aux genoux ; ombre entre les jambes et sous les bras ; ourlets.
-    float jo=exp(-abs(vQ.y-1.12)*17.)*step(.16,abs(vQ.x))+exp(-abs(vQ.y-.49)*13.)+.9*exp(-abs(vQ.y-.90)*15.)+.7*exp(-abs(vQ.y-1.09)*20.),fo=n2(vec2(vQ.y*44.+vQ.x*22.,vQ.z*16.+vQ.x*9.));h+=fo*jo*2.4;col*=1.-.34*min(jo,1.)*(1.-fo);
+    float jo=exp(-abs(vQ.y-1.12)*17.)*smoothstep(.13,.20,abs(vQ.x))+exp(-abs(vQ.y-.49)*13.)+.9*exp(-abs(vQ.y-.90)*15.)+.7*exp(-abs(vQ.y-1.09)*20.),fo=n2(vec2(vQ.y*44.+vQ.x*22.,vQ.z*16.+vQ.x*9.));h+=fo*jo*2.4;col*=1.-.34*min(jo,1.)*(1.-fo);
     col*=mix(1.,smoothstep(-.01,.075,abs(vQ.x)),.62*smoothstep(.88,.80,vQ.y));col*=1.-.4*smoothstep(.155,.135,abs(vQ.x))*smoothstep(.1,.17,abs(vQ.x))*step(1.1,vQ.y)*step(vQ.y,1.3)*step(vQ.z,.05);
     #endif
   }
@@ -83,7 +90,7 @@ void main(){
     col*=1.-.42*smoothstep(1.475,1.445,vQ.y)*step(1.38,vQ.y);col*=mix(vec3(1.),vec3(1.10,.86,.84),exp(-dot(vec2(abs(vQ.x)-.045,vQ.y-1.547),vec2(abs(vQ.x)-.045,vQ.y-1.547))*2600.)*step(0.,vQ.z));
     #endif
   }
-  else if(kind<18.5){float s=n2(vec2(atan(vQ.x,vQ.z)*34.,vQ.y*7.));col*=.55+.75*s;h=s*.5;}
+  else if(kind<18.5){float ha=atan(vQ.x,vQ.z),hk=clamp(1.25-(length(dFdx(vQ.xz))+length(dFdy(vQ.xz)))/max(length(vQ.xz),.02)*36.,0.,1.),s=mix(.5,n2(vec2(ha*30.,vQ.y*2.6)),hk),lo=n2(vec2(ha*9.,vQ.y*1.7));col*=.68+.28*s+.24*lo;h=s*.12;}
   else if(kind<19.5){vec3 r=reflect(-V,N);emi=mix(uWall,uLC[0]*.05,.5+.5*r.y)*(.18+.35*smoothstep(-.2,.9,sin(uv.x*3.+uv.y*5.)))*uOn;}
   else if(kind<20.5){float s=n3(vP*9.);col*=.55+.9*gr;h=s*1.2+gr;}
   else if(kind>21.5){vec2 q=vec2(an.x>.6?vP.z:vP.x,vP.y);float x=q.x/.155,b=floor(x),e=abs(fract(x)-.5),gv=smoothstep(.40,.5,e);float ring=n2(vec2(q.x*46.+h11(b)*30.,q.y*2.6+h11(b+4.)*9.));col*=(.74+.40*h11(b+1.))*(.80+.34*ring);h=-gv*2.2+ring*.18;col=mix(col,col*.22,smoothstep(.44,.5,e));col*=1.-.35*smoothstep(.45,.05,q.y+.2*gr);rough=clamp(rough+(ring-.5)*.22,.1,1.);}
@@ -128,4 +135,4 @@ void main(){
 const make = (defines, extra) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...SHARED, ...extra }, side: T.DoubleSide });
 // Une matière par salle ; toutes partagent le même programme.
 export const roomMatter = lights => make({ ROOM: '1.', DEEP: '1.' }, lights);
-export const actorMatter = lights => make({ ROOM: '1.', DEEP: '.5', ACTOR: '' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });
+export const actorMatter = lights => make({ ROOM: '1.', DEEP: '.5', ACTOR: '', WEAVE: '1500.' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });

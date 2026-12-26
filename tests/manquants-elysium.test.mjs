@@ -48,9 +48,9 @@ test('l’annexe nomme exactement ce que le jeu contient', () => {
   assert.equal(list.length, 580); assert.deepEqual(list.filter(([id, name]) => (bible.costumes[id]?.name ?? bible.hair[id]?.name ?? events[id]) !== name), []);
 });
 test('le monde se raconte sans devancer la campagne', () => { assert.equal(DATES.length, 16); assert.equal(ANSWERS.length, 3); assert.equal(DATES.find(d => d.id === 'D05').after, 10); assert.equal(DATES.find(d => d.id === 'D06').after, 12); });
-test('chaque festival pose ses objets dans trois salles, sans rien déplacer ni alourdir', () => {
-  for (const f of FESTIVALS) for (const id of ['Q01', 'Q15', 'Q17']) {
-    assert.ok(dresses(f.id, id), `${f.id} ${id}`); const job = { kind: 'room', id, open: true, age: 3, seed: Number(id.slice(1)), rays: 1 }, a = mould(job), b = mould({ ...job, fete: f.id }), n = d => (d.P ?? d.position ?? Object.values(d).find(ArrayBuffer.isView)).length;
+test('chaque festival pose ses objets dans onze salles, sans rien déplacer ni alourdir', () => {
+  for (const f of FESTIVALS) for (const id of ['Q01', 'Q15', 'Q17', 'Q14', 'Q20', 'Q24', 'Q28', 'Q30', 'Q31', 'Q33', 'Q35']) {
+    assert.ok(dresses(f.id, id), `${f.id} ${id}`); const job = { kind: 'room', id, open: true, age: 3, seed: Number(id.slice(1)), rays: 1 }, a = mould(job), b = mould({ ...job, fete: f.id }); assert.ok(b.P.every(Number.isFinite), `${f.id} ${id}`); assert.deepEqual(b.lamps.length, 3); assert.ok(b.I.length / 3 < 45000, `${f.id} ${id} ${b.I.length / 3}`); const n = d => (d.P ?? d.position ?? Object.values(d).find(ArrayBuffer.isView)).length;
     assert.deepEqual(b.spots, a.spots); assert.ok(n(b) > n(a) * 1.02, `${f.id} ${id} ne change rien`); assert.ok(n(b) < n(a) * 2.6, `${f.id} ${id} trop lourd : ${n(a)} puis ${n(b)}`);
   }
   assert.equal(dresses(null, 'Q01'), false); assert.ok(Object.values(FETES).every(o => Object.keys(o).every(id => PLAN[id])));

@@ -18,7 +18,7 @@ export const carry = (s, range) => (s.phase === 'combat' && !s.grand && range < 
 export const fade = (s, range, l) => (s.phase === 'combat' && l > range ? TAIL : 1);
 // Effets d'une arme sur la cible touchée, lus dans sa fiche. Appelé par le crochet 'hit' pour tout tir qui porte son arme.
 export function contact(s, c) {
-  const w = c.weapon, f = c.foe; if (!w || f.immune?.includes(w.element)) return;
+  const w = c.weapon, f = c.foe; if (!w || (f.immune?.includes(w.element) && !(s.sum('ignoreResist', { foe: f, element: w.element }) > 0))) return;
   if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : s.phase === 'combat' && !s.grand && c.source === 'main' ? Math.max(SHOT, w.falloff[2]) : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
   if (s.phase === 'boss' && w.radius && w.area && c.area && (f.boss || f.annexe)) c.value *= LONE;
   if (w.duel && s.phase === 'boss' && (f.boss || f.annexe || (w.duel > 1 && f.minion))) c.value *= w.duel;

@@ -2,20 +2,23 @@
 import * as T from 'three';
 import { Turret } from '../render/machines.js';
 import { Pilot } from '../render/pilot.js';
-import { standard, wear } from '../ui/look.js';
+import { lookOf, standard, wear } from '../ui/look.js';
+import { soil } from './soil.js';
 import { Local } from '../net/local.js';
 
 const GUN_BACK = 0.86;
+// À distance, la tenue annoncée par l'autre page ; sur cette machine, celle rangée dans le profil.
+const dressed = (app, hero) => { const c = app.game?.config, sent = app.remote?.host ? c?.second?.wear : c?.wear; return app.remote ? { costume: standard(hero), hair: null, colors: null, ...sent } : { ...lookOf(app, hero) }; };
 class Wing {
   constructor(app, w) { this.app = app; this.group = new T.Group(); app.scene.add(this.group); this.turret = new Turret(this.group); this.turret.lamp.visible = false; this.turret.fx = app.fx; this.pilot = new Pilot(this.group); this.ammo = w.gun.ammo; this.aim = new T.Vector3(0, 1.2, -20); this.goal = new T.Vector3(); this.arm(w); }
   arm(w) {
-    const list = (w.secondaries ?? []).map(o => o.weapon).join(), key = [w.weapon, w.platform, list].join(); if (this.hero !== w.hero) { this.hero = w.hero; const costume = standard(w.hero); wear(this.pilot, w.hero, { costume, hair: null, colors: null }, this.app.options); }
+    const list = (w.secondaries ?? []).map(o => o.weapon).join(), key = [w.weapon, w.platform, list].join(); if (this.hero !== w.hero) { this.hero = w.hero; wear(this.pilot, w.hero, dressed(this.app, w.hero), this.app.options); }
     if (key === this.key) return; this.key = key; this.turret.platform(w.platform ?? 'T001'); this.turret.weapon(w.weapon, {}); this.turret.secondaries((w.secondaries ?? []).map(o => ({ weapon: o.weapon, order: o.order })));
   }
   update(w, dt, time, live) {
     this.arm(w); this.turret.tall = this.pilot.fit?.S ?? 1; const g = this.group, a = w.aim, down = w.down > 0; g.position.set(w.x, w.y, w.z); g.rotation.y = w.yaw; g.updateMatrixWorld(true); if (a && live && !down) { this.goal.set(a.o.x + a.d.x * 26, a.o.y + a.d.y * 26, a.o.z + a.d.z * 26); g.worldToLocal(this.goal); } else this.goal.set(0, down ? 0.4 : 1.2, -20); this.aim.lerp(this.goal, Math.min(1, dt * 14));
     const shot = w.gun.ammo < this.ammo; this.ammo = w.gun.ammo; const firing = live && !!w.firing && !down && w.gun.reload <= 0; this.turret.update(dt, 0, this.aim, firing, w.gun.heat / 100, shot, { gun: w.gun, magazine: w.base.magazine, pilot: w.own?.pilot ?? w.pilot ?? w, secondaries: w.secondaries ?? [], hull: w.own?.hull });
-    const ry = this.turret.gun.rotation.y, r = this.pilot.root; r.position.set(Math.sin(ry) * GUN_BACK, 0.725, -0.1 + Math.cos(ry) * GUN_BACK); r.rotation.y = ry; this.pilot.update(dt, time, { velocity: w.v, aimX: ry, aimY: this.turret.gun.rotation.x, firing, wind: this.app.fx.wind * 0.35 }); this.turret.gun.updateMatrixWorld(true); w.muzzle = this.turret.muzzle;
+    const ry = this.turret.gun.rotation.y, r = this.pilot.root; r.position.set(Math.sin(ry) * GUN_BACK, 0.725, -0.1 + Math.cos(ry) * GUN_BACK); r.rotation.y = ry; soil(this.pilot, w.own, dt); this.pilot.update(dt, time, { velocity: w.v, aimX: ry, aimY: this.turret.gun.rotation.x, firing, wind: this.app.fx.wind * 0.35 }); this.turret.gun.updateMatrixWorld(true); w.muzzle = this.turret.muzzle;
     if (down && dt && Math.random() < dt * 9) this.app.fx.smoke(w.x + (Math.random() - 0.5), 1.2, w.z, 0.5, 1.2, 0.08);
   }
   dispose() { this.pilot.dispose(); this.turret.dispose(); this.group.removeFromParent(); }

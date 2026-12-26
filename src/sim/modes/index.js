@@ -17,7 +17,7 @@ export { chapterInfo, chapterMinutes } from './campaign.js';
 export { MISSION_TYPES } from './missions.js';
 export { TRIALS, SANDBOX_OPTIONS, LAB_OPTIONS, measures, exportLab } from './lab.js';
 export { chooseCell, RUSH } from './field.js';
-export { dailySeed, weeklySeed, TWISTS, OBJECTIVES } from './challenge.js';
+export { dailySeed, weeklySeed, TWISTS, OBJECTIVES, briefing } from './challenge.js';
 
 const HOOKS = ['dayStart', 'dayEnd', 'kill', 'hit', 'shot', 'overheat', 'bossStart', 'genDown'];
 const classic = s => (s.phase === 'boss' ? { text: `Abattre ${s.boss?.name ?? 'le boss'}`, value: Math.round((1 - (s.boss?.hp ?? 0) / (s.boss?.max ?? 1)) * 100), goal: 100, unit: '%' } : { text: `Charger ${bible.supers[s.superweapon]?.name ?? 'la super-arme'}`, value: Math.floor(s.charge), goal: s.rules.chargeTarget, unit: '%' });

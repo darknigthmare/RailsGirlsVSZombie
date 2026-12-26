@@ -1,5 +1,6 @@
 // Dead Siege — quatre secteurs, quatre météos, et le souvenir de chaque carte. Au nord la ville, à l'est les profondeurs, au sud les machines, à l'ouest le sauvage.
 import { ring } from './common.js';
+import { grip } from '../weather.js';
 import { after, near, own, places, polar, prop, restore, say, stepLater, walks } from './toolsC.js';
 
 export const RING = 10, UPPER = { r: 6.8, y: 4.4 }, SPUR = { r: 17.8, half: 5.4 }, DEVICE = 24.5, LEVELS = [0, 90, 180, -90];
@@ -32,7 +33,7 @@ export default {
   mouth(random, day) { const i = day < 2 ? 0 : day < 3 ? [0, 1, 3][Math.floor(random() * 3)] : Math.floor(random() * 4), p = polar(LEVELS[i] + (random() - 0.5) * 70, 38); return { ...p, sector: i }; },
   effects: [{ id: 'M020', stats: {
     elementDamage: (s, c) => { if (!c?.element || !c.foe) return 0; const w = met(s, c.foe.x, c.foe.z), rain = w === 'MET04' || w === 'MET05'; return c.element === 'Électricité' && (rain || (s.site.flood > 0 && sectorOf(c.foe.x, c.foe.z) === 1)) ? 0.25 : c.element === 'Feu' ? (rain ? -0.25 : w === 'MET10' ? 0.15 : 0) : c.element === 'Glace' && (w === 'MET07' || w === 'MET08') ? 0.15 : 0; },
-    railSpeed: s => (here(s, 3) ? -0.6 * s.site.frost : 0), heat: s => (met(s, s.pilot.x, s.pilot.z) === 'MET09' ? 0.1 : 0),
+    railSpeed: s => (here(s, 3) ? -0.6 * s.site.frost * grip(s) : 0), heat: s => (met(s, s.pilot.x, s.pilot.z) === 'MET09' ? 0.1 : 0),
     cooling: s => ({ MET07: 0.1, MET08: 0.1, MET10: -0.1 })[met(s, s.pilot.x, s.pilot.z)] ?? 0,
     foeSpeed: (s, c) => (c?.foe && s.site.flood > 0.3 && sectorOf(c.foe.x, c.foe.z) === 1 && walks(c.foe) ? -0.25 : 0)
   } }],

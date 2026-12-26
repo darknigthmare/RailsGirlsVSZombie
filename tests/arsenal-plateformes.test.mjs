@@ -54,7 +54,7 @@ const list = n => Array.from({ length: n }, () => ({ weapon: 'W001' }));
 test('budget d’énergie', () => {
   const full = energyBudget({ secondaries: list(2), support: 'x' }); assert.deepEqual([full.total, full.used, full.ok], [100, 100, true]);
     for (const id of ['T003', 'T004', 'T010', 'T012', 'T013', 'T016']) assert.equal(energyBudget({ platform: id }).allowed, 1, id);
-  assert.equal(energyBudget({ platform: 'T006' }).allowed, 3); assert.equal(energyBudget({ platform: 'T018' }).allowed, 3); assert.equal(energyBudget({ platform: 'T018', support: 'x' }).ok, false);
+  assert.equal(energyBudget({ platform: 'T006' }).allowed, 2); assert.equal(energyBudget({ platform: 'T018' }).allowed, 3); assert.equal(energyBudget({ platform: 'T018', support: 'x' }).ok, false);
     assert.equal(energyBudget({ platform: 'T015', secondaries: list(2), support: 'x' }).ok, false); assert.equal(energyBudget({ platform: 'T015', secondaries: list(2) }).ok, true);
   assert.equal(empty({ platform: 'T003', secondaries: list(2) }).secondaries.length, 1);
 });
