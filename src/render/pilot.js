@@ -3,6 +3,7 @@
 // sense(partie) : lit l'état et les événements de la partie et joue les gestes ; act(famille, détail, secondes) : joue un geste, voir pilots/acts.js.
 // change(…) : comme dress, mais coud dans un Worker sans figer l'image et rend une promesse ; prepare(héroïne, costume, { hair, level, look }) coud d'avance ; ready(…) dit si c'est prêt.
 import * as T from 'three';
+import { GRIP } from './machines/bits.js';
 import { G } from './env.js';
 import { fitOf, outfit as sewOutfit, hair as sewHair, head as sewHead } from './pilots/bench.js';
 import { pool } from './workers/pool.js';
@@ -144,7 +145,7 @@ export class Pilot {
     const J = this.jolt, n = Math.max(1, Math.ceil(d / 0.008)), h = d / n; for (let i = 0; i < n; i++) { J[1] += (-J[0] * 420 - J[1] * 26) * h; J[0] = clamp(J[0] + J[1] * h, -0.3, 1); J[3] += ((J[0] - J[2]) * 260 - J[3] * 21) * h; J[2] += J[3] * h; J[5] += ((J[2] - J[4]) * 190 - J[5] * 17) * h; J[4] += J[5] * h; }
     let base = pose, prop = pose.prop ?? null, over = null;
     if (turret) {
-      const c = Math.cos(aimY), s = Math.sin(aimY), shake = this.kick * Math.sin(t * 61) * 0.004 * m, y = 0.895 - 0.19 * c - 0.5 * s + shake + J[0] * 0.012, z = 0.86 + 0.19 * s - 0.5 * c - this.kick * 0.008 - J[0] * 0.05, l = this.lean / D, w = this.fit.S; const hand = o => ({ ...o, world: null, at: [0.215 / w, y / w, z / w] });
+      const c = Math.cos(aimY), s = Math.sin(aimY), shake = this.kick * Math.sin(t * 61) * 0.004 * m, gy = GRIP[1], gz = GRIP[2], y = 0.88 + gy * c - gz * s + shake + J[0] * 0.012, z = 0.782 - gy * s - gz * c - this.kick * 0.008 - J[0] * 0.05, l = this.lean / D, w = this.fit.S; const hand = o => ({ ...o, world: null, at: [(GRIP[0] + 0.034) / w, y / w, z / w] });
       // Elle regarde où le canon sera dans un dixième de seconde : la tête précède l'arme.
       const lead = this.lead, vx = d ? (aimX - (lead[2] ?? aimX)) / d : 0, vy = d ? (aimY - (lead[3] ?? aimY)) / d : 0, kl = Math.min(1, d * 16); lead[0] += (clamp(vx * 0.1, -0.35, 0.35) - lead[0]) * kl; lead[1] += (clamp(vy * 0.1, -0.2, 0.2) - lead[1]) * kl; lead[2] = aimX; lead[3] = aimY;
       const st0 = this.strain * 5, hot = this.hot * 5, gs = -(this.grab ?? 0) * (1 + 0.25 * Math.sin(t * 19) * m);
