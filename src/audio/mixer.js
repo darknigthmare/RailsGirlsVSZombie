@@ -29,7 +29,7 @@ export class Mixer {
 
   // Fait de la place : la voix la moins importante, puis la plus ancienne. Une alerte ou une boucle ne cède jamais.
   room_(prio, music) {
-    let n = 0; if (music) { for (const v of this.voices) if (v.bus === 'music') n++; if (n >= this.musicMax) return false; } if (this.voices.size < this.max) return true;
+    let n = 0; if (music) { let weak = null; for (const v of this.voices) if (v.bus === 'music') { n++; if (!weak || v.prio < weak.prio || (v.prio === weak.prio && v.born < weak.born)) weak = v; } if (n >= this.musicMax) { if (weak.prio >= prio) return false; this.stop(weak, 0.03); this.voices.delete(weak); this.stolen++; } } if (this.voices.size < this.max) return true;
     let low = null; for (const v of this.voices) if (!v.keep && !v.alert && (!low || v.prio < low.prio || (v.prio === low.prio && v.born < low.born))) low = v; if (!low || low.prio > prio) return prio >= 9; this.stop(low, 0.012); this.voices.delete(low); low.gone = true; this.stolen++; return true;
   }
   // o : { bus, gain, rate, pan, dist, wall, at, loop, prio, alert, out, long } ; wall (0 à 1) : part retenue par un mur, jamais appliquée à une alerte.
