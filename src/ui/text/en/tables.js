@@ -113,7 +113,8 @@ table('minigames', B.MINIGAMES, bible.minigames, ['text', 'content']);
 table('resources', B.RESOURCES, bible.resources, ['name', 'text']);
 table('affinity', B.AFFINITY, by(bible.affinity, 'level'), ['name', 'opens']);
 
-table('skins', SKINS_EN, by(SKINS), ['name', 'text']);
+table('skinLooks', SKINS_EN, by(SKINS), ['text']);
+for (const s of SKINS) put('skinLooks', s.id, 'name', s, 'name', PAIRS.find(p => p.box === bible.skins[s.id] && p.key === 'name')?.en);
 table('skinFamilies', SKIN_FAMILIES_EN, SKIN_FAMILIES, ['name', 'text']);
 table('legends', LEGENDS_EN, LEGENDS, ['text']);
 table('beauty', M.BEAUTY, by(BEAUTY), ['name', 'text']);

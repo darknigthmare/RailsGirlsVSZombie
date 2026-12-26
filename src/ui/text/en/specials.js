@@ -1,4 +1,4 @@
-// Anglais des skins d'armes et des tenues Legends. Même ordre de champs que dans tables.js : identifiant | champs.
+// Anglais des skins d'armes et des tenues Legends. Les noms des skins sont dans bible.js (SKINS). Même ordre de champs que dans tables.js : identifiant | champs.
 export const SKIN_FAMILIES_EN = `
 dragon|Dragon|Scales that breathe, a maw at the muzzle, crest and wings.
 vitrail|Stained glass|Leaded panes lit from within, and a rose window.
@@ -11,46 +11,46 @@ neon|Neon|Black lacquer and lit tubes, signs and cables.
 os|Bone|Carved bone, vertebrae, ribs and horns.
 astrolabe|Astrolabe|Graduated brass, celestial rings and planets in motion.`;
 export const SKINS_EN = `
-SK01|Ember dragon|Red and gold, with fire running under the scales.
-SK02|Jade dragon|Polished jade, golden whiskers, a long mane.
-SK03|Ivory dragon|Ivory scales, red tongue and claws.
-SK04|Storm dragon|Storm blue, with lightning jumping from scale to scale.
-SK05|Ruby rose window|Elysium's great rose window, in red and blue.
-SK06|Sapphire nave|Night blues, a ray of moonlight through the glass.
-SK07|Golden harvest|Wheat and sunset, black lead.
-SK08|Winter garden|Green leaves, pink camellias, frosted glass.
-SK09|Pack ice|Clear ice, cracked deep down.
-SK10|Northern lights|A green veil drifts beneath the ice.
-SK11|Black glacier|Thousand-year-old ice, almost black.
-SK12|Pink frost|Snow sorbet and pink icicles.
-SK13|Living reef|Orange coral on a turquoise ground.
-SK14|Lagoon|Shallow water and pale sand.
-SK15|Abyss|Nothing shines down here but what lives on it.
-SK16|Pink nacre|Pearly shell, pearls and pale branches.
-SK17|Queen of hearts|Red enamel, gold filigree, rubies.
-SK18|Silver and turquoise|Chased silver on turquoise enamel.
-SK19|Enamelled copper|Royal blue set in rose copper.
-SK20|Black gold|Black enamel, solid gold, onyx.
-SK21|Ink and paper|Black, white and a single touch of red.
-SK22|Lemon pop|Bright yellow, big dots, black outline.
-SK23|Blue page|Summer sky, white speed lines.
-SK24|Pink chapter|Pink with dots, sparks on every page.
-SK25|Mother rust|It gains a little ground every day.
-SK26|Verdigris|Copper eaten away by turquoise.
-SK27|Lichen|Moss, lichen and pale caps.
-SK28|Sleeping ember|The crust is cold, what lies beneath is not.
-SK29|Cyan sign|Cyan tubes on black lacquer.
-SK30|Dockside pink|The sign of the last bar still open.
-SK31|Night amber|Vapour lamps and an arrivals board.
-SK32|Arcade green|Cabinets, pixels and a high score.
-SK33|Reliquary|Pale bone, gold rings and melted wax.
-SK34|Blackened bone|Passed through fire, carved in red.
-SK35|Ram|Great curled horns, leather and rope.
-SK36|Moon bone|Bluish bone, cold runes.
-SK37|Brass astrolabe|Graduated brass, its needle looking for north.
-SK38|Night planisphere|A map of the sky above the siege.
-SK39|Lunar clock|Grey silver, the phases of the moon.
-SK40|Copper sun|The sun in the middle, everything else turns.`;
+SK01|Red and gold, with fire running under the scales.
+SK02|Polished jade, golden whiskers, a long mane.
+SK03|Ivory scales, red tongue and claws.
+SK04|Storm blue, with lightning jumping from scale to scale.
+SK05|Elysium's great rose window, in red and blue.
+SK06|Night blues, a ray of moonlight through the glass.
+SK07|Wheat and sunset, black lead.
+SK08|Green leaves, pink camellias, frosted glass.
+SK09|Clear ice, cracked deep down.
+SK10|A green veil drifts beneath the ice.
+SK11|Thousand-year-old ice, almost black.
+SK12|Snow sorbet and pink icicles.
+SK13|Orange coral on a turquoise ground.
+SK14|Shallow water and pale sand.
+SK15|Nothing shines down here but what lives on it.
+SK16|Pearly shell, pearls and pale branches.
+SK17|Red enamel, gold filigree, rubies.
+SK18|Chased silver on turquoise enamel.
+SK19|Royal blue set in rose copper.
+SK20|Black enamel, solid gold, onyx.
+SK21|Black, white and a single touch of red.
+SK22|Bright yellow, big dots, black outline.
+SK23|Summer sky, white speed lines.
+SK24|Pink with dots, sparks on every page.
+SK25|It gains a little ground every day.
+SK26|Copper eaten away by turquoise.
+SK27|Moss, lichen and pale caps.
+SK28|The crust is cold, what lies beneath is not.
+SK29|Cyan tubes on black lacquer.
+SK30|The sign of the last bar still open.
+SK31|Vapour lamps and an arrivals board.
+SK32|Cabinets, pixels and a high score.
+SK33|Pale bone, gold rings and melted wax.
+SK34|Passed through fire, carved in red.
+SK35|Great curled horns, leather and rope.
+SK36|Bluish bone, cold runes.
+SK37|Graduated brass, its needle looking for north.
+SK38|A map of the sky above the siege.
+SK39|Grey silver, the phases of the moon.
+SK40|The sun in the middle, everything else turns.`;
 export const LEGENDS_EN = `
 C301|Ace flight suit in pink and khaki satin, chrome wings folded at the back.
 C302|Black scaled steel, a torn cape where an ember smoulders, a crown of blades.
