@@ -50,7 +50,7 @@ export class Ground {
         gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gStone=ballast;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
-      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;' + TREAD_COLOR,
+      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;gWet*=1.-.85*gStone;roughnessFactor=max(roughnessFactor,.8*gStone);' + TREAD_COLOR,
       emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35)+gArc*(1.-.8*gCov);',
       patch: s => {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
@@ -60,7 +60,7 @@ export class Ground {
           float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
           // Le reflet est lu à la finesse que le pixel peut montrer : une ride plus petite que lui étale le reflet, elle ne le crible pas de points colorés.
           vec2 rx=dFdx(uv),ry=dFdy(uv);lod=clamp(.5*log2(max(max(dot(rx,rx),dot(ry,ry)),1e-12))+uMips+3.,lod,max(lod,uMips*.62));
-          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);amt*=1.-.6*gDye;
+          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);r=mix(r,vec3(1.,.09,.08)*(dot(r,vec3(.35,.5,.3))+.02),gDye*.85); // le sang teinte le reflet : c'est lui qu'on voit la nuit
           outgoingLight=mix(outgoingLight,r,amt);}
           #include <opaque_fragment>`);
       }
