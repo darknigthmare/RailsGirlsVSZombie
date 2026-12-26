@@ -77,7 +77,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D90 | Orientation des générateurs | « Poser, tourner, valider », sans règle | Quart de tour pour toutes. L'emprise 3×2 (GEN02, GEN09) tourne avec le générateur et le placement est vérifié dans ce sens (D82) ; la portée ne change jamais | Tourner pour faire tenir un grand générateur, sans placement interdit ni changement de portée | À confirmer |
 | D91 | Illustration des cartes | « Illustration glamour facultative » | Symboles au départ ; en option, la pilote pose à côté des cartes dans sa tenue, au niveau de tenue choisi, sur grand écran | Lisible d'abord, sans image à produire pour 200 cartes | À confirmer |
 | D92 | Studio et gravité | Poses et visages tous permis | La pose de défaite quitte le studio ; un visage de douleur, de peur, de chagrin ou de larmes couvre la tenue | Glamour et violence restent séparés jusque dans la photo | À confirmer |
-| D94 | Nombre d'écrans | 60 | 52 écrans distincts, inventoriés page 13, et leurs onglets | Compter ce qui existe plutôt que viser un nombre | À confirmer |
+| D94 | Nombre d'écrans | 60 | 54 écrans distincts, inventoriés page 13, et leurs onglets | Compter ce qui existe plutôt que viser un nombre | À confirmer |
 | D95 | Médailles (R08) | « Prestige », sans dire quoi : elles se gagnaient sans jamais se dépenser | Trois médailles donnent une peinture de Prestige au choix, à la salle des trophées. La maîtrise 20 d'une arme les donne toujours | Une monnaie doit servir ; l'échange est purement cosmétique | À confirmer |
 | D96 | Missions de faction | « La diplomatie ouvre des missions », aucune n'était écrite | Dix missions, une par faction, dès le palier allié et une fois la carte libérée. Elles rapportent 10 points de réputation, une médaille et des coupons. Les 60 missions de la bible ne changent pas | La réputation doit ouvrir quelque chose à jouer, et aider à atteindre la fin Elysium Forever | À confirmer |
 | D97 | Rescapés au travail | « Améliorent ses services », sans chiffre | Quatre paliers (100, 400, 900, 1 500 personnes) ; par palier : atelier −3 %, fournitures −5 %, mobilier −5 %, entraînement +10 %. Les remises de boutique restent plafonnées à 25 % | Sauver des gens doit se voir au dépôt, sans rendre un siège plus facile | À confirmer |
@@ -110,7 +110,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D126 | Âge des héroïnes et des recrues | Ashley 24 ans, Luna 23 ans, recrue dès 21 ans | 25 ans au moins pour toutes : Ashley 26, Luna 25, recrue 25 | Aucun doute possible sur leur âge | À confirmer |
 | D127 | Expressions | 24 en jeu, 60 au studio, sans liste | 24 expressions de jeu, plus 36 nuances réservées au studio | Les nuances ne se lisent pas de loin | À confirmer |
 | D128 | Tenue à la tourelle | Bras tendus, jambes droites | Elle fléchit et s'appuie, coudes pliés ; la tête précède le canon de 0,1 s | Le poids de l'arme se voit, les mains restent sur les poignées | À confirmer |
-| D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. Le moteur existe, l'écran reste à faire | Chaque curseur retenu change quelque chose de visible | À confirmer |
+| D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. L'écran les montre par niveaux : simple, détaillé, expert. Une recrue remplace une héroïne à l'image seulement. La peau garde une carnation humaine | Chaque curseur retenu change quelque chose de visible | À confirmer |
 
 ## Ce que cette édition a inventé
 
