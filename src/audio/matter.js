@@ -33,8 +33,8 @@ const FLOOR = { dur: [1, 0, []], metal: [1, 5, [M('plate', 0, 0.2, 0.35, 900)]],
 const KIND = { metal: 'metal', earth: 'mou', snow: 'mou', sand: 'mou', water: 'eau' };
 export const floorOf = map => KIND[GROUND[map]] ?? 'dur';
 const BY = { Mitrailleuses: 'leger', Rotatives: 'leger', Précision: 'long', 'Fusils à pompe': 'cartouche', Canons: 'lourd' };
-// Les armes à énergie, à flammes et les lanceurs ne rejettent rien ; W005 et W019 non plus (laser, gravité).
-export const calibreOf = (id, family) => (['W005', 'W017', 'W018', 'W019', 'W020'].includes(id) ? null : BY[family] ?? null);
+// Les armes à énergie, à flammes et les lanceurs ne rejettent rien ; W005 et W019 non plus (laser, gravité), ni les carreaux, épines, lances, lames et ondes des alternatives.
+export const calibreOf = (id, family) => (['W005', 'W017', 'W018', 'W019', 'W020', 'W102', 'W112', 'W114', 'W118', 'W119'].includes(id) ? null : BY[family] ?? null);
 export function caseSpec(calibre, floor, variant = 0) {
   const [kind, f, d, n, gap] = CALIBRE[calibre] ?? CALIBRE.leger, [ring, step, first] = FLOOR[floor] ?? FLOOR.dur, soft = ring < 1;
   return { db: soft ? -38 : -34, seed: variant * 211, layers: [...first, M(kind, 0, d * (soft ? 0.6 : 1), 0.8 * ring + 0.1, f * 2 ** ((step + variant) / 12), { rep: [soft ? 1 : n, gap, 0.68, 0.7, 0.6] }), N(0, 0.008, 0.4 * ring, { hp: 4200, rep: [soft ? 1 : n, gap, 0.68, 0, 0.6] })] };

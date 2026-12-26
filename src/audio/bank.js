@@ -7,10 +7,11 @@ import { fxSpec, elementSpec, reactionSpec, superSpec, genSpec, heroSpec, duoSpe
 import { bedSpec, eventSpec, impulse } from './ambience.js';
 import { noteSpec, drumSpec } from './instruments.js';
 import { voiceSpec } from './voice.js';
+import { afterSpec } from './alternates.js';
 import { matterSpec, caseSpec } from './matter.js';
 
 const RECIPE = {
-  w: (id, part = 'shot', n = 0) => weaponSpec(id, part, +n), h: (act, family) => handleSpec(act, family), foe: (id, act, n = 0) => foeSpec(id, act, +n), boss: (id, state) => bossSpec(id, state), fx: (...n) => fxSpec(n.join(':')), el: (e, kind) => elementSpec(e, kind), syn: id => reactionSpec(id), super: id => superSpec(id), gen: (id, state) => genSpec(id, state),
+  w: (id, part = 'shot', n = 0) => weaponSpec(id, part, +n), h: (act, family) => handleSpec(act, family), alt: kind => afterSpec(kind), foe: (id, act, n = 0) => foeSpec(id, act, +n), boss: (id, state) => bossSpec(id, state), fx: (...n) => fxSpec(n.join(':')), el: (e, kind) => elementSpec(e, kind), syn: id => reactionSpec(id), super: id => superSpec(id), gen: (id, state) => genSpec(id, state),
   hero: (id, kind) => heroSpec(id, kind), duo: id => duoSpec(id), bed: (n, d) => bedSpec(n, d), ev: (p, i) => eventSpec(p, +i), n: (i, m, s) => noteSpec(i, +m, s), d: (k, p) => drumSpec(k, p), voc: (id, kind, n = 0) => voiceSpec(id, kind, +n),
   imp: (matter, n = 0) => matterSpec(matter, +n), case: (calibre, floor, n = 0) => caseSpec(calibre, floor, +n),
 };
