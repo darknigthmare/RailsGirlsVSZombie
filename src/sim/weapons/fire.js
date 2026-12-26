@@ -44,7 +44,7 @@ export function detonate(s, p) {
 const strike = (s, p, f, h) => s.damage(f, h.zone, 1, { x: p.x, y: p.y, z: p.z }, norm({ x: p.vx, y: p.vy, z: p.vz }), p.t * 20, { damage: p.damage, source: p.source, element: p.element, part: h.part,
   weapon: p.weapon });
 // Contact : dégâts pleins à la zone touchée, puis détonation.
-function crash(s, p, f, h) { if (p.stuck) return true; if (p.weapon.sticky && !f.boss) { p.stuck = f; p.g = p.vx = p.vy = p.vz = 0; p.life = p.t + 0.5; return true; } p.direct = f; strike(s, p, f, h);
+function crash(s, p, f, h) { if (p.stuck) return true; if (p.weapon.sticky && !f.boss) { p.stuck = f; p.g = p.vx = p.vy = p.vz = 0; p.life = p.t + 0.5; return true; } p.direct = f; p.zone = h.zone; p.part = h.part; strike(s, p, f, h);
   detonate(s, p); s.emit('impact', { projectile: p }); return true; }
 // Traverse : garde sa course jusqu'à p.through cibles.
 function pass(s, p, f, h) { strike(s, p, f, h); p.count = (p.count ?? 0) + 1; if (p.count > p.through) { detonate(s, p); s.emit('impact', { projectile: p }); } return true; }
@@ -76,12 +76,12 @@ function lob(s, aim, w, shot, more = {}) {
 // Tous les corps dans un cône partant de la plateforme.
 function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0 } = {}) {
   const own = reach; if (s.phase === 'boss') reach = Math.max(reach, ARENA);
-  const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot); let count = 0;
+  const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot), aimed = w.kind === 'cone' && !aside && src(shot) === 'main' ? shown(s, aim) : null; let count = 0;
   for (const f of [...s.foes]) {
     if (f.hp <= 0 || f.untouchable) continue; const dx = f.x - from.x, dz = f.z - from.z, l = Math.hypot(dx, dz); if (l > reach + f.r) continue;
     const cos = (dx * d.x + dz * d.z) / (l * flat || 1), open = angle + Math.atan2(f.r, l); if (cos < Math.cos(open)) continue; const y = from.y + d.y / flat * l;
       if (y > (f.y ?? 0) + f.h + 1.4 || y < (f.y ?? 0) - 1.8) continue;
-    count++; s.damage(f, 'torso', l < own * 0.75 ? 1 : reach > own ? LONG : 0.65, middle(f), d, l, { ...opt(w, shot, power), area: true, weapon: w });
+    const h = aimed?.foe === f ? aimed : null; count++; s.damage(f, h?.zone ?? 'torso', l < own * 0.75 ? 1 : reach > own ? LONG : 0.65, middle(f), d, l, { ...opt(w, shot, power), area: true, weapon: w, ...(h && { part: h.part }) });
     if (w.push) s.push(f, d.x / flat * w.push, d.z / flat * w.push);
   }
   for (const p of [...s.props]) { const l = Math.hypot(p.x - from.x, p.z - from.z); if (l < reach && ((p.x - from.x) * d.x + (p.z - from.z) * d.z) / (l * flat) > Math.cos(angle)) s.hitProp(p,
@@ -97,6 +97,8 @@ function ray(s, aim, w, shot, k = 1, sweep = 0) {
     if (t < 2 || t > L || Math.abs(dx * uz - dz * ux) > w.width + f.r) continue; hit = true; s.damage(f, 'torso', 0.7, middle(f), a.d, t, { ...opt(w, shot, power), area: true, weapon: w }); }
   return { ...r, hit, width: w.width };
 }
+// Pendant l'assaut, une arme qui cherche seule sa cible frappe la pièce que l'on vise vraiment : pied, racine, émetteur.
+const shown = (s, aim) => { const h = s.phase === 'boss' ? s.trace(aim.o, aim.d) : null; return h && (h.zone === 'prop' ? !h.foe.wall : h.foe.boss || h.foe.annexe) ? h : null; };
 // Verrouillage souple : la cible la plus proche du réticule, en angle.
 function lock(s, { o, d }, reach, open) {
   let best = null, score = Math.cos(open); for (const f of s.foes) { if (f.hp <= 0 || f.untouchable) continue; const m = middle(f), l = Math.hypot(m.x - o.x, m.y - o.y, m.z - o.z);
@@ -167,8 +169,9 @@ export const FIRE = {
   pulse(s, aim, w, shot) { const m = mem(s, shot); m.beat = (m.beat ?? 0) + 1; const k = w.bigBeat && m.beat % 8 === 0 ? w.bigBeat : m.beat % 4 === 0 ? 1.6 : 0.8, r = s.hitscan(aim, w, opt(w, shot,
     k)); return { ...r, beat: m.beat % 8, strong: k > 1 }; },
   arc(s, aim, w, shot) {
-    const f = shot.target ?? lock(s, aim, w.range, w.lock), from = muzzle(s, shot); if (!f) { const end = along(from, aim.d, 7); return { end, hit: false, arcs: [{ a: from, b: end }] }; }
-    const arcs = chain(s, from, f, { ...opt(w, shot), jumps: w.jumps, range: w.jump, fall: 0.6, weapon: w }); for (const run of w.shot ?? []) run(s, { w, shot, m: mem(s, shot), foe: f });
+    const seen = shot.target ? null : shown(s, aim), from = muzzle(s, shot); if (seen?.zone === 'prop') { const end = along(aim.o, aim.d, seen.t); s.hitProp(seen.foe, w.damage * (shot.power ?? 1)); return { end, hit: true, arcs: [{ a: from, b: end }] }; }
+    const f = shot.target ?? seen?.foe ?? lock(s, aim, w.range, w.lock); if (!f) { const end = along(from, aim.d, 7); return { end, hit: false, arcs: [{ a: from, b: end }] }; }
+    const arcs = chain(s, from, f, { ...opt(w, shot), jumps: w.jumps, range: w.jump, fall: 0.6, weapon: w, at: seen }); for (const run of w.shot ?? []) run(s, { w, shot, m: mem(s, shot), foe: f });
       return { end: middle(f), hit: true, arcs, ends: arcs.map(a => a.b) };
   },
   // Lance : le premier appel charge, l'effet ARSENAL relâche (releaseLance). Une secondaire tire toujours à pleine charge.
