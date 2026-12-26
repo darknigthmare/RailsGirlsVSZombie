@@ -8,6 +8,12 @@ import { FLOOR, MIRROR, Mirror } from './mirror.js';
 
 const V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(1, 1, 1), H = Math.PI / 2;
 const shade = (c, k) => new T.Color(c).multiplyScalar(k).getHex(), NATURAL = new Set(['wood', 'leather', 'velvet', 'satin', 'cotton', 'wool', 'canvas', 'plaster', 'paper', 'marble', 'tile', 'concrete', 'brick']);
+// Tête de palmier : palmes arquées, nervure et folioles pendantes, plus courtes au bout.
+export function palmHead({ n = 15, reach = 1.7, seed = 1 } = {}) {
+  const R = dice(seed), P = [], N = [], C = [], A = [], U = [], I = [], up = new T.Vector3(0, 1, 0), quad = (a, b, w, tip, k) => { const d = b.clone().sub(a), s = new T.Vector3().crossVectors(d, up).normalize().multiplyScalar(w), nn = new T.Vector3().crossVectors(s, d).normalize(), i = P.length / 3, m = a.clone().lerp(b, 0.45).addScaledVector(nn, w * 0.5); for (const [p, t] of [[a, tip * 0.8], [m.clone().add(s), tip], [b, tip * 1.2], [m.clone().sub(s), tip]]) { P.push(p.x, p.y, p.z); N.push(nn.x, nn.y, nn.z); C.push(k, k, k); A.push(t); U.push(0, 0); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  for (let f = 0; f < n; f++) { const a = f * 2.39996, L = reach * (0.8 + 0.35 * R()), lift = 0.95 - f / n * 1.25, out = new T.Vector3(Math.cos(a), 0, Math.sin(a)), side = new T.Vector3(-out.z, 0, out.x), at = u => out.clone().multiplyScalar(L * u * (1 - 0.18 * u)).add(new T.Vector3(0, L * (lift * u - 0.95 * u * u), 0)), m = 26; for (let i = 0; i < m; i++) { const u = (i + 1) / m, p = at(u), q = at(Math.min(1.04, u + 0.05)), len = L * 0.34 * Math.sin(Math.min(1, u * 1.25 + 0.16) * 2.6) + 0.05, k = 0.75 + 0.4 * R(); quad(at(u - 1 / m), p, 0.012 * (1.4 - u), u * 0.5, 0.9); for (const s of [-1, 1]) quad(p, p.clone().addScaledVector(side, s * len * 0.78).add(q.clone().sub(p).multiplyScalar(1.6)).add(new T.Vector3(0, -len * (0.35 + 0.35 * u), 0)), 0.021, 0.3 + u * 0.7, k); } }
+  const g = new T.BufferGeometry(); for (const [k, v, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aTip', A, 1], ['uv', U, 2], ['aWear', new Array(P.length).fill(0), 3]]) g.setAttribute(k, new T.Float32BufferAttribute(v, s)); g.setIndex(I); return g;
+}
 // Un contre-jour colore la modèle, pas la salle : les décors n'en gardent qu'un reste.
 const RIM = s => { s.fragmentShader = s.fragmentShader.replace('directLight.color*=gShade;\n#endif', 'directLight.color*=gShade;\n#endif\n#if ( UNROLLED_LOOP_INDEX == NUM_DIR_LIGHTS - 1 )\ndirectLight.color*=.12;\n#endif'); }; RIM.rigid = true;
 const cache = new Map();
@@ -51,7 +57,7 @@ export class Builder {
   }
   // Salle : murs, plafond, plinthe et corniche. dado : { h, spec, rail } habille le bas.
   room({ w = 14, h = 3.6, back = -4, deep = 10, wall, ceil, skirt, dado, cornice = skirt, holes = [] }) {
-    const side = [[0, back, 0, w], [-w / 2, back + deep / 2, H, deep], [w / 2, back + deep / 2, -H, deep]];
+    const side = [[0, back, 0, w], [-w / 2, back + deep / 2, H, deep], [w / 2, back + deep / 2, -H, deep], [0, back + deep, Math.PI, w]];
     for (const [i, [x, z, ry, l]] of side.entries()) this.place(x, 0, z, ry, () => {
       const cuts = i ? [] : holes, low = dado?.h ?? 0; let from = -l / 2;
       for (const c of [...cuts].sort((a, b) => a.x - b.x)) { const a = c.x - c.w / 2; this.panel(a - from, h, (from + a) / 2, h / 2, 0, wall); if (c.y > 0) this.panel(c.w, c.y, c.x, c.y / 2, 0, wall); this.panel(c.w, h - c.y - c.h, c.x, (h + c.y + c.h) / 2, 0, wall); from = c.x + c.w / 2; }
@@ -116,7 +122,7 @@ export class Builder {
   sky(stops, { sun, clouds = 0.35, tint = '#ffffff', r = 24 } = {}) {
     const n = stops.length, u = { uS: { value: Array.from({ length: 6 }, (_, i) => new T.Color(stops[Math.min(n - 1, i)])) }, uN: { value: n - 1 }, uSun: { value: new T.Vector4(sun?.x ?? 0, sun?.y ?? 0, sun?.r ?? 0.04, sun?.power ?? 0) }, uSunC: { value: new T.Color(sun?.color ?? '#fff') }, uCl: { value: new T.Vector2(clouds, 0) }, uT: { value: new T.Color(tint) } };
     const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { uTime: G.uTime, ...u }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 uS[6],uSunC,uT;uniform vec4 uSun;uniform vec2 uCl;uniform float uN,uTime;${NOISE}
-      void main(){vec3 k=normalize(d);float e=asin(clamp(k.y,-1.,1.)),a=atan(k.x,-k.z);float t=clamp((1.05-e)/1.12,0.,1.)*uN;int i=int(min(t,uN-1.));vec3 c=mix(uS[i],uS[i+1],smoothstep(0.,1.,t-float(i)));
+      void main(){vec3 k=normalize(d);float e=asin(clamp(k.y,-1.,1.)),a=atan(k.x,-k.z);float t=e>0.?clamp(1.-e/.62,0.,1.)*(uN-1.):uN-1.+min(1.,-e*7.);int i=int(min(t,uN-1.));vec3 c=mix(uS[i],uS[i+1],smoothstep(0.,1.,t-float(i)));
       float w=fbm2(vec2(a*2.2+uTime*.004,e*9.)+fbm2(vec2(a*4.,e*14.))*.7);float cl=smoothstep(.5,.78,w)*uCl.x*smoothstep(-.02,.12,e);vec2 s=vec2(a-uSun.x,e-uSun.y);float l=length(s);c=mix(c,uT*(.55+.6*uSunC*exp(-l*2.2)*step(.01,uSun.w)+c*.35),cl);
       c+=uSunC*uSun.w*(smoothstep(uSun.z,uSun.z*.88,l)*(1.-cl*.7)+.16*exp(-l*7.)+.05*exp(-l*2.4));gl_FragColor=vec4(c,1.);}` });
     const o = this.mesh(new T.SphereGeometry(r, 32, 24), m, 0, 0, 0); o.renderOrder = -5; o.frustumCulled = false; return o;
@@ -125,7 +131,7 @@ export class Builder {
   far(w, h, x, y, z, f, { px = 2048, rot } = {}) { const map = this.paint(px, Math.round(px * h / w), f), m = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }); const o = this.mesh(new T.PlaneGeometry(w, h), m, x, y, z, rot); o.renderOrder = -4; return o; }
 
   // --- Végétation ---
-  plant(kind, x, z, { s = 1, y = 0, color = 0x4c6a34, ...o } = {}) { const g = { bush, fern, tuft, ivy, litter }[kind]({ seed: Math.floor(this.r() * 900) + 2, ...o }), [X, Y, Z] = this.world(x, y, z), m = foliage(color, { sway: 0.5, dry: 0.15 }), i = scatter(g, m, [[X, Y, Z, 0, this.at ? Math.atan2(this.at.elements[8], this.at.elements[0]) : this.r() * 6, 0, s]], { cast: kind === 'bush' }); this.own.push(g, m); this.g.add(i); return i; }
+  plant(kind, x, z, { s = 1, y = 0, color = 0x4c6a34, ...o } = {}) { const g = { bush, fern, tuft, ivy, litter, palm: palmHead }[kind]({ seed: Math.floor(this.r() * 900) + 2, ...o }), [X, Y, Z] = this.world(x, y, z), m = foliage(color, { sway: 0.5, dry: 0.15 }), i = scatter(g, m, [[X, Y, Z, 0, this.at ? Math.atan2(this.at.elements[8], this.at.elements[0]) : this.r() * 6, 0, s]], { cast: kind === 'bush' }); this.own.push(g, m); this.g.add(i); return i; }
   sow(kind, n, place, { color = 0x4c6a34, cast, ...o } = {}) { const g = { bush, fern, tuft, ivy, litter }[kind](o), m = foliage(color, { sway: 0.6, dry: 0.2 }), i = sow(g, m, n, place, { seed: this.seed, cast }); this.own.push(g, m); this.g.add(i); return i; }
   stone(r, x, y, z, spec, seed = 1, s = 1) { return this.put(boulder({ r, detail: 3, seed }), spec, x, y, z, [0, seed, 0], s); }
 
