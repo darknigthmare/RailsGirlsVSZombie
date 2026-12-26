@@ -151,6 +151,9 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D171 | Lumière des salles d'Elysium | Lampes, halos en points, sol peint d'un reflet calculé | Air éclairé autour de chaque lampe, bord avant assombri, vrai reflet plan de la seule salle regardée dès la qualité Moyenne. La Basse garde l'ombre de contact et le bord assombri, sans air éclairé ni reflet | De la profondeur, et une image propre sur une machine modeste | À confirmer |
 | D172 | Présentation d'une arme alternative | Un message « équipée » | La pilote de l'arme la présente d'une phrase, toujours la même, quand on l'équipe dans l'équipement, le garage ou la vitrine, quelle que soit celle qui la porte | Une arme signée mérite la voix de celle qui l'a signée | À confirmer |
 | D209 | Fréquence de calcul des ennemis | 20 Hz de près, 5 Hz au loin | 60 Hz pour tous dans la version web | Le jeu tient déjà ainsi ; espacer les calculs changerait les parties sauvegardées, le jeu à deux et l'équilibre, sans rien montrer de plus | À confirmer |
+| D210 | Objectifs de la semaine | Trois objectifs imposés, comptés sans être nommés | Chacun est nommé avec son avancée et son état (en cours, tient, atteint, manqué) sur la fiche, en combat, en pause et au bilan | On ne poursuit pas un but qu'on ne connaît pas | À confirmer |
+| D211 | Carte et taille des défis | Au choix de la joueuse | Tirées de la date. Défi du jour : Grand Siège un jour sur quatre environ. Défi de la semaine : taille normale | « Même graine pour tous » ne vaut rien si le terrain change | À confirmer |
+| D212 | Classements à points et Boss Rush | Un score sur 100 pour tous les modes | MODE009, 010 et 017 se classent aux points. Boss Rush : temps et générateurs sauvés, par taille de série et par crise. Les anciens records restent en place | Finir cinq boss et en finir trente ne se comparent pas | À confirmer |
 
 ## Ce que cette édition a inventé
 

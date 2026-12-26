@@ -72,7 +72,7 @@ export const MODE014 = {
 
 // Une super-arme gratuite toutes les 40 s, jamais deux fois la même à la suite.
 export const MODE017 = {
-  options: [], effects: [HOLD], rules: () => ({ ...WORLD, superCharge: 1e-6, days: [60, 60, 75, 75, 90, 90], threat: [40, 60, 80, 100, 130, 160] }),
+  scored: true, options: [], effects: [HOLD], rules: () => ({ ...WORLD, superCharge: 1e-6, days: [60, 60, 75, 75, 90, 90], threat: [40, 60, 80, 100, 130, 160] }),
   setup(s) { s.arsenal = shuffle(Object.keys(bible.supers).filter(id => id !== 'SW10'), () => rnd(s)); s.superweapon = s.arsenal[0]; s.superIn = 8; s.points = 0; },
   step(s, dt) { if (s.super || s.superCharge >= 100) return; if ((s.superIn -= dt) > 0) { s.superCharge = 100 * (1 - s.superIn / 40); return; } s.superIn = 40; s.supersReady = (s.supersReady ?? 0) + 1; s.superweapon = s.arsenal[s.supersReady % s.arsenal.length]; s.superCharge = 100; notice(s, bible.supers[s.superweapon].name, 'Super-arme prête'); },
   kill(s, c) { s.points += Math.round(c.foe.cost * 10 * (1 + s.combo / 50) * (s.super ? 1.5 : 1)); },
