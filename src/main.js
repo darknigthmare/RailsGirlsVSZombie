@@ -98,7 +98,7 @@ class App {
   resetOptions(keys) { const base = defaults(false, touch); for (const k of keys) { const [a, b] = k.split('.'); this.option(k, structuredClone(b ? base[a][b] : base[a])); } }
   save() { write(STORE, JSON.stringify(options)); }
   dress(hero = this.config?.hero ?? options.hero) { wear(this.pilot, hero, lookOf(this, hero), options); }
-  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); const p = o.platform ?? options.platform; for (const [k, list] of [['swap', ['T005']], ['dash', ['T012', 'T016']]]) document.querySelector(`[data-do=${k}]`).hidden = !list.includes(p); }
+  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); }
 
   // --- Déroulement ----------------------------------------------------------------------
   setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; const tap = m === 'fight' && (touch || this.controls.device === 'touch'); document.querySelector('#touch').classList.toggle('on', tap); document.body.classList.toggle('touching', tap); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
