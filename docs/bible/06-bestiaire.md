@@ -180,6 +180,18 @@ La slice utilise HF01, 02, 05 et 08.
 
 ## Démembrement et corps
 
-Seize points d'attache par humanoïde. Perdre un membre change la locomotion et l'attaque. En gore réduit, les membres disparaissent dans un effet stylisé mais les conséquences en jeu sont identiques.
+Seize points d'attache par humanoïde : le corps peut perdre une épaule, un coude, un poignet, un genou, une cheville ou la tête (D102). En combat, perdre un bras ou une jambe change la locomotion et l'attaque ; les coupes fines n'arrivent qu'à la mort. En gore réduit, les membres disparaissent dans un effet stylisé mais les conséquences en jeu sont identiques.
 
 Débris : 180 au plus. Corps persistants : 40 au niveau Compact, 150 au-dessus, puis fondu au sol. Aucun infecté actif n'est jamais supprimé pour des raisons de performance.
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| 80 infectés, variantes, trois niveaux de détail | fait | `render/creatures/roster-*.js`, `tests/creatures*` |
+| Signaux d'attaque : une pose par état de la simulation | fait | aucun état sans dessin dans `render/creatures` |
+| Signes des huit mutations | fait | `render/creatures/signs.js` |
+| Mimic à l'ombre fausse | fait | la caisse projette une silhouette debout (`shade`) |
+| Clone : un seul saigne | fait | les copies fument, `tests/arsenal-apparence` |
+| Gore à 0 : corps propres, membres dissous | fait | D76, `tests/creatures-propre` |
+| 180 débris, 40 à 150 corps | fait | `render/infected.js` : 60, 110 ou 180 débris selon la qualité |

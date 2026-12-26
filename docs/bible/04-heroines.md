@@ -330,11 +330,28 @@ Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, no
 |---|---:|---|
 | Héroïne | 1–50 | Variantes d'active et de signature, jamais plus de +10 % de puissance au total |
 | Maîtrise d'arme | 1–20 | Évolutions (5, 10, 15), peinture prestige (20) |
-| Affinité | A0–A5 | Scènes, duo, décoration, tenue |
+| Affinité | A0–A5 | Scènes, duo, tenues. La décoration d'un appartement s'achète, sans palier |
 | Prestige | illimité | Cosmétique |
 
 ## Voix
 
-270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. Slice : 60 répliques pour Ashley et 60 pour Raven suffisent.
+270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. QG, flirt et événements sont des minimums ; les autres nombres sont exacts.
 
 Une réplique de combat dure moins de 1,8 s, ne se répète pas avant 90 s et ne couvre jamais une alerte.
+
+Hors combat, une réplique s'affiche toujours en toutes lettres : présentation dans l'équipement et le codex, mot sur la tenue essayée, départ et bilan des mini-jeux, retrouvailles après une romance choisie ([D98](17-decisions.md)).
+
+## Son objectif à elle
+
+« Veut », « Se trompe » et « Lien » se lisent au codex et à Elysium, sous **Ce qu'elle cherche**. Le chemin compte trois étapes : au départ, à cinq événements vécus, à dix. Une étape décrit ce qu'elle devient, jamais ce que le joueur a répondu : elle reste vraie quels que soient les choix.
+
+## État
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 fiches, histoire, désir, faille, lien | Fait | Codex, Elysium, `src/data/elysium/chemins.js` |
+| 270 répliques par pilote, en français et en anglais | Écrites et jouées en texte | `src/data/voices`, `tests/voix.test.mjs` |
+| Voix enregistrées | Impossible sans comédiennes | Un murmure synthétique tient la place ; la voix du navigateur est une option, coupée par défaut |
+| Variantes, plafond de +10 %, prestige | Fait | `tests/meta-*.test.mjs` |
+| Créateur : trois modes, 173 paramètres, recrue de 21 ans et plus | Absent | Suivi avec les modèles des pilotes |
+| Poids égal des kits à ±5 points | À mesurer avec de vrais joueurs | La simulation seule ne suffit pas |

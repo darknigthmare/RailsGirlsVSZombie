@@ -9,18 +9,23 @@ import { PULSE } from './foes.js';
 import { intent } from './bosses.js';
 import { SAME, SUPER_HUSH, fxSpec, elementOf } from './effects.js';
 import { PLACES } from './ambience.js';
-import { Speaker, heroId, syllables, bossLine, LAST_HOPE_LINES, spoken } from './lines.js';
+import { Speaker, heroId, syllables, bossLine, radioLine, spoken, speakEnglish } from './lines.js';
+import { GROUND, bodyOf, propMatter, floorOf, calibreOf } from './matter.js';
+import { occlusion, tempoOf } from './space.js';
+import { Chatter } from './chatter.js';
+import { speak, hushSpeech } from './speech.js';
+import { lang } from '../ui/text.js';
 export { RHYTHM_TRACKS } from './compose.js';
 export { TRACKS } from './tracks.js';
 export { say, BOSS_LINES, LAST_HOPE_LINES } from './lines.js';
 
 const JINGLE = new Set(['win', 'winFull', 'lose']), UI = new Set('ui hover back open close tab toggle pause resume buy no card reroll loot credit levelUp achievement type camera hit:perfect hit:good hit:miss ball dart claw coin cook splashWater whistle crowd superReady combo energy build repair chest'.split(' ')), VARIED = { flesh: 0.09, plate: 0.12, head: 0.03, death: 0.12, limb: 0.08, ricochet: 0.15, ground: 0.15, propHit: 0.1 };
-const GAP = { flesh: 0.035, plate: 0.05, death: 0.05, ground: 0.05, genHit: 0.12, spawn: 0.4, credit: 0.05, hover: 0.04, brake: 0.3 }, INDOOR = { M002: 0.25, M003: 0.3, M007: 0.6, M008: 0, M009: 0.1, M011: 0.3, M012: 0, ELY: 0 }, WEATHER = { MET06: ['fog', 0.9], MET07: ['snow', 1], MET08: ['blizzard', 1], MET09: ['sand', 1], MET10: ['ash', 1] }, HANDLING = new Set(['reload', 'reloaded', 'perfect', 'overheat', 'cooled']);
+const GAP = { flesh: 0.035, plate: 0.05, death: 0.05, ground: 0.05, genHit: 0.12, spawn: 0.4, credit: 0.05, hover: 0.04, brake: 0.3 }, INDOOR = { M002: 0.25, M003: 0.3, M007: 0.6, M008: 0, M009: 0.1, M011: 0.3, M012: 0, ELY: 0 }, WEATHER = { MET06: ['fog', 0.9], MET07: ['snow', 1], MET08: ['blizzard', 1], MET09: ['sand', 1], MET10: ['ash', 1] }, FRONT = { MET03: ['rain', 0.35], MET04: ['rain', 0.8], MET05: ['storm', 0.8], MET06: ['fog', 0.7], MET07: ['wind', 0.5], MET08: ['blizzard', 0.8], MET09: ['sand', 0.8], MET10: ['ash', 0.8] }, OMEN = 40, BEND = 10, SPARSE = 40, CALM = 2.5, CRIED = new Set(['signature', 'victory', 'hurt', 'defeat']), HANDLING = new Set(['reload', 'reloaded', 'perfect', 'overheat', 'cooled']);
 const near = (a, b, s) => Math.max(a, Math.min(b, s));
 
 export class Sound {
   constructor() {
-    this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8 }; this.ending = false; this.forced = null; this.loops = new Map(); this.last = new Map(); this.speaker = new Speaker(); this.alertUntil = 0; this.pulses = new Map(); this.due = []; this.shots = 0; this.met = new WeakSet();
+    this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8, mono: false, night: false, speech: false }; this.chat = new Chatter(); this.matters = new Map(); this.sceneId = null; this.ending = false; this.forced = null; this.loops = new Map(); this.last = new Map(); this.speaker = new Speaker(); this.alertUntil = 0; this.pulses = new Map(); this.due = []; this.shots = 0; this.met = new WeakSet();
     this.rhythm = { play: (id, delay) => { this.start(); return this.player ? this.player.play(id, delay) : Promise.resolve(null); }, stop: () => this.player?.stop(), time: () => this.player?.time() ?? -1, playing: () => !!this.player?.rhythm };
   }
   // context et worker ne servent qu'aux bancs d'essai (rendu hors ligne).
@@ -32,24 +37,28 @@ export class Sound {
     if (!context) { this.timer = setInterval(() => this.tick(), 60); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.seen = () => (document.hidden ? c.suspend() : c.resume())); }
   }
   dispose() { clearInterval(this.timer); if (this.seen) document.removeEventListener('visibilitychange', this.seen); this.bank?.dispose(); this.c?.close?.(); this.ready = false; }
-  apply() { if (this.ready) this.mixer.volume(this.volume); }
+  apply() { if (!this.ready) return; this.mixer.volume(this.volume); this.mixer.comfort(this.volume); if (!this.volume.speech) hushSpeech(); }
   setQuality(q) { this.mixer?.setQuality(q ? 1 : 0); }
   get voices() { return this.mixer?.voices.size ?? 0; }
   tick() { if (!this.ready || this.c.state === 'suspended') return; this.bank.idle(); this.player.ending = this.ending; this.player.tick(); }
 
   // ——— Lecture d'une prise
   spot(x, o) { // Position monde → panoramique et distance vus de la pilote.
-    const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist };
+    const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); const back = dist > 3 ? near(0, 1, (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / dist) : 0; return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist, back };
   }
   sound(key, x = 0, o = {}) {
-    const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o };
-    if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.mixer.start(ready, at);
+    const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o }, g = this.game; if (!at.alert && this.fighting) { if (o.z !== undefined && g?.pilot && at.bus !== 'ui' && at.bus !== 'voice') at.wall ??= Math.min(1, occlusion(g.grand ? null : g.map?.obstacles, g.pilot.x ?? 0, g.pilot.z ?? 0, x, o.z) + at.back * 0.3); if (this.placed === 'M016' && (at.bus === 'foes' || at.bus === 'ambience')) this.blur(at); } if (at.bus === 'foes' && t < (this.bent ?? 0) && !at.loop) at.bend = true;
+    if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.emit(ready, at);
     // Pas encore cuit : une alerte ou un tir ne peut pas attendre. On joue tout de suite un son de secours déjà prêt, et la vraie prise arrive pour la fois suivante.
     if ((at.alert || at.now) && this.bank.worker) { const spare = this.bank.get(at.alert ? 'fx:telegraph' : 'w:W001:shot:0'); if (spare) { this.bank.want(key, { first: true }); this.spared = (this.spared ?? 0) + 1; return this.mixer.start(spare, at); } }
-    if (!this.bank.worker) return this.mixer.start(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? (at.alert ? 0.4 : 0.12)) && (!this.dead || at.bus === 'ui')) this.mixer.start(b, at); } }); return null;
+    if (!this.bank.worker) return this.emit(this.bank.now(key), at); this.bank.want(key, { first: true, then: b => { if (this.c.currentTime - t < (o.late ?? (at.alert ? 0.4 : 0.12)) && (!this.dead || at.bus === 'ui')) this.emit(b, at); } }); return null;
   }
+  // Départ réel. Sous Black Hole, les cris plongent vers le trou.
+  emit(buffer, at) { const v = this.mixer.start(buffer, at); if (v && at.bend) v.src.playbackRate.setTargetAtTime((at.rate ?? 1) * 0.45, this.c.currentTime + 0.08, 0.45); return v; }
+  // Forêt M016 : la direction et la distance mentent, sauf pour les alertes.
+  blur(at) { at.pan = near(-0.92, 0.92, (at.pan ?? 0) + (Math.random() - 0.5) * 1.1); at.dist = Math.max(9, at.dist * (0.8 + Math.random() * 0.7)); }
   // Une alerte baisse le reste et coupe la parole.
-  alarm(seconds = 0.9) { const t = this.c.currentTime; this.alertUntil = Math.max(this.alertUntil, t + seconds); if (t - (this.dipped ?? -9) > 0.15) { this.dipped = t; this.mixer.dip(); } if (this.speaking) { this.mixer.stop(this.speaking, 0.06); this.speaking = null; this.speaker.cut(t); } }
+  alarm(seconds = 0.9) { const t = this.c.currentTime; this.alertUntil = Math.max(this.alertUntil, t + seconds); if (t - (this.dipped ?? -9) > 0.15) { this.dipped = t; this.mixer.dip(); } if (this.speaking) { this.mixer.stop(this.speaking, 0.06); this.speaking = null; this.speaker.cut(t); } if (this.volume.speech) hushSpeech(); }
   loop(name, key, gain, o = {}) {
     let l = this.loops.get(name); const t = this.c.currentTime; if (l && l.key !== key) { this.mixer.stop(l.v, 0.5); this.loops.delete(name); l = null; } if (!l) { if (gain < 0.004) return; const b = this.bank.get(key); if (!b) { this.bank.want(key); return; } const v = this.mixer.start(b, { bus: 'ambience', loop: true, prio: 8, keep: true, gain: 0.0001, key, ...o }); if (!v) return; l = { v, key, gain: 0 }; this.loops.set(name, l); }
     if (Math.abs(l.gain - gain) > 0.004) { l.v.g.gain.setTargetAtTime(gain, t, o.fade ?? 0.5); l.gain = gain; } if (o.rate && Math.abs(o.rate - (l.rate ?? 0)) > 0.002) { l.v.src.playbackRate.setTargetAtTime(o.rate, t, 0.08); l.rate = o.rate; } l.seen = t; if (gain < 0.004) { if ((l.idle ??= t) < t - 3) { this.mixer.stop(l.v, 0.2); this.loops.delete(name); } } else l.idle = undefined;
@@ -67,20 +76,26 @@ export class Sound {
       const b = this.beam; if (b && b.id === id && t < b.until + 0.05) { b.until = t + 0.24; b.v.g.gain.cancelScheduledValues(t); b.v.g.gain.setTargetAtTime(b.level, t, 0.02); b.v.g.gain.setTargetAtTime(0, b.until, 0.03); b.v.src.stop(b.until + 0.3); b.v.src.playbackRate.setTargetAtTime(up, t, 0.05); clearTimeout(b.timer); b.timer = setTimeout(() => this.sound(`w:${id}:end`, x, { bus: 'weapons', prio: 6, name: 'beamEnd', gain: 0.7 }), 260); return; }
       this.sound(`w:${id}:start`, x, { bus: 'weapons', prio: 6, now: true, rate: up, gap: 0.2 }); if (this.bank.worker && !this.bank.has(`w:${id}:loop`)) { this.bank.want(`w:${id}:loop`, { first: true }); return; } const v = this.mixer.start(this.bank.now(`w:${id}:loop`), { bus: 'weapons', prio: 8, loop: true, gain: 0.0001, rate: up, pan: near(-0.6, 0.6, x / 18) }); if (!v) return; v.g.gain.setTargetAtTime(0.8, t, 0.03); v.g.gain.setTargetAtTime(0, t + 0.24, 0.03); v.src.stop(t + 0.55); this.beam = { id, v, level: 0.8, until: t + 0.24 }; return;
     }
-    const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) });
+    const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) }); this.casing(id, x);
     if (id === 'W013' && this.shots % 15 === 0) this.sound('el:electric:hit', x, { bus: 'weapons', prio: 6 });
     if (spins(id)) { const s = this.spin; if (s && s.id === id && t < s.until + 0.1) { s.until = t + 0.3; s.v.g.gain.cancelScheduledValues(t); s.v.g.gain.setTargetAtTime(0.6, t, 0.1); s.v.g.gain.setTargetAtTime(0, s.until, 0.05); s.v.src.stop(s.until + 0.4); clearTimeout(s.timer); s.timer = setTimeout(() => this.sound(`w:${id}:stop`, 0, { bus: 'weapons', prio: 5, gain: 0.7 }), 320); } else if (this.bank.has(`w:${id}:spin`)) { const v = this.mixer.start(this.bank.get(`w:${id}:spin`), { bus: 'weapons', prio: 7, loop: true, gain: 0.0001 }); if (v) { v.g.gain.setTargetAtTime(0.6, t, 0.12); v.src.stop(t + 0.7); this.spin = { id, v, until: t + 0.3 }; } } }
   }
+  // Douille : elle tombe derrière la pilote une demi-seconde plus tard, sur le sol de la carte. Première sacrifiée quand il y a du monde.
+  casing(id, x) { const c = calibreOf(id, familyOf(id)); if (!c || !this.mixer.quality || this.voices > SPARSE || !this.fighting) return; this.sound(`case:${c}:${floorOf(this.placed)}:${this.shots % 2}`, x, { bus: 'weapons', prio: 0, gap: 0.13, late: 0.05, name: 'case', at: this.c.currentTime + (c === 'lourd' ? 0.7 : 0.36) + Math.random() * 0.12, rate: 0.94 + Math.random() * 0.12, gain: 0.8, pan: 0.25 + Math.random() * 0.3 }); }
+  strike(matter, x, o = {}) { this.sound(`imp:${matter}:${this.shots % 2}`, x, { bus: 'weapons', prio: 1, gap: 0.07, late: 0.12, name: 'imp', rate: 0.92 + Math.random() * 0.16, ...o }); return null; }
+  body(f) { if (!f) return 'flesh'; let m = this.matters.get(f.matter ?? f.id); if (!m) this.matters.set(f.matter ?? f.id, m = bodyOf(f)); return m; }
   arm(id) { if (!id || this.armed === id || !isWeapon(id)) return; this.armed = id; const f = familyOf(id); if (id === 'W060') for (const k of OMEGA) this.bank.want(`w:${k}:${loops(k) ? 'loop' : 'shot:0'}`); if (id === 'W053') this.bank.want('w:W053:charge'); for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
 
   // ——— Événements nommés. options : { z, y, dist, hero, perfect, element, gain, rate, foe }
   play(name, x = 0, options = {}) {
     if (!this.ready) return null; if (typeof name !== 'string' || !name) return null; if (typeof x !== 'number' || Number.isNaN(x)) x = 0; if (name.startsWith('bossSound:')) name = name.slice(10); let n = SAME[name] ?? name; const o = { ...options }, boss = this.bossId; if (/^boss:B001/.test(n) && n !== name && boss) n = n.replace('B001', boss); if (this.dead && !UI.has(n)) return null;
+    // Tonnerre : l'orage donne sa distance en kilomètres. Au-delà d'un kilomètre, il ne reste que le roulement.
+    if (n === 'thunder' && typeof options === 'number') { n = options > 1 ? 'thunderFar' : n; Object.assign(o, { gain: 1 / (1 + options * 0.7), dist: 4 + options * 14 }); }
     const [kind, id, act = '', extra] = n.split(':'), family = familyOf(this.game?.weapon ?? this.armed ?? this.weapon) ?? 'Mitrailleuses';
     if (kind === 'music') { this.music(id || null); return null; }
     if (kind === 'foe') { const z = bible.infected[id] ? id : 'Z001', a = ['signal', 'act', 'death', 'pulse'].includes(act) ? act : act === 'hurt' ? 'death' : /warn|tell|wind|charge|prep|cast/.test(act) ? 'signal' : /attack|strike|hit|fire|jump|burst|explo|spit|summon/.test(act) ? 'act' : 'approach', alert = a === 'signal'; return this.sound(`foe:${z}:${a}${a === 'approach' || a === 'death' ? ':' + Math.floor(Math.random() * 2) : ''}`, x, { bus: 'foes', prio: a === 'act' ? 5 : a === 'death' ? 3 : 2, alert, seconds: 0.8, gap: alert ? 0.25 : 0.06, late: 0.3, name: `foe:${z}:${a}`, ...o }); }
     if (kind === 'boss') { const b = bible.bosses[id] ? id : /^Z\d+/.test(id) ? null : 'B001'; if (!b) { const i = intent(act || 'roar'); return this.play(`foe:${id.slice(0, 4)}:${i === 'death' ? 'death' : i === 'idle' ? 'pulse' : 'signal'}`, x, o); } const calm = ['idle', 'open', 'death'].includes(intent(act || 'roar')); return this.sound(`boss:${b}:${act || 'roar'}`, x, { bus: 'foes', alert: !calm, prio: 7, late: 0.4, seconds: 1.1, gap: 0.2, ...o }); }
-    if (kind === 'super' || /^SW\d+/.test(kind)) { const s = bible.supers[id ?? kind] ? id ?? kind : 'SW01'; this.hush(...(SUPER_HUSH[s] ?? [])); if (s === 'SW09') this.breath = this.c.currentTime + 12; return this.sound(`super:${s}`, 0, { bus: 'ui', prio: 9, gap: 0.5, ...o, out: this.mixer.master, late: 1 }); }
+    if (kind === 'super' || /^SW\d+/.test(kind)) { const s = bible.supers[id ?? kind] ? id ?? kind : 'SW01'; this.hush(...(SUPER_HUSH[s] ?? [])); if (s === 'SW09') this.breath = this.c.currentTime + 12; if (s === 'SW06') this.bent = this.c.currentTime + BEND; return this.sound(`super:${s}`, 0, { bus: 'ui', prio: 9, gap: 0.5, ...o, out: this.mixer.master, late: 1 }); }
     if (['reaction', 'syn', 'synergy'].includes(kind) || /^SYN\d+/.test(kind)) return this.sound(`syn:${id ?? kind}`, x, { bus: 'weapons', prio: 5, gap: 0.07, late: 0.2, ...o });
     if (['element', 'el', 'explosion', 'zone', 'blast'].includes(kind) && elementOf(id ?? o.element)) return this.sound(`el:${elementOf(id ?? o.element)}:${kind === 'explosion' || kind === 'blast' ? 'blast' : 'hit'}`, x, { bus: 'weapons', prio: kind === 'explosion' ? 6 : 3, gap: 0.07, late: 0.2, ...o });
     if (kind === 'w' && isWeapon(id)) return this.sound(n, x, { bus: 'weapons', prio: 5, gap: 0.1, late: 0.2, ...o });
@@ -95,11 +110,18 @@ export class Sound {
   }
 
   // ——— Voix
-  voice(hero, kind = 'effort', options = {}) { if (!this.ready || this.dead) return null; const id = heroId(hero), n = /^talk/.test(kind) ? 0 : Math.floor(Math.random() * 2); return this.sound(`voc:${id}:${kind}:${n}`, 0, { bus: 'voice', prio: 5, gap: 0.12, late: 0.25, ...options }); }
+  voice(hero, kind = 'effort', options = {}) { if (!this.ready || this.dead) return null; const id = heroId(hero); if (!this.fighting) this.guest = id; const n = /^talk/.test(kind) ? 0 : Math.floor(Math.random() * 2); return this.sound(`voc:${id}:${kind}:${n}`, 0, { bus: 'voice', prio: 5, gap: 0.12, late: 0.25, ...options }); }
   // Dit une réplique : rend { hero, name, text, seconds, situation } à sous-titrer, ou null si l'instant ne s'y prête pas.
   say(hero, situation) {
-    if (!this.ready) return this.speaker.say(hero, situation); if (this.dead) return null; const line = this.speaker.say(hero, situation, this.c.currentTime, this.alertUntil); if (!line) return null; const key = `voc:${line.hero}:talk${near(2, 12, Math.round(syllables(line.text)))}`, go = b => { if (this.c.currentTime < this.alertUntil || this.dead) return; this.speaking = this.mixer.start(b, { bus: 'voice', prio: 6, key }); }, b = this.bank.get(key); if (b) go(b); else if (this.bank.worker) this.bank.want(key, { first: true, then: go }); else go(this.bank.now(key)); return line;
+    if (!this.ready) return this.speaker.say(hero, situation); if (this.dead) return null; const line = this.speaker.say(hero, situation, this.c.currentTime, this.alertUntil); if (!line) return null; if (this.read(line.hero, line.text)) return line;
+    // Un cri de l'héroïne pour les moments forts, sinon un murmure de la longueur du texte.
+    const key = CRIED.has(line.situation) ? `voc:${line.hero}:${line.situation}:0` : `voc:${line.hero}:talk${near(2, 12, Math.round(syllables(line.text)))}`, go = b => { if (this.c.currentTime < this.alertUntil || this.dead) return; this.speaking = this.mixer.start(b, { bus: 'voice', prio: 6, key }); }, b = this.bank.get(key); if (b) go(b); else if (this.bank.worker) this.bank.want(key, { first: true, then: go }); else go(this.bank.now(key)); return line;
   }
+  // Lecture par la voix du navigateur, si la joueuse l'a demandée et si l'appareil a une voix locale dans sa langue.
+  read(hero, text) { const v = this.volume; return !!v.speech && this.c.currentTime >= this.alertUntil && speak(hero, text, lang(), v.master * v.voice); }
+  tongue() { const l = lang(); if (l === this.spokenLang) return; this.spokenLang = l; if (l !== 'en') speakEnglish(null); else import('./lines-en.js').then(b => { if (lang() === 'en') speakEnglish(b); }).catch(() => {}); }
+  // Suite des bavardages : rend la réplique à sous-titrer quand son moment est venu.
+  banter() { const g = this.game, t = this.c.currentTime, s = this.chat.next(t, this.alertUntil); if (!s || !g?.hero || !this.fighting) return null; const line = this.say(g.hero, s); if (line) this.chat.spoke(t, line.seconds); return line; }
 
   // Réplique d'un boss (événement bossVoice). Omega parle avec le timbre d'Aurora, doublé une octave plus bas ; les autres avec leur gorge.
   bossSay(id, n = 0) {
@@ -107,22 +129,27 @@ export class Sound {
     if (omega) { const key = `voc:H020:talk${k}`; for (const [rate, gain, pan] of [[1, 0.9, 0], [0.5, 0.6, -0.3], [0.94, 0.35, 0.3]]) this.sound(key, 0, { bus: 'voice', prio: 7, late: 0.6, rate, gain, pan, name: 'omega' + rate }); } else this.sound(`boss:${id}:idle`, 0, { bus: 'voice', prio: 7, late: 0.6, gain: 1.4, name: 'bossSay' }); return line;
   }
   // Last Hope : une pilote à la radio (événement radio).
-  radioSay(hero) { const id = heroId(hero), text = LAST_HOPE_LINES[id], line = { hero: id, name: bible.heroes[id].name, text, seconds: spoken(text) }; if (this.ready && !this.dead) { this.sound('fx:type', 0, { bus: 'voice', prio: 6, late: 0.3, name: 'radio' }); if (this.c.currentTime >= this.alertUntil) this.sound(`voc:${id}:talk${near(2, 12, Math.round(syllables(text)))}`, 0, { bus: 'voice', prio: 7, late: 0.6 }); } return line; }
+  radioSay(hero) { const id = heroId(hero), text = radioLine(id), line = { hero: id, name: bible.heroes[id].name, text, seconds: spoken(text) }; if (this.ready && !this.dead) { this.sound('fx:type', 0, { bus: 'voice', prio: 6, late: 0.3, name: 'radio' }); if (this.c.currentTime >= this.alertUntil && !this.read(id, text)) this.sound(`voc:${id}:talk${near(2, 12, Math.round(syllables(text)))}`, 0, { bus: 'voice', prio: 7, late: 0.6 }); } return line; }
 
   // ——— Événements de la simulation, passés tels quels : sound.event(e). Rend une réplique à sous-titrer, ou null. À employer à la place des play() de events.js, pas en plus.
   event(e) {
+    const own = this.heard(e); if (!this.ready || !this.fighting) return own; const t = this.c.currentTime, cry = this.chat.hear(e, t); if (cry && this.game?.hero && t >= this.alertUntil) this.voice(this.game.hero, cry, { gain: 0.8 }); return own ?? this.banter();
+  }
+  heard(e) {
     const f = e.foe, x = e.x ?? f?.x ?? e.gen?.x ?? e.p?.x ?? 0, z = e.z ?? f?.z ?? e.gen?.z, at = z === undefined ? {} : { z }, id = f?.id, play = (n, o) => { this.play(n, x, { ...at, ...o }); return null; };
     switch (e.type) {
-      case 'fire': this.shot(e.weapon, (this.game?.pilot?.x ?? 0) * 0.4, this.game?.gun?.heat, e); return null;
+      case 'fire': this.shot(e.weapon, (this.game?.pilot?.x ?? 0) * 0.4, this.game?.gun?.heat, e); if (e.end?.ground && !e.hit) this.strike(GROUND[this.placed] ?? 'concrete', e.end.x, { z: e.end.z }); return null;
+      case 'propHit': return e.prop ? this.strike(propMatter(e.prop), e.prop.x, { z: e.prop.z, prio: 2 }) : play('propHit');
+      case 'silence': if (e.foe) this.hush(0.2, 2.5); return null;
       case 'secondaryFire': this.shot(e.weapon, x, 0, { secondary: true }); return null;
-      case 'hit': return play(e.zone === 'plate' || (f?.boss && !f.open) ? 'plate' : e.zone === 'head' ? 'head' : 'flesh');
+      case 'hit': { const m = this.body(f); if (m !== 'flesh' && e.zone !== 'plate' && e.zone !== 'head') return this.strike(m, x, { ...at, prio: 2 }); } return play(e.zone === 'plate' || (f?.boss && !f.open) ? 'plate' : e.zone === 'head' ? 'head' : 'flesh');
       case 'death': if (e.silent) return null; play('death', { gain: 0.7 }); return play(f?.boss ? `boss:${id}:death` : `foe:${id}:death`);
       case 'warn': return play(`foe:${e.kind}:signal`);
       case 'foeSignal': return play(`foe:${id}:signal`, { seconds: e.seconds });
       case 'foeAct': return play(`foe:${id}:act`);
       case 'boss': return play(`boss:${id ?? this.bossId}:roar`);
       case 'bossState': return play(`boss:${id ?? this.bossId}:${e.state}`);
-      case 'bossStage': case 'bossEnrage': return play(`boss:${id ?? this.bossId}:stage`);
+      case 'bossStage': case 'bossEnrage': if (e.type === 'bossEnrage') this.fury = this.game; return play(`boss:${id ?? this.bossId}:stage`);
       case 'bossHeal': return play(`boss:${id ?? this.bossId}:heal`, { gap: 1.5, alert: false });
       case 'bossSound': { const o = { gain: near(0.15, 1, e.near ?? 1), alert: false, gap: 0.25 }; return play(e.kind === 'heartbeat' ? 'foe:Z076:pulse' : `boss:${id ?? this.bossId}:${e.kind}`, e.kind === 'whistle' || (e.kind === 'growl' && e.near === 1) ? { gap: 0.25 } : o); }
       case 'bossVoice': return this.bossSay(id ?? this.bossId ?? 'B030', e.line);
@@ -144,6 +171,8 @@ export class Sound {
   }
 
   // ——— Musique, silence
+  // L'écran ou la salle ouverte hors combat (menu, Q01 à Q35, « end:elysium »…) : il choisit le morceau tant qu'aucune partie ne joue. Un écran sans musique à lui garde celle d'avant.
+  scene(id = null) { if (id && !trackFor(id)) return; this.sceneId = id; this.scened = this.c?.currentTime ?? 0; }
   // Force un morceau (identifiant de TRACKS, carte, boss, salle…) ; sans argument, le jeu reprend la main.
   music(id = null) { this.forced = id && trackFor(id); if (this.ready && this.forced) this.player.set(this.forced); return this.forced; }
   beat() { return this.player?.beat() ?? null; }
@@ -163,7 +192,7 @@ export class Sound {
   // ——— À chaque image
   update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true, mode = 'fight', map, boss, heat = 0, game, room, weather, quality } = {}) {
     if (!this.ready) return; const c = this.c, t = c.currentTime, m = this.mixer, dt = Math.min(0.2, t - (this.before ?? t)); this.before = t; this.game = game; this.bossId = boss && (bible.bosses[boss] || boss === 'Z076P') ? boss : null; if (quality !== undefined) this.setQuality(quality);
-    const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon);
+    if (mode !== 'fight') room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
     // Réseau : s'il s'éteint, le silence.
     const gens = game?.gens ?? [], lit = gens.some(g => g.hp > 0); if (this.dead && (!/fight|end/.test(mode) || (lit && game !== this.lost))) this.revive(); if (fight && this.wasLit && gens.length && !lit) { this.lost = game; this.blackout(game.phase === 'defeat' || !['boss', 'judgment'].includes(game.phase)); } this.wasLit = fight && lit;
     const h = this.hushed && t >= this.hushed.from && t < this.hushed.until ? this.hushed.level : 1; if (this.hushed && t > this.hushed.until) this.hushed = null; const level_ = this.dead ? 0 : playing ? h : 0.4 * h; if (level_ !== this.loud) { m.world.gain.setTargetAtTime(level_, t, level_ === 0 ? 0.01 : 0.12); this.loud = level_; }
@@ -176,8 +205,14 @@ export class Sound {
     const hushAir = special === 'snow' ? 3200 : special === 'fog' ? 4200 : special === 'blizzard' ? 5200 : 18000; if (hushAir !== this.hushAir) { this.hushAir = hushAir; m.air.frequency.setTargetAtTime(hushAir, t, 1.5); m.damp.frequency.setTargetAtTime(Math.min(9000, hushAir), t, 1.5); }
     if (playing && !this.dead) PLACES[place].on.forEach(([, a, b], i) => { if (t < this.due[i]) return; this.due[i] = t + a + Math.random() * (b - a); this.sound(`ev:${place}:${i}`, (Math.random() - 0.5) * 22, { bus: 'ambience', prio: 0, gain: 0.6 + Math.random() * 0.5, rate: 0.94 + Math.random() * 0.12, late: 2, dist: 6 + Math.random() * 14 }); });
 
+    // Le front de demain s'entend avant de se voir : quarante secondes, étouffé par la distance.
+    const omen = fight && game.phase === 'combat' && game.left < OMEN && game.nextWeather !== sky && game.day < game.lastDay && air > 0 ? FRONT[game.nextWeather] : null, k = omen ? near(0, 1, 1 - game.left / OMEN) : 0; if (omen) this.omen = `bed:${omen[0]}${/rain|storm/.test(omen[0]) ? ':' + (surface === 'none' ? 'street' : surface) : ''}`;
+    if (this.omen) this.loop('front', this.omen, omen ? omen[1] * k * air : 0, { out: m.front, fade: 1.5 }); if (omen?.[0] === 'storm' && playing && k > 0.2 && t > (this.growl ?? 0)) { this.growl = t + 9 + Math.random() * 8; this.sound('fx:thunderFar', 0, { bus: 'ambience', prio: 1, late: 1, dist: 30, gain: 0.4 + 0.5 * k, pan: Math.random() - 0.5 }); }
+    // L'arme qui chauffe grésille avant de se bloquer.
+    const hot = fight && playing && !this.dead && !loops(game.weapon ?? 'W001') ? near(0, 1, ((game.gun?.heat ?? heat) - 50) / 50) : 0; this.loop('sizzle', 'bed:sizzle', hot * hot * 0.9, { bus: 'weapons', fade: 0.12, rate: 0.9 + hot * 0.35 });
+
     // Horde : un fond qui grossit, des cris pris parmi ceux qui sont vraiment là, et le rappel périodique de ceux qu'on doit entendre venir.
-    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 : 0, { bus: 'foes', fade: 1.5 });
+    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 + near(0, 0.55, (game.grand?.crowd?.length ?? 0) / 260) : 0, { bus: 'foes', fade: 1.5 });
     if (live && playing && game.foes?.length) {
       const list = game.foes; if (Math.random() < dt * Math.min(2.6, 0.35 + list.length * 0.12)) { const f = list[Math.floor(Math.random() * list.length)]; if (!f.boss && !f.hidden) this.play(`foe:${f.id}:approach`, f.x, { z: f.z, gain: 0.8 }); }
       const seen = new Map(); for (const f of list) if (PULSE[f.id] && f.hp > 0) { const d = this.spot(f.x, { z: f.z ?? -20 }).dist, best = seen.get(f.id); if (!best || d < best.d) seen.set(f.id, { f, d }); }
@@ -189,13 +224,15 @@ export class Sound {
 
     // Musique : le lieu choisit le morceau, la pression ouvre les couches.
     if (!this.dead) {
-      const combo = game?.combo ?? 0, weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (combo >= 50 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) - (game.phase === 'judgment' ? 3 : 0));
-      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (game?.phase === 'victory' ? 'N05' : null) : trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
+      const duel = fight && game.phase === 'boss', stage = near(0, 3, game?.boss?.stage ?? 0), combo = game?.combo ?? 0; if (fight && playing) this.chat.watch(combo, game.phase === 'combat' || duel, t); if (fight) this.guest = null; const weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (combo >= 50 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) + (duel ? stage : 0) + (duel && (this.fury === game || (game.boss?.hp ?? 1) < (game.boss?.max ?? 1) * 0.15) ? 5 : 0) - (game.phase === 'judgment' ? 3 : 0)); this.player.stage = duel ? stage : 0; this.player.star(fight || elysium ? this.guest ?? (game?.hero ? heroId(game.hero) : null) : null);
+      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (room && this.scened > this.since ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
       if (fight && game.phase === 'combat' && game.day >= (game.lastDay ?? 10) - 1 && !this.primed) { this.primed = true; const b = Object.values(bible.bosses).find(o => o.arena === map)?.id; if (b) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${b}:${s}`); this.player.load(BOSS_THEME[b]); } } if (!fight || game.day < 2) this.primed = false;
     }
     if (live) for (const f of game.foes ?? []) if (!this.met.has(f)) { if (f.boss) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${f.id}:${s}`); } else for (const a of ['signal', 'approach:0', 'death:0', 'act', 'approach:1', 'death:1', ...(PULSE[f.id] ? ['pulse'] : [])]) this.bank.want(`foe:${f.id}:${a}`); this.met.add(f); }
     this.tick();
   }
+  // Le tempo que les règles imposent, à la vitesse réelle de la partie (options de vitesse, ralentis).
+  clock(g, on, t) { const now = on && tempoOf(g); if (!now) { this.player.sync = null; this.pulse = null; return; } const p = this.pulse; if (!p || g.time < p.g) this.pulse = { t, g: g.time, r: p?.r ?? 1 }; else if (t - p.t > 0.8) { const r = near(0.3, 1.5, (g.time - p.g) / (t - p.t)); p.r += (r - p.r) * 0.5; if (Math.abs(p.r - 1) < 0.02) p.r = 1; p.t = t; p.g = g.time; } this.player.sync = { bpm: now.bpm * this.pulse.r, phase: now.phase, at: t }; }
   // Pour les outils : combien de voix, combien de sons cuits.
   stats() { const m = this.mixer; return { voices: m.voices.size, peak: m.peak, started: m.started, dropped: m.dropped, stolen: m.stolen, loops: this.loops.size, cooked: this.bank.cooked, spared: this.spared ?? 0, bytes: this.bank.bytes, slowest: this.bank.worst, music: this.player.deck?.tr.id ?? null, unknown: [...(this.unknown ?? [])] }; }
 }
