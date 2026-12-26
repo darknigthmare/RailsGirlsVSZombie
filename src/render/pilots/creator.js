@@ -23,6 +23,8 @@ export const TINTS = { peau: ['Peau', 'skin'], racines: ['Racines', 'hair', 0], 
 const BASE = { square: 0, noseY: 0, tipUp: 0, hollow: 0, mouthY: 0.0035, low: 0, hood: 0, age: 0.1, arch: 0, tail: 0, corner: 0, bow: 0.6, bridge: 1, fold: 2.6, fill: 0.7 }, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const memo = new Map();
 export const lookKey = look => (look && (Object.values(look.sliders ?? {}).some(Boolean) || Object.keys(look.colors ?? {}).length) ? JSON.stringify([Object.entries(look.sliders ?? {}).filter(e => e[1]).sort(), Object.entries(look.colors ?? {}).sort()]) : '');
+// Ce qui change la géométrie du corps (« body ») ou de la tête (« f ») ; le reste n'est que réglage de matière, visible aussitôt sans rien recoudre.
+export const shapeKey = (look, part) => { const l = SLIDERS.filter(s => (s.key.split(':')[1] ?? s.target) === part && look?.sliders?.[s.id]); return l.length ? JSON.stringify(l.map(s => [s.id, look.sliders[s.id]])) : ''; };
 export function formOf(hero, look) {
   const h = HEROES[hero] ?? HEROES.Ashley, key = lookKey(look); if (!key) return { ...h, body: { ...MORPHS[h.morph] }, height: HEIGHT[hero] ?? 170 }; const id = hero + key; if (memo.has(id)) return memo.get(id);
   const o = { ...h, body: { ...MORPHS[h.morph] }, height: HEIGHT[hero] ?? 170, f: { ...h.f }, t: { ...h.t }, eye: { ...h.eye }, brow: [...h.brow], mouth: [...h.mouth], make: [...h.make], fade: [...h.fade], hair: [...h.hair], iris: [...h.iris] };

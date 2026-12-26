@@ -51,7 +51,7 @@ export { armPoint };
 const noise = (x, y, z) => Math.sin(x * 61 + 1.3 * Math.sin(y * 47 + z * 23)) * Math.sin(y * 71 + 1.7 * Math.sin(x * 39 - z * 51)) * Math.sin(z * 57 + x * 31);
 // Plis : diagonales aux articulations, plus calmes ailleurs.
 export const crease = (q, k = 1) => {
-  const at = (c, w, v) => Math.exp(-(((v - c) / w) ** 2)), arm = q.arm > 0.01, e = arm ? at(0.272, 0.05, q.u) + 0.55 * at(0.47, 0.035, q.u) + 0.5 * at(0.02, 0.04, q.u) : q.y < 0.95 ? at(0.49, 0.055, q.y) + 0.7 * at(0.17, 0.05, q.y) + 0.6 * at(0.85, 0.035, q.y) : 0.8 * at(1.045, 0.045, q.y);
+  const at = (c, w, v) => Math.exp(-(((v - c) / w) ** 2)), arm = q.arm > 0.01, e = arm ? at(0.272, 0.05, q.u) + 0.55 * at(0.47, 0.035, q.u) + 0.12 * at(0.02, 0.04, q.u) : q.y < 0.95 ? at(0.49, 0.055, q.y) + 0.7 * at(0.17, 0.05, q.y) + 0.6 * at(0.85, 0.035, q.y) : 0.8 * at(1.045, 0.045, q.y);
   const n = noise(q.x * 0.35, q.y * 0.35, q.z * 0.35), t = arm ? q.u * 125 + q.w * 45 : q.y * 120 + q.x * 38 * q.s + q.z * 30, w = Math.sin(t + 2 * n), ridge = w > 0 ? w * w : -0.35 * w * w;
   return k * (0.0042 * e * ridge * (0.55 + 0.45 * n) + 0.0009 * noise(q.x * 0.4, q.y * 0.25, q.z * 0.4));
 };
@@ -192,7 +192,7 @@ export class Tailor {
     for (let v = 0; v < n; v++) {
       const x = f.pos[v * 3], y = f.pos[v * 3 + 1], z = f.pos[v * 3 + 2];
       if (f.bind === 'auto') { const [p, k] = nearest(x, y, z); for (let c = 0; c < 4; c++) { si[v * 4 + c] = p.si[k * 4 + c]; sw[v * 4 + c] = p.sw[k * 4 + c]; } } else if (typeof f.bind === 'function') write(si, sw, v, f.bind(x, y, z)); else { si[v * 4] = BONE[f.bind]; sw[v * 4] = 1; }
-      if (f.warp) write(wi, ww, v, f.warp(x, y, z)); mat[v * 4] = f.slot; mat[v * 4 + 1] = f.mat; mat[v * 4 + 2] = f.pat; mat[v * 4 + 3] = f.trim; edge[v * 4] = f.edge ? f.edge[v] : 0; edge[v * 4 + 1] = f.edge ? f.tw : 0; edge[v * 4 + 2] = f.edge ? f.stitch : 0;
+      if (f.warp) write(wi, ww, v, f.warp(x, y, z)); mat[v * 4] = f.slot; mat[v * 4 + 1] = f.mat; mat[v * 4 + 2] = f.pat; mat[v * 4 + 3] = f.trim + 0.25; edge[v * 4] = f.edge ? f.edge[v] : 0; edge[v * 4 + 1] = f.edge ? f.tw : 0; edge[v * 4 + 2] = f.edge ? f.stitch : 0;
       if (f.sway) { sway[v * 2] = f.sway[v * 2]; sway[v * 2 + 1] = f.sway[v * 2 + 1]; }
     }
     return { pos: f.pos, nor: f.nor, rest: Float32Array.from(f.pos), mat, edge, sway, uv, si, sw, wi, ww, idx: f.idx, n };

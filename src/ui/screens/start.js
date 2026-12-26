@@ -51,7 +51,7 @@ export const title = {
 // Ce qu'on veut savoir de la recherche avant d'y descendre : en cours, puis achevé.
 function labs(ui) { const { RESEARCH = [], researchState } = meta('research'); if (!researchState) return t('menu.research.x', { n: 0 }); const all = RESEARCH.map(r => researchState(ui.app.profile, r.id).state), run = all.filter(s => s === 'active').length; return run ? t('menu.research.run', { n: run }) : t('menu.research.x', { n: all.filter(s => s === 'done').length }); }
 
-const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'market', 'wardrobe', 'photo', 'codex', 'records', 'options', 'save'];
+const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'market', 'wardrobe', 'creator', 'photo', 'codex', 'records', 'options', 'save'];
 export const menu = {
   id: 'menu', title: 'menu.title', cls: 'clear',
   view(ui, p) {

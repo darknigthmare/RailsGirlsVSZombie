@@ -13,6 +13,8 @@ import { ahead, mature, costumes, poses, expressions, hairs, list, signatures, l
 import { SETS } from '../sets.js';
 import { FILTERS, filterOf } from '../filters.js';
 import { DEFAULT_LIGHTS, boundView } from '../stage.js';
+import { drawn } from '../../meta/form.js';
+import { calledIn } from './creator.js';
 
 export const COLORS = ['primary', 'secondary', 'border', 'metal', 'pattern', 'glow'], SAVED = 20;
 const SWATCH = ['#e8afd0', '#56603f', '#f4efe2', '#c9ccd2', '#403449', '#ffcc66'];
@@ -47,7 +49,7 @@ const heroes = value => Object.values(bible.heroes).map(x => h`<option ${x.name 
 
 export const wardrobe = {
   id: 'wardrobe', title: 'menu.wardrobe', cls: 'sides',
-  enter(ui, p) { p.hero ??= ui.app.options.hero; if (!p.look) open(ui, p); },
+  enter(ui, p) { p.hero ??= ui.app.options.hero; if (!p.look) open(ui, p); else p.look = { ...p.look, form: lookOf(ui.app, p.hero).form }; }, // au retour du créateur, l'apparence a pu changer
   stage(ui, p) {
     const view = p.face ? { yaw: 0.25, pitch: 0.02, dist: 1.5, y: 1.5, fov: 34 } : { yaw: 0.3, pitch: 0.03, dist: 4.3, y: 1, fov: 32 };
     return { kind: 'pilot', set: p.set ?? 'theatre', margin: beside(ui.app.options, 320), viewKey: 'dress' + (p.face ? 'face' : ''), glide: true, view, list: [{ hero: p.hero, look: p.look, pose: p.pose ?? null, aim: !!p.drive }] };
@@ -81,9 +83,9 @@ export const wardrobe = {
   },
   sheet(ui, p, w) {
     const c = bible.costumes[p.look.costume], own = has(ui, 'costumes', c.id), hair = p.look.hair, hairOk = !hair || has(ui, 'hair', hair), x = traits(c.id), now = lookOf(ui.app, p.hero), key = l => JSON.stringify([l.costume, l.hair, l.colors]), same = key(now) === key(p.look), fav = w.fav.includes(c.id);
-    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${p.said?.id === c.id && p.said.hero === p.hero && h`<p class="quote" role="status">${p.said.text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}<p class="note">${t('dress.nobonus')}</p>
+    return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${p.said?.id === c.id && p.said.hero === p.hero && h`<p class="quote" role="status">${p.said.text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}${drawn(p.look.form) && h`<p class="note">${t('creator.worn', { name: calledIn(p.hero, p.look.form) })}</p>`}<p class="note">${t('dress.nobonus')}</p>
       ${own && hairOk && has(ui, 'heroes', p.hero) ? button('take', t(same ? 'dress.worn' : 'dress.take', { name: p.hero }), { cls: 'go', off: same }) : h`<p class="warn">${t('dress.trying')}</p>`}
-      <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}</div>
+      <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}${button('form', t('creator.link'), { cls: 'ghost small' })}</div>
       ${!own && buyBox(ui, 'costumes', c.id)}${hair && !hairOk && h`<h3>${bible.hair[hair]?.name}</h3>${buyBox(ui, 'hair', hair)}`}`;
   },
   // S'arrêter un instant sur une tenue suffit à la coudre : le clic la pose aussitôt.
@@ -97,8 +99,9 @@ export const wardrobe = {
     random(ui, a, el, p) { const all = filtered(ui, p), mine = all.filter(c => has(ui, 'costumes', c.id)), l = (mine.length > 1 ? mine : all).filter(c => c.id !== p.look.costume); if (l.length) wardrobe.on.wear(ui, l[Math.floor(Math.random() * l.length)].id, el, p); },
     fav(ui, id) { const l = store(ui).fav, i = l.indexOf(id); if (i < 0) l.push(id); else l.splice(i, 1); ui.app.profile.save(); ui.draw(); },
     keep(ui, a, el, p) { const w = store(ui); if (w.saved.length >= SAVED) return; w.saved.push({ hero: p.hero, costume: p.look.costume, hair: p.look.hair, colors: p.look.colors }); ui.app.profile.save(); ui.toast(t('dress.kept'), 'good'); ui.draw(); },
-    load(ui, i, el, p) { const s = store(ui).saved[i]; p.hero = s.hero; p.look = { costume: s.costume, hair: s.hair, colors: s.colors, level: levelFor(ui.app.options, s.costume) }; wardrobe.redo(ui, p); }, drop(ui, i) { store(ui).saved.splice(Number(i), 1); ui.app.profile.save(); ui.draw(); },
+    load(ui, i, el, p) { const s = store(ui).saved[i]; p.hero = s.hero; p.look = { costume: s.costume, hair: s.hair, colors: s.colors, form: lookOf(ui.app, s.hero).form, level: levelFor(ui.app.options, s.costume) }; wardrobe.redo(ui, p); }, drop(ui, i) { store(ui).saved.splice(Number(i), 1); ui.app.profile.save(); ui.draw(); },
     take(ui, a, el, p) { Object.assign(ui.app.profile.data.heroes[p.hero], { costume: p.look.costume, hair: p.look.hair, colors: p.look.colors }); ui.app.profile.save(); ui.app.dress(); ui.toast(t('dress.taken', { name: p.hero }), 'good'); ui.draw(); },
+    form(ui, a, el, p) { const { costume, hair, colors, level } = p.look; ui.go('creator', { hero: p.hero, outfit: { hero: p.hero, look: { costume, hair, colors, level } } }); },
     shoot(ui, a, el, p) { ui.go('photo', { hero: p.hero, look: p.look }); },
     input(ui, k, v, el, p) {
       const [a, b] = k.split(':'); if (a === 'hero') { p.hero = v; open(ui, p); wardrobe.redo(ui, p); } else if (a === 'f') { p.f[b] = v; ui.draw(); }
