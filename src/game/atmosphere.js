@@ -37,7 +37,7 @@ const ease = k => k * k * (3 - 2 * k), late = k => ease(clamp((k - 0.62) / 0.38)
 const LATE = new Set(['rain', 'hail', 'snow', 'ash', 'sand', 'fog', 'bank', 'frost', 'lens', 'mix', 'blow', 'ember', 'bolts']), OMEN = 40, FAR = 30000, NEAR = 6500, GONE = -14000;
 function blend(from, to, k) { const o = {}; for (const n of Object.keys(CALM)) { const q = LATE.has(n) && to.wall ? late(k) : ease(k); o[n] = Array.isArray(CALM[n]) ? mix3(from[n], to[n], q) : from[n] + (to[n] - from[n]) * q; } return o; }
 
-function begin(S, weather) { S.from = S.now ?? WEATHER_LOOK[weather] ?? CALM; S.weather = weather; S.k = 0; S.start = S.omen > 0.02 ? mix(FAR, NEAR, S.omen) : FAR; S.sign0 = S.omen ?? 0; S.omen = 0; }
+function begin(S, weather) { S.quick = 0; S.pace = 1; S.from = S.now ?? WEATHER_LOOK[weather] ?? CALM; S.weather = weather; S.k = 0; S.start = S.omen > 0.02 ? mix(FAR, NEAR, S.omen) : FAR; S.sign0 = S.omen ?? 0; S.omen = 0; }
 export function setSky(app, day, weather, now) {
   const S = app.climate ??= { k: 1, dayF: day, seen: '', omen: 0, shade: 1, wait: 0 }; if (!WEATHER_LOOK[weather]) weather = 'MET03';
   // Une nouvelle partie part d'un ciel déjà installé.
@@ -45,6 +45,11 @@ export function setSky(app, day, weather, now) {
   S.day = day; if (S.weather !== weather) begin(S, weather); if (now) { S.k = 1; S.from = WEATHER_LOOK[weather]; S.dayF = day; S.omen = 0; S.hour = NaN; S.bow = 0; }
   S.cap = 1; compose(app, 0, now);
 }
+
+// Changement de région en roulant (M007) : le ciel suivant est déjà là, il arrive en deux secondes et le sol suit vite. strike (0 à 1) : la neige qui frappe à la sortie du tunnel, puis se calme en six secondes.
+export function crossSky(app, day, weather, strike = 0) { setSky(app, day, weather); const S = app.climate; S.quick = 2; S.pace = 7; S.burst = strike * (app.options?.clear ? 0.4 : 1); }
+const BLAST = { snow: 1, blow: 0.9, storm: 1.6, fog: 0.03, bank: 0.35, frost: 0.8, curtain: 0.8 };
+function blast(W, b) { for (const k in BLAST) W[k] = Math.max(W[k], W[k] + (BLAST[k] - W[k]) * b); return W; }
 
 // Usure du décor, de 0 (jour 1) à 1 : les jours passent, les générateurs tombent. Les cartes s'en servent pour leurs trois états.
 export function wearOf(game) { if (!game?.day) return 0; if (game.decor?.wear !== undefined) return game.decor.wear; const gens = game.gens ?? [], down = gens.filter(g => g.hp <= 0).length; return clamp((game.day - 1) / 8 * 0.8 + (gens.length ? down / gens.length : 0) * 0.45); }
@@ -57,7 +62,7 @@ function turn(S, light, dt, now) {
 
 // Applique la météo du moment, l'heure et le ciel de la carte à toutes les lumières.
 function compose(app, dt, now) {
-  const S = app.climate, M = { ...DEFAULTS, ...app.world?.sky }, g = app.game, sky = app.sky, u = sky.uniforms, map = app.mapId ?? 'M001', W = S.now = blend(S.from, WEATHER_LOOK[S.weather], S.k), indoor = !!M.indoor, soft = app.options.clear ? 0.5 : 1; sky.camera = app.camera ?? sky.camera; sky.driven = true;
+  const S = app.climate, M = { ...DEFAULTS, ...app.world?.sky }, g = app.game, sky = app.sky, u = sky.uniforms, map = app.mapId ?? 'M001', W = S.now = blast(blend(S.from, WEATHER_LOOK[S.weather], S.k), S.burst ?? 0), indoor = !!M.indoor, soft = app.options.clear ? 0.5 : 1; sky.camera = app.camera ?? sky.camera; sky.driven = true;
   // L'heure. Le jour fractionnaire choisit la palette de signature de la carte.
   const goal = goalHour(g, map, app.options); if (goal.drift && Number.isFinite(S.hour)) goal.hour = Math.max(goal.hour, S.hour); S.hour = now ? goal.hour : stepHour(S.hour, goal, dt); const run = g?.phase === 'combat' && g.left !== undefined ? 0.9 * clamp(g.dayTime / Math.max(1, g.dayTime + g.left)) : g?.phase === 'shop' ? 0.92 : 0, dg = S.day + run; S.dayF = now ? dg : S.dayF + (dg - S.dayF) * Math.min(1, dt * 0.25);
   const H = heavens(map, S.hour), e = H.sun.elevation, L0 = horizonLight(e, H.moon.lit), lumi = 0.25 + 1.6 * L0;
@@ -120,13 +125,13 @@ export function stepAtmosphere(app, dt, step) {
   const { options, sky } = app, S = app.climate, t = app.time, g = app.game, u = sky.uniforms; if (!S) return;
   // À la boutique, on voit déjà venir le ciel du lendemain, sans qu'il arrive.
   if (g?.phase === 'shop' && g.nextWeather && g.day < g.lastDay && WEATHER_LOOK[g.nextWeather] && S.weather !== g.nextWeather) { begin(S, g.nextWeather); S.cap = 0.34; }
-  if (S.k < S.cap) S.k = Math.min(S.cap, S.k + step / WEATHER_LOOK[S.weather].seconds); 
+  if (S.k < S.cap) S.k = Math.min(S.cap, S.k + step / (S.quick || WEATHER_LOOK[S.weather].seconds)); if (S.burst) S.burst = S.burst < 0.02 ? 0 : S.burst * Math.exp(-step / 2.2); 
   // La composition (air, palettes, front) coûte environ une milliseconde de calcul : vingt fois par seconde suffisent, tout y est lent.
   const rainBefore = S.now?.rain ?? 0; if ((S.since = (S.since ?? 1) + step) >= 0.05) { compose(app, S.since, false); S.since = 0; }
   const M = S.map, W = S.now, indoor = !!M.indoor, soft = options.clear ? 0.5 : 1;
   // Mémoire : l'eau monte en quinze secondes et met des jours à partir, plus vite au soleil et au vent ; la neige et la cendre s'entassent, puis fondent ou se lavent.
   const dry = 1 + 1.6 * clamp(S.light.force / 3) * W.sun + W.storm * 0.4, goal = memory(W), pace = { uWet: [15, 170 / dry], uSnow: [45, 110], uAsh: [50, 260], uSand: [40, 300] }, wash = 1 + W.rain * 6;
-  for (const k of Object.keys(pace)) { const v = G[k], up = goal[k] > v.value; v.value += (goal[k] - v.value) * Math.min(1, step / pace[k][up ? 0 : 1] * (up || k === 'uWet' ? 1 : wash)); if (v.value < 0.002) v.value = 0; }
+  for (const k of Object.keys(pace)) { const v = G[k], up = goal[k] > v.value; v.value += (goal[k] - v.value) * Math.min(1, step * (S.pace ?? 1) / pace[k][up ? 0 : 1] * (up || k === 'uWet' ? 1 : wash)); if (v.value < 0.002) v.value = 0; }
   if (goal.uSnow < G.uSnow.value) G.uWet.value = Math.min(1, G.uWet.value + step * G.uSnow.value * 0.02);
   G.uDamage.value += (wearOf(g) - G.uDamage.value) * Math.min(1, (step || 0) * 0.8); if (g?.phase === 'construction') G.uDamage.value = wearOf(g);
   // Un seul vent, celui des fumées (app.fx.wind) : pluie, neige, nuages, brume et tissus le suivent.
