@@ -124,7 +124,7 @@ export function pbr(opts = {}, detail = {}) {
         float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
         ${meso ? `// Ce que l'œil voit à quinze mètres : ondulation de la pose, auréoles et coulures qui descendent des appuis. Le grain fin, lui, ne se lit que de près.
         {float side=1.-smoothstep(.35,.7,abs(wn.y)),m0=n3(vW*vec3(1.05,.8,1.05)),m1=n3(vW*2.6+4.);float raw=smoothstep(.3,.75,roughness);gMeso=(m0*.62+m1*.38-.5)*mix(.45,1.,side)*raw;float along=abs(wn.x)>abs(wn.z)?vW.z:vW.x,run=n2(vec2(along*2.3,vW.y*.16+7.))*.6+n2(vec2(along*6.1,vW.y*.22))*.4;
-        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.42*uP.z*2.2-.17*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
+        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.75*uP.z*2.2-.34*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
         gWet=mix(min(uWet,.14),uWet,gOut)*uP2.x*(.45+.55*upN);
         ${color}
         ${fine && !matter ? MICRO : ''}
@@ -153,7 +153,7 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
-        ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.06*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
+        ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.13*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD*uLook.x);' : ''}
         // Relief plus fin que le pixel (fissure, gravier) : il élargit le reflet au lieu de semer des points brillants colorés.
         {vec3 nx=dFdx(normal),ny=dFdy(normal);roughnessFactor=sqrt(sqrt(pow(roughnessFactor,4.)+min(.3*(dot(nx,nx)+dot(ny,ny)),.3)));}

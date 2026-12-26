@@ -33,6 +33,29 @@
 - **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
 - **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
 
+### Les douze techniques demandées
+
+État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre chaque effet en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
+
+| Technique | Ce qui existe | Qualités | Preuve |
+|---|---|---|---|
+| Relief (normal maps) | Pentes cuites dans chaque matière, plus une ondulation de pose lisible à quinze mètres | Toutes | A |
+| Occlusion ambiante | Creux cuits partout ; occlusion à l'écran à partir de la Moyenne | Toutes | B |
+| Bruit procédural | Grain, usure, coulures et auréoles calculés, sans image externe | Toutes | C |
+| Autres motifs (rugosité, creux, hauteur) | Cuits au chargement avec le relief ; l'eau de pluie suit les creux | Toutes | A et C |
+| Ombres directionnelles douces | Basse : neuf points pesés. Ensuite : pénombre qui s'élargit avec la distance | Toutes | D |
+| Diffusion sous la surface | Peau des infectés et feuillage ; morceau commun prêt pour les héroïnes, **pas encore branché** | Toutes | E |
+| Réflexion plane | Sol mouillé et eau, avec flou selon la rugosité | Toutes | F |
+| Caustiques | Fond de l'eau, murs, piliers et plafonds proches | Toutes | G |
+| Brume volumétrique | Basse : couches analytiques et cônes de lumière. Ensuite : volume éclairé | Toutes, volume dès la Moyenne | H |
+| Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
+| Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
+| Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+
+Lisibilité constatée à distance de jeu : nette pour A, F, G, H, I, J et K ; discrète pour B, C, D et E, qui se lisent surtout de près. À renforcer si l'œil ne les cherche pas.
+
+Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
+
 ## Ciel et nuages volumétriques
 
 Le ciel est un personnage : il annonce la suite.

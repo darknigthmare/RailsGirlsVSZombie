@@ -64,7 +64,7 @@ export class Post {
       const n = this.chain.length, d = this.down.uniforms, u = this.up.uniforms; let from = image; for (let i = 0; i < n; i++) { d.tColor.value = from; d.uFirst.value = i ? 0 : 1; draw(r, this.down, this.chain[i][0]); from = this.chain[i][0].texture; }
       for (let i = n - 2; i >= 0; i--) { u.tColor.value = i === n - 2 ? this.chain[i + 1][0].texture : this.chain[i + 1][1].texture; u.tBase.value = this.chain[i][0].texture; u.uMix.value = 0.85; draw(r, this.up, this.chain[i][1]); } g.tBloom.value = this.chain[0][n > 1 ? 1 : 0].texture;
     }
-    g.uBloom.value = this.down ? 0.32 * c.bloomPower : 0; g.tColor.value = image; g.tRays.value = this.half?.texture ?? null; g.uRays.value = shine; g.uTime.value = t % 1000; draw(r, this.grade, null); r.shadowMap.autoUpdate = true; this.fresh = false; this.passes = counter.passes;
+    g.uBloom.value = this.down ? 0.55 * c.bloomPower : 0; g.tColor.value = image; g.tRays.value = this.half?.texture ?? null; g.uRays.value = shine; g.uTime.value = t % 1000; draw(r, this.grade, null); r.shadowMap.autoUpdate = true; this.fresh = false; this.passes = counter.passes;
   }
   drop() { for (const o of [this.target, this.target?.depthTexture, this.half, this.mixed, ...(this.past ?? []), ...(this.extra ?? []), ...(this.chain ?? []).flat()]) o?.dispose(); }
   free() { this.drop(); this.target = this.half = this.mixed = this.past = this.extra = this.chain = null; this.screen?.dispose(); this.volume?.dispose(); for (const o of this.light ?? []) o.dispose(); for (const k of ['rays', 'compose', 'taa', 'meter', 'blur', 'dof', 'down', 'up']) this[k]?.dispose(); }
