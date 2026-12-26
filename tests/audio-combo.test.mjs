@@ -7,10 +7,10 @@ import { TRACKS } from '../src/audio/tracks.js';
 import { COMBO, tierOf, bar, comboBar, comboKeys, barTime, keyOf, rateOf } from '../src/audio/compose.js';
 import { COMBO_MIX } from '../src/audio/music.js';
 import { measure } from '../tools/qa/measure.mjs';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 
 const world = (more = {}) => ({ phase: 'combat', day: 4, lastDay: 10, left: 90, time: 0, hero: 'Ashley', weapon: 'W001', weather: 'MET02', combo: 0, gun: { heat: 0 }, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: [{ id: 'GEN01', slot: 0, x: 2, z: -8, hp: 100, max: 100, off: 0 }], foes: [], map: { obstacles: [] }, ...more });
-const boot = (quality = 1) => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const boot = (quality = 1) => { const c = fake(), s = steady(new Sound()); s.start({ context: c, worker: false, quality }); return { c, s }; };
 const ready = (s, id) => { const tr = TRACKS[id]; for (const k of [...s.player.load(id), ...comboKeys(tr)]) s.bank.now(k); };
 const LEVELS = [0.62, 0.95, 0.9, 0.62, 0.95];
 // Une mesure rendue à plat : cinq couches au complet, plus les parties du combo jusqu'au palier voulu.
