@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { G, pbr } from './env.js';
 import { LENS, due } from './stream/layers.js';
+import { SOIL, SPOT_PARS, SPOT_COLOR, TREAD, TREAD_PARS, TREAD_COLOR } from './soil.js';
 
 // Asphalte usé, fissures, marquage et ballast de M001. Variables à remplir : diffuseColor, gDetail, ballast (0..1 : pas de flaque), big.
 export const STREET = /* glsl */`
@@ -24,14 +25,14 @@ const BLANK = new T.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = tr
 export class Ground {
   // polish (0 à 1) : sol ciré qui reflète même à sec. puddles (0 à 1) : place laissée aux flaques. crack : fissures avec l'usure du décor.
   constructor({ parent, root, renderer, quality, surface = '', color = 0x3b3c40, roughness = 0.88, size: span = 260, y = 0, key = 'ground', polish = 0, puddles = 1, crack = 0 }) {
-    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; const q = quality, size = [320, 576, 1024][q];
+    this.scene = parent; this.root = root; this.renderer = renderer; this.quality = quality; this.polish = polish; this.room = puddles; const q = quality, size = [320, 576, 1024][q];
     this.mirror = new T.WebGLRenderTarget(size, Math.round(size * 0.5625), { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.mirrorCam = new T.PerspectiveCamera(); this.mirrorMatrix = new T.Matrix4();
     this.sharers = [];
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
-      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
-      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.;vec2 gRip;
+      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, ...SOIL, ...TREAD, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
+      pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.,gFlow=0.,gStone=0.;vec2 gRip;${SPOT_PARS}${TREAD_PARS}
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
         float ballast=0.,big=fbm2(vW.xz*.11+2.);
@@ -41,22 +42,25 @@ export class Ground {
           float rag=smoothstep(.12,.5,c3+(fbm2(vW.xz*1.3)-.5)*.5)*(1.-c1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.08,.058)*(.6+.9*n2(vW.xz*7.)),rag*.55*(1.-ballast)*uFoot.w);gDetail=mix(gDetail,n2(vW.xz*11.),rag*.4*uFoot.w);diffuseColor.rgb*=1.-.62*gFoot*uFoot.w;}
         // Flaques : elles grandissent avec la pluie.
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
+        // Rigoles : l'eau file en minces filets sinueux vers les bas-côtés tant qu'il pleut.
+        if(uRain>.05){float rz=vW.z/3.7+(fbm2(vW.xz*vec2(.22,.13)+3.)-.5)*1.5,rc=floor(rz),ro=abs(fract(rz)-.5-(h11(rc+7.)-.5)*.5)*3.7,rw=.05+.11*n2(vec2(vW.x*.5,rc*9.));float rill=smoothstep(rw+max(fwidth(ro),.015),rw*.4,ro)*step(.35,h11(rc+2.))*smoothstep(3.,8.,abs(vW.x))*smoothstep(.05,.5,uRain)*(1.-ballast)*gOut*step(.9,${puddles.toFixed(2)});
+          gFlow=rill*(1.-gPud);gPud=max(gPud,rill*.8);}
         gRip=uRain*gPud*(ripple(vW.xz,1.6)+ripple(vW.xz+5.,2.9))*smoothstep(26.,4.,distance(cameraPosition,vW))*smoothstep(.08,.02,max(fwidth(vW.x),fwidth(vW.z)));
-        gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud;
-        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gPol=${polish.toFixed(2)}*(1.-ballast);
+        gRip+=.004*vec2(sin(vW.x*9.+uTime*2.),cos(vW.z*8.+uTime*1.7))*gPud+gFlow*.05*(vec2(n2(vec2(vW.x*7.-sign(vW.x)*uTime*5.,vW.z*16.)),n2(vec2(vW.x*7.-sign(vW.x)*uTime*5.+9.,vW.z*16.)))-.5);${SPOT_COLOR}
+        gDetail=mix(gDetail,.5,gPud);diffuseColor.rgb*=1.-.6*gPud;gWet=max(gWet,gPud);gBig=big;gStone=ballast;gPol=${polish.toFixed(2)}*(1.-ballast);
         float sd=distance(vW.xz,uScorch.xy),sr=uScorch.z;gHot=0.;
         if(sr>0.){float sc=smoothstep(sr,sr*.35,sd+fbm2(vW.xz*1.5)*2.);diffuseColor.rgb*=1.-.88*sc;gHot=sc*uScorch.w*smoothstep(.5,.7,fbm2(vW.xz*1.1+4.));}`,
-      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;',
-      emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35);',
+      rough: 'roughnessFactor=mix(roughnessFactor,.04,gPud);gD*=1.-gPud;gV*=1.-gPud;gWet*=1.-.85*gStone;roughnessFactor=max(roughnessFactor,.8*gStone);' + TREAD_COLOR,
+      emissive: 'totalEmissiveRadiance+=gHot*vec3(5.,1.1,.35)+gArc*(1.-.8*gCov);',
       patch: s => {
         s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
           {vec4 mp=uMirror*vec4(vW,1.);vec2 uv=mp.xy/mp.w;vec3 v=normalize(cameraPosition-vW);
-          float fres=.03+.97*pow(1.-max(v.y,0.),5.);float film=gWet*(1.-gPud)*.55;
-          float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,gBig));uv+=gRip*.18+(gDetail-.5)*.05*max(film,wax*.35)*vec2(.4,1.);
+          float fres=.03+.97*pow(1.-max(v.y,0.),5.);float film=gWet*(1.-gPud)*.55*(1.-.9*gStone); // le ballast mouillé brille par éclats, il n'est pas un miroir
+          float wax=gPol*(1.-gPud)*(1.-gCov)*(1.-uDamage*.45*smoothstep(.4,.7,gBig));uv+=gRip*.18+clamp(gDetail-.5,-.5,.5)*.05*max(film,wax*.35)*vec2(.4,1.);
           float lod=mix(uMips*mix(.62,.34,wax),.4,gPud);
           // Le reflet est lu à la finesse que le pixel peut montrer : une ride plus petite que lui étale le reflet, elle ne le crible pas de points colorés.
           vec2 rx=dFdx(uv),ry=dFdy(uv);lod=clamp(.5*log2(max(max(dot(rx,rx),dot(ry,ry)),1e-12))+uMips+3.,lod,max(lod,uMips*.62));
-          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);
+          vec3 r=textureLod(tMirror,uv,lod).rgb;float amt=clamp(max(gPud*(1.-gCov)*(fres*1.5+.10),max(film*(fres*1.7+.045),wax*(fres*1.6+.07))),0.,1.);r=mix(r,vec3(1.,.09,.08)*(dot(r,vec3(.35,.5,.3))+.02),gDye*.85); // le sang teinte le reflet : c'est lui qu'on voit la nuit
           outgoingLight=mix(outgoingLight,r,amt);}
           #include <opaque_fragment>`);
       }

@@ -9,6 +9,7 @@ import { NOISE } from '../glsl.js';
 import { Ground } from '../ground.js';
 import { Kit, seeded } from '../kit.js';
 import { materials, neon } from './stuff.js';
+import { bakery } from '../matter/bake.js';
 
 // Flammes et fumées fixes du décor : un seul appel de dessin pour toutes. list : [x, y, z, taille, fumée ? 1 : 0, éteinte au départ ? 1 : 0].
 export class Flames {
@@ -30,6 +31,8 @@ export class Flames {
 export function placed(kit, x, y, z, ry = 0) { const m = new T.Matrix4().makeRotationY(ry).setPosition(x, y, z), o = Object.create(kit); o.add = (g, mat, ...r) => { kit.add(g, mat, ...r); kit.sets.get(mat).at(-1).applyMatrix4(m); return o; }; return o; }
 // Foule lointaine : silhouettes hors de portée, animées par la carte graphique. place(i, random) → [x, y, z].
 export function crowd(root, count, place, seed = 77) {
+  // Deux triangles par silhouette : la foule grossit avec la qualité, jusqu'aux 2 000 de la page 19.
+  count = Math.min(2000, Math.round(count * [1, 1.6, 2.9][Math.min(2, bakery.quality)]));
   const R = seeded(seed), g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1.1, 2).translate(0, 1, 0)), a = new Float32Array(count * 4); for (let i = 0; i < count; i++) a.set([...place(i, R), R()], i * 4); g.setAttribute('aPos', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = count;
   const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...G },
     vertexShader: 'attribute vec4 aPos;uniform float uTime;varying vec2 q;varying vec3 w;varying float s;void main(){s=aPos.w;q=position.xy;float t=uTime*(.7+s*.6)+s*60.;vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-aPos.xyz));float h=.88+.24*fract(s*17.);w=aPos.xyz+r*(position.x+sin(t)*.09*position.y)*h+vec3(0.,position.y*h+abs(sin(t))*.05,0.)+vec3(sin(t*.31),0.,cos(t*.27))*.5;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',

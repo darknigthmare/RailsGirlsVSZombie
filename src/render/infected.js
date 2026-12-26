@@ -107,7 +107,7 @@ export class Horde {
     e.reset = () => {
       r.list.forEach((b, i) => { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(e.base[i]); }); holder.rotation.set(0, 0, 0); holder.visible = true; mesh.visible = true; mesh.geometry = e.s.geometry; mesh.castShadow = true; const q = Math.random();
       u.uState.value.set(0, 1, 0, q); u.uSign.value.set(0, 0, 0, 0); u.uMore.value.set(0, S.torn ?? 0.25 + q * 0.6, S.clean ? 0.15 : 0.8 + q * 0.4, 0); u.uStain.value.set(...stains(S, m => (q * m) % 1)); u.uEdge.value.setRGB(3, 0.5, 0.08); const l = 0.78 + ((q * 7.7) % 1) * 0.4, c = ((q * 5.3) % 1 - 0.5) * 0.16; u.uCloth.value.setRGB(l + c, l, l - c);
-      e.flinch = 0; e.springs = {}; e.fix = null; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
+      e.flinch = 0; e.struck = null; e.springs = {}; e.fix = null; e.feet = null; e.warded = 0; e.wardAt = undefined; e.twist = e.buckle = 0; e.pvx = e.pvz = e.py = e.pvy = e.ph = undefined; e.flare = 1; e.mix = 1; e.mode = undefined; e.oldY = undefined; e.broken = {}; e.lodOn = 0; e.graft?.removeFromParent(); e.graft = null; e.grafted = undefined; for (const x of Object.values(e.extras)) x.visible = false; e.far = 0;
     };
     e.reset(); if (s.fit === undefined) { calibrate(e, (o, dt, t) => (BEASTS[S.kind] ?? human)(o, dt, t, this)); e.reset(); } return e;
   }
@@ -171,7 +171,7 @@ export class Horde {
   // Os d'une partie nommée par la simulation.
   boneOf(e, id, x = 0) { const S = e.S; if (S.partBones && id in S.partBones) return S.partBones[id]; const m = id.replace(/[LR](?=\d*$)/, c => SWAP[c]); return /^(arm|leg|wing|head)/.test(m) && e.b[m] ? m : null; }
 
-  flinch(foe, d, zone, p) { const e = this.live.get(foe.uid); if (!e) return; if (e.own?.flinch) { e.own.flinch(e, d); return; } e.flinch = Math.min(1, (e.flinch ?? 0) + (foe.max > 500 ? 0.1 : 0.4)); e.flinchSide = Math.sign(d?.x || foe.seed - 0.5); if (!e.simple) strike(e, d, zone, p, foe.max > 500 ? 0.5 : 1); }
+  flinch(foe, d, zone, p) { const e = this.live.get(foe.uid); if (!e) return; if (p) e.struck = { x: p.x - foe.x, y: p.y - (foe.y ?? 0), z: p.z - foe.z, dx: d?.x ?? 0, dz: d?.z ?? -1 }; if (e.own?.flinch) { e.own.flinch(e, d); return; } e.flinch = Math.min(1, (e.flinch ?? 0) + (foe.max > 500 ? 0.1 : 0.4)); e.flinchSide = Math.sign(d?.x || foe.seed - 0.5); if (!e.simple) strike(e, d, zone, p, foe.max > 500 ? 0.5 : 1); }
 
   sever(foe, limb, dir) {
     const e = this.live.get(foe.uid); if (!e || !e.s) return;
@@ -211,8 +211,9 @@ export class Horde {
   // Éclats : glace, cristal ou lambeaux, formes communes.
   shards(e, color, n, soft) {
     const f = e.foe, h = (f.h ?? 1.8) * e.holder.scale.y / (e.size || 1); this.shardGeo ??= {}; const g = (this.shardGeo[color] ??= paint(soft ? new T.IcosahedronGeometry(0.1, 1) : new T.OctahedronGeometry(0.13), color, soft));
-    for (let i = 0; i < n; i++) { const m = new T.Mesh(g, this.pieceMaterial), k = (0.5 + Math.random()) * h / 1.8; m.scale.set(k * (0.6 + Math.random() * 0.6), k * (soft ? 0.7 : 1.4), k * 0.8); m.position.set(f.x + rnd(0.3), 0.2 + Math.random() * h * 0.9, f.z + rnd(0.3)); m.castShadow = true; this.scene.add(m); this.pieces.push({ m, v: new T.Vector3(rnd(3.5), 1.5 + Math.random() * 3.5, rnd(3.5)), spin: new T.Vector3(rnd(8), rnd(8), rnd(8)), life: 3 + Math.random() * 3, drip: 0, dry: !soft }); }
-    if (!soft) this.fx.ice?.({ x: f.x, y: h * 0.5, z: f.z }, 14);
+    for (let i = 0; i < n; i++) { const m = new T.Mesh(g, this.pieceMaterial), k = (0.5 + Math.random()) * h / 1.8; m.scale.set(k * (0.6 + Math.random() * 0.6), k * (soft ? 0.7 : 1.4), k * 0.8); m.position.set(f.x + rnd(0.3), 0.2 + Math.random() * h * 0.9, f.z + rnd(0.3)); m.castShadow = true;
+      const hit = !soft && e.struck, v = new T.Vector3(rnd(3.5), 1.5 + Math.random() * 3.5, rnd(3.5)); if (hit) breakAt(m, v, hit, f, h); this.scene.add(m); this.pieces.push({ m, v, spin: new T.Vector3(rnd(8), rnd(8), rnd(8)), life: 3 + Math.random() * 3, drip: 0, dry: !soft }); }
+    if (!soft) { const p = e.struck; this.fx.ice?.(p ? { x: f.x + p.x, y: p.y, z: f.z + p.z } : { x: f.x, y: h * 0.5, z: f.z }, 14); }
   }
   release(e) { this.scene.remove(e.holder); if (e.free) { e.free(); return; } (this.pool[e.key] ??= []).push(e); }
 
@@ -245,5 +246,10 @@ export class Horde {
   }
   clear() { for (const e of [...this.live.values(), ...this.corpses]) this.release(e); this.live.clear(); this.corpses = []; for (const p of this.pieces) this.scene.remove(p.m); this.pieces = []; this.links.begin(); }
   dispose() { this.gone = true; this.job = null; this.queue = []; this.clear(); for (const l of Object.values(this.pool)) for (const e of l) { e.mesh?.material?.dispose(); e.mesh?.skeleton?.dispose(); } this.pool = {}; this.links.dispose(); this.pieceMaterial.dispose(); for (const g of Object.values(this.shardGeo ?? {})) g.dispose(); for (const s of models.values()) { s.geometry.dispose(); for (const g of s.lods ?? []) g?.dispose(); for (const g of Object.values(s.limbs)) g.dispose(); } models.clear(); }
+}
+// Statue gelée : là où la balle entre, de petits éclats partent vite dans le sens du tir ; plus loin, de gros blocs s'affaissent sur place.
+export function breakAt(m, v, hit, f, h) {
+  const dx = m.position.x - f.x - hit.x, dy = m.position.y - hit.y, dz = m.position.z - f.z - hit.z, l = Math.hypot(dx, dy, dz) || 1, near = Math.exp(-l * 2.6 / Math.max(1, h)), out = 1.5 + 5.5 * near;
+  v.set(dx / l * out + hit.dx * 7 * near + rnd(0.5), dy / l * out * 0.8 + 0.4 + 2.4 * near, dz / l * out + hit.dz * 7 * near + rnd(0.5)); m.scale.multiplyScalar(1.45 - 0.85 * near);
 }
 function paint(g, color, soft) { const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3), mat = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c.toArray(col, i * 3); mat.set(soft ? [0, 0, 0, 1] : [0.12, 0, 0.5, 1], i * 4); } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('aMat', new T.BufferAttribute(mat, 4)); return g; }

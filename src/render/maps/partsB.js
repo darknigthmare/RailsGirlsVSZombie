@@ -2,13 +2,16 @@
 import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { MAPS } from '../../sim/maps/index.js';
-import { G, FOG, pbr, glow } from '../env.js';
+import { G, FOG, pbr, glow as bulb } from '../env.js';
+import { DARK, dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { railKit } from './rail.js';
 import { Ground } from '../ground.js';
 
-export { T, G, FOG, NOISE, Kit, seeded, pbr, glow, railKit };
+export { T, G, FOG, NOISE, Kit, seeded, pbr, railKit };
+// Matière lumineuse d'une ampoule du décor : elle s'éteint avec son coin de rue (soil.js).
+export const glow = (...a) => dims(bulb(...a));
 const obj = new T.Object3D(), DAMP = (a, b, k) => a + (b - a) * k;
 // Additif quand alpha vaut 0, fumée quand il monte : une seule règle de mélange pour tous les effets.
 const PREMUL = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
@@ -132,6 +135,15 @@ export class Place {
   }
   // Pièce qui cède : jour où elle se fissure, jour où elle tombe. fall(node, k) reçoit l'avancement 0..1.
   stage(node, { crack = 4, fall = 7, run }) { this.stages.push({ node, crack, fall, run, k: null }); return node; }
+  // Bassin d'une carte (this.basin) : balles, corps, décharges, froid et feu le touchent. splash() de la carte dit où est l'eau.
+  event(e, game) {
+    const w = this.basin; if (!w) return; w.gore = this.gore; const KIND = { Électricité: 'shock', Plasma: 'shock', Glace: 'cryo', Feu: 'fire' }, wet = (x, z, element, k = 1) => { if (KIND[element]) this.splash(x, z, k, KIND[element]); };
+    if (e.type === 'fire') { w.flash?.(0.9, 0.55, 0.22); if (e.end?.miss && e.end.ground) { this.splash(e.end.x, e.end.z, 1, 'bullet'); if (Math.random() < 0.5) wet(e.end.x, e.end.z, game?.base?.element); } }
+    else if (e.type === 'hit' && !e.area && e.foe) { if (Math.random() < 0.5) this.splash(e.foe.x + (e.d?.x ?? 0) * 0.6, e.foe.z + (e.d?.z ?? 0) * 0.6, 0.7, 'blood'); }
+    else if (e.type === 'death' && e.foe) { this.splash(e.foe.x, e.foe.z, 1.3, 'body'); this.splash(e.foe.x, e.foe.z, 1.4, 'blood'); }
+    else if (e.type === 'explosion') { this.splash(e.x, e.z, Math.min(2.4, (e.r ?? 3) * 0.5), 'body'); wet(e.x, e.z, e.element, Math.min(2, (e.r ?? 3) * 0.5)); }
+    else if (e.type === 'zone' && e.zone) wet(e.zone.x, e.zone.z, e.zone.element, Math.min(2, (e.zone.r ?? 2) * 0.5));
+  }
   // Un objet interactif reste visible tant qu'il existe dans la partie ; à l'atelier il n'y a pas de partie, on le montre.
   alive(game, id) { return !game?.site || !!game.props?.some(p => p.id === id); }
   // Lumière d'ambiance propre à un intérieur, faite de quelques panneaux lumineux : [couleur, puissance, x, y, z, largeur, hauteur].
@@ -228,8 +240,8 @@ export function shafts(list, { dust = 0.6 } = {}) {
 // Halos de lampes : { x, y, z, size, color, power }.
 export function halos(list) {
   const a = [], c = []; for (const s of list) { a.push(s.x, s.y, s.z, s.size ?? 1); const k = new T.Color(s.color); c.push(k.r, k.g, k.b, s.power ?? 1); }
-  const g = instanced(board(), { aA: [4, a], aC: [4, c] }), o = sheet(g, new T.ShaderMaterial({ ...PREMUL, uniforms: G, vertexShader: `attribute vec4 aA,aC;varying vec2 q;
-    varying vec3 c;varying float d;void main(){q=uv*2.-1.;c=aC.rgb*aC.a;vec4 m=viewMatrix*vec4(aA.xyz,1.);d=-m.z;m.xy+=position.xy*aA.w*2.;m.z+=.25;gl_Position=projectionMatrix*m;
+  const g = instanced(board(), { aA: [4, a], aC: [4, c] }), o = sheet(g, new T.ShaderMaterial({ ...PREMUL, uniforms: { ...G, ...DARK }, vertexShader: `attribute vec4 aA,aC;uniform vec4 uDark[12];uniform float uDarks;varying vec2 q;
+    varying vec3 c;varying float d;void main(){q=uv*2.-1.;c=aC.rgb*aC.a;for(int i=0;i<12;i++){if(float(i)>=uDarks)break;if(distance(aA.xz,uDark[i].xy)<uDark[i].z)c*=1.-uDark[i].w;}vec4 m=viewMatrix*vec4(aA.xyz,1.);d=-m.z;m.xy+=position.xy*aA.w*2.;m.z+=.25;gl_Position=projectionMatrix*m;
     }`, fragmentShader: `varying vec2 q;varying vec3 c;varying float d;uniform float uFog;void main(){float r=length(q);if(r>1.)discard;float f=.22*pow(1.-r,2.)+.9*pow(max(0.,1.-r),9.);
     gl_FragColor=vec4(c*f*(.5+uFog*14.)*exp(-d*uFog*.6),0.);}` }), 6);
   o.set = (i, k) => { g.attributes.aC.setW(i, k); g.attributes.aC.needsUpdate = true; }; o.move = (i, x, y, z) => { g.attributes.aA.setXYZ(i, x, y, z); g.attributes.aA.needsUpdate = true; }; return o;
