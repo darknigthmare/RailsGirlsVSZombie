@@ -2,6 +2,7 @@
 // Rien n'est recopié : la liste vient des données, les conditions de gain du catalogue (sourcesOf) ou des exploits (feats.js). Un objet qui arrive dans les données apparaît donc ici tout seul.
 import { bible } from '../sim/core.js';
 import { LEGENDS } from '../data/legends.js';
+import { composed } from '../render/pilots/compose.js';
 import { SKINS, SKIN_FAMILIES, skinById, skinFits } from './skins.js';
 import { met, sourcesOf } from './catalog.js';
 import { FEATS } from './feats.js';
@@ -9,9 +10,9 @@ import { FEATS } from './feats.js';
 const names = Object.values(bible.heroes).map(h => h.name);
 export { LEGENDS, SKINS, SKIN_FAMILIES, skinById, skinFits };
 export const isLegend = id => Object.hasOwn(LEGENDS, id ?? ''), isSkin = id => Object.hasOwn(skinById, id ?? '');
-// Fiche d'une tenue, Legends comprise. Une tenue Legends n'existe que pour son héroïne.
-export const costumeOf = id => (Object.hasOwn(bible.costumes, id ?? '') ? bible.costumes[id] : null) ?? (isLegend(id) ? LEGENDS[id] : null);
-export const suits = (hero, id) => Object.hasOwn(bible.costumes, id ?? '') || (isLegend(id) && LEGENDS[id].hero === hero);
+// Fiche d'une tenue, Legends et tenues composées comprises. Une tenue Legends n'existe que pour son héroïne.
+export const costumeOf = id => (Object.hasOwn(bible.costumes, id ?? '') ? bible.costumes[id] : null) ?? (isLegend(id) ? LEGENDS[id] : null) ?? composed(id);
+export const suits = (hero, id) => Object.hasOwn(bible.costumes, id ?? '') || (isLegend(id) && LEGENDS[id].hero === hero) || !!composed(id);
 export const legendFor = hero => Object.values(LEGENDS).find(l => l.hero === hero) ?? null;
 export const alternates = () => Object.values(bible.weapons).filter(w => w.alt);
 export const heroOfWeapon = w => { const h = w.hero; return bible.heroes[h]?.name ?? (names.includes(h) ? h : names[Number(w.id.slice(1)) - 101]) ?? null; };
