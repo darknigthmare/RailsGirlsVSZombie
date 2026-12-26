@@ -19,7 +19,7 @@ import { SET_W } from './sets.js';
 import { Contact } from './shade.js';
 import { Mirror } from '../decor/mirror.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), m4 = new T.Matrix4(), FAR = 400;
 const FIRST = ['Q01', 'Q05', 'Q15', 'Q17', 'Q28', 'Q04', 'Q02', 'Q13'], SPARE = 'Q01 Q15 Q13 Q17 Q15 Q33 Q28 Q14 Q30 Q35 Q08 Q15 Q11 Q24 Q27 Q32 Q16 Q31 Q35 Q01 Q30 Q33 Q02 Q30 Q18 Q04'.split(' ');
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', ORIGIN = v => ({ x: v.plan.x, y: v.plan.y });
 
@@ -178,7 +178,15 @@ export class Depot {
     for (const o of this.scene.children) if (o.visible && !o.isLight && !keep.has(o)) { o.visible = false; hid.push(o); } SHARED.tMir.value = this.none; v.lights.uMirK.value = 0; const fine = SHARED.uFine.value; SHARED.uFine.value = 0;
     this.pool.plane.constant = -(v.plan.y + 0.012); this.pool.render(this.app.renderer, this.scene, this.camera); for (const o of hid) o.visible = true; SHARED.uFine.value = fine; SHARED.tMir.value = this.pool.target.texture; SHARED.uMir.value.copy(this.pool.matrix); v.lights.uMirK.value = Math.min(1, (v.far - c.h) / 1.5);
   }
-  render() { if (this.waiting.length) this.develop(); this.ground(); this.reflect(); this.lens.render(this.time, !!this.live.length, this.key.target.position); }
+  render() { if (this.waiting.length) this.develop(); this.ground(); this.reflect(); const hid = this.away ? [] : this.cull(), few = this.cam.h > 24 && !this.away ? this.coarse() : []; this.lens.render(this.time, !!this.live.length, this.key.target.position); for (const o of hid) o.visible = true; for (const g of few) g.setDrawRange(0, Infinity); }
+  // Vue d'ensemble : sans les pièces plus petites qu'un pixel.
+  coarse() { const l = new Set(); for (const v of [...Object.values(this.rooms), ...this.extras]) if (v.mesh) l.add(v.mesh.geometry); for (const a of this.actors.values()) l.add(a.fig.mesh.geometry); for (const g of l) if (g.userData.core) g.setDrawRange(0, g.userData.core); return l; }
+  // Les salles hors du cadre, leur brume et leurs habitants ne coûtent rien.
+  cull() {
+    const f = this.frustum ??= new T.Frustum(), b = this.cullBox ??= new T.Box3(), hid = [], off = o => { if (o.visible) { o.visible = false; hid.push(o); } }; f.setFromProjectionMatrix(m4.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert()));
+    const out = {}; for (const [id, v] of Object.entries(this.rooms)) { const p = v.plan; b.min.set(p.x - p.w / 2 - 0.4, p.y - 0.4, -D / 2 - 0.4); b.max.set(p.x + p.w / 2 + 0.4, p.y + H + 0.4, D / 2 + 1); if (out[id] = !f.intersectsBox(b)) off(v.group); }
+    for (const a of this.actors.values()) if (out[a.room]) off(a.fig.mesh); return hid;
+  }
   resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.lens.resize(size2.x, size2.y); this.full = Math.max(51, 50 / a); }
 
   // Portrait d'une figurine, rendu une fois puis gardé en image.

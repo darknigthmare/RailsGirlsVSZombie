@@ -42,17 +42,17 @@ function shape(key, make) { let s = shapes.get(key); if (!s) { let g = make(); i
 
 const mat = new T.Matrix4(), nor = new T.Matrix3(), eul = new T.Euler(), quat = new T.Quaternion(), pos = new T.Vector3(), one = new T.Vector3(), v = new T.Vector3();
 export class Mold {
-  constructor(seed = 1) { this.P = []; this.I = []; this.N = []; this.C = []; this.A = []; this.parts = []; this.boxes = []; this.lamps = []; this.base = null; this.seed = seed; this.spots = []; this.spins = []; this.puffs = []; }
+  constructor(seed = 1) { this.P = []; this.I = []; this.N = []; this.C = []; this.A = []; this.parts = []; this.boxes = []; this.lamps = []; this.base = null; this.seed = seed; this.spots = []; this.spins = []; this.puffs = []; this.tiny = []; }
   rnd() { return hash(++this.seed); }
   // Pose une forme. o : { rx, ry, rz, sx, sy, sz, shade (0 : ne projette pas d'ombre) }.
   put(s, x, y, z, color, m = M.paint, o = {}) {
     eul.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); mat.compose(pos.set(x, y, z), quat.setFromEuler(eul), one.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1)); if (this.base) mat.premultiply(this.base); nor.getNormalMatrix(mat);
-    const c = rgb(color), b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], jit = o.flat ? 1 : 0.93 + 0.14 * this.rnd(), first = this.P.length / 3; for (const i of s.i) this.I.push(first + i);
+    const c = rgb(color), b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], jit = o.flat ? 1 : 0.93 + 0.14 * this.rnd(), first = this.P.length / 3, from = this.I.length; for (const i of s.i) this.I.push(first + i);
     for (let i = 0; i < s.p.length; i += 3) {
       v.set(s.p[i], s.p[i + 1], s.p[i + 2]).applyMatrix4(mat); this.P.push(v.x, v.y, v.z); b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.min(b[2], v.z); b[3] = Math.max(b[3], v.x); b[4] = Math.max(b[4], v.y); b[5] = Math.max(b[5], v.z);
       v.set(s.n[i], s.n[i + 1], s.n[i + 2]).applyMatrix3(nor).normalize(); this.N.push(v.x, v.y, v.z); this.C.push(c[0] * jit, c[1] * jit, c[2] * jit); this.A.push(m[0], m[1], m[2], o.glow ?? m[3]);
     }
-    const e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].sort((a, c) => a - c), thin = this.light || e[2] < 0.14 || e[1] < 0.05 || o.shade === 0 || m[0] === 7 || m[0] === 13 || m[0] === 14 || m[0] === 8; this.boxes.push(thin ? null : b.map((q, i) => (i < 3 ? q + 0.004 : q - 0.004))); this.parts.push([first, this.P.length / 3, e[2], (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, b[3] - b[0], b[4] - b[1], b[5] - b[2]]); return this;
+    const e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].sort((a, c) => a - c), thin = this.light || e[2] < 0.14 || e[1] < 0.05 || o.shade === 0 || m[0] === 7 || m[0] === 13 || m[0] === 14 || m[0] === 8; this.boxes.push(thin ? null : b.map((q, i) => (i < 3 ? q + 0.004 : q - 0.004))); this.parts.push([first, this.P.length / 3, e[2], (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, b[3] - b[0], b[4] - b[1], b[5] - b[2]]); if (e[2] < 0.085 && m[0] !== 7) this.tiny.push([from, this.I.length]); return this;
   }
   // Un groupe tourné ou déplacé : tout ce que pose fn est exprimé dans ce repère.
   at(x, y, z, ry, fn, s = 1) { const old = this.base, m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(s, s, s)); this.base = old ? old.clone().multiply(m) : m; fn(this); this.base = old; return this; }
@@ -99,11 +99,14 @@ export class Mold {
     this.lit = lit; return this;
   }
   // Tableaux prêts à passer d'un Worker à la page.
+  // Les pièces de moins de 8 cm passent en fin d'index : vue d'ensemble, elles font moins d'un pixel et ne sont pas tirées.
+  order() { const I = new Uint32Array(this.I.length); let n = 0, at = 0; for (const [a, z] of this.tiny) { for (let i = at; i < a; i++) I[n++] = this.I[i]; at = z; } for (let i = at; i < this.I.length; i++) I[n++] = this.I[i]; const core = n; for (const [a, z] of this.tiny) for (let i = a; i < z; i++) I[n++] = this.I[i]; return [I, core]; }
   pack() {
+    const [I, core] = this.order();
     const n = this.P.length / 3, spins = this.spins.map(s => { const q = s.mold; q.lit ??= new Uint8Array(q.P.length / 3 * 4).fill(235); return { ...s, mold: undefined, data: q.pack() }; });
-    return { P: Float32Array.from(this.P), N: Int8Array.from(this.N, q => Math.round(q * 127)), C: Uint16Array.from(this.C, q => Math.min(65535, q * 32768)), A: Float32Array.from(this.A), L: this.lit ?? new Uint8Array(n * 4).fill(255), I: Uint32Array.from(this.I), lamps: this.lamps, spots: this.spots, puffs: this.puffs, spins };
+    return { P: Float32Array.from(this.P), N: Int8Array.from(this.N, q => Math.round(q * 127)), C: Uint16Array.from(this.C, q => Math.min(65535, q * 32768)), A: Float32Array.from(this.A), L: this.lit ?? new Uint8Array(n * 4).fill(255), I, core, lamps: this.lamps, spots: this.spots, puffs: this.puffs, spins };
   }
 }
 export function geometryOf(d) {
-  const g = new T.BufferGeometry(), at = (n, a, s, u) => g.setAttribute(n, new T.BufferAttribute(a, s, u)); at('position', d.P, 3); at('normal', d.N, 3, true); at('aCol', d.C, 3, true); at('aMat', d.A, 4); at('aLit', d.L, 4, true); g.setIndex(new T.BufferAttribute(d.I, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  const g = new T.BufferGeometry(), at = (n, a, s, u) => g.setAttribute(n, new T.BufferAttribute(a, s, u)); at('position', d.P, 3); at('normal', d.N, 3, true); at('aCol', d.C, 3, true); at('aMat', d.A, 4); at('aLit', d.L, 4, true); g.setIndex(new T.BufferAttribute(d.I, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.core = d.core; return g;
 }

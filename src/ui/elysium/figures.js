@@ -149,7 +149,7 @@ function sculpt(key, L) {
 }
 export function clearFigures() { for (const g of cache.values()) g.dispose(); cache.clear(); }
 
-const POSE = {
+export const POSE = {
   stand: { armL: [0.05, 0, 0.1], armR: [0.02, 0, -0.1], foreL: [-0.25, 0, 0], foreR: [-0.3, 0, 0], legL: [0, 0, 0.03], legR: [0, 0, -0.03] },
   hip: { hips: [0, 0, 0.05], chest: [0, 0, -0.05], armL: [0.25, 0, 0.55], foreL: [-0.5, -0.3, -1.5], armR: [0.05, 0, -0.1], foreR: [-0.35, 0, 0], legL: [0.03, 0.15, 0.05], legR: [-0.06, 0, -0.05], shinR: [0.1, 0, 0] },
   cross: { armL: [-0.55, 0, 0.12], armR: [-0.6, 0, -0.12], foreL: [-1.35, 0, -1.15], foreR: [-1.4, 0, 1.15], legL: [0, 0, 0.04], legR: [0, 0, -0.04] },
@@ -195,7 +195,7 @@ export const DOING = {
   Q13: { sit: ['sitDrink', 'sitRead', 'sitLean'], stand: ['shift', 'pocket', 'talk'] }, Q15: { sit: ['sitTable', 'sitDrink', 'sitTable'], stand: ['serve', 'drink', 'talk'] }, Q16: { work: ['wipe', 'type'], stand: ['drink', 'cross'] }, Q17: { sit: ['sitCross', 'sitBack', 'sitDrink', 'sitLean', 'sitRead'], stand: ['drink', 'talk', 'shift'] }, Q18: { sit: ['sitRead', 'sitTable'], stand: ['read', 'pocket'], work: ['read'] },
   Q28: { work: ['type'], stand: ['drink', 'pocket', 'shift'] }, Q31: { sit: ['sitDrink', 'sitTable', 'sitCross'], stand: ['serve', 'drink'] }, Q32: { sit: ['sitTable', 'sitLean'] }, Q33: { work: ['bend'], stand: ['pocket', 'shift', 'read'], sit: ['sitBack', 'sitLean', 'sit'] }, Q35: { sit: ['sitBack', 'sitCross', 'sitLean'], stand: ['serve', 'pocket'] }, Q36: { work: ['type'], stand: ['read', 'cross'] }
 };
-const HOLDS = { drink: 'verre', sitDrink: 'verre', serve: 'service', repair: 'marteau', bend: 'clef', wipe: 'chiffon', read: 'livre', sitRead: 'livre', aim: 'arme' };
+export const HOLDS = { drink: 'verre', sitDrink: 'verre', serve: 'service', repair: 'marteau', bend: 'clef', wipe: 'chiffon', read: 'livre', sitRead: 'livre', aim: 'arme' };
 const seated = p => p.startsWith('sit');
 export class Figure {
   constructor(key, look, lights) {
