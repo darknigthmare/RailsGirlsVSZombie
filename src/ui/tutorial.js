@@ -19,7 +19,7 @@ export class Tutorial {
   get learned() { return this.app.options.learned; }
   event(e) { if (this.now?.step.done(this.app.game, e, this.now.memo)) this.finish(); }
   finish() { this.learned[this.now.step.id] = 1; this.app.save(); this.now = null; this.show(''); }
-  show(text) { const n = this.hud.el['h-hint']; n.textContent = text; n.classList.toggle('on', !!text); }
+  show(text) { const n = this.hud.el['h-hint']; n.textContent = text; n.classList.toggle('on', !!text); n.classList.toggle('wait', !!text); this.hud.lowT = 0; }
   frame(s, dt) {
     if (!this.app.options.hints || !['combat', 'boss'].includes(s.phase)) { if (this.now) { this.now = null; this.show(''); } return; }
     if (this.now) { this.now.left -= dt; if (this.now.step.done(s, null, this.now.memo)) this.finish(); else if (this.now.left <= 0) { this.now = null; this.show(''); this.wait = 6; } return; }

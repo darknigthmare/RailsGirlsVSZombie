@@ -9,7 +9,8 @@ import { bible } from '../sim/core.js';
 import { heroId } from '../audio/lines.js';
 import { meta } from './meta.js';
 import { tempoOf } from '../audio/space.js';
-import { spread } from './spread.js';
+import { place } from './spread.js';
+import { fit, halo, lowBox, merge, touching } from './room.js';
 import { captionFor } from '../audio/captions.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
@@ -27,7 +28,7 @@ export class Hud {
       <div class="h-mid"><div class="h-charge" id="h-c"><span></span><div class="bar"><i></i></div></div><div class="h-goal" id="h-goal" hidden></div>
         <div class="h-boss" id="h-boss" hidden><b></b><div class="bar"><i></i></div><small></small></div></div>
       <div class="h-cr"><span id="h-cr"></span><small id="h-crl"></small><b id="h-co"></b></div></header>
-    <div id="h-say" role="status"></div><div id="h-hint" role="status"></div><div id="h-subs"></div><div id="h-edge" aria-hidden="true"></div>
+    <div id="h-say" role="status"></div><div id="h-low"><div id="h-hint" role="status"></div><div id="h-subs"></div></div><div id="h-edge" aria-hidden="true"></div>
     <div class="h-gens" id="h-gens" role="list"></div><div class="h-skills" id="h-skills"></div>
     <div id="cross" aria-hidden="true"><svg viewBox="-90 -90 180 180" fill="none">
       ${ring('x-back', 31)}${ring('x-heat', 31, 'transform="rotate(-90)"')}${ring('x-win', 31, 'transform="rotate(-90)"')}<g id="x-aim"></g><path id="x-lock" d="M-21-21 21 21"/><path id="x-mark" d="M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10"/>
@@ -41,14 +42,14 @@ export class Hud {
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
   mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.classList.add('on', kind); }
-  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
   fly(p, text) { if (!p || p.behind || this.app.options.hud === 'minimal') return; const n = document.createElement('div'); n.className = 'fly'; n.textContent = text; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; this.root.append(n); setTimeout(() => n.remove(), 700); }
   reset() { this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly', this.root).forEach(n => n.remove()); }
 
   // --- Alertes : une flèche au bord, un repère court contre le réticule ------------------------------
   alert({ kind = 'event', label = '', x, y = 2, z, foe = null, seconds = 1.8, level = 'warn' }) {
     if (foe && this.alerts.some(a => a.foe === foe)) return; if (this.alerts.length > 6) this.drop(this.alerts[0]);
-    const n = document.createElement('div'); n.className = 'edge ' + level; n.innerHTML = h`${icon(kind)}<span>${label}</span>`.raw; this.el['h-edge'].append(n); this.alerts.push({ kind, x, y, z, foe, left: seconds, n, level });
+    const n = document.createElement('div'); n.className = 'edge ' + (level === 'danger' ? 'alarm' : level); n.innerHTML = h`${icon(kind)}<span>${label}</span><em></em>`.raw; this.el['h-edge'].append(n); this.alerts.push({ kind, label, x, y, z, foe, left: seconds, n, level });
   }
   drop(a) { a.n.remove(); this.alerts = this.alerts.filter(o => o !== a); }
   // Ancienne porte d'entrée, gardée pour les autres modules : ignorée si l'événement vient d'être annoncé.
@@ -60,7 +61,7 @@ export class Hud {
   // --- Sous-titres et radar des sons -------------------------------------------------------------------
   subtitle({ who = '', text, x = null, seconds = Math.max(2, text.length * 0.065) }) {
     if (!this.app.options.subtitles || !text) return; const last = this.subs.at(-1); if (last && last.text === text && last.left > 0.3) return; const n = document.createElement('p'), dir = x == null ? '' : { left: '◀ ', right: '', front: '' }[this.side(x)], end = x != null && this.side(x) === 'right' ? ' ▶' : '';
-    n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
+    n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; n.className = 'wait'; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); this.lowT = 0; while (this.subs.length > 3) this.subs.shift().n.remove();
   }
   heard(name, x = 0) {
     const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
@@ -97,7 +98,7 @@ export class Hud {
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
     const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
-    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.low(dt); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
@@ -146,15 +147,27 @@ export class Hud {
   // Messages à ne jamais recouvrir. Relevés cinq fois par seconde : lire la mise en page à chaque image coûterait trop.
   blocks(dt) {
     if ((this.blockT = (this.blockT ?? 0) - dt) > 0 && this.held) return this.held; this.blockT = 0.2;
-    return (this.held = ['h-hint', 'h-say', 'h-subs', 'h-boss', 'h-goal', 'h-gens', 'h-skills'].filter(id => id !== 'h-say' || this.el[id].classList.contains('on')).map(id => this.el[id].getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+    return (this.held = [...this.boxes('#h-say.on, #h-hint:not(.wait), #h-c, #h-boss, #h-goal, #h-gens, #h-skills'), ...this.boxes('#h-subs p:not(.wait), #touch.on button:not([hidden]), #mate, .toast')]);
+  }
+  boxes(query) { return $$(query).map(n => n.getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })); }
+  // Aide, sous-titres et annonces : une seule pile, sous le viseur, entre les panneaux du bas. Ce qui n'y tient pas attend son tour au lieu de recouvrir.
+  low(dt) {
+    if ((this.lowT = (this.lowT ?? 0) - dt) > 0) return; this.lowT = 0.2; const { el } = this, w = innerWidth, k = innerHeight, say = el['h-say'], hint = el['h-hint'], on = say.classList.contains('on');
+    // Le viseur suit la main : la pile se règle sur sa hauteur, sans jamais descendre sous le milieu de l'écran. S'il passe sur elle, elle s'efface à moitié.
+    const eye = halo(this.x, Math.min(this.y, k * 0.5), k), roof = Math.max(...this.boxes('#h-c, #h-boss, #h-goal').map(r => r.y + r.h), 0) + 8, box = lowBox(w, k, eye.y + eye.h + 6, this.boxes('#h-gens, #h-skills, #touch.on button:not([hidden]), .toast'), { want: 640 * this.app.options.text / 100 }) ?? { x: 12, w: w - 24, bottom: k - 12, top: eye.y + eye.h };
+    const low = el['h-low'], up = on && say.offsetHeight <= eye.y - 6 - roof; low.style.left = box.x + 'px'; low.style.width = box.w + 'px'; low.style.bottom = k - box.bottom + 'px'; if (on) { const home = up ? this.root : low; if (say.parentNode !== home) home.prepend(say); say.classList.toggle('under', !up); if (up) say.style.top = Math.max(roof, eye.y - 6 - say.offsetHeight) + 'px'; }
+    const got = fit(box.bottom - box.top, { say: on && !up ? say.offsetHeight : 0, hint: hint.textContent ? hint.offsetHeight : 0, subs: this.subs.map(u => u.n.offsetHeight) }); hint.classList.toggle('wait', !got.hint); this.subs.forEach((u, i) => u.n.classList.toggle('wait', !got.subs[i])); this.held = null;
+    const mine = halo(this.x, this.y, k); low.classList.toggle('faint', [...this.boxes('#h-low > :not(.wait):not(#h-subs), #h-subs p:not(.wait)')].some(r => touching(r, mine)));
   }
   edges(dt) {
     const dirs = [], shown = []; for (const a of [...this.alerts]) {
       if ((a.left -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) { this.drop(a); continue; } const at = a.foe ? { x: a.foe.x, y: (a.foe.y ?? 0) + (a.foe.h ?? 2), z: a.foe.z } : a, { q, a: angle } = this.angle(at), off = q.behind || q.x < 70 || q.x > innerWidth - 70 || q.y < 90 || q.y > innerHeight - 110;
-      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger' }); if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
+      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger', key: a.kind + a.label, side: a.kind === 'grip' ? Math.sign(a.foe?.side ?? 1) : Math.sign(q.x - this.x) || 1 }); if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push({ level: a.level, deg: angle * 180 / Math.PI });
     }
-    if (shown.length) spread(shown, this.blocks(dt), { top: 80, bottom: innerHeight - 80 }).forEach((y, i) => { const { a, px } = shown[i]; a.n.classList.toggle('tucked', y === null); a.n.style.transform = `translate(${px}px,${(y ?? shown[i].y) + 16}px)`; });
-    this.html('x-dirs', dirs.join(''), () => dirs.join(''));
+    // Deux alertes de même sens qui se touchent n'en font qu'une, avec leur nombre.
+    if (shown.length) { const one = merge(shown), list = one.map(o => shown[o.i]); for (const o of shown) if (!list.includes(o)) o.a.n.classList.add('tucked'); place(list, this.blocks(dt), { top: 80, bottom: innerHeight - 80, clear: halo(this.x, this.y, innerHeight), width: innerWidth }).forEach((p, i) => { const { a, px, x, y } = list[i], n = one[i].n; a.n.classList.toggle('tucked', !p); if (a.count !== n) { a.count = n; a.n.lastChild.textContent = n > 1 ? `×${n}` : ''; a.w = 0; } a.n.style.transform = `translate(${px + (p ? p.x - x : 0)}px,${(p ? p.y : y) + 16}px)`; }); }
+    const seen = []; const svg = dirs.sort((a, b) => (b.level === 'danger') - (a.level === 'danger')).filter(o => { const far = seen.every(v => Math.abs(((o.deg - v + 540) % 360) - 180) > 14); if (far) seen.push(o.deg); return far; }).map(o => `<path class="${o.level}" d="M58-7 72 0 58 7z" transform="rotate(${o.deg.toFixed(0)})${Math.sin(o.deg * Math.PI / 180) > 0.62 ? ' translate(14)' : ''}"/>`).join(''); // vers le bas, la flèche passe sous les munitions
+    this.html('x-dirs', svg, () => svg);
   }
   radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }
   grip(s) {
