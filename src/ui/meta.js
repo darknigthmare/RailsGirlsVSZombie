@@ -5,7 +5,7 @@ const by = Object.fromEntries(Object.entries(files).map(([k, m]) => [k.match(/([
 export const meta = name => by[name] ?? {};
 export const provide = (name, module) => { by[name] = module; };
 // Ce que la progression apporte à une partie est figé au départ : visiter le garage entre deux sessions ne change pas une partie en cours.
-const KEPT = ['version', 'heroes', 'weapons', 'research', 'factions', 'packed', 'supplies', 'shopLevel', 'campaign'];
+const KEPT = ['version', 'heroes', 'weapons', 'research', 'factions', 'packed', 'supplies', 'shopLevel', 'favorite', 'campaign'];
 const GEAR = ['hero', 'partner', 'weapon', 'evolution', 'secondaries', 'support', 'platform', 'armor', 'superweapon', 'superVariant', 'copy', 'secondWeapon', 'secondEvolution', 'profile'];
 // Configuration simple et complète : chapitre ou mission résolus par la campagne, sans aucune fonction, donc prête pour le journal.
 export function prepare(profile, config) {

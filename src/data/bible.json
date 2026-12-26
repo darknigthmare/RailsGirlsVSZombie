@@ -3,7 +3,7 @@
   "H001": {
    "id": "H001",
    "name": "Ashley",
-   "age": 24,
+   "age": 26,
    "height": 168,
    "job": "Mannequin de salons d'armement",
    "verb": "Enchaîner",
@@ -466,7 +466,7 @@
   "H011": {
    "id": "H011",
    "name": "Luna",
-   "age": 23,
+   "age": 25,
    "height": 164,
    "job": "Chanteuse",
    "verb": "Rythmer",
@@ -478,7 +478,7 @@
     95
    ],
    "silhouette": "couettes roses longues et basses, micro-casque, veste de scène.",
-   "colors": "rose vif, lilas, blanc. Femme de 23 ans : visage, corps et maintien d'adulte, aucun code enfantin.",
+   "colors": "rose vif, lilas, blanc. Femme de 25 ans : visage, corps et maintien d'adulte, aucun code enfantin.",
    "story": "Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : « Restez chez vous. » Des gens l'ont écoutée parce que c'était elle.",
    "wants": "dire enfin quelque chose de vrai.",
    "wrong": "elle croit que sa voix ne sait que vendre.",
@@ -9775,7 +9775,7 @@
    "id": "MET04",
    "name": "Pluie",
    "look": "Rideaux, ruissellement, flaques qui grandissent",
-   "text": "Celui d'EVH05 : électricité +25 %, feu −25 %",
+   "text": "Électricité +25 %, feu −25 %",
    "solar": 1
   },
   "MET05": {
@@ -9789,7 +9789,7 @@
    "id": "MET06",
    "name": "Brouillard",
    "look": "Nappes volumétriques trouées par les tirs",
-   "text": "Celui d'EVH01 : visibilité à 20 m, silhouettes en contre-jour",
+   "text": "Visibilité à 20 m, silhouettes en contre-jour",
    "solar": 0.5
   },
   "MET07": {
@@ -9885,7 +9885,7 @@
   "MODE011": {
    "id": "MODE011",
    "name": "Cooperative Siege",
-   "text": "2 à 4, un seul réseau",
+   "text": "2 à 4 tourelles, un seul réseau, deux joueuses au plus (D43, D120)",
    "goal": "Boss collectif"
   },
   "MODE012": {
@@ -10502,7 +10502,7 @@
   "R08": {
    "id": "R08",
    "name": "Médailles",
-   "text": "Prestige"
+   "text": "Peintures de Prestige"
   }
  },
  "affinity": [

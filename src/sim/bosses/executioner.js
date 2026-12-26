@@ -33,7 +33,7 @@ export const B001 = {
     if (b.state !== 'charge') b.heading += (Math.atan2(s.pilot.x - b.x, -b.z) - b.heading) * Math.min(1, dt * 4);
     for (const w of s.waves) {
       w.z += 16 * dt;
-      if (!w.done && w.z >= -0.6) { w.done = true; if (Math.sign(s.pilot.x || 1) === w.side && Math.abs(s.pilot.x) > 0.6) s.hurtPilot(34); s.emit('waveEnd', { side: w.side }); }
+      if (!w.done && w.z >= -0.6) { w.done = true; (s.eachSeat ?? (f => f()))(() => { if (Math.sign(s.pilot.x || 1) === w.side && Math.abs(s.pilot.x) > 0.6) s.hurtPilot(34); }); s.emit('waveEnd', { side: w.side }); }
     }
     s.waves = s.waves.filter(w => !w.done);
   }

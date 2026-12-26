@@ -11,7 +11,7 @@ arme              ↑                              │              ↑
 crise             └──────── charge < 100 % ──────┘── 100 % ─────┘
 ```
 
-**Défaite** dans trois cas seulement, toujours annoncés à l'écran :
+**Défaite** dans trois cas seulement, toujours annoncés à l'écran (dernier générateur debout, charge manquante au matin du dernier jour, enrage du boss 30 s avant) :
 - *Réseau éteint* : plus aucun générateur debout.
 - *Fenêtre manquée* : charge inférieure à 100 % à la fin du jour 10.
 - *Débordement* : le boss n'est pas abattu avant son enrage (180 s).

@@ -83,22 +83,34 @@ function refine(p, mask, m, levels) {
   return cur.length ? { p: o, m: mm } : null;
 }
 
+// Devant du vêtement déjà cousu, en grille de 4 mm : glissières, boutons et jabots s'y posent, même là où l'étoffe est tendue au-dessus d'un creux.
+class Front {
+  constructor() { this.wait = []; this.h = new Float32Array(90 * 150).fill(-9); }
+  flush() {
+    const H = this.h; for (const c of this.wait) for (let t = 0; t < c.idx.length; t += 3) {
+      const P = c.pos, a = c.idx[t] * 3, b = c.idx[t + 1] * 3, d = c.idx[t + 2] * 3; if (P[a + 2] < 0 || P[b + 2] < 0 || P[d + 2] < 0) continue; const ax = P[a] / 0.004 + 45, ay = (P[a + 1] - 0.88) / 0.004, bx = P[b] / 0.004 + 45, by = (P[b + 1] - 0.88) / 0.004, dx = P[d] / 0.004 + 45, dy = (P[d + 1] - 0.88) / 0.004, D = (bx - ax) * (dy - ay) - (dx - ax) * (by - ay); if (Math.abs(D) < 1e-6) continue;
+      for (let j = Math.max(0, Math.ceil(Math.min(ay, by, dy))); j <= Math.min(149, Math.floor(Math.max(ay, by, dy))); j++) for (let i = Math.max(0, Math.ceil(Math.min(ax, bx, dx))); i <= Math.min(89, Math.floor(Math.max(ax, bx, dx))); i++) { const u = ((i - ax) * (dy - ay) - (dx - ax) * (j - ay)) / D, v = ((bx - ax) * (j - ay) - (i - ax) * (by - ay)) / D; if (u < -0.01 || v < -0.01 || u + v > 1.01) continue; const z = P[a + 2] + (P[b + 2] - P[a + 2]) * u + (P[d + 2] - P[a + 2]) * v; if (z > H[j * 90 + i]) H[j * 90 + i] = z; }
+    } this.wait = [];
+  }
+  at(x, y) { if (this.wait.length) this.flush(); const a = x / 0.004 + 45, b = (y - 0.88) / 0.004, i = Math.floor(a), j = Math.floor(b); if (i < 0 || j < 0 || i > 88 || j > 148) return -9; let s = 0, w = 0; for (const [k, l, q] of [[0, 0, (1 - a + i) * (1 - b + j)], [1, 0, (a - i) * (1 - b + j)], [0, 1, (1 - a + i) * (b - j)], [1, 1, (a - i) * (b - j)]]) { const z = this.h[(j + l) * 90 + i + k]; if (z > -1) { s += z * q; w += q; } } return w > 1e-4 ? s / w : -9; }
+}
+
 export class Tailor {
   constructor() { this.shells = []; this.free = []; this.flags = {}; this.veils = []; }
   veil(f) { this.veils.push(f); return this; }
 
-  // mask(q) < 0 dans l'étoffe, en mètres. off : écart à la peau (nombre ou fonction). relax : tension du tissu.
-  shell(mask, { off = 0.004, slot = 0, mat = 1, pat = 0, trim = -1, tw = 0.006, stitch = 0, fold = 0, relax = 0, layer = off, hem = true, on = [0, 1, 2], cover = true, sway = 0, scallop = 0, toe = 0, toeFrom = 0.07, minimum } = {}) {
+  // mask(q) < 0 dans l'étoffe, en mètres. off : écart à la peau (nombre ou fonction). relax : tension du tissu. drape : la pièce se pose sur ce qui est déjà cousu devant, à cette hauteur. fine : redécoupe la pièce, pour un bord net sur un petit dessin (revers, col).
+  shell(mask, { off = 0.004, slot = 0, mat = 1, pat = 0, trim = -1, tw = 0.006, stitch = 0, fold = 0, relax = 0, layer = off, hem = true, on = [0, 1, 2], cover = true, sway = 0, scallop = 0, toe = 0, toeFrom = 0.07, minimum, fine = 0, drape = 0 } = {}) {
     const P = prepared(), o = typeof off === 'function' ? off : () => off, lay = typeof layer === 'function' ? 0.004 : layer;
-    P.forEach((p, i) => { if (!on.includes(p.part)) return; const m = new Float32Array(p.V).fill(9), near = []; let low = 9; for (const l of p.tiles) { if (mask(p.q[l[0]]) > FAR && mask(p.q[l[l.length - 1]]) > FAR && mask(p.q[l[l.length >> 1]]) > FAR) continue; for (let k = 0; k < l.length; k++) { const v = l[k], d = m[v] = mask(p.q[v]); if (d < low) low = d; if (d < REACH) near.push(v); } } if (low > 0.0095) return; let use = { p, m, near }; if (low > -0.0075) use = refine(p, mask, m, low > -0.0019 ? 2 : 1); if (use) this.shells.push({ ...use, i, mask, off: o, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, fold, relax, layer: lay, hem, cover, sway, scallop, toe, from: toeFrom, minimum }); });
+    P.forEach((p, i) => { if (!on.includes(p.part)) return; const m = new Float32Array(p.V).fill(9), near = []; let low = 9; for (const l of p.tiles) { if (mask(p.q[l[0]]) > FAR && mask(p.q[l[l.length - 1]]) > FAR && mask(p.q[l[l.length >> 1]]) > FAR) continue; for (let k = 0; k < l.length; k++) { const v = l[k], d = m[v] = mask(p.q[v]); if (d < low) low = d; if (d < REACH) near.push(v); } } if (low > 0.0095) return; let use = { p, m, near }; if (low > -0.0075 || fine) use = refine(p, mask, m, Math.max(fine, low > -0.0019 ? 2 : 1)); if (use) this.shells.push({ ...use, i, mask, off: o, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, fold, relax, layer: lay, hem, cover, sway, scallop, toe, from: toeFrom, minimum, drape }); });
     if (toe) toeCap(this, toe, toeFrom, { slot, mat, pat }); return this;
   }
   // Pièce libre. bind : os, 'auto' (peau la plus proche) ou fonction(x, y, z) → [[os, poids]…].
-  add(geo, { slot = 0, mat = 1, pat = 0, trim = -1, tw = 0, bind = 'auto', edge, sway, warp, stitch = 0, at, rot, scale, both = false } = {}) {
+  add(geo, { slot = 0, mat = 1, pat = 0, trim = -1, tw = 0, bind = 'auto', edge, sway, warp, stitch = 0, at, rot, scale, both = false, drape } = {}) {
     let g = geo.isBufferGeometry ? { pos: geo.attributes.position.array, nor: geo.attributes.normal?.array, idx: geo.index ? geo.index.array : Array.from({ length: geo.attributes.position.count }, (_, i) => i), uv: geo.attributes.uv?.array, own: true } : geo;
     g = { ...g, pos: Float32Array.from(g.pos), nor: g.nor ? Float32Array.from(g.nor) : normals(g.pos, g.idx) };
     if (at || rot || scale) { const M = new T.Matrix4().compose(new T.Vector3(...(at ?? [0, 0, 0])), rot?.isQuaternion ? rot : new T.Quaternion().setFromEuler(new T.Euler(...(rot ?? [0, 0, 0]))), scale === undefined ? new T.Vector3(1, 1, 1) : typeof scale === 'number' ? new T.Vector3(scale, scale, scale) : new T.Vector3(...scale)), N = new T.Matrix3().getNormalMatrix(M), a = new T.Vector3(); for (let i = 0; i < g.pos.length; i += 3) { a.set(g.pos[i], g.pos[i + 1], g.pos[i + 2]).applyMatrix4(M); g.pos[i] = a.x; g.pos[i + 1] = a.y; g.pos[i + 2] = a.z; a.set(g.nor[i], g.nor[i + 1], g.nor[i + 2]).applyMatrix3(N).normalize(); g.nor[i] = a.x; g.nor[i + 1] = a.y; g.nor[i + 2] = a.z; } }
-    const put = (m, side) => this.free.push({ ...m, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, bind: typeof bind === 'string' && bind !== 'auto' && BONE[bind] === undefined ? bind + (side < 0 ? 'R' : 'L') : bind, warp, edge, sway });
+    const put = (m, side) => this.free.push({ ...m, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, bind: typeof bind === 'string' && bind !== 'auto' && BONE[bind] === undefined ? bind + (side < 0 ? 'R' : 'L') : bind, warp, edge, sway, drape });
     put(g, 1); if (both) { const pos = g.pos.slice(), nor = g.nor.slice(), idx = Array.from(g.idx); for (let i = 0; i < pos.length; i += 3) { pos[i] *= -1; nor[i] *= -1; } for (let i = 0; i < idx.length; i += 3) { const a = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = a; } put({ ...g, pos, nor, idx }, -1); }
     return this;
   }
@@ -108,7 +120,7 @@ export class Tailor {
     const P = prepared(), out = { pos: [], nor: [], rest: [], mat: [], edge: [], sway: [], uv: [], si: [], sw: [], wi: [], ww: [], idx: [] }, chunks = [];
     if (skin) this.nails(); const sorted = this.shells.slice().sort((a, b) => a.layer - b.layer);
     if (skin) P.forEach((p, i) => chunks.push(this.carve({ p, i, m: i ? null : seam(p), off: () => 0, slot: 6, mat: 0, pat: 0, trim: 6, tw: 0, stitch: 0, fold: 0, relax: 0, layer: -1, hem: false }, sorted)));
-    for (const s of sorted) chunks.push(this.carve(s, sorted)); for (const f of this.free) chunks.push(this.loose(f));
+    const front = new Front(); this.front = front; for (const s of sorted) { const c = this.carve(s, sorted); chunks.push(c); if (s.cover && s.p.part !== 1) front.wait.push(c); } for (const f of this.free) chunks.push(this.loose(f));
     let V = 0, I = 0; for (const c of chunks) { V += c.n; I += c.idx.length; }
     const A = { pos: new Float32Array(V * 3), nor: new Float32Array(V * 3), rest: new Float32Array(V * 3), mat: new Float32Array(V * 4), edge: new Float32Array(V * 4), sway: new Float32Array(V * 2), uv: new Float32Array(V * 2), si: new Uint16Array(V * 4), sw: new Float32Array(V * 4) }, idx = new Uint32Array(I); let v0 = 0, i0 = 0;
     for (const c of chunks) { fit.apply(c.pos, c.nor, c.wi ?? c.si, c.ww ?? c.sw, c.n); for (const k of Object.keys(A)) { const w = A[k].length / V; A[k].set(c[k].length > c.n * w ? c[k].subarray(0, c.n * w) : c[k], v0 * w); } for (let i = 0; i < c.idx.length; i++) idx[i0 + i] = c.idx[i] + v0; v0 += c.n; i0 += c.idx.length; }
@@ -159,6 +171,7 @@ export class Tailor {
         if (s.fold) for (let v = 0; v < n; v++) { const f = crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]); for (let k = 0; k < 3; k++) X[v * 3 + k] += N[v * 3 + k] * f; }
       } else for (let v = 0; v < n; v++) { const f = h[v] + (s.fold ? crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]) : 0); for (let k = 0; k < 3; k++) C.pos[v * 3 + k] += C.nor[v * 3 + k] * f; }
       if (s.relax || s.fold || s.off.length) { const N = normals(C.pos.subarray(0, n * 3), C.idx), k0 = s.fold || s.relax ? 1 : 0.8; for (let i = 0; i < n * 3; i++) C.nor[i] = N[i] * k0 + C.nor[i] * (1 - k0); }
+      if (s.drape) for (let v = 0; v < n; v++) { const i = v * 3, z = C.pos[i + 2] > 0 ? this.front.at(C.pos[i], C.pos[i + 1]) : -9; if (z > -1) C.pos[i + 2] = z + s.drape; }
       if (s.toe && p.part === 2) toeBlend(C, n, s.toe, s.from);
       if (s.sway) for (let v = 0; v < n; v++) { C.sway[v * 2] = s.sway * smooth(0.02, 0.0, C.edge[v * 4]) * 0.2; }
       if (s.hem) for (let i = 0; i < hems.length; i += 2) { // ourlet : petit mur jusqu'à la peau
@@ -174,6 +187,7 @@ export class Tailor {
   loose(f) {
     const n = f.pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), mat = new Float32Array(n * 4), edge = new Float32Array(n * 4), sway = new Float32Array(n * 2), uv = f.uv ? Float32Array.from(f.uv) : new Float32Array(n * 2).fill(-99); let wi, ww;
     const write = (I, W, v, list) => { let s = 0; const l = list.filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4); for (const e of l) s += e[1]; l.forEach((e, k) => { I[v * 4 + k] = typeof e[0] === 'string' ? BONE[e[0]] : e[0]; W[v * 4 + k] = e[1] / s; }); };
+    if (f.drape) for (let v = 0; v < n; v++) { const i = v * 3; if (f.pos[i + 2] < 0.01) continue; const z = this.front.at(f.pos[i], f.pos[i + 1]); if (z > -1) f.pos[i + 2] += Math.min(0.024, Math.max(0, z - f.drape.z(f.pos[i], f.pos[i + 1]) - f.drape.off)) * smooth(1.408, 1.38, f.pos[i + 1]) * smooth(0.12, 0.085, Math.abs(f.pos[i])); }
     if (f.warp) { wi = new Uint16Array(n * 4); ww = new Float32Array(n * 4); }
     for (let v = 0; v < n; v++) {
       const x = f.pos[v * 3], y = f.pos[v * 3 + 1], z = f.pos[v * 3 + 2];

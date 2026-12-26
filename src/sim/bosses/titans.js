@@ -74,11 +74,12 @@ export const B028 = make({
 });
 
 // --- B029 Apocalypse : vider l'écran -----------------------------------------------------------------------------------
-const KINDS = Object.keys(bible.mutations), crowd = (s, b) => s.foes.filter(f => f.horde && f.minion === b.uid);
+// Jamais un mutant insensible à l'élément de l'arme en main : la vague ne se viderait plus.
+const IMMUNE = { MUT03: 'Glace', MUT04: 'Feu', MUT05: 'Corrosion', MUT06: 'Électricité' }, KINDS = Object.keys(bible.mutations), kinds = s => KINDS.filter(k => !IMMUNE[k] || IMMUNE[k] !== s.base.element), crowd = (s, b) => s.foes.filter(f => f.horde && f.minion === b.uid);
 function wave(s, b, size) {
-  b.wave++; b.members = []; for (let i = 0; i < size; i++) {
+  b.wave++; b.members = []; const list = kinds(s); for (let i = 0; i < size; i++) {
     const at = place(s, b, ((i + 0.5) / size) * 1.9 - 0.95, 23 + s.hordeRandom() * 9), heavy = b.stage && i % 6 === 0, id = heavy ? pick(s, ['Z021', 'Z022']) : (i + b.wave) % 3 ? 'Z001' : 'Z002';
-    b.members.push(mob(s, b, id, at, { horde: true, ...(b.stage && i % 3 === 1 ? { mutation: KINDS[(b.wave * 3 + i) % KINDS.length] } : {}) }));
+    b.members.push(mob(s, b, id, at, { horde: true, ...(b.stage && i % 3 === 1 ? { mutation: list[(b.wave * 3 + i) % list.length] } : {}) }));
   } b.size = size; s.emit('hordeWave', { wave: b.wave, size });
 }
 // Chaque mort enlève sa part au boss, quel que soit ce qui l'a tuée.

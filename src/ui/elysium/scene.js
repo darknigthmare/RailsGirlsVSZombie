@@ -1,6 +1,7 @@
 // Le dépôt en volume : salles, gens, caméra. Ne connaît ni les règles ni les menus ; hub.js lui dit quoi montrer.
 import * as T from 'three';
 import { levelFor, standard } from '../look.js';
+import { drawn } from '../../meta/form.js';
 import { Lens } from './lens.js';
 import { G } from '../../render/env.js';
 import { Pilot } from '../../render/pilot.js';
@@ -13,6 +14,7 @@ import { Volume, PIXELS } from './volume.js';
 import { Figure, HERO_LOOKS, ARCHETYPES, lookOf, clearFigures } from './figures.js';
 import { FLAT } from './flats.js';
 import { grows } from './growth.js';
+import { dresses } from './fetes.js';
 import { SET_W } from './sets.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
@@ -41,11 +43,11 @@ export class Depot {
   }
 
   // Applique l'état de la partie : salles ouvertes, gens présents, heure.
-  populate({ open, slot, heroes, people, crowd, age = 0 }) {
+  populate({ open, slot, heroes, people, crowd, age = 0, fete = null }) {
     this.slot = slot; if (!this.started) this.sky.set(slot, 1); const rank = d => (FIRST.indexOf(d.id) + 100) % 100;
     for (const d of [...ROOMS].sort((a, b) => rank(a) - rank(b))) {
-      const v = this.rooms[d.id], is = open(d.id), old = is && grows(d.id) ? age : null, key = `${d.id}:${is ? 1 : 0}${old ?? ''}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
-      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, age: old, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
+      const v = this.rooms[d.id], is = open(d.id), old = is && grows(d.id) ? age : null, party = is && dresses(fete, d.id) ? fete : null, key = `${d.id}:${is ? 1 : 0}${old ?? ''}${party ?? ''}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
+      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, age: old, fete: party, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
     }
     this.guests = { heroes, people, crowd }; const here = new Set([...heroes, ...people].map(h => h.name));
     for (const name of [...this.actors.keys()]) if (!here.has(name) && !name.startsWith('civil')) this.drop(name); this.started = true; if (!this.away) this.seat(true);
@@ -132,10 +134,11 @@ export class Depot {
   // La vraie pilote quand le module sait la construire ; sinon null, et la figurine prend sa place.
   real(name) {
     if (!HERO_LOOKS[name] || !Pilot.prototype.expression || this.live.length > 2) return null; let p = null; const h = this.app.profile?.data.heroes[name] ?? {};
-    try { p = new Pilot(this.scene); p.motion = this.app.options?.motion ?? 1; p.dress(name, h.costume ?? 'Tactical', { hair: h.hair ?? undefined, level: levelFor(this.app.options, h.costume ?? standard(name)), colors: h.colors ?? undefined }); this.live.push(p); return p; } catch (e) { console.warn('Pilote indisponible, figurine à la place :', name, e); p?.root?.removeFromParent(); try { p?.dispose?.(); } catch { /* rien de plus à libérer */ } return null; }
+    try { p = new Pilot(this.scene); p.motion = this.app.options?.motion ?? 1; p.dress(name, h.costume ?? 'Tactical', { hair: h.hair ?? undefined, look: drawn(h.form) ?? undefined, level: levelFor(this.app.options, h.costume ?? standard(name)), colors: h.colors ?? undefined }); this.live.push(p); return p; } catch (e) { console.warn('Pilote indisponible, figurine à la place :', name, e); p?.root?.removeFromParent(); try { p?.dispose?.(); } catch { /* rien de plus à libérer */ } return null; }
   }
-  say(name, face, blush) {
-    const s = this.scenery; if (!s) return; for (const c of s.cast) { const on = c.name === name; if (c.fig) { c.fig.talking = on; c.fig.pose = on ? 'talk' : c.fig.look.rest ?? 'stand'; if (on) c.fig.tone = blush ? 1 : 0; } else if (on) { c.pilot.talk?.(2.4); if (face) c.pilot.expression(face); } }
+  // Les lèvres suivent la réplique, le temps qu'on la lirait à voix haute.
+  say(name, face, blush, text) {
+    const s = this.scenery; if (!s) return; for (const c of s.cast) { const on = c.name === name; if (c.fig) { c.fig.talking = on; c.fig.pose = on ? 'talk' : c.fig.look.rest ?? 'stand'; if (on) c.fig.tone = blush ? 1 : 0; } else if (!on) c.pilot.talk?.(0); else { c.pilot.talk?.(text ? Math.min(12, Math.max(1.3, text.length * 0.062)) : 2.4, text); if (face) c.pilot.expression(face); } }
     const c = s.cast.find(q => q.name === name); if (c && s.cast.length > 1) this.aim.x = s.v.plan.x + s.cast.reduce((t, q) => t + q.spot.x, 0) / s.cast.length * 0.7 + c.spot.x * 0.3;
   }
   unstage() {

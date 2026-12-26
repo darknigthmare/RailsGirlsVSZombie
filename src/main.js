@@ -2,6 +2,7 @@
 import { prepareConfig } from './sim/modes/index.js';
 import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
+import { Smooth } from './game/smooth.js';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
 import { ORDERS } from './sim/secondaries.js';
@@ -13,7 +14,7 @@ import { Sky } from './render/sky.js';
 import { createMap } from './render/maps/index.js';
 import { Turret, Generators } from './render/machines.js';
 import { Horde } from './render/infected.js';
-import { Pilot, prepare as sew } from './render/pilot.js';
+import { Pilot } from './render/pilot.js';
 import { Fx } from './render/fx.js';
 import { Post } from './render/post.js';
 import { Sound } from './audio/audio.js';
@@ -24,7 +25,7 @@ import { Comfort } from './ui/comfort.js';
 import { Journal, replay } from './ui/journal.js';
 import { defaults, restore, assisted, graphicsOf } from './ui/settings.js';
 import { assistAim, onTarget, nearest, foePoint } from './ui/aim.js';
-import { lookOf, wear } from './ui/look.js';
+import { ahead, lookOf, wear } from './ui/look.js';
 import { t, setLang } from './ui/text.js';
 import { ARMS } from './ui/screens/common.js';
 import { live, prepare, meta } from './ui/meta.js';
@@ -112,7 +113,7 @@ class App {
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
     this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale || !this.ready?.has(config.map + config.mode + (config.scale ?? '')));
-    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale) await this.loadMap(config.map, config.scale ?? null); if (heavy) { const l = lookOf(this, game.hero); await sew(game.hero, l.costume, { hair: l.hair ?? undefined, level: l.level }); } this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
+    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale) await this.loadMap(config.map, config.scale ?? null); if (heavy) await ahead(game.hero, lookOf(this, game.hero), options); this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
     if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode + (config.scale ?? '')); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
@@ -186,11 +187,13 @@ class App {
     if (this.paused) return; const g = this.game, dt = this.mode === 'fight' ? real * options.speed / 100 : real; this.dt = dt; if (this.later && (this.later.t -= dt) <= 0) { const run = this.later.run; this.later = null; run(); }
     if (this.mode === 'fight') {
       const input = this.input(); this.firingNow = !!input.fire && g.gun.ammo > 0 && !g.gun.locked && g.gun.reload <= 0 && ['combat', 'boss'].includes(g.phase); if (options.hitstop < 100) this.stop = Math.min(this.stop, 0.06 * options.hitstop / 100); this.stop -= dt;
-      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
+      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; (this.smooth ??= new Smooth()).before(g); g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
     } else this.firingNow = false; this.time += dt;
   }
 
-  draw(dt) {
+  // Dessin entre deux pas de simulation : voir src/game/smooth.js.
+  draw(dt) { const s = this.smooth; if (this.mode === 'fight') s?.enter(this.game, this.acc / STEP); try { this.paint(dt); } finally { s?.leave(); } }
+  paint(dt) {
     const g = this.game, time = this.time, { fx } = this; if (this.stage?.on) { this.time += this.paused ? dt : 0; this.stage.draw(dt, this.time); this.hum(g); return; } const step = this.paused ? 0 : dt, p = g.pilot; stepAtmosphere(this, dt, step); drawSpectacle(this, step);
     // Tout ce qui roule vit dans carrier : la voie peut tourner, monter ou changer d'étage.
     const c = this.carrier; c.position.set(p.x, p.y, p.z); c.rotation.y = p.yaw; c.updateMatrixWorld(true); this.title = this.mode === 'title' || (this.mode === 'end' && g.phase === 'victory');

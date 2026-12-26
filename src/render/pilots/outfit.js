@@ -108,14 +108,16 @@ export function piecesOf(id, level, hero) {
 const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, border: 2, glow: 5, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
 const num = v => (typeof v === 'string' ? parseInt(v.replace('#', ''), 16) : v);
 const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 54 && Math.abs(hue) < 38 ? a.reduce((v, x, i) => v * 256 + Math.round(x * (a[2] > a[1] + 8 && a[0] > a[1] + 20 ? [0.8, 0.46, 0.56] : [0.58, 0.62, 0.72])[i]), 0) : c; };
-export function palette(id, hero, colors) {
-  const p = COSTUMES[id].colors.slice(), h = HEROES[hero]; if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
+// h : la fiche dessinée, retouche comprise ; le teint choisi au créateur vaut pour tout le corps, et l'étoffe s'en écarte.
+export function palette(id, hero, colors, h = HEROES[hero]) {
+  const p = COSTUMES[id].colors.slice(); if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
   // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit. Un rose reste rose : le violet est réservé à Genesis.
   for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }
 export function tailorFor(id, level, hero) {
-  const t = new Tailor(), c = { level, hero, id }; for (const a of piecesOf(id, level, hero)) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
+  const t = new Tailor(), c = { level, hero, id }, list = piecesOf(id, level, hero); t.flags.high = list.some(a => (a.name === 'veste' || a.name === 'manteau') && a.f.has('haut') && !a.f.has('revers') && (level === 0 || a.f.has('fermee'))); // un col haut fermé cache le col de chemise
+  for (const a of list) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
   return t;
 }
 export { MAT, SLOT, SIGN };

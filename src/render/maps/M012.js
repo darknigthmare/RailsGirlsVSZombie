@@ -51,7 +51,7 @@ export default class Lazarus extends Place {
 
     this.wall(k, s, M, { lamp, violet, screen }, R); this.hall(k, s, M, { lamp, screen, alarm, violet }, R); this.chamber(k, s, M, { violet, lamp }, R); this.cryo(k, s, M, violet, R);
       this.stories(k, s, M, screen, R); touch('M012', this, s);
-    this.build(k); this.build(s); this.doors(M); this.shutters(M);
+    for (const [m, l] of s.sets) k.sets.set(m, [...(k.sets.get(m) ?? []), ...l]); this.plain = new Set([M.steel, M.dark, M.rust, M.wood, M.coat, M.orange, M.red, M.plate, M.rubber]); this.build(k); this.doors(M); this.shutters(M);
 
     // --- Lumières ----------------------------------------------------------------------------------
     this.white = [[-9, -9], [9, -9], [0, -16]].map(([x, z]) => this.point(0xdcebff, 70, 26, x, 8.6, z)); this.glowing = this.point(0x8a2cff, 330, 46, 0, 8.5, -37);
@@ -99,8 +99,9 @@ export default class Lazarus extends Place {
       vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;
       uniform float uTime;${NOISE}void main(){float drip=smoothstep(.55,.9,n2(vec2(w.x*7.,w.y*.6+uTime*.03))*n2(vec2(w.x*19.,w.y*1.4))*2.4);float fog=smoothstep(8.6,5.8,w.y+fbm2(w.xy*.6)*2.);
       float gl=smoothstep(.02,.0,abs(fract((w.x+w.y*.6)*.09)-.5)-.09);gl_FragColor=vec4(vec3(.30,.26,.42)*(fog*.30+gl*.05)+vec3(.2,.12,.3)*drip*.2,fog*.22+drip*.12+.03);}` });
-    for (let i = 0; i < 10; i++) if (i !== 4 && i !== 5) for (const [y, h] of [[6.95, 2.1], [9.15, 1.9], [11.1, 1.7]]) { if ((i === 7 && y > 9 && y < 10) || (i === 2 && y > 11)) continue;
-      const p = this.mesh(new T.PlaneGeometry(3.7, h), pane, -SIDE + 2.05 + i * 4.1, y, z + 0.1); p.renderOrder = 4; }
+    const panes = new Kit(); for (let i = 0; i < 10; i++) if (i !== 4 && i !== 5) for (const [y, h] of [[6.95, 2.1], [9.15, 1.9], [11.1, 1.7]]) { if ((i === 7 && y > 9 && y < 10) || (i === 2 && y > 11)) continue;
+      panes.add(new T.PlaneGeometry(3.7, h), pane, -SIDE + 2.05 + i * 4.1, y, z + 0.1); } // un seul dessin pour toute la verrière
+    for (const p of this.build(panes, new T.Group()).children) { p.renderOrder = 4; p.castShadow = p.receiveShadow = false; this.add(p); }
     DOORS.forEach((d, i) => {
       for (const e of [-1, 1]) { k.box(M.steel, 0.7, 5.2, 1.7, d.x + e * 3.05, 2.6, z, 0, 0, 0, 0.12); k.box(M.hazard, 0.36, 4.6, 1.76, d.x + e * 2.86, 2.4, z, 0, 0, 0, 0.03);
         k.rod(M.silver, 0.13, 4.4, d.x + e * 3.05, 2.6, z + 0.95, 0, 0, 0, 0.13, 12); for (const y of [0.8, 2.6, 4.4]) k.box(M.dark, 0.5, 0.2, 0.24, d.x + e * 3.05, y, z + 0.95, 0, 0, 0, 0.03);

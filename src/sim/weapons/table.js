@@ -145,3 +145,8 @@ function well(s, c) {
 // Le feu saute au voisin. chain : les voisins le passeront à leur tour.
 export function spread(s, from, most, on) { for (const f of near(s, from.x, from.z, 3, from).filter(f => !f.burn).slice(0, most)) { burn(s, f, 45, 4); f.caught = !on;
   s.emit('arc', { kind: 'braise', element: F, a: middle(from), b: middle(f) }); } }
+
+// Réglage de duel (D69) : dégâts de l'arme pendant l'assaut contre un boss. Sans la foule, les armes de zone et de contrôle perdent leur raison d'être ; les plus vives, elles, sautaient les phases. Mesuré sur les 60 armes et les 30 boss.
+export const DUEL = { W004: 0.92, W007: 0.92, W008: 0.87, W012: 1.3, W015: 0.87, W016: 0.71, W018: 1.06, W020: 0.77, W021: 0.88, W023: 0.8, W024: 0.9, W025: 0.88, W026: 0.8, W027: 1.2, W029: 1.1, W030: 1.9, W031: 1.22, W035: 1.7,
+  W036: 1.6, W038: 2.4, W040: 1.5, W041: 1.7, W042: 1.5, W043: 1.6, W044: 1.55, W045: 0.82, W046: 1.45, W049: 2, W050: 0.92, W052: 0.86, W054: 0.8, W055: 1.62, W057: 1.7, W059: 0.8, W060: 0.85 };
+for (const [id, k] of Object.entries(DUEL)) TABLE[id].duel = k;

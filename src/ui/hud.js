@@ -1,17 +1,21 @@
 // Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
 import { h, $, $$, clamp } from './dom.js';
-import { say, t, num, tr, lang } from './text.js';
+import { say, t, num, tr, lang, dec } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
 import { bible } from '../sim/core.js';
+import { heroId } from '../audio/lines.js';
 import { meta } from './meta.js';
+import { tempoOf } from '../audio/space.js';
+import { spread } from './spread.js';
+import { captionFor } from '../audio/captions.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
 const RETICLE = { cross: 'M-11 0H-4M4 0H11M0-11V-4M0 4V11', dot: 'M-1.5 0h3', circle: 'M0-7a7 7 0 1 0 .01 0M-1 0h2', chevron: 'M-9 8 0 0 9 8M-1 0h2' };
-// Sons montrés par le radar : seulement ce qui renseigne.
-const HEARD = { brute: ['brute', 'enemy'], spitter: ['spitter', 'enemy'], groan: ['horde', 'enemy'], critical: ['gen', 'danger'], roar: ['boss', 'danger'], raise: ['boss', 'danger'], drag: ['boss', 'danger'], slam: ['blast', 'danger'], boom: ['blast', 'danger'], thunder: ['weather', 'calm'] };
+// Sons montrés par le radar et légendés : seulement ce qui renseigne (table dans audio/captions.js).
+const GROAN = { fr: 'râle', en: 'groan', kind: 'horde', tone: 'enemy' }; // cris de fond sans légende propre
 const WARN = { spit: 1, warn: 1 };
 
 export class Hud {
@@ -26,11 +30,11 @@ export class Hud {
     <div class="h-gens" id="h-gens" role="list"></div><div class="h-skills" id="h-skills"></div>
     <div id="cross" aria-hidden="true"><svg viewBox="-90 -90 180 180" fill="none">
       ${ring('x-back', 31)}${ring('x-heat', 31, 'transform="rotate(-90)"')}${ring('x-win', 31, 'transform="rotate(-90)"')}<g id="x-aim"></g><path id="x-lock" d="M-21-21 21 21"/><path id="x-mark" d="M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10"/>
-      <g id="x-pips"></g><g id="x-dirs"></g><g id="x-sound"></g><g id="x-grip" hidden>${ring('x-grip-t', 17, 'transform="rotate(-90)"')}<text text-anchor="middle" dy="6"></text></g></svg><div id="x-ammo"></div></div>`;
+      <g id="x-pips"></g><g id="x-dirs"></g><g id="x-sound"></g><g id="x-tempo" hidden><path class="rail" d="M-30-46H30"/><path class="window" d="M-10.8-46H10.8"/><path class="groove" d="M0-41H0"/><path class="tick"/></g><g id="x-grip" hidden>${ring('x-grip-t', 17, 'transform="rotate(-90)"')}<text text-anchor="middle" dy="6"></text></g></svg><div id="x-ammo"></div></div>`;
     this.marks = $('#marks'); this.ctx = this.marks.getContext('2d'); this.el = Object.fromEntries($$('[id]', root).map(n => [n.id, n]));
   }
   settings() {
-    const o = this.app.options, e = this.el; if (!e['x-aim']) return; e['x-aim'].innerHTML = `<path d="${RETICLE[o.reticle]}" style="stroke:${o.reticleColor}" transform="scale(${o.reticleSize / 100})"/>`; this.last = {}; e['h-crl'].textContent = t('credits'); this.root.dataset.density = o.hud;
+    const o = this.app.options, e = this.el; if (!e['x-aim']) return; e['x-aim'].innerHTML = `<path d="${RETICLE[o.reticle]}" style="stroke:${o.reticleColor}" transform="scale(${o.reticleSize / 100})"/>`; this.last = {}; this.held = null; for (const a of this.alerts) a.w = 0; e['h-crl'].textContent = t('credits'); this.root.dataset.density = o.hud;
   }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; this.el[id].textContent = v; } }
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
@@ -58,8 +62,10 @@ export class Hud {
     n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
   }
   heard(name, x = 0) {
-    const s = HEARD[name] ?? HEARD[/growl|scream|roar|moan|hiss|howl/.test(name) ? 'groan' : name]; if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s[0] && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s[0], tone: s[1], x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
-    const key = 'snd.' + name; if (this.app.options.subtitles && this.app.options.soundCaptions !== false && tr(key) && (this.captionAt ?? 0) < performance.now()) { this.captionAt = performance.now() + 1500; this.subtitle({ text: '[' + t(key) + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 }); }
+    const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
+    // Une légende à la fois, jamais deux fois la même en six secondes ; un danger passe devant le reste.
+    const o = this.app.options, now = performance.now(), told = this.told ??= new Map(); if (!o.subtitles || o.soundCaptions === false || now < (told.get(s.fr) ?? -1e9) + 6000 || (now < (this.captionAt ?? 0) && !(s.tone === 'danger' && this.captionTone !== 'danger'))) return;
+    told.set(s.fr, now); this.captionAt = now + 1500; this.captionTone = s.tone; this.subtitle({ text: '[' + s[lang()] + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 });
   }
   // Événements de la simulation : ce que l'interface doit dire, sans toucher au jeu.
   event(e) {
@@ -90,7 +96,7 @@ export class Hud {
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
     const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
-    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.tutorial.frame(s, dt);
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
@@ -98,6 +104,12 @@ export class Hud {
     c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
     const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+  }
+  // Les défaites s'annoncent avant d'arriver : dernier générateur debout, dernier jour sans assez de charge. L'enrage du boss a déjà son annonce, trente secondes avant.
+  stakes(s) {
+    if (s.phase !== 'combat' || s.config.training) return; const key = s.day; if (this.stake?.of !== s || this.stake.day !== key) this.stake = { of: s, day: key, last: false, window: false }; const k = this.stake, up = s.gens.filter(g => g.hp > 0), T = s.rules.chargeTarget;
+    if (!k.last && up.length === 1 && s.gens.length > 1) { k.last = true; this.say(t('stake.gen'), t('stake.gen.x'), 3); this.alert({ kind: 'gen', label: t('stake.gen'), x: up[0].x, z: up[0].z, level: 'danger', seconds: 5 }); }
+    if (!k.window && s.day >= s.lastDay && s.dayTime > 3.4 && T < 1e6 && s.rules.noCharge !== true && !s.rush) { k.window = true; const need = Math.max(0, T - s.sum('launchEarly') - s.charge); if (need > 0) { const most = up.reduce((n, g) => n + s.genCharge(g), 0), pc = v => dec(Math.round(v / T * 1000) / 10); this.say(t(most >= need ? 'stake.window' : 'stake.short', { n: pc(need) }), t(most >= need ? 'stake.window.x' : 'stake.short.x', { n: pc(most) }), 4.5); } }
   }
   text(n, v) { if (n.textContent !== v) n.textContent = v; }
   boss(b, s) {
@@ -107,7 +119,7 @@ export class Hud {
   gun(s, g) {
     const { el, app } = this, heat = el['x-heat'], reload = g.reload > 0, v = reload ? 1 - g.reload / (g.reloadFull || s.reloadTime) : g.heat / 100; heat.style.strokeDasharray = `${clamp(v, 0, 1) * 100} 100`; const cls = reload ? 'reload' : g.locked || g.heat > 80 ? 'hot' : g.heat > 50 ? 'warm' : ''; if (cls !== this.last.heat) { this.last.heat = cls; heat.setAttribute('class', cls); }
     const half = 0.1 * (1 + s.sum('perfectWindow')) / (g.reloadFull || 1); el['x-win'].style.strokeDasharray = reload ? `0 ${50 - half * 100} ${half * 200} 100` : '0 100'; const inside = reload && Math.abs(v - 0.5) <= half; el['x-win'].classList.toggle('now', inside);
-    el['x-lock'].style.visibility = g.locked || s.jam > 0 ? 'visible' : 'hidden'; const low = g.ammo <= s.magazine * 0.2; const text = reload ? (inside ? t('hud.now', { key: app.controls.key('reload') }) : t('hud.reload')) : g.locked ? t('hud.hot') : s.jam > 0 ? t('hud.jam') : `${g.ammo} / ${s.magazine}`; this.set('x-ammo', text); el['x-ammo'].classList.toggle('low', low && !reload);
+    el['x-lock'].style.visibility = g.locked || s.jam > 0 || s.aimPoint?.barred ? 'visible' : 'hidden'; const low = g.ammo <= s.magazine * 0.2; const text = reload ? (inside ? t('hud.now', { key: app.controls.key('reload') }) : t('hud.reload')) : g.locked ? t('hud.hot') : s.jam > 0 ? t('hud.jam') : `${g.ammo} / ${s.magazine}`; this.set('x-ammo', text); el['x-ammo'].classList.toggle('low', low && !reload);
     const duo = s.partner && duoFor(s.hero, s.partner) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
     this.html('x-pips', key, () => pips.map(([, on, i]) => (on ? `<path class="p${i}" d="M-4 0 0-4 4 0 0 4z" transform="translate(${-21 + i * 14} 64)"/>` : '')).join(''));
   }
@@ -122,16 +134,29 @@ export class Hud {
       <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>`);
   }
   // Flèches au bord de l'écran, puis repères à 66 px du réticule quand la menace est hors du regard.
+  // Messages à ne jamais recouvrir. Relevés cinq fois par seconde : lire la mise en page à chaque image coûterait trop.
+  blocks(dt) {
+    if ((this.blockT = (this.blockT ?? 0) - dt) > 0 && this.held) return this.held; this.blockT = 0.2;
+    return (this.held = ['h-hint', 'h-say', 'h-subs', 'h-boss', 'h-goal', 'h-gens', 'h-skills'].filter(id => id !== 'h-say' || this.el[id].classList.contains('on')).map(id => this.el[id].getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+  }
   edges(dt) {
-    const dirs = []; for (const a of [...this.alerts]) {
+    const dirs = [], shown = []; for (const a of [...this.alerts]) {
       if ((a.left -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) { this.drop(a); continue; } const at = a.foe ? { x: a.foe.x, y: (a.foe.y ?? 0) + (a.foe.h ?? 2), z: a.foe.z } : a, { q, a: angle } = this.angle(at), off = q.behind || q.x < 70 || q.x > innerWidth - 70 || q.y < 90 || q.y > innerHeight - 110;
-      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); a.n.style.transform = `translate(${clamp(q.x, 70, innerWidth - 70)}px,${clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120)}px)`; if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
+      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger' }); if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
     }
+    if (shown.length) spread(shown, this.blocks(dt), { top: 80, bottom: innerHeight - 80 }).forEach((y, i) => { const { a, px } = shown[i]; a.n.classList.toggle('tucked', y === null); a.n.style.transform = `translate(${px}px,${(y ?? shown[i].y) + 16}px)`; });
     this.html('x-dirs', dirs.join(''), () => dirs.join(''));
   }
   radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }
   grip(s) {
     const i = s.invaders?.[0], n = this.el['x-grip']; if (!i) { n.setAttribute('hidden', ''); return; } n.removeAttribute('hidden'); const side = (i.foe.side ?? 1) > 0 ? 1 : -1; n.setAttribute('transform', `translate(${side * 60} -26)`); n.querySelector('circle').style.strokeDasharray = `${clamp(1 - i.t / i.limit, 0, 1) * 100} 100`; this.text(n.querySelector('text'), this.app.options.oneHand === 'mouse' ? '●' : this.app.controls.key('defend')); n.classList.toggle('guard', !!s.guarding);
+  }
+  // Tempo : deux traits glissent vers le centre et s'y rejoignent sur le temps. Tant qu'ils touchent le repère, le tir compte. Rien ne clignote : seule la position change, y compris avec « réduire les flashs ».
+  // La ligne du dessous montre le bonus de Luna. Le Hive Heart a son propre cœur : on suit ici la règle de la pilote, pas la sienne.
+  tempo(s) {
+    const n = this.el['x-tempo'], c = tempoOf(Object.create(s, { boss: { value: null } })); if (!c) { if (!n.hasAttribute('hidden')) n.setAttribute('hidden', ''); return; } if (n.hasAttribute('hidden')) n.removeAttribute('hidden');
+    const late = c.phase < 0.5 ? c.phase : c.phase - 1, x = Math.abs(late) * 60, on = Math.abs(late) < 0.18, [, , groove, tick] = n.children; tick.setAttribute('d', `M${(-x).toFixed(1)}-51v10M${x.toFixed(1)}-51v10`); n.classList.toggle('on', on);
+    const g = heroId(s.hero) === 'H011' ? clamp(s.groove ?? 0, 0, 1) * 30 : 0; groove.setAttribute('d', `M${(-g).toFixed(1)}-38H${g.toFixed(1)}`);
   }
   // Points faibles, élites et objets à ramasser : dessinés sur un seul calque.
   overlay(s) {

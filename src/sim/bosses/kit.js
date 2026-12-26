@@ -89,6 +89,9 @@ export const zoneRail = (s, k0, k1) => { const { mid, half } = span(s); return r
 export const sideRail = (s, side) => ({ ...(side > 0 ? zoneRail(s, 0.04, 1.05) : zoneRail(s, -1.05, -0.04)), side });
 export const pilotSide = s => (s.pilot.u >= span(s).mid ? 1 : -1);
 export const pilotK = s => { const { mid, half } = span(s); return gap(s.track, s.pilot.u, mid) / half; };
+// À deux humaines, chaque danger se juge pour les deux tourelles (modes/seats.js) ; sinon, une seule fois.
+export const each = (s, fn) => (s.eachSeat ? s.eachSeat(fn) : fn());
+const soak = (s, b, z, dt, value) => each(s, () => { const k = s.seat ? 'wait1' : 'wait'; if (onRail(s, z.rail) && (z[k] = (z[k] ?? 0) + dt) >= 0.5) { z[k] -= 0.5; hitPilot(s, b, value); } });
 export function hitPilot(s, b, value) { if (s.sum('evade') > s.combatRandom()) return false; s.hurtPilot(value, b); return true; }
 // strike(s, b, { kind, ...segment() | x, z, r, seconds, hurt (pilote), gen (générateurs dans le cercle), goal (un générateur précis), harm, lob (projectile en cloche), cancel, run })
 export function strike(s, b, o) {
@@ -97,7 +100,7 @@ export function strike(s, b, o) {
     Math.hypot(at.x - b.x, at.z - b.z) / seconds), onHit: () => {} }); }
   return s.telegraph({ kind: 'slam', hurt: 0, ...o, seconds, owner: b.uid, run(_, t) {
     if (o.cancel?.(s, t)) return s.emit('strikeOff', { x: t.x, z: t.z }); s.emit('slam', { x: t.x, z: t.z, kind: t.kind, r: t.r }); let got = false;
-    if (t.hurt && onRail(s, t.rail)) got = hitPilot(s, b, t.hurt);
+    if (t.hurt) each(s, () => { if (onRail(s, t.rail)) got = hitPilot(s, b, t.hurt) || got; });
     if (o.goal && o.goal.hp > 0) s.hurtGen(o.goal, o.harm, b); else if (o.gen) for (const g of s.targets()) if (Math.hypot(g.x - t.x, g.z - t.z) <= t.r + 0.4) s.hurtTarget(g, o.gen, b);
     o.run?.(s, t, got);
   } });
@@ -113,16 +116,18 @@ export function menace(s, b, o = {}) { const g = anyGen(s); return g ? strikeGen
 export function hazard(s, b, o) {
   return strike(s, b, { ...o, hurt: o.hurt ?? 0.001, run: (_, t) => {
     s.zone({ hostile: true, kind: o.kind, x: t.x, y: t.y, z: t.z, r: t.r, rail: { ...t.rail }, life: o.life ?? 8, hurt: o.dps, owner: b.uid, wait: 0, step(_, z, dt) { o.drift?.(s, z, dt);
-      if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, o.dps / 2); } } } }); o.then?.(s, t);
+      soak(s, b, z, dt, o.dps / 2); } }); o.then?.(s, t);
   } });
 }
 export const calm = (s, b) => { s.telegraphs = s.telegraphs.filter(t => t.owner !== b.uid || (s.emit('strikeOff', { x: t.x, z: t.z }), false)); s.zones = s.zones.filter(z => z.owner !== b.uid); };
 
 // --- Annexes et objets ------------------------------------------------------------------------
 const hidden = (o, k, value) => Object.defineProperty(o, k, { value, enumerable: false, configurable: true, writable: true });
+// Vitesse vraie d'un boss ou d'une annexe, lue par l'aide au tir des projectiles lents : il se déplace souvent de travers. Un saut n'est pas une vitesse.
+export const motion = (f, x, y, z, dt) => { const v = { x: (f.x - x) / dt, y: ((f.y ?? 0) - y) / dt, z: (f.z - z) / dt }; return dt > 0 && Math.hypot(v.x, v.y, v.z) < 12 ? v : { x: 0, y: 0, z: 0 }; };
 for (const [key, a] of Object.entries(ANNEXES)) {
   hidden(INFECTED, 'X_' + key, { id: 'X_' + key, name: a.name, family: 'Annexes', tags: ['annexe'], hp: 500, speed: 2, cost: 0, dps: 0, range: 1.3 });
-  hidden(BEHAVIOURS, 'X_' + key, { step(s, f, dt) { f.act?.(s, f, dt); return true; }, hit: (s, f, c) => f.onHit?.(s, f, c), death: (s, f, c) => f.onDeath?.(s, f, c) });
+  hidden(BEHAVIOURS, 'X_' + key, { step(s, f, dt) { const { x, y = 0, z } = f; f.act?.(s, f, dt); f.drift = motion(f, x, y, z, dt); return true; }, hit: (s, f, c) => f.onHit?.(s, f, c), death: (s, f, c) => f.onDeath?.(s, f, c) });
 }
 export function annexe(s, b, key, at, more = {}) {
   const { x, z, ...set } = { ...at, ...more }, f = s.spawn('X_' + key, x, z, { annexe: key, free: true, cost: 0, owner: b.uid, noStun: true, heavy: true, y: ANNEXES[key].fly ?? 0,
@@ -141,7 +146,7 @@ export function clearProps(s, b, kind) { for (const p of propsOf(s, b, kind)) { 
 // Zone de rail tenue à jour par le boss (chair, sable, eau). L'annonce est à la charge de l'appelant.
 export function seep(s, b, kind, k0, k1, dps, life = 1e9) {
   const at = zoneRail(s, k0, k1); return s.zone({ hostile: true, kind, ...at, hurt: dps, life, owner: b.uid, wait: 0, step(_, z, dt) {
-    if (onRail(s, z.rail)) { if ((z.wait += dt) >= 0.5) { z.wait -= 0.5; hitPilot(s, b, dps / 2); } } } });
+    soak(s, b, z, dt, dps / 2); } });
 }
 export const reshape = (s, z, k0, k1) => { Object.assign(z, zoneRail(s, k0, k1)); };
 // Vrai une seule fois, quand b.t franchit l'instant donné. every : toutes les n secondes.

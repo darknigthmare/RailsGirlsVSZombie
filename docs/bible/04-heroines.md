@@ -13,7 +13,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 
 | ID | Nom | Âge | Taille | Métier d'avant | Verbe | Plateforme | A/D/M/S |
 |---|---|---:|---:|---|---|---|---|
-| H001 | Ashley | 24 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
+| H001 | Ashley | 26 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
 | H002 | Raven | 29 | 178 | Mercenaire de Black Shield | Encaisser | T002 Iron Bastion | 95/90/40/35 |
 | H003 | Akira | 25 | 165 | Hackeuse | Surcharger | T006 Reactor | 90/50/70/75 |
 | H004 | Victoria | 34 | 180 | Officière d'artillerie | Ordonner | T011 Avalanche | 95/75/45/60 |
@@ -23,7 +23,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 | H008 | Morgan | 30 | 176 | Pyrotechnicienne de concert | Embraser | T007 Hellhound | 95/65/60/35 |
 | H009 | Rebecca | 32 | 170 | Urgentiste | Protéger | T013 Medic Rail | 45/80/65/100 |
 | H010 | Sasha | 27 | 182 | Volleyeuse internationale | Relancer | T008 Thunder | 75/85/75/90 |
-| H011 | Luna | 23 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
+| H011 | Luna | 25 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
 | H012 | Scarlet | 33 | 177 | Héritière et bibliophile | Marquer | T016 Phantom | 85/65/65/70 |
 | H013 | Mei | 25 | 160 | Roboticienne | Déployer | T014 Engineer | 65/60/70/100 |
 | H014 | Freya | 35 | 185 | Garde-côte polaire | Figer | T009 Frostbite | 80/85/50/80 |
@@ -178,7 +178,7 @@ Capitaine d'une équipe nationale dont l'avion n'est jamais arrivé à Terminal 
 
 ## H011 — Luna
 
-**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 23 ans : visage, corps et maintien d'adulte, aucun code enfantin.
+**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 25 ans : visage, corps et maintien d'adulte, aucun code enfantin.
 
 Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : *« Restez chez vous. »* Des gens l'ont écoutée parce que c'était elle.
 
@@ -322,7 +322,13 @@ Aeternum l'a construite pour parler au Collectif. Elle s'est réveillée dans le
 
 Huit gabarits adultes sans effet en jeu : MOR01 athlétique (Morgan, Carmen, Yuki), MOR02 élancée (Akira, Jillian, Bianca), MOR03 pulpeuse (Elena, Rebecca, Scarlet), MOR04 musclée (Raven, Sasha, Roxanne), MOR05 petite adulte (Luna, Mei), MOR06 grande (Victoria, Freya), MOR07 équilibrée (Ashley, Nyx, Iris), MOR08 synthétique (Aurora).
 
-Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 173 paramètres : proportions 12, torse 18, bras 14, jambes 16, visage 20, yeux 18, nez 12, bouche 14, oreilles 8, cheveux 12, peau 10, maquillage 10, physique 9. Les curseurs de proportions et de visage sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 21 ans.
+Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 56 curseurs et 10 couleurs ([D129](17-decisions.md)) : proportions 5, silhouette 7, visage 9, nez 5, bouche 7, yeux 13, sourcils 6, maquillage 2, cheveux 2. Ils sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 25 ans. Le modèle est dans `src/render/pilots/creator.js`, l'écran dans `src/ui/screens/creator.js`.
+
+- **D'origine** : l'héroïne telle quelle. Les réglages sont gardés à côté, pour comparer.
+- **Retouchée** : la même, avec ses curseurs et ses couleurs.
+- **Nouvelle recrue** : une autre combattante prend sa place, avec un nom et un âge de 25 à 60 ans. Elle garde l'équipement, les répliques et l'histoire de l'héroïne : une recrue n'est pas une vingt et unième pilote.
+
+Trois niveaux de détail montrent 18, 47 ou 66 réglages. L'écran garde vingt apparences et les échange par un code court. Un code incomplet, modifié ou forgé est refusé en entier. L'apparence se voit au dressing, au studio photo, à Elysium et en jeu. Aucune règle ne la lit.
 
 ## Progression
 
@@ -330,11 +336,28 @@ Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, no
 |---|---:|---|
 | Héroïne | 1–50 | Variantes d'active et de signature, jamais plus de +10 % de puissance au total |
 | Maîtrise d'arme | 1–20 | Évolutions (5, 10, 15), peinture prestige (20) |
-| Affinité | A0–A5 | Scènes, duo, décoration, tenue |
+| Affinité | A0–A5 | Scènes, duo, tenues. La décoration d'un appartement s'achète, sans palier |
 | Prestige | illimité | Cosmétique |
 
 ## Voix
 
-270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. Slice : 60 répliques pour Ashley et 60 pour Raven suffisent.
+270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. QG, flirt et événements sont des minimums ; les autres nombres sont exacts.
 
 Une réplique de combat dure moins de 1,8 s, ne se répète pas avant 90 s et ne couvre jamais une alerte.
+
+Hors combat, une réplique s'affiche toujours en toutes lettres : présentation dans l'équipement et le codex, mot sur la tenue essayée, départ et bilan des mini-jeux, retrouvailles après une romance choisie ([D98](17-decisions.md)).
+
+## Son objectif à elle
+
+« Veut », « Se trompe » et « Lien » se lisent au codex et à Elysium, sous **Ce qu'elle cherche**. Le chemin compte trois étapes : au départ, à cinq événements vécus, à dix. Une étape décrit ce qu'elle devient, jamais ce que le joueur a répondu : elle reste vraie quels que soient les choix.
+
+## État
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 fiches, histoire, désir, faille, lien | Fait | Codex, Elysium, `src/data/elysium/chemins.js` |
+| 270 répliques par pilote, en français et en anglais | Écrites et jouées en texte | `src/data/voices`, `tests/voix.test.mjs` |
+| Voix enregistrées | Impossible sans comédiennes | Un murmure synthétique tient la place ; la voix du navigateur est une option, coupée par défaut |
+| Variantes, plafond de +10 %, prestige | Fait | `tests/meta-*.test.mjs` |
+| Créateur : trois modes, 66 réglages, recrue de 25 ans et plus | Fait | `tests/ui-createur.test.mjs` ; les 173 paramètres sont abandonnés ([D129](17-decisions.md)) |
+| Poids égal des kits à ±5 points | À mesurer avec de vrais joueurs | La simulation seule ne suffit pas |

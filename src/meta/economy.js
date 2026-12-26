@@ -5,6 +5,7 @@ import { activeEffect, factionRule } from './factions.js';
 import { RESEARCH, doneResearch, researchRule } from './research.js';
 import { PAINTS, LIVERIES, paintById, liveryById } from './paints.js';
 import { FESTIVAL_MISSIONS } from './missions.js';
+import { helpRule } from './refuge.js';
 export { RESEARCH, startResearch, researchState } from './research.js';
 export { PAINTS, LIVERIES } from './paints.js';
 
@@ -44,7 +45,7 @@ export function permanentEffects(profile) {
   for (const k of keys) stats[k] = FREE.has(k) ? s => raw(k, s) : k === 'damage' ? (s, c) => clamp(raw(k, s, c), 0, power) : (s, c) => clamp(raw(k, s, c), -POWER_CAP, POWER_CAP);
   const startCredits = factionRule(profile, 'startCredits'), startCharge = researchRule(profile, 'startCharge');
   const main = { id: 'PERM', stats, on: { setup: s => { if (s.rules.noCharge !== true) s.charge = Math.min(s.rules.chargeTarget, s.charge + startCharge); s.credits += startCredits; }, skill: (s, c) => picks[s.hero]?.[0].on?.skill?.(s, c), signature: (s, c) => picks[s.hero]?.[1].on?.signature?.(s, c) } };
-  return { perks: [main, ...hooks], options: { shopLevel: d.shopLevel, campaignDone: campaignDone(profile) }, list };
+  return { perks: [main, ...hooks], options: { shopLevel: d.shopLevel, favorite: d.favorite || null, campaignDone: campaignDone(profile) }, list };
 }
 // Modes où tout le monde part égal.
 const EVEN = ['MODE009', 'MODE010', 'MODE019'];
@@ -68,7 +69,7 @@ export function packSupply(profile, id) { const d = profile.data; d.packed ??= [
 
 // --- Fabrication et recyclage -----------------------------------------------------------------------
 export function craftCost(profile, id) {
-  const w = profile.data.weapons[id], up = w?.upgrade ?? 0; if (!w || up >= 10) return null; const t = 1 + weaponTier(id) * 0.5, k = 1 + researchRule(profile, 'craftCost');
+  const w = profile.data.weapons[id], up = w?.upgrade ?? 0; if (!w || up >= 10) return null; const t = 1 + weaponTier(id) * 0.5, k = 1 + researchRule(profile, 'craftCost') + helpRule(profile, 'craft');
   return { R01: Math.round((150 + 150 * up) * t * k / 10) * 10, R02: Math.round((12 + 12 * up) * t * k), ...(up >= 4 && { R05: Math.round((up - 2) * 2 * t * k) }) };
 }
 // Toujours réussi, jamais de casse. Renvoie { upgrade, text } ou null.
@@ -106,6 +107,13 @@ export const PACKS = [
   { id: 'PK04', name: 'Bocaux étiquetés', shop: 'weiss', cost: { R01: 1200 }, gives: { R04: 8 } }, { id: 'PK05', name: 'Seau de jetons', shop: 'mia', cost: { R01: 500 }, gives: { R06: 25 } }
 ];
 
+// --- Médailles (R08) : Prestige ------------------------------------------------------------------------------
+// Une médaille se gagne en crise II et au-delà, en mission personnelle ou diplomatique, et au-delà du niveau 50. Elle s'échange contre une peinture de Prestige,
+// sinon réservée à la maîtrise 20 d'une arme. Rien d'autre : l'échange est purement cosmétique.
+export const MEDAL_PRICE = { R08: 3 };
+export const prestigePaints = profile => PAINTS.filter(p => p.family === 'prestige').map(p => ({ ...p, owned: profile.has('paints', p.id) }));
+export function claimPaint(profile, id) { const p = paintById[id]; if (p?.family !== 'prestige' || profile.has('paints', id) || !profile.pay(MEDAL_PRICE)) return false; profile.unlock('paints', id); profile.collect?.(); profile.save(); return true; }
+
 // --- Les douze commerces ------------------------------------------------------------------------------------
 const S = (id, name, keeper, room, sells, line) => ({ id, name, keeper, room, sells, line });
 export const SHOPS = [
@@ -120,7 +128,7 @@ export const SHOPS = [
   S('ruby', 'Beauté', 'Ruby', 'Q22', ['beauty'], 'Assieds-toi. Dix minutes où personne ne te demande rien.'),
   S('amara', 'Mobilier', 'Amara', 'Q14', ['furniture'], 'Une chambre sans rien, c’est une cellule. Allez, choisis.'),
   S('mia', 'Arcade', 'Mia', 'Q28', ['costumes', 'paints', 'packs'], 'Les jetons ne sortent pas d’ici. C’est la règle, et elle est bonne.'),
-  S('dimitri', 'Marché rare', 'Dimitri', 'Q32', ['costumes', 'paints'], 'D’où ça vient ? D’un endroit où ça manquait moins qu’ici.')
+  S('dimitri', 'Marché rare', 'Dimitri', 'Q08', ['costumes', 'paints'], 'D’où ça vient ? D’un endroit où ça manquait moins qu’ici.')
 ];
 const EXTRA = { supplies: SUPPLIES.map(s => ({ ...s, shop: 'alice' })), beauty: BEAUTY.map(b => ({ ...b, shop: 'ruby' })), furniture: FURNITURE.map(o => ({ ...o, shop: 'amara' })), packs: PACKS };
 const act3 = p => !!p.data.campaign.done?.[12];
@@ -133,7 +141,7 @@ export function offer(profile, kind, id) {
   else if (kind === 'liveries') { const l = liveryById[id]; if (l?.source.type !== 'shop') return null; shop = 'bruno'; cost = l.price; }
   else { const s = entryOf(kind, id)?.sources.find(o => o.type === 'shop'); if (!s) return null; shop = s.shop; cost = s.cost; after = s.after; }
   // Remises de réputation : 25 % au plus, pour que le recyclage ne rapporte jamais.
-  const k = 1 + Math.max(-0.25, factionRule(profile, 'price')), locked = after === 'campaign' && !campaignDone(profile) ? 'Après la campagne' : after === 'act3' && !act3(profile) && !campaignDone(profile) ? 'Après l’acte III' : null;
+  const k = 1 + Math.max(-0.25, factionRule(profile, 'price') + helpRule(profile, kind)), locked = after === 'campaign' && !campaignDone(profile) ? 'Après la campagne' : after === 'act3' && !act3(profile) && !campaignDone(profile) ? 'Après l’acte III' : null;
   return { kind, id, shop, cost: Object.fromEntries(Object.entries(cost).map(([a, b]) => [a, Math.max(1, Math.round(b * k))])), locked };
 }
 const REPEAT = ['supplies', 'packs', 'shopLevel'];
