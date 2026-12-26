@@ -241,7 +241,8 @@ export class Siege {
 
   // --- Tir --------------------------------------------------------------------------------
   // Repère local d'un corps : z vers l'avant (heading), x vers sa gauche écran.
-  local(f, x, y, z) { const c = Math.cos(f.heading), s = Math.sin(f.heading); return { x: f.x + x * c + z * s, y: (f.y ?? 0) + y, z: f.z - x * s + z * c }; }
+  // f.rear : boss cabré contre un rempart (Grand Siège), l'avant levé de cet angle.
+  local(f, x, y, z) { if (f.rear) { const a = Math.cos(f.rear), b = Math.sin(f.rear); [y, z] = [y * a + z * b, z * a - y * b]; } const c = Math.cos(f.heading), s = Math.sin(f.heading); return { x: f.x + x * c + z * s, y: (f.y ?? 0) + y, z: f.z - x * s + z * c }; }
   trace(o, d, ignore) {
     let best = null; const test = (t, foe, zone, part) => { if (t !== null && (!best || t < best.t)) best = { t, foe, zone, part }; };
     for (const f of this.foes) {

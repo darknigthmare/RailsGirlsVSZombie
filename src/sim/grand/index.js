@@ -15,6 +15,9 @@ const AIR = new Set(['fly', 'dive', 'leap']), light = f => f.cost <= T.mass.cost
 const WINGS = new Set(['Z034', 'Z035']); // chauves-souris et corbeaux : par petits vols, jamais toute la nuée à la fois
 const special = id => INFECTED[id].cost >= 4;
 
+// Ce qui dépasse devant un boss, en mètres, parmi ses parties plus hautes que `low` × sa taille.
+const ahead = (b, low) => Math.max(b.r, ...(b.parts ?? []).filter(p => !p.off && p.y + p.r > b.h * low).map(p => p.z + p.r));
+
 export class Grand {
   constructor(s) {
     this.s = s; this.map = s.map; this.sheet = s.map.grand; this.crowd = []; this.inside = []; this.ladders = []; this.falling = []; this.fallen = { mark: 0, list: [] }; this.wave = -1;
@@ -174,13 +177,15 @@ export class Grand {
 
   // --- Boss à la taille du mur -------------------------------------------------------------------
   // Agrandi avant sa mise en place : assez haut pour poser les mains sur le chemin de ronde.
-  scale(b) { const k = clamp((this.map.H + T.boss.over) / b.h, 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
+  scale(b) { const k = clamp(Math.min((this.map.H + T.boss.over) / b.h, T.boss.long / ahead(b, 0)), 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
   // À intervalles, un boss debout se hisse contre le mur et s'y agrippe quelques secondes : un décalage ajouté après sa pensée et retiré avant, sans effet sur ses attaques.
   // b.hold = { y, z, k } : hauteur et place du parapet, et force de la prise (lu par l'image).
   grasp(b, dt) {
     const M = this.map, C = T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
     if (free) g.t += dt; const on = free && g.t % C.every > C.every - C.hold; if (on && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
-    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), front = Math.max(b.r, ...(b.parts ?? []).filter(p => !p.off).map(p => p.z + p.r)), want = M.line(b.x) - clamp(CREST + 1.2 + front * 1.15, M.foot * 0.55, M.foot + 2);
+    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), rear = g.rear ??= Math.asin(clamp((M.H + 1.5 - b.h * 0.9 - M.H * C.lift) / ahead(b, 0), 0, 0.85)), want = M.line(b.x) - Math.max(CREST + b.r * 0.9, M.foot * 0.5, CREST + 0.8 + ahead(b, 0.5) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4);
+    // Un corps long et bas se dresse contre le mur ; les tirs suivent la même inclinaison (local, dans siege.js).
+    b.rear = rear * e;
     g.z = Math.max(0, want - b.z) * e; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
     b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: e };
   }
