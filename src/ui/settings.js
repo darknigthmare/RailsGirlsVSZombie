@@ -3,10 +3,10 @@ export const LEVELS = ['Tactical', 'Glamour', 'Ecchi', 'Ecchi accentué'], OPEN_
 export const GORE = ['reduced', 'standard', 'gore', 'extreme'];
 // Image : un niveau global (auto, 0 basse, 1 moyenne, 2 haute, 3 ultra), puis des réglages séparés. 'auto' suit le niveau global.
 export const TIERS = ['auto', 0, 1, 2, 3];
-export const GRAPHICS = { gi: TIERS, reflections: TIERS, clouds: TIERS, shadows: TIERS, water: TIERS, volumes: TIERS, aa: ['auto', 'off', 'fxaa', 'taa'], scale: ['auto', 50, 67, 85, 100, 125], fps: [30, 60, 120] };
+export const GRAPHICS = { gi: TIERS, reflections: TIERS, clouds: TIERS, shadows: TIERS, water: TIERS, volumes: TIERS, aa: ['auto', 'off', 'fxaa', 'taa'], tone: ['auto', 'agx', 'aces'], scale: ['auto', 50, 67, 85, 100, 125], fps: [30, 60, 120] };
 const PRESET = [{ aa: 'fxaa', scale: 67 }, { aa: 'taa', scale: 100 }, { aa: 'taa', scale: 100 }, { aa: 'taa', scale: 100 }];
 // Valeurs réelles, sans aucun 'auto', prêtes pour le rendu : { tier, gi, reflections, clouds, shadows, water, volumes, aa, scale, fps, adaptive }.
-export function graphicsOf(o, tier) { const out = { tier, adaptive: o.quality === 'auto' }; for (const k in GRAPHICS) { const v = o.graphics?.[k] ?? 'auto'; out[k] = v !== 'auto' ? v : PRESET[tier][k] ?? (k === 'fps' ? 60 : tier); } out.adaptive &&= (o.graphics?.scale ?? 'auto') === 'auto'; return out; }
+export function graphicsOf(o, tier) { const out = { tier, adaptive: o.quality === 'auto' }; for (const k in GRAPHICS) { const v = o.graphics?.[k] ?? 'auto'; out[k] = v !== 'auto' ? v : PRESET[tier][k] ?? (k === 'fps' ? 60 : k === 'tone' ? 'agx' : tier); } out.adaptive &&= (o.graphics?.scale ?? 'auto') === 'auto'; return out; }
 export const THEMES = ['pink', 'tactical', 'gothic', 'cyber'];
 export const CAMERAS = ['CAM001', 'CAM002', 'CAM003', 'CAM004', 'CAM005', 'CAM006'];
 export const BUSES = ['master', 'music', 'sfx', 'weapons', 'foes', 'voice', 'ambience', 'ui'];
@@ -15,7 +15,7 @@ export const defaults = (reduced = false, touch = false) => ({
   seen: false, lang: 'fr', theme: 'pink', hud: 'full', text: 100, contrast: false, palette: 'standard', reticle: 'cross', reticleColor: '#ffffff', reticleSize: 100, outline: false, outlineColor: '#ffcc66',
   subtitles: true, subtitleSize: 100, subtitleBox: true, soundCaptions: true, soundRadar: false,
   gore: 1, adult: false, adultAsked: false, heldLevel: null, level: 'Tactical', physics: 2, wear: true, cardArt: 'symbols', phobiaInsects: false, phobiaRats: false,
-  quality: 'auto', graphics: { gi: 'auto', reflections: 'auto', clouds: 'auto', shadows: 'auto', water: 'auto', volumes: 'auto', aa: 'auto', scale: 'auto', fps: 60 }, motion: reduced ? 0.35 : 1, shake: reduced ? 20 : 100, hitstop: 100, fov: 55, camera: 'CAM001', blur: !reduced, calm: false, clear: false,
+  quality: 'auto', graphics: { gi: 'auto', reflections: 'auto', clouds: 'auto', shadows: 'auto', water: 'auto', volumes: 'auto', aa: 'auto', tone: 'auto', scale: 'auto', fps: 60 }, motion: reduced ? 0.35 : 1, shake: reduced ? 20 : 100, hitstop: 100, fov: 55, camera: 'CAM001', blur: !reduced, calm: false, clear: false,
   speed: 100, autoFire: touch, aimAssist: touch ? 35 : 0, holdFire: 'hold', holdAim: 'hold', holdGuard: 'hold', oneHand: 'off', padSpeed: 100, touchSize: 62, touchOpacity: 70, layout: 'azerty', hints: true, bindings: {},
   master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8, mono: false, night: false, speech: false,
   hero: 'Ashley', partner: null, weapon: 'W001', evolution: null, secondaries: [], support: null, platform: 'T001', armor: 'ARM02', superweapon: 'SW01', superVariant: null, copy: null, profile: null, secondWeapon: null, secondEvolution: null, crisis: '0', map: 'M001', mode: 'MODE001', learned: {}
