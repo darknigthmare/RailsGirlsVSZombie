@@ -226,7 +226,7 @@ export class Sound {
     // Horde : un fond qui grossit, des cris pris parmi ceux qui sont vraiment là, et le rappel périodique de ceux qu'on doit entendre venir.
     // Vue d'un rempart, la foule de la plaine gronde au loin ; seuls ceux qui arrivent au pied ou en haut du mur montent au premier plan.
     const live = fight && !this.dead, crowd = live ? foes : 0, close = up && crowd ? (game.foes ?? []).filter(f => this.spot(f.x, { z: f.z ?? -20, y: f.y }).dist < NEARBY).length : crowd, deep = live && playing ? 0.35 + near(0, 0.55, ((game.grand?.crowd?.length ?? 0) + crowd - close) / 260) : 0;
-    this.loop('horde', 'bed:horde', near(0, 0.9, close * 0.035 + (crowd - close) * 0.006), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', up ? 0 : deep, { bus: 'foes', fade: 1.5 }); if (up || this.loops.has('hordeDeep')) this.loop('hordeDeep', 'bed:hordeFar', up ? deep : 0, { bus: 'foes', fade: 1.5, dist: 60 });
+    this.loop('horde', 'bed:horde', near(0, 0.9, close * 0.035 + (crowd - close) * 0.006), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', up ? 0 : deep, { bus: 'foes', fade: 1.5 }); if (up || this.loops.has('hordeDeep')) this.loop('hordeDeep', 'bed:hordeFar', up ? deep * 0.55 : 0, { bus: 'foes', fade: 1.5, dist: 60 });
     if (live && playing && game.foes?.length) {
       const list = game.foes; if (Math.random() < dt * Math.min(2.6, 0.35 + list.length * 0.12)) { const f = list[Math.floor(Math.random() * list.length)]; if (!f.boss && !f.hidden) this.play(`foe:${f.id}:approach`, f.x, { z: f.z, gain: 0.8 }); }
       const seen = new Map(); for (const f of list) if (PULSE[f.id] && f.hp > 0) { const d = this.spot(f.x, { z: f.z ?? -20 }).dist, best = seen.get(f.id); if (!best || d < best.d) seen.set(f.id, { f, d }); }
