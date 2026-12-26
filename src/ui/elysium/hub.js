@@ -28,7 +28,7 @@ export class Hub {
   }
   hide(q) { const n = document.querySelector(q); if (!n) return null; const old = n.hidden; n.hidden = true; return [n, old]; }
   close(quiet) {
-    if (this.closed) return; this.hush(); this.closed = true; for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
+    if (this.closed) return; this.hush(); this.closed = true; this.app.sound?.scene?.('menu'); for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
   }
   // Quitter pour lancer un siège : la sortie d'abord, la partie ensuite.
   async launch(config) { this.close(); await this.app.start?.(config); }
@@ -52,7 +52,7 @@ export class Hub {
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
   voice(name, text) { murmur(this.app, name, text); }
-  sound(id) { this.place = id ?? null; }
+  sound(id) { this.place = id ?? null; this.app.sound?.scene?.(id ?? 'hub'); }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 
   // --- Vues -------------------------------------------------------------------------------------------------------

@@ -107,11 +107,11 @@ const read = raw => Object.fromEntries(raw.trim().split('\n').map(line => { cons
 export const TRACKS = read(RAW);
 // Les cinq fins de campagne, hors des 80 morceaux : même écriture. La cinquième note du thème y sonne enfin, sauf dans Omega Awakening, où personne ne répond.
 export const FINALES = read(`
-F01|Personne ne répond à la radio|56|38|locrien|0 0 1 0 0 0 4 0|0/12 _/20|glass:goutte|sub:profonde|trap:pas|scream:vide|mmh|tremolo
+F01|Personne ne répond à la radio|56|38|locrien|0 0 1 0 0 0 4 0|0/12 _/20|glass:goutte|upright:blanche|trap:pas|scream:vide|mmh|tremolo
 F02|Des trains arrivent de partout|104|43|majeur|0 4 5 3 0 4 3 4|4/3 5/3 4/2 2/8 4/3 5/3 7/2 6/4 4/4|piano:vague|upright:marchante|lofi:route|clean:rouleau|aah|accordion
-F03|Genesis soigne enfin quelqu'un|72|41|lydien|0 1 4 0 5 1 4 0|2/6 4/6 6/4 4/8 1/4 2/4|harp:perle|organ:blanche|brush:tenu|harp:rouleau|choir|flute
+F03|Genesis soigne enfin quelqu'un|72|41|lydien|0 1 4 0 5 1 4 0|2/6 4/6 6/4 4/8 1/4 2/4|harp:perle|pick:blanche|brush:tenu|harp:rouleau|choir|flute
 F04|Martha rallume une rue|92|45|majeur|0 3 0 4 5 3 4 0|0/4 2/4 4/6 5/2 4/4 2/4 3/4 4/4|bell:monte|pick:croches|march:route|twang:pique|aah|brass
-F05|Une chaise vide, ou non|66|40|dorien|0 6 3 0 5 6 3 0|4/8 3/4 2/4 0/12 _/4|piano:trois|sub:ronde|taiko:tenu|cello:tenue|choir|strings
+F05|Une chaise vide, ou non|66|40|dorien|0 6 3 0 5 6 3 0|4/8 3/4 2/4 0/12 _/4|piano:trois|upright:ronde|taiko:tenu|cello:tenue|choir|strings
 `);
 const FIN = { omega: 'F01', elysium: 'F02', genesis: 'F03', humanity: 'F04', lasthope: 'F05' };
 export const trackOf = id => TRACKS[id] ?? FINALES[id];
@@ -123,5 +123,5 @@ export const BOSS_THEME = { B001: 'B01', B002: 'B01', B003: 'B02', B011: 'B05', 
 // Salle d'Elysium → morceau.
 const ROOMS = [['E01', [1, 13, 15, 16, 31]], ['E02', [2, 3, 8, 20]], ['E03', [4, 5, 6, 7]], ['E04', [9, 11]], ['E05', [24, 25, 26, 27]], ['E06', [29, 30, 32]], ['E07', [14, 17, 18, 34, 35]], ['E08', [10, 28]], ['E09', [33]], ['N02', [19, 21, 22, 23]], ['E10', [12, 36]]];
 const ROOM = Object.fromEntries(ROOMS.flatMap(([t, l]) => l.map(n => ['Q' + String(n).padStart(2, '0'), t])));
-const MENU = { title: 'N01', home: 'N01', menu: 'N01', wardrobe: 'N02', dressing: 'N02', creator: 'N02', campaign: 'N03', map: 'N03', shop: 'N04', credits: 'N05', victory: 'N05', elysium: 'E01', hub: 'E01' };
+const MENU = { title: 'N01', home: 'N01', menu: 'N01', wardrobe: 'N02', dressing: 'N02', creator: 'N02', campaign: 'N03', map: 'N03', briefing: 'N03', loadout: 'N03', photo: 'N02', shop: 'N04', market: 'N04', credits: 'N05', victory: 'N05', elysium: 'E01', hub: 'E01' };
 export const trackFor = id => TRACKS[id] || FINALES[id] ? id : /^end:/.test(id) ? FIN[id.slice(4)] ?? null : TRACKS[String(id).replace(/^MUS[-_:]?/, '')] ? String(id).replace(/^MUS[-_:]?/, '') : BOSS_THEME[id] ?? ROOM[id] ?? MENU[id] ?? null;

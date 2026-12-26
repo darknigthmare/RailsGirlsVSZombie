@@ -44,10 +44,10 @@ export class Sound {
 
   // ——— Lecture d'une prise
   spot(x, o) { // Position monde → panoramique et distance vus de la pilote.
-    const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist };
+    const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); const back = dist > 3 ? near(0, 1, (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / dist) : 0; return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist, back };
   }
   sound(key, x = 0, o = {}) {
-    const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o }, g = this.game; if (!at.alert && this.fighting) { if (o.z !== undefined && g?.pilot && at.bus !== 'ui' && at.bus !== 'voice') at.wall ??= occlusion(g.map?.obstacles, g.pilot.x ?? 0, g.pilot.z ?? 0, x, o.z); if (this.placed === 'M016' && (at.bus === 'foes' || at.bus === 'ambience')) this.blur(at); } if (at.bus === 'foes' && t < (this.bent ?? 0) && !at.loop) at.bend = true;
+    const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o }, g = this.game; if (!at.alert && this.fighting) { if (o.z !== undefined && g?.pilot && at.bus !== 'ui' && at.bus !== 'voice') at.wall ??= Math.min(1, occlusion(g.grand ? null : g.map?.obstacles, g.pilot.x ?? 0, g.pilot.z ?? 0, x, o.z) + at.back * 0.3); if (this.placed === 'M016' && (at.bus === 'foes' || at.bus === 'ambience')) this.blur(at); } if (at.bus === 'foes' && t < (this.bent ?? 0) && !at.loop) at.bend = true;
     if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.emit(ready, at);
     // Pas encore cuit : une alerte ou un tir ne peut pas attendre. On joue tout de suite un son de secours déjà prêt, et la vraie prise arrive pour la fois suivante.
     if ((at.alert || at.now) && this.bank.worker) { const spare = this.bank.get(at.alert ? 'fx:telegraph' : 'w:W001:shot:0'); if (spare) { this.bank.want(key, { first: true }); this.spared = (this.spared ?? 0) + 1; return this.mixer.start(spare, at); } }
@@ -171,8 +171,8 @@ export class Sound {
   }
 
   // ——— Musique, silence
-  // L'écran ou la salle ouverte hors combat (menu, Q01 à Q35, « end:elysium »…) : il choisit le morceau tant qu'aucune partie ne joue.
-  scene(id = null) { this.sceneId = id; }
+  // L'écran ou la salle ouverte hors combat (menu, Q01 à Q35, « end:elysium »…) : il choisit le morceau tant qu'aucune partie ne joue. Un écran sans musique à lui garde celle d'avant.
+  scene(id = null) { if (id && !trackFor(id)) return; this.sceneId = id; this.scened = this.c?.currentTime ?? 0; }
   // Force un morceau (identifiant de TRACKS, carte, boss, salle…) ; sans argument, le jeu reprend la main.
   music(id = null) { this.forced = id && trackFor(id); if (this.ready && this.forced) this.player.set(this.forced); return this.forced; }
   beat() { return this.player?.beat() ?? null; }
@@ -192,7 +192,7 @@ export class Sound {
   // ——— À chaque image
   update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true, mode = 'fight', map, boss, heat = 0, game, room, weather, quality } = {}) {
     if (!this.ready) return; const c = this.c, t = c.currentTime, m = this.mixer, dt = Math.min(0.2, t - (this.before ?? t)); this.before = t; this.game = game; this.bossId = boss && (bible.bosses[boss] || boss === 'Z076P') ? boss : null; if (quality !== undefined) this.setQuality(quality);
-    room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
+    if (mode !== 'fight') room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
     // Réseau : s'il s'éteint, le silence.
     const gens = game?.gens ?? [], lit = gens.some(g => g.hp > 0); if (this.dead && (!/fight|end/.test(mode) || (lit && game !== this.lost))) this.revive(); if (fight && this.wasLit && gens.length && !lit) { this.lost = game; this.blackout(game.phase === 'defeat' || !['boss', 'judgment'].includes(game.phase)); } this.wasLit = fight && lit;
     const h = this.hushed && t >= this.hushed.from && t < this.hushed.until ? this.hushed.level : 1; if (this.hushed && t > this.hushed.until) this.hushed = null; const level_ = this.dead ? 0 : playing ? h : 0.4 * h; if (level_ !== this.loud) { m.world.gain.setTargetAtTime(level_, t, level_ === 0 ? 0.01 : 0.12); this.loud = level_; }
@@ -212,7 +212,7 @@ export class Sound {
     const hot = fight && playing && !this.dead && !loops(game.weapon ?? 'W001') ? near(0, 1, ((game.gun?.heat ?? heat) - 50) / 50) : 0; this.loop('sizzle', 'bed:sizzle', hot * hot * 0.9, { bus: 'weapons', fade: 0.12, rate: 0.9 + hot * 0.35 });
 
     // Horde : un fond qui grossit, des cris pris parmi ceux qui sont vraiment là, et le rappel périodique de ceux qu'on doit entendre venir.
-    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 : 0, { bus: 'foes', fade: 1.5 });
+    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 + near(0, 0.55, (game.grand?.crowd?.length ?? 0) / 260) : 0, { bus: 'foes', fade: 1.5 });
     if (live && playing && game.foes?.length) {
       const list = game.foes; if (Math.random() < dt * Math.min(2.6, 0.35 + list.length * 0.12)) { const f = list[Math.floor(Math.random() * list.length)]; if (!f.boss && !f.hidden) this.play(`foe:${f.id}:approach`, f.x, { z: f.z, gain: 0.8 }); }
       const seen = new Map(); for (const f of list) if (PULSE[f.id] && f.hp > 0) { const d = this.spot(f.x, { z: f.z ?? -20 }).dist, best = seen.get(f.id); if (!best || d < best.d) seen.set(f.id, { f, d }); }
@@ -225,7 +225,7 @@ export class Sound {
     // Musique : le lieu choisit le morceau, la pression ouvre les couches.
     if (!this.dead) {
       const duel = fight && game.phase === 'boss', stage = near(0, 3, game?.boss?.stage ?? 0), combo = game?.combo ?? 0; if (fight && playing) this.chat.watch(combo, game.phase === 'combat' || duel, t); if (fight) this.guest = null; const weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (combo >= 50 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) + (duel ? stage : 0) + (duel && (this.fury === game || (game.boss?.hp ?? 1) < (game.boss?.max ?? 1) * 0.15) ? 5 : 0) - (game.phase === 'judgment' ? 3 : 0)); this.player.stage = duel ? stage : 0; this.player.star(fight || elysium ? this.guest ?? (game?.hero ? heroId(game.hero) : null) : null);
-      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (/^end:/.test(room ?? '') ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
+      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (room && this.scened > this.since ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
       if (fight && game.phase === 'combat' && game.day >= (game.lastDay ?? 10) - 1 && !this.primed) { this.primed = true; const b = Object.values(bible.bosses).find(o => o.arena === map)?.id; if (b) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${b}:${s}`); this.player.load(BOSS_THEME[b]); } } if (!fight || game.day < 2) this.primed = false;
     }
     if (live) for (const f of game.foes ?? []) if (!this.met.has(f)) { if (f.boss) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${f.id}:${s}`); } else for (const a of ['signal', 'approach:0', 'death:0', 'act', 'approach:1', 'death:1', ...(PULSE[f.id] ? ['pulse'] : [])]) this.bank.want(`foe:${f.id}:${a}`); this.met.add(f); }

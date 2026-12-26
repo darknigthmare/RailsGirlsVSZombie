@@ -1,4 +1,4 @@
-// Banc d'essai du son dans Chromium. Usage : node tools/qa/audio.mjs [dossier de sortie] [mix|combat] (les deux sans second argument)
+// Banc d'essai du son dans Chromium. Usage : node tools/qa/audio.mjs [dossier de sortie] [mix|combat] (les deux sans second argument). SEULEMENT='regex' ne mixe que ces clés.
 // 1. mixe hors ligne armes, signaux et pistes à travers le vrai moteur et mesure la sortie ; 2. joue 60 s de combat en temps réel et compte les nœuds vivants. Personne n'écoute : ce sont des mesures.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,24 +11,30 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 await page.route('**/banc-audio', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Banc audio</title>' })); await page.goto(base + 'banc-audio');
 
 if (part !== 'combat') {
-const report = await page.evaluate(async () => {
-  const [{ Sound }, { bible }, { TRACKS }, { loops }, { measure, closest }] = await Promise.all(['/src/audio/audio.js', '/src/sim/core.js', '/src/audio/tracks.js', '/src/audio/weapons.js', '/tools/qa/measure.mjs'].map(u => import(/* @vite-ignore */ u))), rows = [];
+const report = await page.evaluate(async only => {
+  const [{ Sound }, { bible }, { TRACKS, FINALES }, { loops }, { measure, closest }, { MATTERS }] = await Promise.all(['/src/audio/audio.js', '/src/sim/core.js', '/src/audio/tracks.js', '/src/audio/weapons.js', '/tools/qa/measure.mjs', '/src/audio/matter.js'].map(u => import(/* @vite-ignore */ u))), rows = [];
   // Rend « seconds » secondes du moteur complet ; act(sound, t) est appelé tous les 50 ms.
   async function mix(key, seconds, act, volume = {}) {
+    if (only && !new RegExp(only).test(key)) return { key, m: { key, skip: true } };
     const c = new OfflineAudioContext(2, Math.ceil(seconds * 44100), 44100), s = new Sound(); Object.assign(s.volume, { music: 0, ambience: 0 }, volume); s.start({ context: c, worker: false, quality: 1 }); s.bank.queue = []; for (let t = 0, i = 0; t < seconds - 0.05; t += 0.05, i++) c.suspend(t).then(() => { act(s, i); c.resume(); });
     const b = await c.startRendering(), m = measure([b.getChannelData(0), b.getChannelData(1)], 44100, 12); console.log('mesuré ' + key); rows.push({ key, ...m, print: undefined, total: undefined }); s.bank.dispose(); return { key, m };
   }
-  const groups = {}, put = (g, r) => (groups[g] ??= []).push(r);
+  const groups = {}, put = (g, r) => (groups[g] ??= []).push(...(r.m.skip ? [] : [r]));
   for (const id of Object.keys(bible.weapons)) put('armes', await mix(id, 1.6, (s, i) => { if (i === 1 || (loops(id) && i < 14)) s.shot(id, 0, 0); }));
   for (const id of Object.keys(bible.infected)) put('signaux', await mix(id, 1.6, (s, i) => { if (i === 1) s.play(`foe:${id}:signal`, 2); }));
   for (const id of Object.keys(bible.bosses)) put('boss', await mix(id, 2.4, (s, i) => { if (i === 1) s.play(`boss:${id}:signal`, 0); }));
   for (const id of Object.keys(TRACKS)) put('pistes', await mix(id, 24, s => { if (!s.set) { s.set = true; for (const k of s.player.load(id)) s.bank.now(k); s.player.set(id); s.player.pressure = 5; } s.player.tick(); }, { music: 0.5 }));
+  for (const id of Object.keys(FINALES)) put('fins', await mix(id, 24, s => { if (!s.set) { s.set = true; for (const k of s.player.load(id)) s.bank.now(k); s.player.set(id); } s.player.tick(); }, { music: 0.5 }));
+  for (const k of Object.keys(MATTERS)) put('matières', await mix('imp:' + k, 1.2, (s, i) => { if (i === 1) s.strike(k, 1, { z: -10 }); }));
   // Le pire moment : horde, rotative, explosions, alertes, orage et musique à fond.
-  const worst = await mix('mêlée', 12, (s, i) => { s.shot('W013', 1, i % 100); if (i % 4 === 0) s.play('explosion', (i % 9) - 4); if (i % 9 === 0) s.play('foe:Z021:signal', -4); if (i % 2) s.play('death', i % 7 - 3); s.update({ foes: 30, level: 3, rain: 1, wind: 1, mode: 'fight', map: 'M001', game: { phase: 'combat', day: 5, weapon: 'W013', weather: 'MET05', pilot: { x: 0, z: 0, yaw: 0 }, gens: [{ id: 'GEN01', slot: 0, hp: 20, max: 100, x: 2, z: -8 }], foes: [] } }); }, { music: 1, ambience: 1, master: 1, sfx: 1, weapons: 1 }); put('mêlée', worst);
+  const brawl = (s, i) => { s.shot('W013', 1, i % 100); if (i % 4 === 0) s.play('explosion', (i % 9) - 4); if (i % 9 === 0) s.play('foe:Z021:signal', -4); if (i % 2) s.play('death', i % 7 - 3); s.update({ foes: 30, level: 3, rain: 1, wind: 1, mode: 'fight', map: 'M001', game: { phase: 'combat', day: 5, weapon: 'W013', weather: 'MET05', pilot: { x: 0, z: 0, yaw: 0 }, gens: [{ id: 'GEN01', slot: 0, hp: 20, max: 100, x: 2, z: -8 }], foes: [] } }); }, loud = { music: 1, ambience: 1, master: 1, sfx: 1, weapons: 1 }; put('mêlée', await mix('mêlée', 12, brawl, loud)); put('mêlée', await mix('mêlée, nuit', 12, brawl, { ...loud, night: true })); put('mêlée', await mix('mêlée, mono', 12, brawl, { ...loud, mono: true }));
+  // Le mode nuit doit rapprocher un bruit faible d'un bruit fort.
+  for (const night of [false, true]) for (const [k, act] of [['faible', (s, i) => { if (i === 1) s.play('foe:Z001:approach', 6, { z: -24, gain: 0.8 }); }], ['fort', (s, i) => { if (i === 1) s.play('explosion', 0); }]]) put('nuit', await mix(`écart ${k}${night ? ' nuit' : ''}`, 2, act, { night }));
   return { rows, near: Object.fromEntries(Object.entries(groups).filter(([, l]) => l.length > 1).map(([g, l]) => [g, closest(l, 5)])) };
-});
-const span = l => `${Math.min(...l).toFixed(3)} à ${Math.max(...l).toFixed(3)}`; const kinds = { armes: r => /^W/.test(r.key), signaux: r => /^Z/.test(r.key), boss: r => /^B0\d\d$/.test(r.key), pistes: r => /^[MENR]\d|^B[01]\d$/.test(r.key) && r.seconds > 8, mêlée: r => r.key === 'mêlée' };
-for (const [name, is] of Object.entries(kinds)) { const l = report.rows.filter(is); console.log(`${name} (${l.length}) : crête ${span(l.map(r => r.peak))}, niveau ${span(l.map(r => r.rms))}, durée ${span(l.map(r => r.seconds))} s, centre ${span(l.map(r => r.centre))} Hz, saturés ${l.filter(r => r.clip > 0).length}, invalides ${l.filter(r => r.bad).length}, muets ${l.filter(r => r.peak < 0.01).length}`); if (report.near[name]) console.log('   plus proches : ' + report.near[name].map(([d, a, b]) => `${a}~${b} ${d.toFixed(1)} dB`).join(', ')); }
+}, process.env.SEULEMENT ?? '');
+const span = l => `${Math.min(...l).toFixed(3)} à ${Math.max(...l).toFixed(3)}`; const kinds = { armes: r => /^W/.test(r.key), signaux: r => /^Z/.test(r.key), boss: r => /^B0\d\d$/.test(r.key), pistes: r => /^[MENR]\d|^B[01]\d$/.test(r.key) && r.seconds > 8, fins: r => /^F0\d$/.test(r.key), matières: r => /^imp:/.test(r.key), mêlée: r => r.key === 'mêlée', 'mêlée de nuit': r => r.key === 'mêlée, nuit', 'mêlée en mono': r => r.key === 'mêlée, mono' };
+for (const [name, is] of Object.entries(kinds)) { const l = report.rows.filter(is); if (!l.length) continue; console.log(`${name} (${l.length}) : crête ${span(l.map(r => r.peak))}, niveau ${span(l.map(r => r.rms))}, durée ${span(l.map(r => r.seconds))} s, centre ${span(l.map(r => r.centre))} Hz, saturés ${l.filter(r => r.clip > 0).length}, invalides ${l.filter(r => r.bad).length}, muets ${l.filter(r => r.peak < 0.01).length}`); if (report.near[name]) console.log('   plus proches : ' + report.near[name].map(([d, a, b]) => `${a}~${b} ${d.toFixed(1)} dB`).join(', ')); }
+const level = k => report.rows.find(r => r.key === k)?.rms; if (level('écart fort')) console.log(`écart fort/faible : ${(20 * Math.log10(level('écart fort') / level('écart faible'))).toFixed(1)} dB, de nuit ${(20 * Math.log10(level('écart fort nuit') / level('écart faible nuit'))).toFixed(1)} dB`);
 writeFileSync(`${out}/mesures.json`, JSON.stringify(report, null, 1));
 }
 if (part !== 'mix') {

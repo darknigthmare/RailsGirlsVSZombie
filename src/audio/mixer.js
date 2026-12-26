@@ -1,6 +1,6 @@
 // Table de mixage : sept bus, baisse automatique sous une alerte, réverbération du lieu, compression, et un nombre de voix borné.
 export const BUSES = ['music', 'weapons', 'foes', 'voice', 'ambience', 'ui'];
-const NIGHT_TRIM = 0.4; // le compresseur remonte de lui-même ce qu'il écrase : on garde un niveau moyen voisin du mode normal
+const NIGHT_TRIM = 0.85; // le compresseur remonte de lui-même ce qu'il écrase : la mêlée perd environ 6 dB, un bruit lointain presque rien
 const SEND = { music: 0.12, weapons: 0.5, foes: 0.55, voice: 0.16, ambience: 0.3, ui: 0.02 };
 
 export class Mixer {

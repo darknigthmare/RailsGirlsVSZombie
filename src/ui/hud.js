@@ -6,12 +6,13 @@ import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
 import { bible } from '../sim/core.js';
 import { meta } from './meta.js';
+import { captionFor } from '../audio/captions.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
 const RETICLE = { cross: 'M-11 0H-4M4 0H11M0-11V-4M0 4V11', dot: 'M-1.5 0h3', circle: 'M0-7a7 7 0 1 0 .01 0M-1 0h2', chevron: 'M-9 8 0 0 9 8M-1 0h2' };
-// Sons montrés par le radar : seulement ce qui renseigne.
-const HEARD = { brute: ['brute', 'enemy'], spitter: ['spitter', 'enemy'], groan: ['horde', 'enemy'], critical: ['gen', 'danger'], roar: ['boss', 'danger'], raise: ['boss', 'danger'], drag: ['boss', 'danger'], slam: ['blast', 'danger'], boom: ['blast', 'danger'], thunder: ['weather', 'calm'] };
+// Sons montrés par le radar et légendés : seulement ce qui renseigne (table dans audio/captions.js).
+const GROAN = { fr: 'râle', en: 'groan', kind: 'horde', tone: 'enemy' }; // cris de fond sans légende propre
 const WARN = { spit: 1, warn: 1 };
 
 export class Hud {
@@ -58,8 +59,10 @@ export class Hud {
     n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
   }
   heard(name, x = 0) {
-    const s = HEARD[name] ?? HEARD[/growl|scream|roar|moan|hiss|howl/.test(name) ? 'groan' : name]; if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s[0] && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s[0], tone: s[1], x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
-    const key = 'snd.' + name; if (this.app.options.subtitles && this.app.options.soundCaptions !== false && tr(key) && (this.captionAt ?? 0) < performance.now()) { this.captionAt = performance.now() + 1500; this.subtitle({ text: '[' + t(key) + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 }); }
+    const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
+    // Une légende à la fois, jamais deux fois la même en six secondes ; un danger passe devant le reste.
+    const o = this.app.options, now = performance.now(), told = this.told ??= new Map(); if (!o.subtitles || o.soundCaptions === false || now < (told.get(s.fr) ?? -1e9) + 6000 || (now < (this.captionAt ?? 0) && !(s.tone === 'danger' && this.captionTone !== 'danger'))) return;
+    told.set(s.fr, now); this.captionAt = now + 1500; this.captionTone = s.tone; this.subtitle({ text: '[' + s[lang()] + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 });
   }
   // Événements de la simulation : ce que l'interface doit dire, sans toucher au jeu.
   event(e) {

@@ -124,8 +124,9 @@ const PLAIN = {
   overheat: ['l’arme siffle : surchauffe', 'the gun hisses: overheated', 'blast', 'calm'], train: ['train qui approche', 'train approaching', 'weather', 'danger'], flood: ['l’eau monte', 'water rising', 'weather', 'danger'], bell: ['cloche', 'bell', 'weather', 'calm'], lock: ['sas verrouillé', 'airlock sealed', 'weather', 'calm'],
 };
 const pack = ([fr, en], kind, tone) => ({ fr, en, kind, tone });
-export function captionFor(name) {
-  if (typeof name !== 'string') return null; const n = SAME[name] ?? name, [kind, id, act = ''] = n.split(':');
+// boss : celui de la partie, quand le nom du son ne le dit pas (« roar »).
+export function captionFor(name, boss = null) {
+  if (typeof name !== 'string') return null; let n = SAME[name] ?? name; if (boss && n !== name) n = n.replace('B001', boss); const [kind, id, act = ''] = n.split(':');
   if (kind === 'foe') return FOE[id] && /signal|warn|tell|wind|charge|prep|cast/.test(act) ? pack(FOE[id], id === 'Z021' ? 'brute' : id === 'Z022' ? 'spitter' : 'horde', bible.infected[id].cost >= 10 ? 'danger' : 'enemy') : null;
   if (kind === 'boss') { if (!BOSS[id]) return null; const i = intent(act || 'roar'); if (i === 'idle') return null; const [fr, en] = BOSS[id], w = ACT[i]; return pack(w ? [`${fr} : ${w[0]}`, `${en}: ${w[1]}`] : [fr, en], 'boss', ['open', 'death'].includes(i) ? 'enemy' : 'danger'); }
   const p = PLAIN[n] ?? PLAIN[name]; return p ? pack(p, p[2], p[3]) : null;

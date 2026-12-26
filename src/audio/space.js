@@ -2,7 +2,7 @@
 import { bible } from '../sim/core.js';
 import { heroId } from './lines.js';
 
-// Part du son retenue par les obstacles de la carte (cercles { x, z, r }), de 0 à 1. Un obstacle qui contient la source ou la pilote ne compte pas : on tire souvent sur ce qui s'y appuie.
+// Part du son retenue par les obstacles de la carte (cercles { x, z, r }), de 0 à 1. Un obstacle qui contient la source ou la pilote ne compte pas : on tire souvent sur ce qui s'y appuie. En Grand Siège, la pilote domine tout : l'appelant ne passe pas d'obstacles.
 export function occlusion(obstacles, ax, az, bx, bz) {
   if (!obstacles?.length) return 0; const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz; if (l2 < 4) return 0; let wall = 0;
   for (const o of obstacles) { const r = o.r ?? 0, k = ((o.x - ax) * dx + (o.z - az) * dz) / l2; if (k <= 0 || k >= 1) continue; if (Math.hypot(o.x - ax, o.z - az) < r + 0.5 || Math.hypot(o.x - bx, o.z - bz) < r + 0.5) continue; const d = Math.hypot(ax + dx * k - o.x, az + dz * k - o.z); if (d < r) wall += 0.45 + 0.55 * (1 - d / r); }
