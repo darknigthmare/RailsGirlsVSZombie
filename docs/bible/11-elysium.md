@@ -147,7 +147,7 @@ Douze commerces : arsenal Vincent, garage Bruno, atelier Elena, pharmacie Alice,
 
 ## Festivals
 
-Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), change la musique de ces lieux, du cinéma et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
+Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), puis de huit salles de passage : couloir des appartements, boutique, piscine, arcade, nightclub, salon de thé, serre et cinéma. Il tend des guirlandes d'ampoules dans quatorze salles et sur le toit, change la musique de ces lieux, du cinéma et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
 
 ## État
 
@@ -155,13 +155,14 @@ Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Cha
 |---|---|---|
 | 36 salles qui grandissent avec la campagne | Fait | `tests/elysium.test.mjs`, `tools/qa/elysium.mjs` |
 | Trois moments par soirée, affinité A0 à A5, 200 événements, « la suite » | Fait | `tests/elysium.test.mjs` |
-| 12 mini-jeux, contenus et difficultés de la table | Fait | `tests/elysium-*.test.mjs` |
+| 12 mini-jeux, contenus et difficultés de la table | Fait, contrôlés un par un avec l'atelier et les 20 appartements ([D200](17-decisions.md)) | `tests/elysium-*.test.mjs` |
 | 40 habitants, 100 silhouettes, 12 commerces, 60 recherches | Fait | `src/data/elysium`, `src/meta` |
 | Marcus lit les trains chaque matin | Fait : trois par matin, huit matins pour la grille | `src/data/elysium/trains.js` |
 | Rescapés qui améliorent les services | Fait | `src/meta/refuge.js` |
 | Murs, lambris, usure et dalles techniques ([D158](17-decisions.md)) | Fait | `src/ui/elysium/matter.js`, `src/ui/elysium/outside.js` |
-| Activités propres à chaque salle, objets en main, ombre de contact ([D170](17-decisions.md)) | Fait : 17 attitudes de plus, 23 salles réglées une à une, les autres gardent les attitudes communes | `src/ui/elysium/figures.js`, `src/ui/elysium/shade.js` |
+| Activités propres à chaque salle, objets en main, ombre de contact ([D170](17-decisions.md)) | Fait : les 36 salles réglées une à une ; les treize dernières ont leurs gestes et leurs objets ([D198](17-decisions.md)) | `src/ui/elysium/figures.js`, `src/ui/elysium/shade.js` |
 | Air éclairé, profondeur et reflet au sol ([D171](17-decisions.md)) | Fait ; reflet et air éclairé absents en Basse | `src/ui/elysium/matter.js`, `src/ui/elysium/scene.js` |
-| Décor des quatre festivals | Fait dans trois salles ; guirlandes dans huit | `src/ui/elysium/fetes.js` |
+| Habitants détaillés en tête-à-tête : visage, mains, cheveux, regard qui cligne | Fait, plus simples encore que l'héroïne | `src/ui/elysium/visage.js`, `tests/elysium-vie.test.mjs` |
+| Décor des quatre festivals | Fait dans onze salles ; guirlandes dans quatorze ([D199](17-decisions.md)) | `src/ui/elysium/fetes.js` |
 | Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
 | Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

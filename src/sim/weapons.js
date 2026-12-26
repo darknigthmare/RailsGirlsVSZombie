@@ -47,7 +47,7 @@ export function weaponStats(id, evolution = null, day = 1) {
   return out;
 }
 // Project Omega prend la forme du jour au lever du jour ; ses chargeurs suivent.
-const daily = s => { if (s.weapon !== 'W060') return; s.base = weaponStats('W060', s.evolution, s.day); s.gun.ammo = s.magazine; s.emit('form', { form: s.base.form }); };
+const daily = s => { if (s.weapon !== 'W060') return; s.base = s.fit(weaponStats('W060', s.evolution, s.day)); s.gun.ammo = s.magazine; s.emit('form', { form: s.base.form }); };
 const OMEGA = { id: 'W060', on: { dayStart: daily, bossStart: daily } };
 // Effets de l'arme en main, dans l'ordre : arsenal commun, identité, évolution.
 export function weaponEffects(id, evolution) { const own = (SECRETS[id] ?? TABLE[id])?.effect, up = EVOLUTIONS[evolution]; return [ARSENAL, own && { id, ...own }, id === 'W060' && OMEGA,

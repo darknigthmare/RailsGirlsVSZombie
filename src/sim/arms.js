@@ -3,7 +3,7 @@ import * as weapons from './weapons.js';
 const { weaponStats, EVOLUTIONS } = weapons, effects = (id, evolution) => weapons.weaponEffects?.(id, evolution) ?? [EVOLUTIONS[evolution]];
 const fresh = base => ({ ammo: base.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 });
 // Le Twin Reaper (T005) range lui-même sa seconde arme : on lui indique seulement laquelle.
-export function stow(s, weapon, evolution = null) { if (s.platform === 'T005') { s.config.secondWeapon = weapon; s.config.secondEvolution = evolution; } const base = weaponStats(weapon); s.stowed = { weapon, evolution, base, gun: fresh(base) }; }
+export function stow(s, weapon, evolution = null) { if (s.platform === 'T005') { s.config.secondWeapon = weapon; s.config.secondEvolution = evolution; } const base = s.fit(weaponStats(weapon, evolution)); s.stowed = { weapon, evolution, base, gun: fresh(base) }; }
 export function swapWeapon(s) {
   const next = s.stowed; if (!next || s.swapping > s.time) return false;
   s.stowed = { weapon: s.weapon, evolution: s.evolution, base: s.base, gun: { ...s.gun, reload: 0, firing: 0 }, away: 0 };
