@@ -6,7 +6,7 @@
 - **Aucun dégât inévitable sans signal** d'au moins 1 s, sonore et visuel.
 - **Une fenêtre d'ouverture** par cycle d'attaque : dégâts pleins. Hors fenêtre, 40 % des dégâts passent.
 - **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier.
-- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur.
+- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur. Toutes les 17 s, un appendice de plus par équipière sort près d'un générateur ; abattu dans les 10 s, il ne frappe pas ([D203](17-decisions.md)).
 - **Enrage** à 180 s : l'arène se referme, le joueur le voit venir dès 150 s.
 
 PV cibles : 30 000 au chapitre 1, +3 000 par chapitre, Omega 100 000 répartis sur quatre phases. Les PV montent avec la racine carrée du multiplicateur de crise.

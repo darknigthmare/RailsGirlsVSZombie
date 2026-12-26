@@ -69,6 +69,8 @@ Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max`
 | GEN11 | Genesis Core | 140 | 2,5 | 1200 | 3×3 | Double les échantillons, attire les mutants | |
 | GEN12 | Omega Reactor | 200 | 5 | 2000 | 3×3 | Campagne terminée uniquement | |
 
+La réserve du GEN10 se lit pendant le siège : points gardés sur dix, puis « Second tir prêt » face au boss ([D191](17-decisions.md)).
+
 Les effets de GEN02 et GEN11 sur les cibles sont des ajouts de cette édition : ils donnent à chaque générateur une raison d'être *placé*, et pas seulement acheté.
 
 **Placement** : grille, rotation, aucun chevauchement. Le jeu refuse un placement qui bloque les rails ou ferme tous les chemins ennemis.
