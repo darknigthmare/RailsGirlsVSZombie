@@ -1,4 +1,5 @@
 // Dead Downtown (M001) : l'avenue, ses façades, son bitume mouillé, ses épaves et son néon rose.
+import { floorRelief } from './maps/aged.js';
 import * as T from 'three';
 import { Ground, STREET } from './ground.js';
 import { Decor } from './maps/base.js';
@@ -101,7 +102,7 @@ export class World extends Decor {
     this.point(0xff5a38, 70, 20, 14.5, 9, -21, 1); this.point(0x49d6ff, 40, 14, 15.4, 5, -9.6, 1);
     for (const [x, y, z] of lamps) this.cone(0xff9a52, x, y, z, 7.2, 3);
 
-    this.ground = new Ground({ parent, root: scene, renderer, quality, surface: STREET, crack: 0.6 });
+    this.ground = new Ground({ parent, root: scene, renderer, quality, surface: STREET + floorRelief('M001'), crack: 0.6 });
     if (new.target === World) this.finish();
   }
   // Le néon rose tient jusqu'au dernier générateur : c'est le repère de la carte.
