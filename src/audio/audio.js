@@ -4,11 +4,12 @@ import { Bank } from './bank.js';
 import { Mixer } from './mixer.js';
 import { Player } from './music.js';
 import { TRACKS, BOSS_THEME, trackFor } from './tracks.js';
-import { loops, spins, isWeapon, familyOf, OMEGA } from './weapons.js';
+import { loops, spins, ends, winds, handOf, isWeapon, familyOf, OMEGA } from './weapons.js';
+import { AFTER } from './alternates.js';
 import { PULSE } from './foes.js';
 import { intent } from './bosses.js';
 import { SAME, SUPER_HUSH, fxSpec, elementOf } from './effects.js';
-import { PLACES } from './ambience.js';
+import { PLACES, roomOf } from './ambience.js';
 import { Speaker, heroId, syllables, bossLine, radioLine, spoken, speakEnglish } from './lines.js';
 import { GROUND, bodyOf, propMatter, floorOf, calibreOf } from './matter.js';
 import { occlusion, tempoOf } from './space.js';
@@ -19,13 +20,13 @@ export { RHYTHM_TRACKS } from './compose.js';
 export { TRACKS } from './tracks.js';
 export { say, BOSS_LINES, LAST_HOPE_LINES } from './lines.js';
 
-const JINGLE = new Set(['win', 'winFull', 'lose']), UI = new Set('ui hover back open close tab toggle pause resume buy no card reroll loot credit levelUp achievement type camera hit:perfect hit:good hit:miss ball dart claw coin cook splashWater whistle crowd superReady combo energy build repair chest'.split(' ')), VARIED = { flesh: 0.09, plate: 0.12, head: 0.03, death: 0.12, limb: 0.08, ricochet: 0.15, ground: 0.15, propHit: 0.1 };
-const GAP = { flesh: 0.035, plate: 0.05, death: 0.05, ground: 0.05, genHit: 0.12, spawn: 0.4, credit: 0.05, hover: 0.04, brake: 0.3 }, INDOOR = { M002: 0.25, M003: 0.3, M007: 0.6, M008: 0, M009: 0.1, M011: 0.3, M012: 0, ELY: 0 }, WEATHER = { MET06: ['fog', 0.9], MET07: ['snow', 1], MET08: ['blizzard', 1], MET09: ['sand', 1], MET10: ['ash', 1] }, FRONT = { MET03: ['rain', 0.35], MET04: ['rain', 0.8], MET05: ['storm', 0.8], MET06: ['fog', 0.7], MET07: ['wind', 0.5], MET08: ['blizzard', 0.8], MET09: ['sand', 0.8], MET10: ['ash', 0.8] }, OMEN = 40, BEND = 10, SPARSE = 40, CALM = 2.5, CRIED = new Set(['signature', 'victory', 'hurt', 'defeat']), HANDLING = new Set(['reload', 'reloaded', 'perfect', 'overheat', 'cooled']);
+const JINGLE = new Set(['win', 'winFull', 'lose']), UI = new Set('ui hover back open close tab toggle pause resume buy no card reroll loot credit levelUp achievement type camera hit:perfect hit:good hit:miss ball dart claw coin cook splashWater whistle crowd superReady combo energy build repair chest special:weapons special:skins special:legends showcase'.split(' ')), VARIED = { flesh: 0.09, plate: 0.12, head: 0.03, death: 0.12, limb: 0.08, ricochet: 0.15, ground: 0.15, propHit: 0.1 };
+const GAP = { flesh: 0.035, plate: 0.05, death: 0.05, ground: 0.05, genHit: 0.12, spawn: 0.4, credit: 0.05, hover: 0.04, brake: 0.3 }, HALL = new Set(['M008', 'M009', 'M012']), INDOOR = { M002: 0.25, M003: 0.3, M007: 0.6, M008: 0, M009: 0.1, M011: 0.3, M012: 0, ELY: 0 }, WEATHER = { MET06: ['fog', 0.9], MET07: ['snow', 1], MET08: ['blizzard', 1], MET09: ['sand', 1], MET10: ['ash', 1] }, FRONT = { MET03: ['rain', 0.35], MET04: ['rain', 0.8], MET05: ['storm', 0.8], MET06: ['fog', 0.7], MET07: ['wind', 0.5], MET08: ['blizzard', 0.8], MET09: ['sand', 0.8], MET10: ['ash', 0.8] }, OMEN = 40, BEND = 10, NEARBY = 24, SPARSE = 40, CALM = 2.5, CRIED = new Set(['signature', 'victory', 'hurt', 'defeat']), HANDLING = new Set(['reload', 'reloaded', 'perfect', 'overheat', 'cooled']);
 const near = (a, b, s) => Math.max(a, Math.min(b, s));
 
 export class Sound {
   constructor() {
-    this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8, mono: false, night: false, speech: false }; this.chat = new Chatter(); this.matters = new Map(); this.sceneId = null; this.ending = false; this.forced = null; this.loops = new Map(); this.last = new Map(); this.speaker = new Speaker(); this.alertUntil = 0; this.pulses = new Map(); this.due = []; this.shots = 0; this.met = new WeakSet();
+    this.ready = false; this.volume = { master: 0.8, music: 0.5, sfx: 0.9, weapons: 0.9, foes: 1, voice: 0.8, ambience: 0.8, ui: 0.8, mono: false, night: false, speech: false }; this.chat = new Chatter(); this.matters = new Map(); this.sceneId = null; this.ending = false; this.forced = null; this.loops = new Map(); this.last = new Map(); this.speaker = new Speaker(); this.alertUntil = 0; this.pulses = new Map(); this.due = []; this.shots = 0; this.drawn = [0, 0]; this.met = new WeakSet();
     this.rhythm = { play: (id, delay) => { this.start(); return this.player ? this.player.play(id, delay) : Promise.resolve(null); }, stop: () => this.player?.stop(), time: () => this.player?.time() ?? -1, playing: () => !!this.player?.rhythm };
   }
   // context et worker ne servent qu'aux bancs d'essai (rendu hors ligne).
@@ -68,7 +69,8 @@ export class Sound {
   // o (facultatif) : l'événement « fire » lui-même. charging fait monter la charge au lieu de tirer ; secondary joue plus bas, sans toucher à l'arme en main.
   shot(weapon, x = 0, heat = 0, o = {}) {
     if (!this.ready || this.dead) return; const t = this.c.currentTime, known = isWeapon(weapon) ? weapon : 'W001', id = known === 'W060' ? OMEGA[((this.game?.day ?? 1) - 1) % OMEGA.length] : known, up = 2 ** (Math.floor(near(0, 100, heat || 0) / 20) / 12);
-    if (o.charging !== undefined && o.released === undefined) { this.sound(`w:${id}:charge`, x, { bus: 'weapons', prio: 6, gap: 1.2 }); return; }
+    if (o.charging !== undefined && o.released === undefined) { if (this.trail) this.trail.at = t + 1.2; const who = o.secondary ? 1 : 0, was = this.drawn[who]; this.drawn[who] = o.charging; if (o.inhale && was && o.charging > was) return; this.sound(`w:${id}:charge`, x, { bus: 'weapons', prio: 6, gap: o.inhale ? 0.2 : 1.2, ...(o.secondary && { gain: 0.5, name: 'draw:' + id }) }); return; }
+    this.drawn[o.secondary ? 1 : 0] = 0;
     if (o.secondary) { this.sound(`w:${id}:${loops(id) ? 'start' : 'shot:0'}`, x, { bus: 'weapons', prio: 4, gain: 0.5, late: 0.1, gap: loops(id) ? 0.4 : 0.05, name: 'secondary:' + id }); return; }
     this.weapon = known; this.shots++; if (known === 'W060' && id !== known) this.sound('w:W060:mark', x, { bus: 'weapons', prio: 5, gap: 0.6, gain: 0.7 });
     if (loops(id)) {
@@ -77,21 +79,24 @@ export class Sound {
       this.sound(`w:${id}:start`, x, { bus: 'weapons', prio: 6, now: true, rate: up, gap: 0.2 }); if (this.bank.worker && !this.bank.has(`w:${id}:loop`)) { this.bank.want(`w:${id}:loop`, { first: true }); return; } const v = this.mixer.start(this.bank.now(`w:${id}:loop`), { bus: 'weapons', prio: 8, loop: true, gain: 0.0001, rate: up, pan: near(-0.6, 0.6, x / 18) }); if (!v) return; v.g.gain.setTargetAtTime(0.8, t, 0.03); v.g.gain.setTargetAtTime(0, t + 0.24, 0.03); v.src.stop(t + 0.55); this.beam = { id, v, level: 0.8, until: t + 0.24 }; return;
     }
     const variant = this.shots % 3; this.sound(`w:${id}:shot:${this.bank.has(`w:${id}:shot:${variant}`) ? variant : 0}`, x, { bus: 'weapons', prio: 6, now: true, rate: up * (0.985 + Math.random() * 0.03), gain: 0.92 + Math.random() * 0.12, name: 'shot', gap: 0.022, pan: near(-0.6, 0.6, x / 18) }); this.casing(id, x);
+    if (ends(id)) this.trail = { id, x, at: t + near(0.28, 2, (this.game?.interval ?? 0.3) * 1.7) };
     if (id === 'W013' && this.shots % 15 === 0) this.sound('el:electric:hit', x, { bus: 'weapons', prio: 6 });
     if (spins(id)) { const s = this.spin; if (s && s.id === id && t < s.until + 0.1) { s.until = t + 0.3; s.v.g.gain.cancelScheduledValues(t); s.v.g.gain.setTargetAtTime(0.6, t, 0.1); s.v.g.gain.setTargetAtTime(0, s.until, 0.05); s.v.src.stop(s.until + 0.4); clearTimeout(s.timer); s.timer = setTimeout(() => this.sound(`w:${id}:stop`, 0, { bus: 'weapons', prio: 5, gain: 0.7 }), 320); } else if (this.bank.has(`w:${id}:spin`)) { const v = this.mixer.start(this.bank.get(`w:${id}:spin`), { bus: 'weapons', prio: 7, loop: true, gain: 0.0001 }); if (v) { v.g.gain.setTargetAtTime(0.6, t, 0.12); v.src.stop(t + 0.7); this.spin = { id, v, until: t + 0.3 }; } } }
   }
   // Douille : elle tombe derrière la pilote une demi-seconde plus tard, sur le sol de la carte. Première sacrifiée quand il y a du monde.
-  casing(id, x) { const c = calibreOf(id, familyOf(id)); if (!c || !this.mixer.quality || this.voices > SPARSE || !this.fighting) return; this.sound(`case:${c}:${floorOf(this.placed)}:${this.shots % 2}`, x, { bus: 'weapons', prio: 0, gap: 0.13, late: 0.05, name: 'case', at: this.c.currentTime + (c === 'lourd' ? 0.7 : 0.36) + Math.random() * 0.12, rate: 0.94 + Math.random() * 0.12, gain: 0.8, pan: 0.25 + Math.random() * 0.3 }); }
+  casing(id, x) { const c = calibreOf(id, familyOf(id)), up = this.game?.grand?.sheet?.kind, floor = !up || up === 'crete' ? floorOf(this.placed) : up === 'navire' ? 'metal' : 'dur'; if (!c || !this.mixer.quality || this.voices > SPARSE || !this.fighting) return; this.sound(`case:${c}:${floor}:${this.shots % 2}`, x, { bus: 'weapons', prio: 0, gap: 0.13, late: 0.05, name: 'case', at: this.c.currentTime + (c === 'lourd' ? 0.7 : 0.36) + Math.random() * 0.12, rate: 0.94 + Math.random() * 0.12, gain: 0.8, pan: 0.25 + Math.random() * 0.3 }); }
   strike(matter, x, o = {}) { this.sound(`imp:${matter}:${this.shots % 2}`, x, { bus: 'weapons', prio: 1, gap: 0.07, late: 0.12, name: 'imp', rate: 0.92 + Math.random() * 0.16, ...o }); return null; }
   body(f) { if (!f) return 'flesh'; let m = this.matters.get(f.matter ?? f.id); if (!m) this.matters.set(f.matter ?? f.id, m = bodyOf(f)); return m; }
-  arm(id) { if (!id || this.armed === id || !isWeapon(id)) return; this.armed = id; const f = familyOf(id); if (id === 'W060') for (const k of OMEGA) this.bank.want(`w:${k}:${loops(k) ? 'loop' : 'shot:0'}`); if (id === 'W053') this.bank.want('w:W053:charge'); for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
+  arm(id) { if (!id || this.armed === id || !isWeapon(id)) return; this.armed = id; this.trail = null; const f = handOf(id); if (id === 'W060') for (const k of OMEGA) this.bank.want(`w:${k}:${loops(k) ? 'loop' : 'shot:0'}`); if (winds(id)) this.bank.want(`w:${id}:charge`); if (ends(id)) this.bank.want(`w:${id}:end`); for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
+  // La gâchette relâchée, l'arme alternative finit son geste. Une autre arme en main, ou le réseau éteint : rien.
+  release(t) { const e = this.trail; if (!e || t < e.at) return; this.trail = null; if (!this.dead && this.fighting && e.id === this.armed) this.sound(`w:${e.id}:end`, e.x, { bus: 'weapons', prio: 4, gap: 0.3, late: 0.3, name: 'release' }); }
 
   // ——— Événements nommés. options : { z, y, dist, hero, perfect, element, gain, rate, foe }
   play(name, x = 0, options = {}) {
     if (!this.ready) return null; if (typeof name !== 'string' || !name) return null; if (typeof x !== 'number' || Number.isNaN(x)) x = 0; if (name.startsWith('bossSound:')) name = name.slice(10); let n = SAME[name] ?? name; const o = { ...options }, boss = this.bossId; if (/^boss:B001/.test(n) && n !== name && boss) n = n.replace('B001', boss); if (this.dead && !UI.has(n)) return null;
     // Tonnerre : l'orage donne sa distance en kilomètres. Au-delà d'un kilomètre, il ne reste que le roulement.
     if (n === 'thunder' && typeof options === 'number') { n = options > 1 ? 'thunderFar' : n; Object.assign(o, { gain: 1 / (1 + options * 0.7), dist: 4 + options * 14 }); }
-    const [kind, id, act = '', extra] = n.split(':'), family = familyOf(this.game?.weapon ?? this.armed ?? this.weapon) ?? 'Mitrailleuses';
+    const [kind, id, act = '', extra] = n.split(':'), family = handOf(this.game?.weapon ?? this.armed ?? this.weapon) ?? 'Mitrailleuses';
     if (kind === 'music') { this.music(id || null); return null; }
     if (kind === 'foe') { const z = bible.infected[id] ? id : 'Z001', a = ['signal', 'act', 'death', 'pulse'].includes(act) ? act : act === 'hurt' ? 'death' : /warn|tell|wind|charge|prep|cast/.test(act) ? 'signal' : /attack|strike|hit|fire|jump|burst|explo|spit|summon/.test(act) ? 'act' : 'approach', alert = a === 'signal'; return this.sound(`foe:${z}:${a}${a === 'approach' || a === 'death' ? ':' + Math.floor(Math.random() * 2) : ''}`, x, { bus: 'foes', prio: a === 'act' ? 5 : a === 'death' ? 3 : 2, alert, seconds: 0.8, gap: alert ? 0.25 : 0.06, late: 0.3, name: `foe:${z}:${a}`, ...o }); }
     if (kind === 'boss') { const b = bible.bosses[id] ? id : /^Z\d+/.test(id) ? null : 'B001'; if (!b) { const i = intent(act || 'roar'); return this.play(`foe:${id.slice(0, 4)}:${i === 'death' ? 'death' : i === 'idle' ? 'pulse' : 'signal'}`, x, o); } const calm = ['idle', 'open', 'death'].includes(intent(act || 'roar')); return this.sound(`boss:${b}:${act || 'roar'}`, x, { bus: 'foes', alert: !calm, prio: 7, late: 0.4, seconds: 1.1, gap: 0.2, ...o }); }
@@ -108,6 +113,9 @@ export class Sound {
     const f = n === 'win' && this.ending ? 'winFull' : n, s = fxSpec(f); if (!s) { (this.unknown ??= new Set()).add(name); return this.sound(`?:${name}`, x, { bus: 'ui', prio: 1, gap: 0.12, ...o }); }
     const vary = VARIED[f]; return this.sound(`fx:${f}`, x, { bus: UI.has(f) ? 'ui' : JINGLE.has(f) ? 'music' : f === 'thunder' || f === 'thunderFar' ? 'ambience' : 'foes', prio: UI.has(f) || JINGLE.has(f) ? 7 : f in GAP ? 2 : 5, alert: !!s.alert, gap: GAP[f] ?? 0.03, late: JINGLE.has(f) ? 1.5 : 0.25, ...(vary ? { rate: 1 - vary + Math.random() * vary * 2 } : {}), ...o });
   }
+
+  // Objets spéciaux gagnés : [{ kind: 'weapons' | 'skins' | 'legends' }…]. Un seul motif, celui du plus rare, après la musique du résultat s'il y en a une.
+  earned(list) { if (!this.ready || !list?.length) return null; const kind = ['legends', 'weapons', 'skins'].find(k => list.some(o => o.kind === k)); if (!kind) return null; const t = this.c.currentTime, busy = Math.max(...['win', 'winFull', 'lose'].map(k => (this.last.get('fx:' + k) ?? -9) + 2.6)); return this.play('special:' + kind, 0, { at: Math.max(t + 0.15, busy), late: 2, gap: 1 }); }
 
   // ——— Voix
   voice(hero, kind = 'effort', options = {}) { if (!this.ready || this.dead) return null; const id = heroId(hero); if (!this.fighting) this.guest = id; const n = /^talk/.test(kind) ? 0 : Math.floor(Math.random() * 2); return this.sound(`voc:${id}:${kind}:${n}`, 0, { bus: 'voice', prio: 5, gap: 0.12, late: 0.25, ...options }); }
@@ -141,7 +149,10 @@ export class Sound {
       case 'fire': this.shot(e.weapon, (this.game?.pilot?.x ?? 0) * 0.4, this.game?.gun?.heat, e); if (e.end?.ground && !e.hit) this.strike(GROUND[this.placed] ?? 'concrete', e.end.x, { z: e.end.z }); return null;
       case 'propHit': return e.prop ? this.strike(propMatter(e.prop), e.prop.x, { z: e.prop.z, prio: 2 }) : play('propHit');
       case 'silence': if (e.foe) this.hush(0.2, 2.5); return null;
-      case 'secondaryFire': this.shot(e.weapon, x, 0, { secondary: true }); return null;
+      case 'secondaryFire': this.shot(e.weapon, x, 0, { secondary: true, charging: e.charging, inhale: e.inhale }); return null;
+      case 'chargeStart': return play(`w:${winds(e.weapon) ? e.weapon : 'W053'}:charge`, { prio: 6 });
+      // Suite d'une arme alternative. Un genre inconnu ne sonne pas ; la répétition fait monter les rivets et la série.
+      case 'alt': { const a = AFTER[e.kind]; if (!a) return null; this.sound('alt:' + e.kind, x, { bus: 'weapons', prio: 3, gap: a[1], late: 0.2, ...at, rate: 1 + 0.06 * near(0, 6, (e.n ?? 1) - 1) }); return null; }
       case 'hit': { const m = this.body(f); if (m !== 'flesh' && e.zone !== 'plate' && e.zone !== 'head') return this.strike(m, x, { ...at, prio: 2 }); } return play(e.zone === 'plate' || (f?.boss && !f.open) ? 'plate' : e.zone === 'head' ? 'head' : 'flesh');
       case 'death': if (e.silent) return null; play('death', { gain: 0.7 }); return play(f?.boss ? `boss:${id}:death` : `foe:${id}:death`);
       case 'warn': return play(`foe:${e.kind}:signal`);
@@ -187,12 +198,13 @@ export class Sound {
   revive() { if (!this.dead) return; this.dead = false; this.mixer.stop(this.neon, 0.6); this.neon = null; this.wasLit = false; }
 
   // ——— Lieu
-  place(id) { const p = PLACES[id] ? id : id === undefined ? this.placed : 'M001'; if (!p || p === this.placed) return; this.placed = p; const key = `ir:${p}:${this.c.sampleRate}:${this.mixer.quality ? 0 : 1}`, set = b => { if (this.placed === p) this.mixer.place(b, PLACES[p].room[4]); }; if (this.bank.worker) this.bank.want(key, { first: true, then: set }); else set(this.bank.now(key)); this.bank.want('bed:' + p); PLACES[p].on.forEach((_, i) => this.bank.want(`ev:${p}:${i}`)); this.due = PLACES[p].on.map(e => this.c.currentTime + e[1] * Math.random() + 1); }
+  // up : forme de la hauteur en Grand Siège (« rempart », « viaduc »…) ; elle change l'écho, pas la nappe du lieu.
+  place(id, up = null) { const p = PLACES[id] ? id : id === undefined ? this.placed : 'M001', hall = up ? `${p}@${up}` : p; if (!p || hall === this.hall) return; this.hall = hall; const moved = p !== this.placed; this.placed = p; const key = `ir:${hall}:${this.c.sampleRate}:${this.mixer.quality ? 0 : 1}`, set = b => { if (this.hall === hall) this.mixer.place(b, roomOf(hall)[4]); }; if (this.bank.worker) this.bank.want(key, { first: true, then: set }); else set(this.bank.now(key)); if (!moved) return; this.bank.want('bed:' + p); PLACES[p].on.forEach((_, i) => this.bank.want(`ev:${p}:${i}`)); this.due = PLACES[p].on.map(e => this.c.currentTime + e[1] * Math.random() + 1); }
 
   // ——— À chaque image
   update({ rain = 0, wind = 0, foes = 0, level = 0, playing = true, mode = 'fight', map, boss, heat = 0, game, room, weather, quality } = {}) {
     if (!this.ready) return; const c = this.c, t = c.currentTime, m = this.mixer, dt = Math.min(0.2, t - (this.before ?? t)); this.before = t; this.game = game; this.bossId = boss && (bible.bosses[boss] || boss === 'Z076P') ? boss : null; if (quality !== undefined) this.setQuality(quality);
-    if (mode !== 'fight') room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001'; this.place(place); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t);
+    if (mode !== 'fight') room ??= this.sceneId ?? undefined; const elysium = /elysium|hub|qg|room|minigame/i.test(mode) || /^Q\d\d$/.test(room ?? ''), fight = mode === 'fight' && !!game, place = elysium ? 'ELY' : map ?? 'M001', up = fight ? game.grand?.sheet?.kind ?? null : null; this.place(place, up); if (game) this.arm(game.weapon); this.tongue(); if (fight && !this.fighting) { this.chat.reset(); if (game.phase !== 'combat') this.chat.idle = null; } this.fighting = fight; if (mode !== this.mode) { this.mode = mode; this.since = t; } this.clock(game, fight && playing, t); this.release(t);
     // Réseau : s'il s'éteint, le silence.
     const gens = game?.gens ?? [], lit = gens.some(g => g.hp > 0); if (this.dead && (!/fight|end/.test(mode) || (lit && game !== this.lost))) this.revive(); if (fight && this.wasLit && gens.length && !lit) { this.lost = game; this.blackout(game.phase === 'defeat' || !['boss', 'judgment'].includes(game.phase)); } this.wasLit = fight && lit;
     const h = this.hushed && t >= this.hushed.from && t < this.hushed.until ? this.hushed.level : 1; if (this.hushed && t > this.hushed.until) this.hushed = null; const level_ = this.dead ? 0 : playing ? h : 0.4 * h; if (level_ !== this.loud) { m.world.gain.setTargetAtTime(level_, t, level_ === 0 ? 0.01 : 0.12); this.loud = level_; }
@@ -200,8 +212,8 @@ export class Sound {
     this.loop('breath', 'bed:breath', t < (this.breath ?? 0) ? 0.9 : 0, { bus: 'voice', out: m.master, fade: 0.3 });
 
     // Lieu et météo. La neige et le brouillard étouffent l'air ; la pluie prend le timbre de ce qu'elle frappe.
-    const sky = weather ?? game?.weather, air = INDOOR[place] ?? 1, [special, amount] = WEATHER[sky] ?? []; this.loop('bed', 'bed:' + place, 1, { fade: 1.5 }); const surface = PLACES[place].rain, wet = elysium ? 0 : near(0, 1.2, rain); this.loop('rain', `bed:${sky === 'MET05' ? 'storm' : 'rain'}:${surface}`, surface === 'none' ? wet * 0.3 : wet, { fade: 0.8 });
-    this.loop('wind', 'bed:wind', elysium ? 0 : near(0, 1.3, 0.12 + wind * 0.55) * (0.25 + air * 0.75) * (special === 'blizzard' || special === 'sand' ? 0.3 : 1), { fade: 0.9, rate: 0.92 + near(0, 1, wind) * 0.22 }); this.loop('weather', `bed:${special ?? this.special ?? 'snow'}`, special && !elysium ? amount * (0.3 + air * 0.7) : 0, { fade: 2 }); if (special) this.special = special;
+    const sky = weather ?? game?.weather, air = up ? Math.max(HALL.has(place) ? 0 : 0.85, INDOOR[place] ?? 1) : INDOOR[place] ?? 1, [special, amount] = WEATHER[sky] ?? []; this.loop('bed', 'bed:' + place, 1, { fade: 1.5 }); const surface = PLACES[place].rain, wet = elysium ? 0 : near(0, 1.2, rain); this.loop('rain', `bed:${sky === 'MET05' ? 'storm' : 'rain'}:${surface}`, surface === 'none' ? wet * 0.3 : wet, { fade: 0.8 });
+    this.loop('wind', 'bed:wind', elysium ? 0 : near(0, 1.3, 0.12 + wind * 0.55 + (up ? 0.14 : 0)) * (0.25 + air * 0.75) * (special === 'blizzard' || special === 'sand' ? 0.3 : 1), { fade: 0.9, rate: 0.92 + near(0, 1, wind) * 0.22 }); this.loop('weather', `bed:${special ?? this.special ?? 'snow'}`, special && !elysium ? amount * (0.3 + air * 0.7) : 0, { fade: 2 }); if (special) this.special = special;
     const hushAir = special === 'snow' ? 3200 : special === 'fog' ? 4200 : special === 'blizzard' ? 5200 : 18000; if (hushAir !== this.hushAir) { this.hushAir = hushAir; m.air.frequency.setTargetAtTime(hushAir, t, 1.5); m.damp.frequency.setTargetAtTime(Math.min(9000, hushAir), t, 1.5); }
     if (playing && !this.dead) PLACES[place].on.forEach(([, a, b], i) => { if (t < this.due[i]) return; this.due[i] = t + a + Math.random() * (b - a); this.sound(`ev:${place}:${i}`, (Math.random() - 0.5) * 22, { bus: 'ambience', prio: 0, gain: 0.6 + Math.random() * 0.5, rate: 0.94 + Math.random() * 0.12, late: 2, dist: 6 + Math.random() * 14 }); });
 
@@ -212,7 +224,9 @@ export class Sound {
     const hot = fight && playing && !this.dead && !loops(game.weapon ?? 'W001') ? near(0, 1, ((game.gun?.heat ?? heat) - 50) / 50) : 0; this.loop('sizzle', 'bed:sizzle', hot * hot * 0.9, { bus: 'weapons', fade: 0.12, rate: 0.9 + hot * 0.35 });
 
     // Horde : un fond qui grossit, des cris pris parmi ceux qui sont vraiment là, et le rappel périodique de ceux qu'on doit entendre venir.
-    const live = fight && !this.dead, crowd = live ? foes : 0; this.loop('horde', 'bed:horde', near(0, 0.9, crowd * 0.035), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', live && playing ? 0.35 + near(0, 0.55, (game.grand?.crowd?.length ?? 0) / 260) : 0, { bus: 'foes', fade: 1.5 });
+    // Vue d'un rempart, la foule de la plaine gronde au loin ; seuls ceux qui arrivent au pied ou en haut du mur montent au premier plan.
+    const live = fight && !this.dead, crowd = live ? foes : 0, close = up && crowd ? (game.foes ?? []).filter(f => this.spot(f.x, { z: f.z ?? -20, y: f.y }).dist < NEARBY).length : crowd, deep = live && playing ? 0.35 + near(0, 0.55, ((game.grand?.crowd?.length ?? 0) + crowd - close) / 260) : 0;
+    this.loop('horde', 'bed:horde', near(0, 0.9, close * 0.035 + (crowd - close) * 0.006), { bus: 'foes' }); this.loop('hordeFar', 'bed:hordeFar', up ? 0 : deep, { bus: 'foes', fade: 1.5 }); if (up || this.loops.has('hordeDeep')) this.loop('hordeDeep', 'bed:hordeFar', up ? deep * 0.55 : 0, { bus: 'foes', fade: 1.5, dist: 60 });
     if (live && playing && game.foes?.length) {
       const list = game.foes; if (Math.random() < dt * Math.min(2.6, 0.35 + list.length * 0.12)) { const f = list[Math.floor(Math.random() * list.length)]; if (!f.boss && !f.hidden) this.play(`foe:${f.id}:approach`, f.x, { z: f.z, gain: 0.8 }); }
       const seen = new Map(); for (const f of list) if (PULSE[f.id] && f.hp > 0) { const d = this.spot(f.x, { z: f.z ?? -20 }).dist, best = seen.get(f.id); if (!best || d < best.d) seen.set(f.id, { f, d }); }

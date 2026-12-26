@@ -58,7 +58,7 @@ const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'showcase
 export const menu = {
   id: 'menu', title: 'menu.title', cls: 'clear',
   // Une annonce, une seule fois, pour ce qui a été gagné depuis la dernière visite.
-  enter(ui) { const l = toTell(ui.app.profile); if (l.length) ui.toast(t(l.length > 1 ? 'show.won.n' : 'show.won', { name: l[0].name, n: l.length }), 'good'); },
+  enter(ui) { const l = toTell(ui.app.profile); if (l.length) { ui.toast(t(l.length > 1 ? 'show.won.n' : 'show.won', { name: l[0].name, n: l.length }), 'good'); ui.app.sound?.earned?.(l); } },
   view(ui, p) {
     const d = ui.app.profile.data, at = p.at ?? 'campaign', chapter = bible.chapters[Math.min(19, (d.campaign.chapter ?? 1) - 1)];
     const more = { campaign: t('menu.campaign.x', { n: chapter.number, name: chapter.name }), modes: t('menu.modes.x'), elysium: t('menu.elysium.x', { n: d.evening.moments }), research: labs(ui), garage: t('menu.garage.x', { n: Object.keys(d.weapons).length, m: Object.keys(bible.weapons).length }), wardrobe: t('menu.wardrobe.x', { n: d.costumes.filter(id => bible.costumes[id]).length }), showcase: shelf(ui), codex: t('menu.codex.x', { n: Object.keys(d.codex.infected).length }) };

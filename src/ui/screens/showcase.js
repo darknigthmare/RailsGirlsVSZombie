@@ -21,7 +21,7 @@ const versus = (w, b) => h`<dl class="against">${STATS.filter(k => Number.isFini
 
 export const showcase = {
   id: 'showcase', title: 'menu.showcase', cls: 'sides',
-  enter(ui, p) { p.tab ??= LINES.weapons().length ? 'weapons' : 'skins'; p.show ??= 'all'; p.id ??= {}; if (p.id[p.tab]) look(ui.app.profile, p.id[p.tab]); },
+  enter(ui, p) { if (!p.lit) ui.app.sound?.play?.('showcase'); p.lit = true; p.tab ??= LINES.weapons().length ? 'weapons' : 'skins'; p.show ??= 'all'; p.id ??= {}; if (p.id[p.tab]) look(ui.app.profile, p.id[p.tab]); },
   stage(ui, p) {
     const o = picked(p), margin = beside(ui.app.options, 320); if (!o) return { kind: 'none', set: 'garage', margin };
     if (p.tab === 'legends') return { kind: 'pilot', set: 'dock', margin, viewKey: 'showpilot', glide: true, spin: true, view: { yaw: 0.35, pitch: 0.04, dist: 4.7, y: 1.05, fov: 32 }, list: [{ hero: o.hero, look: { ...lookOf(ui.app, o.hero), costume: o.id, colors: null } }] };

@@ -137,6 +137,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D162 | Filtre « À gagner » du dressing | Rien de prévu | Tenues non possédées qui s'obtiennent en jouant ; boutique et coffre seuls n'y comptent pas | Montrer un but, pas un prix | À confirmer |
 | D163 | Annonce d'un objet spécial | Liste des déblocages du résultat | Une ligne à part au résultat, ou un message bref au menu, une seule fois ; marque « Nouveau » jusqu'à la visite de la fiche | Discret, et rien ne se perd | À confirmer |
 | D164 | Attente d'une héroïne au menu | L'ancienne restait à l'écran le temps de coudre la suivante | Silhouette et « Préparation de… » tant que la bonne héroïne n'est pas prête. Une même héroïne garde sa tenue pendant l'attente | Un nom ne doit jamais désigner une autre personne | À confirmer |
+| D165 | Son des armes alternatives | Quatre couches par arme, recharge commune à la famille | Vingt voix neuves : tir, recharge et fin de tir propres à chacune, au moins 6 dB d'écart mesuré avec l'arme d'origine | Une autre nature de tir doit s'entendre les yeux fermés | À confirmer |
+| D166 | Suites des alternatives à l'oreille | Non dit | Les vingt-cinq suites nommées par la simulation (rebond, retour, éclosion, passage…) ont chacune un son bref, avec un délai minimal entre deux | On sait que l'effet a eu lieu sans quitter la cible des yeux | À confirmer |
+| D167 | Fin de tir | Rien après la dernière balle, sauf rayons, flammes et rotatives | Une alternative finit son geste quand la gâchette se relâche ; les soixante autres ne changent pas | Un signe propre, sans charger la mêlée | À confirmer |
+| D168 | Motif d'un objet spécial | Silencieux | Trois notes : acier pour une arme, verre pour un skin, cloche et chœur pour une tenue Legends. Un seul motif par annonce, après la musique du résultat. La vitrine s'ouvre sur deux notes | Une récompense se reconnaît, sans fanfare à répétition | À confirmer |
+| D169 | Son du Grand Siège | Écho et horde du siège ordinaire | Premier écho entre 0,26 et 0,42 s selon la forme de la hauteur ; la foule à plus de 24 m passe dans le grondement lointain ; vent plus présent ; douilles sur la pierre ou le pont | On doit entendre le vide sous le rempart | À confirmer |
 
 ## Ce que cette édition a inventé
 
