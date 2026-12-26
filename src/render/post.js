@@ -24,7 +24,7 @@ export class Post {
     this.free(); const c = this.cfg = gi.configure(quality, graphics), r = this.renderer; this.scale = c.scale * (this.wish ?? 1); gi.use(c, this.scene);
     this.rays = c.godrays ? raysPass(c.godrays) : null; this.compose = c.mrt ? composePass() : null; this.taa = c.taa ? taaPass() : null; this.meter = c.exposure ? exposurePass() : null; this.blur = c.motionBlur ? blurPass(c.motionBlur) : null; this.dof = c.dof ? dofPass() : null; this.down = c.bloom ? downPass() : null; this.up = c.bloom ? upPass() : null;
     this.screen = c.mrt ? new Screen(r, c) : null; this.volume = c.volume ? new Volume(r, c, G) : null; if (this.meter) this.light = [0, 1].map(() => rt(1, 1, near)); this.lit = false;
-    const u = this.grade.uniforms; u.uEdge.value = c.edge ? 1 : 0; u.uSharp.value = c.sharpen; u.uGrain.value = c.grain; u.uVignette.value = c.vignette; u.uAuto.value = c.exposure ? 1 : 0; const s = r.getDrawingBufferSize(new T.Vector2()); this.resize(s.x, s.y);
+    const u = this.grade.uniforms; u.uEdge.value = c.edge ? 1 : 0; u.uSharp.value = c.sharpen; u.uGrain.value = c.grain; u.uVignette.value = c.vignette; u.uAuto.value = c.exposure ? 1 : 0; u.uTone.value = c.tone === 'aces' ? 1 : 0; G.uLook.value.set(...c.look); G.uCausK.value.z = c.caustics; this.down?.uniforms.uGlow.value.set(...c.glow); const s = r.getDrawingBufferSize(new T.Vector2()); this.resize(s.x, s.y);
   }
   // Résolution adaptative, définition interne finale de 0,5 à 1 (palier du niveau × réduction, calculés par stream) : change la taille du rendu interne, pas celle de l'image. Sans effet quand la mise à l'échelle temporelle est coupée.
   setScale(v) { this.wish = v / this.cfg.scale; if (!this.cfg.taa) return false; v = Math.round(Math.max(0.5, Math.min(1, v)) * 100) / 100; if (v !== this.scale) { this.scale = v; this.resize(this.w, this.h); } return true; }
@@ -64,7 +64,7 @@ export class Post {
       const n = this.chain.length, d = this.down.uniforms, u = this.up.uniforms; let from = image; for (let i = 0; i < n; i++) { d.tColor.value = from; d.uFirst.value = i ? 0 : 1; draw(r, this.down, this.chain[i][0]); from = this.chain[i][0].texture; }
       for (let i = n - 2; i >= 0; i--) { u.tColor.value = i === n - 2 ? this.chain[i + 1][0].texture : this.chain[i + 1][1].texture; u.tBase.value = this.chain[i][0].texture; u.uMix.value = 0.85; draw(r, this.up, this.chain[i][1]); } g.tBloom.value = this.chain[0][n > 1 ? 1 : 0].texture;
     }
-    g.uBloom.value = this.down ? 0.2 * c.bloomPower : 0; g.tColor.value = image; g.tRays.value = this.half?.texture ?? null; g.uRays.value = shine; g.uTime.value = t % 1000; draw(r, this.grade, null); r.shadowMap.autoUpdate = true; this.fresh = false; this.passes = counter.passes;
+    g.uBloom.value = this.down ? 0.32 * c.bloomPower : 0; g.tColor.value = image; g.tRays.value = this.half?.texture ?? null; g.uRays.value = shine; g.uTime.value = t % 1000; draw(r, this.grade, null); r.shadowMap.autoUpdate = true; this.fresh = false; this.passes = counter.passes;
   }
   drop() { for (const o of [this.target, this.target?.depthTexture, this.half, this.mixed, ...(this.past ?? []), ...(this.extra ?? []), ...(this.chain ?? []).flat()]) o?.dispose(); }
   free() { this.drop(); this.target = this.half = this.mixed = this.past = this.extra = this.chain = null; this.screen?.dispose(); this.volume?.dispose(); for (const o of this.light ?? []) o.dispose(); for (const k of ['rays', 'compose', 'taa', 'meter', 'blur', 'dof', 'down', 'up']) this[k]?.dispose(); }

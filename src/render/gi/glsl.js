@@ -34,9 +34,12 @@ vec2 giDisk(int i,float n,float r){float a=2.39996323*float(i)+r*6.2831853,d=sqr
 float giLit(vec2 p,vec4 rect,float z){vec2 m=vec2(.6)/vec2(textureSize(tGiShadow,0));return step(z,textureLod(tGiShadow,clamp(rect.xy+p*rect.zw,rect.xy+m,rect.xy+rect.zw-m),0.).r);}
 float giDepth(vec2 p,vec4 rect){vec2 m=vec2(.6)/vec2(textureSize(tGiShadow,0));return textureLod(tGiShadow,clamp(rect.xy+p*rect.zw,rect.xy+m,rect.xy+rect.zw-m),0.).r;}
 // info : taille d'un point en mètres, profondeur couverte en mètres, largeur en mètres.
+// Sans recherche d'obstacle (Basse) : neuf points pesés en cloche. Un bord doux et stable, sans la trame de points qu'un tirage au hasard laisse quand rien ne se lisse dans le temps.
+float giTent(vec2 p,vec4 rect,float z){vec2 s=vec2(textureSize(tGiShadow,0)),c=(rect.xy+p*rect.zw)*s,b=floor(c),f=c-b;ivec2 lo=ivec2(rect.xy*s),hi=ivec2((rect.xy+rect.zw)*s)-1;vec2 w0=.5*(1.-f)*(1.-f),w2=.5*f*f,w1=1.-w0-w2;float o=0.;
+  for(int y=0;y<3;y++)for(int x=0;x<3;x++)o+=(x==0?w0.x:x==1?w1.x:w2.x)*(y==0?w0.y:y==1?w1.y:w2.y)*step(z,texelFetch(tGiShadow,clamp(ivec2(b)+ivec2(x,y)-1,lo,hi),0).r);return o;}
 float giSun(vec3 w,vec3 n,vec2 fc){float r=giIgn(fc);
   for(int i=0;i<4;i++){if(i>=uGiShadows.x)break;vec4 f=uGiCsmInfo[i];vec3 p=(uGiCsm[i]*vec4(w+n*f.x*1.6,1.)).xyz;vec2 a=abs(p.xy-.5);float m=max(a.x,a.y);
-    if(m>.49-.05*r||p.z>=1.||p.z<=0.)continue;float z=p.z-(.012+f.x*.6)/f.y,pen=f.x*1.3;
+    if(m>.49-.05*r||p.z>=1.||p.z<=0.)continue;float z=p.z-(.012+f.x*.6)/f.y,pen=f.x*1.3;if(uGiShadows.w==0)return giTent(p.xy,uGiCsmRect[i],z);
     if(uGiShadows.w>0){float s=max(uGiSoft*7.,f.x*2.)/f.z,q=0.,c=0.;for(int j=0;j<uGiShadows.w;j++){float d=giDepth(p.xy+giDisk(j,float(uGiShadows.w),r)*s,uGiCsmRect[i]);if(d<z){q+=d;c+=1.;}}
     if(c<.5)return 1.;pen=clamp((z-q/c)*f.y*uGiSoft,f.x*1.3,uGiSoft*9.);}
     float o=0.;for(int j=0;j<uGiShadows.z;j++)o+=giLit(p.xy+giDisk(j,float(uGiShadows.z),r+.37)*pen/f.z,uGiCsmRect[i],z);return o/float(uGiShadows.z);}

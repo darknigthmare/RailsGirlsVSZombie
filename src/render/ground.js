@@ -31,7 +31,7 @@ export class Ground {
     this.sharers = [];
     const u = { tMirror: { value: this.mirror.texture }, uMirror: { value: this.mirrorMatrix }, uMips: { value: Math.log2(size) - 3 }, tFoot: { value: BLANK }, uFoot: { value: new T.Vector4(0, 0, 1, 0) } }; this.u = u;
     this.mesh = new T.Mesh(new T.PlaneGeometry(span, span), pbr({ color, roughness }, {
-      crack, key: key + surface.length + polish + puddles, uniforms: { ...u, ...SOIL, ...TREAD, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
+      crack, meso: false, key: key + surface.length + polish + puddles, uniforms: { ...u, ...SOIL, ...TREAD, uScorch: G.uScorch }, scale: 0.9, bump: 0.014, grime: 0.3, wet: 1,
       pars: /* glsl */`uniform sampler2D tMirror;uniform mat4 uMirror;uniform float uMips;uniform vec4 uScorch,uFoot;uniform sampler2D tFoot;float gFoot=0.,gPud,gHot,gPol=0.,gBig=0.,gFlow=0.,gStone=0.;vec2 gRip;${SPOT_PARS}${TREAD_PARS}
         vec2 ripple(vec2 p,float s){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*s+float(i)*17.3,c=floor(q),f=fract(q)-.5;float h=h21(c+float(i)*31.);float t=fract(uTime*1.3+h);vec2 o=(vec2(h,fract(h*57.))-.5)*.5;vec2 d=f-o;float l=length(d),w=sin((l-t*.45)*46.)*smoothstep(.07,.0,abs(l-t*.45))*(1.-t);r+=d/max(l,.01)*w;}return r;}`,
       color: /* glsl */`
