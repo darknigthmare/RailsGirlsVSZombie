@@ -11,6 +11,7 @@ import { tempoOf } from '../audio/space.js';
 import { spread } from './spread.js';
 import { captionFor } from '../audio/captions.js';
 import { goalList, goalKey } from './goals.js';
+import { drawScan } from './scan.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
@@ -170,6 +171,7 @@ export class Hud {
       if (f.tags?.includes('Élites')) point(f.x, (f.y ?? 0) + f.h + 0.35, f.z, v => { ctx.fillStyle = rose; ctx.fillRect(v.x - 15, v.y, 30 * clamp(f.hp / f.max, 0, 1), 3); diamond({ x: v.x, y: v.y - 9 }, 5, rose); });
     }
     for (const p of s.props) if (p.kind === 'chest' || p.goal || p.kind === 'objective' || p.kind === 'beacon') point(p.x, p.y + 0.8, p.z, v => diamond({ x: v.x, y: v.y - 8 * pulse }, 7, p.kind === 'chest' ? rose : amber));
+    drawScan(ctx, s, (x, y, z) => app.project(x, y, z), { x: this.x, y: this.y, width: w, height: k, text: app.options.text, font: css.getPropertyValue('--ui'), ink: css.getPropertyValue('--txt').trim(), line: mint });
     // Repères du mode : à abattre, à rejoindre, à garder ou à épargner. La forme et le mot disent quoi faire.
     ctx.font = `700 ${13 * this.app.options.text / 100}px ${css.getPropertyValue('--ui')}`; ctx.textAlign = 'center'; for (const m of s.markers ?? []) point(m.x, (m.y ?? 0) + 1.6, m.z, v => { const save = m.kind === 'épargner' || m.kind === 'garder', color = save ? mint : amber; if (save) { ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v.x, v.y, 8, 0, TAU); ctx.stroke(); } else diamond(v, 8, color); if (m.text) { ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(say(m.text), v.x, v.y - 15); ctx.fillStyle = '#fff'; ctx.fillText(say(m.text), v.x, v.y - 15); } });
     if (s.super || s.phase === 'judgment') { const b = s.beam; if (b) point(b.x, 0.1, b.z, v => { ctx.strokeStyle = rose; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(v.x, v.y, 46, 16, 0, 0, TAU); ctx.stroke(); }); }
