@@ -115,6 +115,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D141 | Obtenir une arme alternative | Armes vendues par Vincent | Mission de l'héroïne ou affinité A4, puis utilisable par toutes. Ni vente, ni achat, ni tirage au sort ; hors des épreuves de Turret Mastery et du trophée « L'arsenal entier » | Les parties et records existants restent identiques | À confirmer |
 | D142 | Skins d'arme | 340 peintures | Quarante skins en plus, gagnés par des exploits listés page 05. Apparence seule, aucune monnaie | Chaque exploit garde une trace visible | À confirmer |
 | D143 | Gagner les tenues Legends | Non dit | Niveau 20 et victoire contre un boss précis, avec l'héroïne concernée | Un exploit personnel, le même effort pour les vingt | À confirmer |
+| D145 | Tenues spéciales des héroïnes | 300 costumes, aucun au-delà | Collection « Legends », C301 à C320, une par héroïne, comptée à part des 300 | Le registre reste stable ; ces tenues récompensent un exploit | À confirmer |
+| D146 | Niveau des tenues Legends | Quatre niveaux par tenue | Une seule version, couverte, identique à tous les niveaux | Le spectacle vient de la silhouette et de la lumière, pas de la peau | À confirmer |
+| D147 | Matières animées | Aucune étoffe ne bouge seule | Six motifs lents réservés aux Legends : veines, constellation, courant, givre, brasier, nacre | Distinctifs sans gêner la lecture du combat ni les joueurs photosensibles | À confirmer |
+| D148 | Rendu des pilotes | Aplats, un reflet par matière | Diffusion sous la peau, liseré de Fresnel, cheveux anisotropes, relief d'étoffe et de couture, métal qui reflète l'horizon | Visible dès la qualité Basse, sans appel de dessin de plus | À confirmer |
+| D149 | Carrure et menton | Épaules rondes, menton en retrait | Deltoïde plus fin, biceps et avant-bras dessinés, menton avancé et arrondi pour toutes | Bras en tube et menton pointu de trois quarts | À confirmer |
 
 ## Ce que cette édition a inventé
 
