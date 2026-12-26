@@ -1,6 +1,6 @@
 # 19 — Rendu next-gen : lumière, ciel, météo, eau, effets
 
-**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. L'essentiel tourne dans la version web 0.80 (tableau ci-dessous), au statut `prototype` ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
+**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. L'essentiel tourne dans la version web 0.83 (tableau ci-dessous), au statut `prototype` ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
 
 ## Ce que « AAA » veut dire ici
 
@@ -12,7 +12,7 @@
 
 ## Ce qui tourne sur le web
 
-| Besoin | Dans le navigateur, version 0.80 | Pas encore | Avec Unreal, plus tard |
+| Besoin | Dans le navigateur, version 0.83 | Pas encore | Avec Unreal, plus tard |
 |---|---|---|---|
 | Lumière indirecte | Rebonds de lumière dans tout le décor, reflets d'ambiance, occlusion | Rebonds précis sur les petits objets | Lumen |
 | Lumières | Tirs, néons, générateurs et explosions éclairent la scène ; ombres du soleil et des lampes proches | Des centaines de lampes à ombres | MegaLights |

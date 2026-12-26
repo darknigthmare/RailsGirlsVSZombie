@@ -3,12 +3,13 @@
 // sense(partie) : lit l'état et les événements de la partie et joue les gestes ; act(famille, détail, secondes) : joue un geste, voir pilots/acts.js.
 // change(…) : comme dress, mais coud dans un Worker sans figer l'image et rend une promesse ; prepare(héroïne, costume, { hair, level, look }) coud d'avance ; ready(…) dit si c'est prêt.
 import * as T from 'three';
+import { GRIP } from './machines/bits.js';
 import { G } from './env.js';
 import { fitOf, outfit as sewOutfit, hair as sewHair, head as sewHead } from './pilots/bench.js';
 import { pool } from './workers/pool.js';
 import { HEROES, EXPRESSIONS, MIMICS, MANNERS } from './pilots/heroes.js';
 import { Rig, Strands, quat } from './pilots/rig.js';
-import { clothMaterial, clothLine, faceMaterial, hairMaterial, plainLine } from './pilots/shader.js';
+import { clothMaterial, clothLine, clothDepth, faceMaterial, hairMaterial, plainLine } from './pilots/shader.js';
 import { HAIR } from './pilots/hair.js';
 import { POSES } from './pilots/poses.js';
 import { arch } from './pilots/pieces.js';
@@ -34,7 +35,7 @@ class Store {
 const outfits = new Store(8), hairs = new Store(10), heads = new Store(20), props = new Store(16);
 export const cacheSize = () => outfits.map.size + hairs.map.size + heads.map.size + props.map.size;
 
-const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for (const [n, a] of Object.entries(attributes)) g.setAttribute(n, new T.BufferAttribute(a.array, a.size)); g.setIndex(new T.BufferAttribute(index, 1)); return g; }, put = r => ({ ...r, geo: toGeo(r.geo) });
+const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for (const [n, a] of Object.entries(attributes)) g.setAttribute(n, new T.BufferAttribute(a.array, a.size)); g.setIndex(new T.BufferAttribute(index, 1)); return g; }, put = r => { const geo = toGeo(r.geo); for (const k of ['low', 'mid']) { const l = r.geo[k]; if (!l) continue; const g = geo.userData[k] = new T.BufferGeometry(); for (const [n, a] of Object.entries(geo.attributes)) g.setAttribute(n, a); g.setIndex(new T.BufferAttribute(l, 1)); geo.addEventListener('dispose', () => g.dispose()); } return { ...r, geo }; }, low = geo => geo.userData.low ?? geo; // low : même forme en triangles larges, pour le trait et, de loin, les ombres
 const keysOf = (hero, costume, { hair, level, look } = {}) => { if (!HEROES[hero]) hero = 'Ashley'; const w = resolve(hero, costume, level), cut = HAIR[hair] ? hair : HEROES[hero].cut; const form = hero + shapeKey(look, 'body'); return { hero, look: lookKey(look) ? look : undefined, form, head: hero + shapeKey(look, 'f'), id: w.id, level: w.level, cut, outfit: `${form}|${w.id}|${w.level}` }; };
 
 // Préparation en tâche de fond : coud dans un Worker ce qui manque, puis le range. ready() dit si dress() sera immédiat.
@@ -54,10 +55,10 @@ const pack = x => [x.o[0], x.s, x.a, x.p, x.o[1], x.s, x.a, x.p, ...x.g, x.r, x.
 export class Pilot {
   constructor(scene) {
     this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.size = new T.Vector2(); this.level = 2; this.worn = null; this.damage = 0;
-    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
+    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, fold: { value: new T.Vector2(0, 1) }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
     this.col = Array.from({ length: 12 }, () => new T.Color());
     const c = () => ({ value: new T.Color() }), v = () => ({ value: vec() }); this.face = { uE: { value: Array.from({ length: 7 }, () => vec()) }, uEye: { value: Array.from({ length: 4 }, () => vec()) }, uTrait: { value: Array.from({ length: 4 }, () => vec()) }, uIris: c(), uIris2: c(), uLash: c(), uBrow: c(), uLip: c(), uShade: c(), uMake: v(), uSkin: c(), uTint: c(), uBang: v(), uMark: v() }; this.uh = { uHair: c(), uHair2: c(), uHair3: c(), uScalp: c(), uHairK: v() };
-    this.mat = { cloth: clothMaterial(this.col, this.st), line: clothLine(this.col, this.st), face: faceMaterial(this.face, this.st), faceLine: plainLine(this.face, this.st), hair: hairMaterial(this.uh, this.st), hairLine: plainLine(this.uh, this.st, true) };
+    this.mat = { cloth: clothMaterial(this.col, this.st), line: clothLine(this.col, this.st), shade: clothDepth(this.st), face: faceMaterial(this.face, this.st), faceLine: plainLine(this.face, this.st), hair: hairMaterial(this.uh, this.st), hairLine: plainLine(this.uh, this.st, true) };
     this.keys = {}; this.expr = pack(EXPRESSIONS.Neutre); this.to = this.expr.slice(); this.blinkAt = 1.4; this.blinkT = 9; this.seed = Math.random() * 50; this.speech = new Speech(); this.playing = null; this.jolt = [0, 0, 0, 0, 0, 0]; this.lead = [0, 0]; this.strain = 0; this.rest = 3; this.count = 0; this.hot = 0; this.grab = 0; this.ended = null; this.lean = 0; this.kick = 0; this.gaze = [0, 0]; this.turn = [0, 0];
     this.bust = [0, 1].map(() => ({ p: new T.Vector3(), v: new T.Vector3() })); this.sway = { p: new T.Vector3(), v: new T.Vector3() }; this.was = null; this.speed = new T.Vector3(); this.tmp = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Quaternion(), new T.Quaternion()];
   }
@@ -69,10 +70,10 @@ export class Pilot {
     this.skirt = out.skirt; this.keys = { outfit: kO, hair: kH, head: want.head };
     if (fresh) {
       this.clearBody(); const rig = this.rig = new Rig(fit); this.skeleton = new T.Skeleton(rig.list, rig.list.map(b => new T.Matrix4().makeTranslation(-rig.rest[b.name].x, -rig.rest[b.name].y, -rig.rest[b.name].z)));
-      const skin = (geo, m, shadow) => { const o = new T.SkinnedMesh(geo, m); o.bind(this.skeleton, new T.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; this.model.add(o); return o; }; this.body = skin(out.geo, this.mat.cloth, true); this.outline = skin(out.geo, this.mat.line, false); this.outline.onBeforeRender = (r, s, c) => { const t = r.getRenderTarget(), h = t ? t.height : r.getDrawingBufferSize(this.size).y; this.st.px.value = 2 / (c.projectionMatrix.elements[5] * Math.max(200, h)); }; this.model.add(rig.root); this.skin = skin;
+      const skin = (geo, m, shadow) => { const o = new T.SkinnedMesh(geo, m); o.bind(this.skeleton, new T.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; this.model.add(o); return o; }; this.body = skin(out.geo, this.mat.cloth, true); this.outline = skin(low(out.geo), this.mat.line, false); this.body.customDepthMaterial = this.mat.shade; for (const m of [this.mat.faceLine, this.mat.hairLine]) m.shadowSide = T.DoubleSide; this.outline.onBeforeRender = (r, s, c) => { const t = r.getRenderTarget(), h = t ? t.height : r.getDrawingBufferSize(this.size).y; this.st.px.value = 2 / (c.projectionMatrix.elements[5] * Math.max(200, h)); }; this.model.add(rig.root); this.skin = skin;
       this.head = new T.Group(); this.head.scale.setScalar(fit.head); this.head.position.set(0, -1.478 * fit.head, 0.004 * fit.head); rig.b.head.add(this.head); const add = (geo, m, shadow) => { const o = new T.Mesh(geo, m); o.castShadow = shadow; o.frustumCulled = false; this.head.add(o); return o; };
       this.mHead = add(headGeo, this.mat.face, true); this.mHeadLine = add(headGeo, this.mat.faceLine, false); this.mHair = add(H.geo, this.mat.hair, true); this.mHairLine = add(H.geo, this.mat.hairLine, false); this.shown = null;
-    } else { this.body.geometry = this.outline.geometry = out.geo; this.mHair.geometry = this.mHairLine.geometry = H.geo; this.mHead.geometry = this.mHeadLine.geometry = headGeo; }
+    } else { this.body.geometry = out.geo; this.outline.geometry = low(out.geo); this.mHair.geometry = this.mHairLine.geometry = H.geo; this.mHead.geometry = this.mHeadLine.geometry = headGeo; }
     warmUp();
     if (old.outfit) { outfits.drop(old.outfit); hairs.drop(old.hair); heads.drop(old.head); }
     if (this.hairKey !== kH || fresh) { this.hairKey = kH; for (const o of this.st.hang.value) o.set(0, 0, 0); this.strands = new Strands(H.chains, this.st.hang); }
@@ -138,12 +139,13 @@ export class Pilot {
   update(dt, t, { velocity = 0, accel = 0, aimX = 0, aimY = 0, firing = false, wind = 0, idle = false } = {}) {
     const { rig, st } = this; if (!rig) return; const d = Math.min(dt, 0.05), m = this.motion ?? 1, man = MANNERS[this.hero], name = this.posed ?? (idle ? man[2] : 'Tourelle'), pose = POSES[name] ?? POSES.Repos, still = name === 'Défaite', b = rig.b, [v1, v2, v3, q1, q2] = this.tmp, tt = t + this.seed;
     const style = STYLE[this.hero] ?? STYLE.Ashley, calmly = m < 0.5, turret = name === 'Tourelle'; if (this.playing) { this.playing.t += d; if (this.playing.t >= this.playing.seconds || (this.playing.soft && firing)) { this.playing = null; this.shown = turret ? this.shown : null; } }
+    const F = st.fold.value; F.y = this.fit.S; F.x = this.snap ? +turret : F.x + (+turret - F.x) * Math.min(1, d * 4); // au poste de tir, capes et ailes se replient et leurs lumières baissent
     this.lean += (clamp(-velocity * 0.022 - accel * 0.006, -0.17, 0.17) * m - this.lean) * Math.min(1, d * 9); this.kick += ((firing ? 1 : 0) - this.kick) * Math.min(1, d * 14); this.fidget(d, turret, firing, name === man[2], this.asked === 'Victoire');
     // Trois ressorts en chaîne : mains, buste, tête.
     const J = this.jolt, n = Math.max(1, Math.ceil(d / 0.008)), h = d / n; for (let i = 0; i < n; i++) { J[1] += (-J[0] * 420 - J[1] * 26) * h; J[0] = clamp(J[0] + J[1] * h, -0.3, 1); J[3] += ((J[0] - J[2]) * 260 - J[3] * 21) * h; J[2] += J[3] * h; J[5] += ((J[2] - J[4]) * 190 - J[5] * 17) * h; J[4] += J[5] * h; }
     let base = pose, prop = pose.prop ?? null, over = null;
     if (turret) {
-      const c = Math.cos(aimY), s = Math.sin(aimY), shake = this.kick * Math.sin(t * 61) * 0.004 * m, y = 0.895 - 0.19 * c - 0.5 * s + shake + J[0] * 0.012, z = 0.86 + 0.19 * s - 0.5 * c - this.kick * 0.008 - J[0] * 0.05, l = this.lean / D, w = this.fit.S; const hand = o => ({ ...o, world: null, at: [0.215 / w, y / w, z / w] });
+      const c = Math.cos(aimY), s = Math.sin(aimY), shake = this.kick * Math.sin(t * 61) * 0.004 * m, gy = GRIP[1], gz = GRIP[2], y = 0.88 + gy * c - gz * s + shake + J[0] * 0.012, z = 0.782 - gy * s - gz * c - this.kick * 0.008 - J[0] * 0.05, l = this.lean / D, w = this.fit.S; const hand = o => ({ ...o, world: null, at: [(GRIP[0] + 0.034) / w, y / w, z / w] });
       // Elle regarde où le canon sera dans un dixième de seconde : la tête précède l'arme.
       const lead = this.lead, vx = d ? (aimX - (lead[2] ?? aimX)) / d : 0, vy = d ? (aimY - (lead[3] ?? aimY)) / d : 0, kl = Math.min(1, d * 16); lead[0] += (clamp(vx * 0.1, -0.35, 0.35) - lead[0]) * kl; lead[1] += (clamp(vy * 0.1, -0.2, 0.2) - lead[1]) * kl; lead[2] = aimX; lead[3] = aimY;
       const st0 = this.strain * 5, hot = this.hot * 5, gs = -(this.grab ?? 0) * (1 + 0.25 * Math.sin(t * 19) * m);

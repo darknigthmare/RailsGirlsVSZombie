@@ -16,7 +16,7 @@ const lampOf = (d, c, k = 7) => (d.lamps ??= new Map()).get(c) ?? d.lamps.set(c,
 const dress = (d, c, o = {}) => { posts(d, lampOf(d, c), { color: c }); stores(d); rail(d, (d.back ?? 9) - 0.6); if (o.beams !== false) beacons(d, { color: o.beam ?? c, h: o.h ?? 8 }); };
 const at = (d, x, q, y = 0) => d.at(x, d.m.foot + q, y);
 // Nom du lieu, sur un portique de la plaine tourné vers le rempart.
-const name = (d, text, c, w = 10) => d.board(text, c, { ...(d.sky.indoor && { deep: 24, y: 8 }), w: w * 1.5, side: Number(d.id.slice(1)) % 2 ? -1 : 1 });
+const name = (d, text, c, w = 10) => d.board(text, c, { ...(d.sky.indoor && { deep: 13, y: 8 }), w: w * 1.5, side: Number(d.id.slice(1)) % 2 ? -1 : 1 });
 
 const T1 = {
   M002: { ground: G('M002', { a: 0x3b3d3f, b: 0x4b4c4a, road: 0x2b2c30, slab: 4, paint: 0xb8b8b0 }), sky: { cityColor: [0.2, 0.3, 0.34], look: { shadow: [0.86, 1, 1.08], light: [0.98, 1.03, 1.02], sat: 1.05 } },
