@@ -1,5 +1,6 @@
 // Accès souple aux modules de progression : un écran reste utilisable même si l'un d'eux manque encore.
 import { secondarySlots } from '../sim/secondaries.js';
+import { RULE } from '../sim/bosses/coop.js';
 import { duoOpen } from '../meta/duos.js';
 let files = {};
 try { files = import.meta.glob(['../meta/*.js', '!../meta/profile.js'], { eager: true }); } catch { /* sous Node : voir provide() */ }
@@ -14,7 +15,7 @@ const GEAR = ['hero', 'partner', 'weapon', 'evolution', 'secondaries', 'support'
 export function prepare(profile, config) {
   const { chapterConfig, missionConfig } = meta('campaign'), gear = Object.fromEntries(GEAR.filter(k => config[k] !== undefined && !(k === 'superweapon' && config.chapter === 20)).map(k => [k, config[k]])); let c = config;
   if (config.chapter && chapterConfig) c = { ...config, ...chapterConfig(profile, config.chapter, config.crisis, gear) }; else if (config.mission && missionConfig) c = { ...config, ...missionConfig(config.mission.id ?? config.mission, profile, config.crisis, gear) };
-  const { perks, basis, duoLocked, mounts, ...rest } = c;
+  const { perks, basis, duoLocked, mounts, duties, ...rest } = c; if (rest.mode === 'MODE011') rest.duties = RULE;
   // Un duo encore fermé le reste toute la partie. Défis à armes égales, Sandbox et Laboratoire : tous ouverts.
   if (typeof rest.partner === 'string' && !FREE_DUOS.includes(rest.mode) && !duoOpen(profile, rest.hero, rest.partner)) rest.duoLocked = true;
   // Une configuration gardée avec trop de secondaires (T006 en portait trois) part avec les premières.

@@ -5,7 +5,9 @@ import { alive, annexe, annexes, dismiss, pick, place, segment, strike, strikeGe
 export const DUTY = { first: 8, every: 17, warn: 10, hp: 600, harm: 30, hurt: 24, prize: 0.008 };
 // Le temps passé sur l'appendice n'est pas perdu : l'abattre blesse le boss d'autant. Sans cela, le chronomètre du boss punissait l'équipe qui jouait bien (B017).
 const repay = (s, b) => { if (s.boss !== b || b.hp <= 0) return; if (b.def?.limits) wound(s, b, DUTY.prize); else s.hurt(b, DUTY.prize * 0.75 * b.max, { zone: 'torso', source: 'mecanique', p: { x: b.x, y: (b.y ?? 0) + b.h * 0.6, z: b.z }, d: { x: 0, y: 0, z: -1 } }); };
-export const duties = s => (s.config.mode === 'MODE011' ? Math.max(0, Math.min(3, (Number(s.config.crew) || 1) - 1)) : 0);
+// config.duties : posé au départ de toute partie neuve. Une partie commencée avant cette règle ne le porte pas et se finit sans appendices, donc sa sauvegarde reste jouable.
+export const RULE = 2;
+export const duties = s => (s.config.mode === 'MODE011' && s.config.duties === RULE ? Math.max(0, Math.min(3, (Number(s.config.crew) || 1) - 1)) : 0);
 // Maître des appendices : le boss, sous un autre numéro, pour que ses propres règles ne les comptent ni ne les effacent.
 const master = b => (b.errands ??= { wait: DUTY.first, told: false, owner: Object.create(b, { uid: { value: `${b.uid}-duo` }, k: { value: 1 } }) });
 function rise(s, b, d, g, i) {

@@ -22,7 +22,7 @@ import { duoOpen, duoProgress } from '../src/meta/duos.js';
 import { provide, prepare, live } from '../src/ui/meta.js';
 import { COMMANDS, MENU, perform } from '../src/ui/commands.js';
 import { validAct, validStep } from '../src/net/frames.js';
-import { cleanGear } from '../src/net/config.js';
+import { cleanConfig, cleanGear } from '../src/net/config.js';
 import { Journal, replay } from '../src/ui/journal.js';
 import { SCREENS } from '../src/ui/screens/index.js';
 import { PAGES, assisted, defaults, restore } from '../src/ui/settings.js';
@@ -31,12 +31,12 @@ import { Hud } from '../src/ui/hud.js';
 import { setLang, t } from '../src/ui/text.js';
 import { readFileSync } from 'node:fs';
 import { STATES, soil, soilOf } from '../src/game/soil.js';
-import { DUTY, duties, endDuties } from '../src/sim/bosses/coop.js';
+import { DUTY, RULE, duties, endDuties } from '../src/sim/bosses/coop.js';
 import { digest } from '../src/net/digest.js';
 
 for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, archives, story })) provide(k, m);
 const take = (s, ...ids) => { const phase = s.phase; for (const id of ids) { s.phase = 'shop'; s.cardTaken = false; s.offers = [{ id }]; s.takeCard(id); assert.ok(s.rank(id) > 0, id); } s.phase = phase; return s; };
-const start = (more = {}) => new Siege({ seed: 7, hero: 'Ashley', weapon: 'W001', ...more });
+const start = (more = {}) => new Siege({ seed: 7, hero: 'Ashley', weapon: 'W001', ...(more.mode === 'MODE011' && { duties: RULE }), ...more });
 const both = fn => { try { for (const l of ['fr', 'en']) { setLang(l); fn(l); } } finally { setLang('fr'); } };
 
 // --- 1. Tactile ---
@@ -148,4 +148,9 @@ test('boss à plusieurs : rien en solo, même partie à graine égale, table net
 });
 test('boss à plusieurs : abattre l’appendice blesse le boss, le laisser frapper ne lui coûte rien', () => {
   for (const id of ['B001', 'B017']) for (const kill of [true, false]) { const s = start({ mode: 'MODE011', second }); s.startDay(); s.queue = []; s.foes = []; s.startBoss(id); const wait = () => s.foes.find(f => f.duty); for (let i = 0; i < 900 && !wait(); i++) { s.pilot.hp = s.pilot.max; s.step(STEP, { input2: {} }); } const f = wait(), was = s.boss.hp; if (kill) s.hurt(f, 1e6, { source: 'test' }); else for (let i = 0; i < 60 * (DUTY.warn + 0.5); i++) { s.pilot.hp = s.pilot.max; s.second.own.pilot.hp = 100; s.gens.forEach(o => { o.hp = o.max; }); s.step(STEP, { input2: {} }); } const lost = (was - s.boss.hp) / s.boss.max; if (kill) assert.ok(lost > 0.001 && lost < 0.01, `${id} ${lost}`); else assert.ok(lost <= 0, `${id} ${lost}`); }
+});
+test('partie à deux d’avant les appendices : reprise au même point, sans eux ; une partie neuve les a', async () => {
+  const old = { seed: 9, mode: 'MODE011', boss: 'B001', hero: 'Ashley', weapon: 'W001', second }, go = async config => { const g = new Siege(live(new Profile(), structuredClone(config))), j = new Journal(config); g.startDay(); j.act('startDay'); g.queue = []; g.foes = []; g.startBoss('B001'); for (let i = 0; i < 60 * 9; i++) g.step(STEP, { input2: {} }); return g.foes.filter(f => f.duty).length; };
+  assert.equal(await go(old), 0); assert.equal(await go({ ...old, duties: RULE }), 1); assert.equal(prepare(new Profile(), { mode: 'MODE011', hero: 'Ashley', weapon: 'W001', second }).duties, RULE); assert.equal(prepare(new Profile(), { mode: 'MODE001', hero: 'Ashley', weapon: 'W001', duties: RULE }).duties, undefined);
+  assert.equal(cleanConfig({ seed: 2, second: {} }).duties, undefined); assert.deepEqual(cleanConfig(cleanConfig({ seed: 2, second: {}, duties: RULE })), cleanConfig({ seed: 2, second: {}, duties: RULE })); assert.equal(cleanConfig({ duties: 'x' }).duties, undefined);
 });

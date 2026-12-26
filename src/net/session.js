@@ -10,6 +10,7 @@ import { inputOf } from './frames.js';
 import { digest } from './digest.js';
 import { cleanConfig, cleanGear, cleanJournal } from './config.js';
 import { EXACT, mathPrint } from './exact.js';
+import { RULE } from '../sim/bosses/coop.js';
 import { rulesPrint } from './version.js';
 import { cleanLook } from './look.js';
 
@@ -49,7 +50,7 @@ export class Session {
   tellIn(m) { if (!validTell(m)) return this.reject(); this['in_' + m.t](m); }
   in_hello(m) {
     if (m.rules !== rulesPrint()) { if (this.host) this.tell({ t: 'refuse', why: 'rules' }); return this.refuse('rules'); } if (!this.host) return;
-    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else { this.exactFor(m.math); this.paused = running(this.game); } this.sync();
+    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear, duties: RULE }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else { this.exactFor(m.math); this.paused = running(this.game); } this.sync();
   }
   exactFor(math) { const need = math !== mathPrint(NATIVE); if (need && !this.exact) { Object.assign(Math, EXACT); this.exact = true; } }
   refuse(why) { this.set('refused', why); this.on.refused?.(why); shut(this.link); this.link = null; this.lock = null; this.native(); } in_refuse(m) { this.refuse(m.why); }
@@ -60,7 +61,7 @@ export class Session {
   take(game, journal) { this.game = game; this.journal = journal; game.viewer = this.seat; this.paused = false; this.ready = [null, null]; this.view = this.host ? game : seatView(game); }
 
   // Nouvelle partie avec la même équipe, sans refaire les codes.
-  renew(config) { if (!this.host || !this.link) return; const c = cleanConfig(config); this.resyncs = 0; this.take(new Siege(structuredClone(c)), new Journal(c)); this.sync(); }
+  renew(config) { if (!this.host || !this.link) return; const c = cleanConfig({ ...config, duties: RULE }); this.resyncs = 0; this.take(new Siege(structuredClone(c)), new Journal(c)); this.sync(); }
 
   // --- Synchronisation -------------------------------------------------------------------
   sync() {
