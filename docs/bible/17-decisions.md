@@ -113,7 +113,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. L'écran les montre par niveaux : simple, détaillé, expert. Une recrue remplace une héroïne à l'image seulement. La peau garde une carnation humaine | Chaque curseur retenu change quelque chose de visible | À confirmer |
 | D135 | Forme d'un skin d'arme | Peintures seules | Un skin change la matière, ajoute des pièces et assortit traceurs, étincelles et douilles ; il prend la place de la peinture | Un exploit doit se voir de loin | À confirmer |
 | D136 | Armes compatibles | Non dit | Toutes, sauf W060 et les quatre secrètes | Ces cinq-là ont déjà leur costume | À confirmer |
-| D137 | Métal des armes | Canons noirs | Canon tourné avec colliers et bandes dans les couleurs de l'arme, métaux distincts, usure dans la teinte | Le canon occupe la moitié de l'écran de tir | À confirmer |
+| D137 | Métal des armes | Canons noirs | Canon tourné avec colliers et bandes dans les couleurs de l'arme, métaux distincts, usure dans la teinte. Plateformes : tôle larmée au sol, liseré et chevrons dans la seconde couleur | Le canon occupe la moitié de l'écran de tir | À confirmer |
 | D138 | Tir des alternatives | Non dit | Une nature de tir par arme, jamais partagée avec les soixante autres | On reconnaît l'arme au tir seul | À confirmer |
 | D139 | Suites des alternatives | Non dit | La simulation nomme la suite, l'image la dessine ; une suite inconnue ne montre rien | Règles et image avancent séparément | À confirmer |
 

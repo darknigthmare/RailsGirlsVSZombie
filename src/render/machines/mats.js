@@ -82,13 +82,18 @@ const shared = new Map(), hex = c => new T.Color(c);
 const keep = (key, make) => { if (!shared.has(key)) shared.set(key, make()); return shared.get(key); };
 // Finitions : mat, satin, brillant, chrome, nacre. [rugosité, métal, éclats de peinture, irisation].
 const FINISH = { mat: [0.78, 0.08, 0.5, 0], satin: [0.46, 0.42, 0.5, 0], brillant: [0.2, 0.12, 0.3, 0], chrome: [0.17, 0.88, 0.2, 0], nacre: [0.26, 0.3, 0.15, 1] };
-const paintable = (base, accent, pattern, { chip, finish, scale = 1, lum, damage } = {}) => { const F = FINISH[finish] ?? FINISH.satin; return pbr({ color: hex(base), roughness: F[0], metalness: F[1] }, { ...obj, grime: finish && finish !== 'mat' ? 0.24 : 0.4, vary: 0.22, wear: 0.95, seam: 1,
+const BIG = `vec2 bu=flatUv();float bz=min(vE.x,min(vE.y,vE.z)),be=length(fwidth(bu)),bl=smoothstep(.05-be,.05+be,bz)*smoothstep(.074+be,.074-be,bz);vec2 bc=floor(bu*vec2(2.1,2.7)+.31);float bh=h21(bc);diffuseColor.rgb*=.84+.34*bh;
+    float bv=step(.86,bh)*step(.09,bz)*step(bz,8.),bs=smoothstep(.5-be*9.,.5+be*9.,abs(fract((bu.x+abs(fract(bu.y*2.7+.31)-.5)*.3)*7.)-.5)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,uAcc,max(bl*.92,bv*bs*.75)*step(uPat,.5)*(1.-.45*smoothstep(.5,.7,n3(vO*9.))));
+    vec3 bn=normalize(vWN);float bw=1.-smoothstep(.35,.7,abs(bn.y)),run=smoothstep(.62,.9,n2(vec2(bu.x*31.,bu.y*1.3+3.)))*smoothstep(.35,.75,n2(vec2(bu.x*5.,bu.y*2.)))*bw;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.075,.028),run*.42);gMicro+=run*.3;`;
+const paintable = (base, accent, pattern, { chip, finish, scale = 1, lum, damage, big } = {}) => { const F = FINISH[finish] ?? FINISH.satin; return pbr({ color: hex(base), roughness: F[0], metalness: F[1] }, { ...obj, grime: finish && finish !== 'mat' ? 0.24 : 0.4, vary: 0.22, wear: 0.95, seam: 1,
   uniforms: { uAcc: { value: hex(accent) }, uPat: { value: patternIndex(pattern) }, uDmg: damage ?? { value: 0 }, uZoom: { value: scale }, uNacre: { value: F[3] }, uLum: { value: lum ? hex(lum) : new T.Color(0) } }, pars: CRAFT + PATTERN,
+  // Grandes tôles des plateformes : liseré en retrait des arêtes, tons par panneau, quelques panneaux à chevrons, fines coulures de rouille.
+
   color: `float pp=pat(paintUv(),uPat);if(uPat>20.5&&uPat<21.5)diffuseColor.rgb=mix(diffuseColor.rgb,uAcc,pp)*(.8+.5*pp);else diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*(.7+.5*a),pp);
     vec4 sh=sheets(flatUv());diffuseColor.rgb*=(.93+.14*sh.z)*(1.-.7*sh.x);diffuseColor.rgb+=(diffuseColor.rgb*.5+.03)*sh.w;gDetail+=sh.y*.8-sh.x*.7;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.39,.37),sh.y*.8);gOcc*=1.-.4*sh.x;gMicro+=(sh.z-.5)*.14-sh.y*.2;
-    float chip=smoothstep(.69,.73,fbm3(vO*5.))*${(chip ?? F[2]).toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.29,.28),chip);
+    ${big ? BIG : ''}float chip=smoothstep(.69,.73,fbm3(vO*5.))*${(chip ?? F[2]).toFixed(2)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.29,.28),chip);
     vec3 nn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));float fr=1.-abs(dot(nn,normalize(vViewPosition)));diffuseColor.rgb*=mix(vec3(1.),1.+.32*cos(vec3(0.,2.1,4.2)+fr*7.+vO.y*3.),uNacre);
-    float burn=smoothstep(1.02-uDmg*.85,1.12-uDmg*.8,fbm3(vO*2.3+4.)+.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.015,.014),burn*step(.01,uDmg));`, emissive: 'if(uLum.r+uLum.g+uLum.b>.01)totalEmissiveRadiance+=uLum*pat(paintUv(),uPat)*.6*(1.-uDmg);', key: 'paint4' + Math.round((chip ?? F[2]) * 100) }); };
+    float burn=smoothstep(1.02-uDmg*.85,1.12-uDmg*.8,fbm3(vO*2.3+4.)+.28);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.015,.014),burn*step(.01,uDmg));`, emissive: 'if(uLum.r+uLum.g+uLum.b>.01)totalEmissiveRadiance+=uLum*pat(paintUv(),uPat)*.6*(1.-uDmg);', key: 'paint4' + (big ? 'c' : '') + Math.round((chip ?? F[2]) * 100) }); };
 // Peinture complète : celle de la machine, recouverte par une peinture du catalogue (« P123 »), une fiche { colors, pattern, finish, scale } ou { base, accent, metal, pattern }.
 export function paintOf(own, p) {
   const q = typeof p === 'string' ? paintById[p] ?? liveryById[p] ?? skinById[p] : p; if (!q) return { ...DEFAULT_PAINT, ...own }; if (!q.colors) return { ...DEFAULT_PAINT, ...own, ...q };
@@ -97,9 +102,11 @@ export function paintOf(own, p) {
 
 // Acier phosphaté : gris bleuté, tôles jointives, arêtes frottées à blanc. Polymère : grain piqué, mat, sans reflet de métal.
 const STEEL = 'vec2 su=flatUv();float br=mix(n2(su*vec2(18.,520.)),.5,smoothstep(.0006,.0018,length(fwidth(su)))),bo=n3(vO*7.);diffuseColor.rgb*=.8+.16*br+.36*bo;gMicro+=(br-.5)*.1+(bo-.5)*.16;', NIP = 'vec2 st=flatUv()*170.;float se=length(fwidth(st));vec2 sf=fract(st+vec2(.5*mod(floor(st.y),2.),0.))-.5;float sd=smoothstep(.34,.2,length(sf))*(1.-smoothstep(.35,.9,se));gDetail+=sd*.7;diffuseColor.rgb*=1.+.5*sd;';
+// Tôle larmée des ponts : amandes croisées en relief, usées à clair là où l'on marche.
+const TREAD = 'vec2 tu=flatUv()*21.;float te=length(fwidth(tu));vec2 ti=floor(tu),tf=fract(tu)-.5;float ts=mod(ti.x+ti.y,2.)*2.-1.;tf=mat2(.707,.707*ts,-.707*ts,.707)*tf;float tl=smoothstep(.12,.04,length(tf*vec2(.3,1.))-.02)*(1.-smoothstep(.5,1.1,te)),tw=smoothstep(.35,.7,n3(vO*vec3(2.6,1.,3.4)));gDetail+=tl*1.3;diffuseColor.rgb*=.75+.5*tw;diffuseColor.rgb+=tl*(.1+.32*tw);gMicro+=.2*(1.-tw)-.12*tl;';
 const gunmetal = c => pbr({ color: hex(c), roughness: 0.4, metalness: 0.86 }, { ...obj, grime: 0.3, wear: 1.1, seam: 0.8, bare: 'vec3(.5,.51,.53)', pars: CRAFT, color: STEEL, key: 'gun2' }), polymer = c => pbr({ color: hex(c), roughness: 0.55, metalness: 0.08 }, { ...obj, grime: 0.2, wear: 0.5, seam: 0.5, bare: 'vec3(.2)', pars: CRAFT, color: NIP, key: 'nip' });
 const FIXED = {
-  dark: () => gunmetal(0x454a52), black: () => polymer(0x1b1d21), rubber: () => matter('rubber'),
+  dark: () => gunmetal(0x454a52), tread: () => pbr({ color: 0x6a6e74, roughness: 0.45, metalness: 0.8 }, { ...obj, grime: 0.45, wear: 0.6, pars: CRAFT, color: TREAD, key: 'tread' }), black: () => polymer(0x1b1d21), rubber: () => matter('rubber'),
   brass: () => pbr({ color: 0xb98638, roughness: 0.28, metalness: 1 }, { ...obj, grime: 0.15 }), gold: () => pbr({ color: 0xe0a63e, roughness: 0.2, metalness: 1 }, { ...obj, grime: 0.12, vary: 0.15 }), copper: () => pbr({ color: 0xb8623a, roughness: 0.3, metalness: 1 }, { ...obj, grime: 0.25 }),
   chrome: () => matter('chrome'), white: () => pbr({ color: 0xdfe2e6, roughness: 0.34, metalness: 0.08 }, { ...obj, grime: 0.22, vary: 0.12, wear: 0.6, seam: 0.9 }), wood: () => matter('wood'),
   leather: () => matter('leather'), bone: () => matter('bone', { blood: [0, 0] }), canvas: () => matter('canvas'), stone: () => pbr({ color: 0x4a4542, roughness: 0.92 }, { ...obj, wear: 0, bump: 0.03, vary: 0.7 }),
@@ -113,7 +120,7 @@ export function material(role, paint = DEFAULT_PAINT, own = {}) {
   if (own[role]) return own[role]; if (paint.skin) { const m = skinned(role, paint); if (m) return m; }
   if (role === 'paint' || role === 'accent' || role === 'steel') {
     const p = { ...DEFAULT_PAINT, ...paint }, c = role === 'steel' ? p.metal : role === 'accent' ? p.accent : p.base;
-    return keep([role, p.base, p.accent, p.second, p.metal, p.pattern, p.finish, p.scale, p.lum].join('|'), () => (role === 'steel' ? pbr({ color: hex(c), roughness: 0.32, metalness: 0.95 }, { ...obj, wear: 0.8, bare: 'vec3(.8)', pars: CRAFT, color: STEEL, key: 'steel3' }) : role === 'accent' ? paintable(p.accent, p.base, 'uni', { chip: 0.35, finish: p.finish }) : paintable(p.base, p.second ?? p.accent, p.pattern, p)));
+    return keep([role, p.base, p.accent, p.second, p.metal, p.pattern, p.finish, p.scale, p.lum, p.big].join('|'), () => (role === 'steel' ? pbr({ color: hex(c), roughness: 0.32, metalness: 0.95 }, { ...obj, wear: 0.8, bare: 'vec3(.8)', pars: CRAFT, color: STEEL, key: 'steel3' }) : role === 'accent' ? paintable(p.accent, p.base, 'uni', { chip: 0.35, finish: p.finish, big: p.big }) : paintable(p.base, p.second ?? p.accent, p.pattern, p)));
   }
   const [k, a, b, c] = role.split(':');
   if (k === 'g') return keep(role, () => { const m = glow('#' + a, Number(b ?? 3)); m.side = T.DoubleSide; return m; });
