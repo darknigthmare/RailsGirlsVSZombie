@@ -68,16 +68,16 @@
    "wrong": "elle pense qu'il suffit d'encaisser seule.",
    "passive": {
     "name": "Mur porteur",
-    "text": "un générateur à moins de 6 m de sa plateforme subit 15 % de dégâts en moins."
+    "text": "un générateur proche de sa plateforme (6 m de côté, 9,5 m en tout) subit 15 % de dégâts en moins."
    },
    "active": {
     "name": "Heavy Guard",
     "cooldown": 20,
-    "text": "4 s de blindage frontal, immunité aux agrippes."
+    "text": "4 s de blindage : dégâts reçus −70 %, réseau −50 %, immunité aux agrippes, dégâts +50 %. Une onde repousse d'abord ce qui touche les générateurs."
    },
    "signature": {
     "name": "Dark Reaper",
-    "text": "5 s, chaque tir traverse trois cibles. Les plaques ne comptent plus."
+    "text": "5 s, chaque tir traverse trois cibles et frappe 3,3 fois plus fort. Les plaques ne comptent plus."
    },
    "defense": "Reaper Crossbow, un carreau très puissant (10 s).",
    "voice": "basse, rare. « Derrière moi. » / Victoire : « Tout le monde est là ? … Bien. »",
@@ -115,7 +115,7 @@
    "wrong": "elle présente sa faute comme un calcul raisonnable.",
    "passive": {
     "name": "Dissipation",
-    "text": "au-delà de 70 de chaleur, +20 % de dégâts d'énergie."
+    "text": "au-delà de 70 de chaleur, +20 % de dégâts, quelle que soit l'arme principale, et chaque tir marque d'électricité."
    },
    "active": {
     "name": "Energy Pulse",
@@ -124,7 +124,7 @@
    },
    "signature": {
     "name": "Neon Overclock",
-    "text": "8 s, les armes secondaires tirent à pleine puissance."
+    "text": "8 s, les armes secondaires tirent à pleine puissance. Sans secondaire, deux tourelles néon les remplacent."
    },
    "defense": "Neon Pulse Glove (8 s).",
    "voice": "rapide, ironique, termes techniques. « Correctif en cours. Restez morts. »",
@@ -212,11 +212,11 @@
    "active": {
     "name": "Quick Repair",
     "cooldown": 20,
-    "text": "rend 15 % à un générateur visé, en plein combat."
+    "text": "rend 15 % à un générateur visé, en plein combat. Puis 8 s de réglage : dégâts +85 %, refroidissement +40 %."
    },
    "signature": {
     "name": "Mechanical Miracle",
-    "text": "remet debout un générateur détruit à 40 %. Une fois par partie."
+    "text": "remet debout un générateur détruit à 40 %, une fois par partie. Sinon, rend 18 % à tout le réseau. Dans les deux cas, cadence +80 % pendant 8 s."
    },
    "defense": "Mechanical Tool, clé à choc (7 s).",
    "voice": "chaleureuse, maladroite. « Tiens bon, ma grande… je parlais au moteur. »",
@@ -489,11 +489,11 @@
    "active": {
     "name": "Battle Rhythm",
     "cooldown": 20,
-    "text": "6 s où le combo ne retombe pas."
+    "text": "6 s où le combo ne retombe pas, avec +25 % de dégâts et +40 % d'énergie."
    },
    "signature": {
     "name": "Idol Encore",
-    "text": "relance immédiatement les actives de l'équipe. Seule : la sienne, deux fois."
+    "text": "relance immédiatement les actives des deux pilotes. Seule : la sienne, deux fois, la seconde dès que la première s'achève. Pendant 12 s, dégâts +15 % et ondes sonores."
    },
    "defense": "Idol Pulse, onde sonore (10 s).",
    "voice": "lumineuse, puis sincère. « Cette chanson, je l'ai écrite moi-même. »",
@@ -530,7 +530,7 @@
    "wrong": "elle croit pouvoir la payer seule et avec élégance.",
    "passive": {
     "name": "Intérêts",
-    "text": "une cible marquée rapporte +25 % de crédits."
+    "text": "une cible marquée rapporte +25 % de crédits. À sa mort, la marque passe à la plus proche."
    },
    "active": {
     "name": "Crimson Mark",
@@ -539,7 +539,7 @@
    },
    "signature": {
     "name": "Crimson Curse",
-    "text": "brume écarlate, la corrosion ignore les résistances 8 s."
+    "text": "brume écarlate qui ronge la foule et les plaques. Pendant 8 s, la corrosion de Scarlet ignore résistances et immunités."
    },
    "defense": "Crimson Rapier (8 s).",
    "voice": "précieuse, assassine. « Quel manque de tenue. »",
@@ -673,11 +673,11 @@
    "active": {
     "name": "Rail Dash",
     "cooldown": 10,
-    "text": "traversée instantanée de 8 m, esquive."
+    "text": "traversée instantanée de 8 m, esquive. Le sillage bouscule l'infecté le plus menaçant, puis +50 % de dégâts pendant 3 s."
    },
    "signature": {
     "name": "Wild Escape",
-    "text": "8 s, vitesse ×2 et aucune chaleur en mouvement."
+    "text": "8 s, vitesse ×2. En mouvement : aucune chaleur, dégâts +100 %, esquive +50 %."
    },
    "defense": "Explorer Staff (6 s).",
    "voice": "solaire, pressée. « Je conduis, tu tires. Ah non, je fais les deux. »",
@@ -719,11 +719,11 @@
    "active": {
     "name": "Bio Scanner",
     "cooldown": 20,
-    "text": "révèle PV, résistances et faiblesse."
+    "text": "pendant 8 s, révèle PV, résistances et faiblesse de la cible la plus proche du réticule, annule ses résistances partielles et donne +25 % de dégâts."
    },
    "signature": {
     "name": "Genesis Breaker",
-    "text": "supprime mutations et régénération à l'écran."
+    "text": "supprime mutations et régénération à l'écran, et entame chaque infecté de 45 % de ses PV (élites 20 %, boss 500). Pendant 6 s, dégâts reçus de l'ennemi −40 %."
    },
    "defense": "Bio Disruptor (8 s).",
    "voice": "clinique, puis fissurée. « Je connais cette mutation. J'en ai choisi le nom. »",
@@ -3234,7 +3234,7 @@
     25
    ],
    "speed": 4,
-   "text": "Portée et zoom +50 %",
+   "text": "Portée, vitesse des tirs et zoom +50 %, dispersion −35 %, +15 % de dégâts au-delà de 20 m",
    "drawback": "Un secondaire, champ étroit"
   },
   "T011": {
@@ -3364,7 +3364,7 @@
     80
    ],
    "speed": 7,
-   "text": "Change de profil entre deux journées",
+   "text": "Change de profil entre deux journées, au choix en boutique ou à tour de rôle : Assaut, Rempart, Vitesse, Soutien",
    "drawback": "Fin de campagne, normalisée en défi"
   }
  },

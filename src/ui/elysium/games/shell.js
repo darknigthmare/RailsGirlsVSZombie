@@ -5,17 +5,20 @@ import * as life from '../life.js';
 import { W, H, blank } from './kit.js';
 import { L, num } from '../../text.js';
 import { remark } from '../../said.js';
+import { keyName } from '../../settings.js';
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', Enter: 'ok', NumpadEnter: 'ok', ShiftLeft: 'alt', ShiftRight: 'alt' }, LANES = { 4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], 6: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'] };
 const BUZZ = { dart: [35, 0.4], ball: [35, 0.4], claw: [70, 0.5], camera: [40, 0.3], coin: [25, 0.25], no: [90, 0.7], win: [160, 0.7], crowd: [120, 0.5], superReady: [90, 0.5], reload: [30, 0.3] };
 const EDGE = 96;
 const wait = ms => new Promise(r => setTimeout(r, ms)), coarse = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches;
 // Ce que fait chaque bouton, selon ce que la personne tient en main : clavier, manette ou écran. Les noms viennent des touches à l'écran du jeu.
 const NAMED = { key: { ok: 'Espace', alt: 'Maj', reload: 'R', zoomin: 'E', zoomout: 'A', tiltl: 'Q', tiltr: 'W', up: '↑', down: '↓', left: '←', right: '→' }, pad: { ok: 'A', alt: 'X', reload: 'Y', zoomin: 'RT', zoomout: 'LT', tiltl: 'LB', tiltr: 'RB', up: 'RT', down: 'LT', left: '←', right: '→' } }, ARROW = /^[◀▶▲▼]$/;
-export function controls(mod, device, level = 1) {
+// Une touche se nomme d'après le clavier réglé : la même place porte Q sur l'un et A sur l'autre.
+export function controls(mod, device, level = 1, layout = 'azerty') {
+  const own = Object.fromEntries(Object.entries(mod.extraKeys ?? {}).map(([c, k]) => [k, keyName(c, layout)])), named = k => (device === 'key' && own[k]) || NAMED[device][k];
   if (device === 'touch') return [['Au doigt', 'touchez l’image ou les boutons du bas']]; const out = [], pads = mod.pads ?? [];
   if (mod.lanesFor) { const n = mod.lanesFor(level); return [[device === 'pad' ? (n === 4 ? '← ↑ X A' : '← ↑ → X Y B') : (n === 4 ? 'D F J K' : 'S D F J K L'), 'Pistes'], [device === 'pad' ? 'Start' : 'Échap', 'Pause']]; }
   if (!pads.length || pads.some(([, n]) => ARROW.test(n)) || device === 'pad') out.push([device === 'pad' ? 'Stick ou croix' : 'Flèches', 'Se déplacer']); if (!pads.some(([k]) => k === 'ok') && !mod.lanesFor && !pads.some(([k]) => k === 'up')) out.push([NAMED[device].ok, 'Choisir']);
-  for (const [k, n] of pads) if (!ARROW.test(n)) out.push([NAMED[device][k], n]); out.push([device === 'pad' ? 'Start' : 'Échap', 'Pause']); return out;
+  for (const [k, n] of pads) if (!ARROW.test(n)) out.push([named(k), n]); out.push([device === 'pad' ? 'Start' : 'Échap', 'Pause']); return out;
 }
 export class Shell {
   constructor(hub, id, mod, { variant = 0, level = 1, partner = null } = {}) {
@@ -55,7 +58,7 @@ export class Shell {
   }
   // Celle qui joue le dit à voix haute : au départ, puis selon le résultat.
   line(kind) { const text = remark(this.who, kind); if (!text) return null; this.hub.voice(this.who, text); return el('p.gsaid', {}, el('b', {}, this.who), ' ', text); }
-  legend() { return el('div.gkeys', {}, controls(this.mod, this.device, this.level).map(([k, n]) => el('span', {}, el('kbd', {}, k), ' ', el('span', {}, n)))); }
+  legend() { return el('div.gkeys', {}, controls(this.mod, this.device, this.level, this.hub.app.options?.layout).map(([k, n]) => el('span', {}, el('kbd', {}, k), ' ', el('span', {}, n)))); }
   // Un petit choc dans la manette ou le téléphone, sauf si les mouvements sont réduits.
   buzz(ms = 40, force = 0.4) { if ((this.hub.app.options?.motion ?? 1) < 0.5) return; if (this.device === 'touch') navigator.vibrate?.(Math.round(ms / 2)); else if (this.device === 'pad') { const g = navigator.getGamepads?.().find(q => q?.connected); g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: force, weakMagnitude: Math.min(1, force * 1.4) })?.catch?.(() => {}); } }
   show(...kids) { this.cover.replaceChildren(...kids.filter(Boolean)); this.cover.hidden = !kids.some(Boolean); this.cover.querySelector('[data-first],button')?.focus(); }

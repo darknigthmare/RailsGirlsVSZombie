@@ -117,7 +117,7 @@ Aucun réglage de confort ne réduit les récompenses. La vitesse réduite et l'
 
 ## Écrans tactiles
 
-Concerne la version web sur mobile et, plus tard, la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat.
+Concerne la version web sur mobile et, plus tard, la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat. « Arme » et « Esquive » n'apparaissent que si l'équipement les donne : plateforme, arme achetée ou carte ([D188](17-decisions.md)).
 
 Intégré dans une autre page, le jeu peut se voir refuser les téléchargements. La photo s'affiche alors en grand, à enregistrer par appui long ou clic droit, et la sauvegarde s'exporte et s'importe aussi en texte.
 

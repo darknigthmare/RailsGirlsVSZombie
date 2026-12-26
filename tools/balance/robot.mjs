@@ -31,7 +31,7 @@ export class Robot {
   duel(b) {
     const s = this.s, p = s.pilot, def = BOSSES[b.id], t = s.track, bad = u => [-0.4, 0, 0.4].some(k => inDanger(s, u + k)), wish = def.stand?.(s, b), from = wish ?? p.u; let move = 0;
     if (!bad(from)) move = Math.abs(from - p.u) > 0.4 ? Math.sign(from - p.u) : 0; else find: for (let k = 0.4; k < 30; k += 0.4) for (const e of [Math.sign(p.v) || 1, -(Math.sign(p.v) || 1)]) { const u = p.u + e * k; if ((t.loop || (u >= t.min && u <= t.max)) && !bad(u)) { move = e; break find; } }
-    const goal = def.aim(s, b), key = goal && (goal.foe?.uid ?? 0) + ':' + (goal.part?.id ?? goal.prop?.id ?? ''); if (key !== this.key) { this.key = key; this.wait = this.k.wait; } this.wait -= STEP;
+    const duty = s.view === 1 && s.foes.find(f => f.duty && f.hp > 0), goal = duty ? { foe: duty, part: duty.parts?.find(q => q.zone === 'weak' && !q.off) } : def.aim(s, b), key = goal && (goal.foe?.uid ?? 0) + ':' + (goal.part?.id ?? goal.prop?.id ?? ''); if (key !== this.key) { this.key = key; this.wait = this.k.wait; } this.wait -= STEP;
     if ((this.think -= STEP) <= 0) { this.think = 0.1; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error * 0.6; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r }; }
     const input = { move, skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100, ground: { x: b.x, z: b.z }, defend: s.invaders.some(i => i.t > 0.35) }; if (!goal) return input;
     const f = goal.foe, at = goal.head && f && !goal.part ? { x: f.x, y: (f.y ?? 0) + f.h - f.head, z: f.z } : f?.crawl && !goal.part ? { x: f.x, y: 0.4, z: f.z } : aimPoint(s, goal); input.aim = this.aim(at); input.fire = this.wait <= 0 && s.gun.heat < this.k.heat; return input;

@@ -27,7 +27,7 @@ export class Seat {
   get gun() { return this.own.gun; } get base() { return this.own.base; } get hero() { return this.own.hero; } get weapon() { return this.own.weapon; } get platform() { return this.own.platform; } get secondaries() { return this.own.secondaries; } get hp() { return this.own.pilot.hp; } get max() { return this.own.pilot.max; }
   // Joue fn à la place de cette pilote. Imbriqué, il ne fait rien de plus.
   run(fn) {
-    const { s, own } = this; if (s.seat === 1) return fn(); const host = {}; for (const k of OWN) { host[k] = s[k]; s[k] = own[k]; } s.seat = 1;
+    const { s, own } = this; if (s.seat === 1) return fn(); const host = this.host = {}; for (const k of OWN) { host[k] = s[k]; s[k] = own[k]; } s.seat = 1;
     try { return fn(); } finally { for (const k of OWN) { own[k] = s[k]; s[k] = host[k]; } s.seat = 0; }
   }
   // Hors de son tour, seules ses propres règles écoutent : les cartes et la météo ont déjà parlé pour l'équipe.
@@ -78,6 +78,8 @@ export function seats(s, gear, stepSecondaries) {
   hide('fireSuper', () => { const ok = base.fireSuper.call(s); if (ok !== false) s.superSeat = s.seat; return ok; });
   hide('stepSuper', (dt, input) => { const two = s.input2 ?? {}; if (s.phase === 'judgment') s.second.run(() => { s.stepPilot(dt, two); s.second.apart(); }); base.stepSuper.call(s, dt, s.superSeat === 1 && s.phase !== 'judgment' && two.ground ? { ...input, ground: two.ground } : input); });
   hide('step', (dt, input) => { if (input.aim) lead.aim = input.aim; lead.firing = !!(input.fire && input.aim); s.input2 = input.input2 ?? null; if (lead.down > 0 && s.fighting) { if ((lead.down -= dt) <= 0) rise(s, lead); input = { input2: input.input2 }; } base.step.call(s, dt, input); });
+  // Ce que tient l'autre pilote, vu du siège en cours.
+  hide('mate', () => (s.seat === 1 ? s.second.host : s.second.own));
   // Chaque danger annoncé se juge pour les deux pilotes (src/sim/bosses/kit.js).
   hide('eachSeat', fn => { fn(); s.second.run(fn); });
   // Action de menu faite depuis un siège.

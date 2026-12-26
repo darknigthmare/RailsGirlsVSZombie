@@ -25,6 +25,6 @@ e('W115', { tune: w => ({ bites: w.bites + 1 }) }, { tune: w => ({ shove: w.shov
 e('W116', on({ doseMax: 0.55 }), on({ slowBy: 0.45, slowFor: 2 }), { on: { kill: (s, c) => { if (mine(c) && isElite(c.foe)) addSample(s, c.foe, 1); } } });
 e('W117', on({ second: 0.35 }), { tune: () => ({ low: true, touch: [(s, c) => stagger(s, c.foe, 0.9, 1.5)] }) }, on({ drop: true }));
 e('W118', on({ pellets: 7 }), on({ mirror: true }), on({ silk: true }));
-e('W119', { on: { hit: (s, c) => { if (mine(c) && c.foe.plate > 0) c.value *= 2.5; } }, stats: { plateDamage: 1 } }, on({ returns: 0.35 }), on({ gate: true }));
+e('W119', { on: { hit: (s, c) => { if (mine(c) && c.foe.plate > 0) c.value *= 2.5; } } }, on({ returns: 0.35 }), on({ gate: true }));
 e('W120', on({ crystals: 5 }), on({ refract: true }), { stats: { cooling: s => 0.15 * (s.gun.mem?.crystals?.length ?? 0) }, on: { shot: (s, c) => { c.heat *= 1 - 0.08 * (s.gun.mem?.crystals?.length ?? 0); } } });
 export const ALT_EVOLUTIONS = E;

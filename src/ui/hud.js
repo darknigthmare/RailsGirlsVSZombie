@@ -3,13 +3,16 @@ import { h, $, $$, clamp } from './dom.js';
 import { say, t, num, tr, lang, dec } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
-import { duoFor } from '../sim/duos.js';
+import { duoOf } from '../sim/duos.js';
+import { dashOf, modulesOf, stowOf, touchKeys, vaultOf } from './equip.js';
 import { bible } from '../sim/core.js';
 import { heroId } from '../audio/lines.js';
 import { meta } from './meta.js';
 import { tempoOf } from '../audio/space.js';
 import { spread } from './spread.js';
 import { captionFor } from '../audio/captions.js';
+import { goalList, goalKey } from './goals.js';
+import { drawScan } from './scan.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
@@ -100,9 +103,10 @@ export class Hud {
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
-    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
+    const list = goal?.list; if (list) goal = null; const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
     c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
+    if (list) { el['h-goal'].hidden = false; this.html('h-goal', goalKey(list) + lang(), () => goalList(list)); return; }
     const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
   }
   // Les défaites s'annoncent avant d'arriver : dernier générateur debout, dernier jour sans assez de charge. L'enrage du boss a déjà son annonce, trente secondes avant.
@@ -120,7 +124,7 @@ export class Hud {
     const { el, app } = this, heat = el['x-heat'], reload = g.reload > 0, v = reload ? 1 - g.reload / (g.reloadFull || s.reloadTime) : g.heat / 100; heat.style.strokeDasharray = `${clamp(v, 0, 1) * 100} 100`; const cls = reload ? 'reload' : g.locked || g.heat > 80 ? 'hot' : g.heat > 50 ? 'warm' : ''; if (cls !== this.last.heat) { this.last.heat = cls; heat.setAttribute('class', cls); }
     const half = 0.1 * (1 + s.sum('perfectWindow')) / (g.reloadFull || 1); el['x-win'].style.strokeDasharray = reload ? `0 ${50 - half * 100} ${half * 200} 100` : '0 100'; const inside = reload && Math.abs(v - 0.5) <= half; el['x-win'].classList.toggle('now', inside);
     el['x-lock'].style.visibility = g.locked || s.jam > 0 || s.aimPoint?.barred ? 'visible' : 'hidden'; const low = g.ammo <= s.magazine * 0.2; const text = reload ? (inside ? t('hud.now', { key: app.controls.key('reload') }) : t('hud.reload')) : g.locked ? t('hud.hot') : s.jam > 0 ? t('hud.jam') : `${g.ammo} / ${s.magazine}`; this.set('x-ammo', text); el['x-ammo'].classList.toggle('low', low && !reload);
-    const duo = s.partner && duoFor(s.hero, s.partner) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
+    const duo = duoOf(s) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
     this.html('x-pips', key, () => pips.map(([, on, i]) => (on ? `<path class="p${i}" d="M-4 0 0-4 4 0 0 4z" transform="translate(${-21 + i * 14} 64)"/>` : '')).join(''));
   }
   gens(s) {
@@ -129,9 +133,17 @@ export class Hud {
   }
   skills(s, less) {
     const c = this.app.controls, hero = s.kit, list = [['skill', hero.active.name, s.active.left > 0 ? 1 : 1 - s.active.cooldown / hero.active.cooldown, s.active.left > 0], ['signature', hero.signature.name, s.signature > 0 ? 1 : s.energy / 100, s.signature > 0]];
-    if (s.defendCooldown != null || s.guard != null) list.push(['defend', t('act.defend'), 1 - (s.defendCooldown ?? 0) / (s.defendFull ?? 8)]); const duo = s.partner && duoFor(s.hero, s.partner); if (duo && !s.duoUsed) list.push(['duo', duo.name, s.duo / 100, s.duoLeft > 0]); if (s.rules.superCharge) list.push(['super', bible.supers[s.superweapon].name, s.superCharge / 100, !!s.super]);
-    const key = list.map(l => l[0] + Math.round(clamp(l[2], 0, 1) * 50) + (l[3] ? 'a' : '')).join() + Math.ceil(s.pilot.hp) + (s.secondaries?.length ?? 0) + c.device + s.weapon; this.html('h-skills', key, () => h`${list.map(([a, name, v, on]) => h`<div class="skill ${v >= 1 ? 'ready' : ''} ${on ? 'on' : ''}"><span>${less ? '' : name}</span><div class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></div><kbd>${c.key(a)}</kbd></div>`)}
-      <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>`);
+    if (s.defendCooldown != null || s.guard != null) list.push(['defend', t('act.defend'), 1 - (s.defendCooldown ?? 0) / (s.defendFull ?? 8)]); const duo = duoOf(s); if (duo && !s.duoUsed) list.push(['duo', duo.name, s.duo / 100, s.duoLeft > 0]); if (s.rules.superCharge) list.push(['super', bible.supers[s.superweapon].name, s.superCharge / 100, !!s.super]);
+    // Équipement : ces lignes n'existent que si la pilote a de quoi s'en servir.
+    const dash = dashOf(s), rack = stowOf(s), vault = vaultOf(s), worn = modulesOf(s); if (dash) list.push(['dash', dash.max > 1 ? t('hud.dash.n', { n: dash.n, max: dash.max }) : t('act.dash'), dash.fill]); if (rack) list.push(['swap', t('hud.rack', { name: rack.name }), rack.ammo / rack.max, false, true]);
+    const key = list.map(l => l[1] + l[0] + Math.round(clamp(l[2], 0, 1) * 50) + (l[3] ? 'a' : '')).join() + Math.ceil(s.pilot.hp) + (s.secondaries?.length ?? 0) + c.device + s.weapon + (vault ? `v${Math.floor(vault.kept)}/${vault.size}${vault.ready}` : '') + worn.map(m => m.module + m.state); this.html('h-skills', key, () => h`${list.map(([a, name, v, on, calm]) => h`<div class="skill ${v >= 1 && !calm ? 'ready' : ''} ${on ? 'on' : ''}"><span>${less ? '' : name}</span><div class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></div><kbd>${c.key(a)}</kbd></div>`)}
+      <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>${worn.length > 0 && h`<div class="worn" role="status">${worn.map(m => h`<span class="w${m.state}"><i aria-hidden="true">${['✕', '!!', '!'][m.state]}</i> ${t('mod.' + m.module)}<em class="sr"> ${t('mod.state.' + m.state)}</em></span>`)}</div>`}${vault && h`<div class="skill keep ${vault.ready ? 'ready' : ''}"><span>${t(vault.ready ? 'hud.vault.go' : 'hud.vault')}</span><div class="bar"><i style="width:${clamp(vault.kept / 10, 0, 1) * 100}%"></i></div>${vault.ready ? h`<kbd>${c.key('super')}</kbd>` : h`<b>${t('hud.vault.n', { n: Math.floor(vault.kept), max: Math.max(10, vault.size) })}</b>`}</div>`}`);
+    this.touch(s);
+  }
+  // Tactile : « Arme » et « Esquive » apparaissent dès qu'elles servent, y compris après un achat ou une carte.
+  touch(s) {
+    const [swap, dash] = this.keys ??= ['swap', 'dash'].map(n => $(`#touch [data-do=${n}]`)); if (!swap || !dash) return; const k = touchKeys(s), n = k.charges === null ? '' : String(k.charges);
+    if (swap.hidden === k.swap) swap.hidden = !k.swap; if (dash.hidden === k.dash) dash.hidden = !k.dash; dash.classList.toggle('spent', k.spent); if (dash.dataset.n !== n) dash.dataset.n = n;
   }
   // Flèches au bord de l'écran, puis repères à 66 px du réticule quand la menace est hors du regard.
   // Messages à ne jamais recouvrir. Relevés cinq fois par seconde : lire la mise en page à chaque image coûterait trop.
@@ -168,6 +180,7 @@ export class Hud {
       if (f.tags?.includes('Élites')) point(f.x, (f.y ?? 0) + f.h + 0.35, f.z, v => { ctx.fillStyle = rose; ctx.fillRect(v.x - 15, v.y, 30 * clamp(f.hp / f.max, 0, 1), 3); diamond({ x: v.x, y: v.y - 9 }, 5, rose); });
     }
     for (const p of s.props) if (p.kind === 'chest' || p.goal || p.kind === 'objective' || p.kind === 'beacon') point(p.x, p.y + 0.8, p.z, v => diamond({ x: v.x, y: v.y - 8 * pulse }, 7, p.kind === 'chest' ? rose : amber));
+    drawScan(ctx, s, (x, y, z) => app.project(x, y, z), { x: this.x, y: this.y, width: w, height: k, text: app.options.text, font: css.getPropertyValue('--ui'), ink: css.getPropertyValue('--txt').trim(), line: mint });
     // Repères du mode : à abattre, à rejoindre, à garder ou à épargner. La forme et le mot disent quoi faire.
     ctx.font = `700 ${13 * this.app.options.text / 100}px ${css.getPropertyValue('--ui')}`; ctx.textAlign = 'center'; for (const m of s.markers ?? []) point(m.x, (m.y ?? 0) + 1.6, m.z, v => { const save = m.kind === 'épargner' || m.kind === 'garder', color = save ? mint : amber; if (save) { ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v.x, v.y, 8, 0, TAU); ctx.stroke(); } else diamond(v, 8, color); if (m.text) { ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(say(m.text), v.x, v.y - 15); ctx.fillStyle = '#fff'; ctx.fillText(say(m.text), v.x, v.y - 15); } });
     if (s.super || s.phase === 'judgment') { const b = s.beam; if (b) point(b.x, 0.1, b.z, v => { ctx.strokeStyle = rose; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(v.x, v.y, 46, 16, 0, 0, TAU); ctx.stroke(); }); }
