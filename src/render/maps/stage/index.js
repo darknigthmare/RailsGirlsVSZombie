@@ -19,7 +19,7 @@ const announced = g => { const mode = g.config?.mode ?? 'MODE001', d = g.day; if
 
 export class Stage {
   constructor(id, root) { this.id = id; this.map = MAPS[id]; this.places = PLACES[id]; this.arena = ARENAS[id]; this.root = new T.Group(); this.root.name = 'étape'; root.add(this.root); this.M = mats(); this.mode = null; this.day = -1; }
-  spot(ink, kind, i = 0) { const p = this.places[kind][i]; if (!p) return false; const [yaw, far] = facing(this.map, p[0], p[1]), low = far < 10 && (kind === 'mode' || kind === 'arena') ? 0.5 : 1; ink.at(p[0], p[2], p[1], yaw, Math.min(low, p[3] / NOMINAL[kind])); return true; // Sur les cartes étroites, la pièce est devant les générateurs : à demi-taille, le regard passe au-dessus.
+  spot(ink, kind, i = 0) { const p = this.places[kind][i]; if (!p) return false; const [yaw, far] = facing(this.map, p[0], p[1]), low = far < 10 && Math.abs(p[0]) < Math.abs(p[1]) * 1.2 && (kind === 'mode' || kind === 'arena') ? 0.5 : 1; ink.at(p[0], p[2], p[1], yaw, Math.min(low, p[3] / NOMINAL[kind])); return true; // Sur les cartes étroites, la pièce est devant les générateurs : à demi-taille, le regard passe au-dessus.
   }
   add(ink, name) { const g = ink.done(name); this.root.add(g); g.traverse(o => { o.matrixAutoUpdate = false; }); return ink; }
   drop(ink) { if (!ink) return; this.root.remove(ink.group); ink.group.traverse(o => o.geometry?.dispose()); }
