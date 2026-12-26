@@ -25,7 +25,7 @@ export function burn(s, f, dps, seconds = 3, stack = false) {
   if (f.immune?.includes('Feu')) return; const b = f.burn;
   if (!b) f.burn = { left: seconds, dps, tick: 0 }; else { b.dps = stack ? Math.min(dps * 6, b.dps + dps * 0.5) : Math.max(b.dps, dps); b.left = Math.max(b.left, seconds); }
 }
-export function acid(s, f, dps, seconds = 3) { if (f.immune?.includes('Corrosion')) return; f.acid = { left: seconds, dps: Math.max(dps, f.acid?.dps ?? 0), tick: f.acid?.tick ?? 0 }; }
+export function acid(s, f, dps, seconds = 3) { if (f.immune?.includes('Corrosion') && !(s.sum('ignoreResist', { foe: f, element: 'Corrosion' }) > 0)) return; f.acid = { left: seconds, dps: Math.max(dps, f.acid?.dps ?? 0), tick: f.acid?.tick ?? 0 }; }
 // La cible perd le fil : elle marche vers un leurre invisible. point facultatif.
 export function distract(s, f, seconds, point) {
   if (f.boss) return; const a = s.combatRandom() * 6.283;

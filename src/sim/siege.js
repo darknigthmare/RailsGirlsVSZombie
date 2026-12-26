@@ -306,7 +306,7 @@ export class Siege {
     const zoneFactor = zone === 'head' ? data.headshotMultiplier * (1 + this.sum('headMult', c)) : zone === 'weak' ? 2.5 : zone === 'torso' || zone === 'plate' ? 1 : 0.8;
     c.critical = this.combatRandom() < Math.min(0.75 + this.cap, this.sum('crit', c));
     c.value = damage * power * (main ? 1 + this.modules.power * data.modules.power.bonus : 1) * Math.max(0, 1 + this.sum('damage', c)) * zoneFactor * (c.critical ? 2 + this.sum('critDamage', c) : 1);
-    if (element) { const e = f.immune?.includes(element) ? 0 : 1 + this.sum('elementDamage', c) - (f.resist?.[element] ?? 0); c.value *= Math.max(0, e); }
+    if (element) { const free = this.sum('ignoreResist', c) > 0, e = !free && f.immune?.includes(element) ? 0 : 1 + this.sum('elementDamage', c) - (free ? 0 : f.resist?.[element] ?? 0); c.value *= Math.max(0, e); }
     this.fx.run('hit', c); BEHAVIOURS[f.id]?.hit?.(this, f, c); if (f.mutation) MUTATIONS[f.mutation].hit?.(this, f, c); if (f.boss) BOSSES[f.id].hit?.(this, f, c);
     // Plaque : absorbe 70 % jusqu'à rupture. f.plate en points, sur le torse ou une partie marquée 'plate'.
     if (f.plate > 0 && !(this.sum('ignorePlates') > 0) && (zone === 'plate' || zone === 'torso')) { const eaten = c.value * 0.7; f.plate -= eaten * (1 + this.sum('plateDamage', c)); c.value -= eaten; c.zone = 'plate'; if (f.plate <= 0) { f.plate = 0; this.emit('plateBreak', { foe: f, p }); } }
