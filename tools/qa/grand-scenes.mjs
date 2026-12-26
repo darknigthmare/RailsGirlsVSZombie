@@ -11,9 +11,9 @@ await page.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.s
 for (const scene of list.split(',')) {
   const r = await page.evaluate(async ([map, scene]) => {
     const a = window.siege, [kind, id] = scene.split(':'); a.home(); await a.start({ map, mode: kind === 'lampe' ? 'MODE006' : 'MODE001', scale: 'grand', seed: 11, ...(kind === 'super' && { superweapon: id }), ...(kind === 'boss' && { boss: id }) }); const s = a.game, still = a.input ? a.input.bind(a) : () => ({});
-    let ground = { x: 6, z: -s.map.foot - 34 }; a.input = () => ({ ...still(), move: 0, fire: false, ground }); const look = { pile: 0.93, boss: 0.3, panne: 0.7 }[kind] ?? 0.42; a.pointer.x = innerWidth / 2; a.pointer.y = innerHeight * look; s.phase = 'shop'; s.day = kind === 'foule' ? 7 : 4; a.next();
+    let ground = { x: 6, z: -s.map.foot - 34 }; a.input = () => ({ ...still(), move: kind === 'boss' && s.boss ? Math.max(-1, Math.min(1, (s.boss.x - s.pilot.x) / 3)) : 0, fire: false, ground }); const look = { pile: 0.93, boss: 0.3, panne: 0.7 }[kind] ?? 0.42; a.pointer.x = innerWidth / 2; a.pointer.y = innerHeight * look; s.phase = 'shop'; s.day = kind === 'foule' ? 7 : 4; a.next();
     const go = async (seconds, stop) => { for (let t = 0; t < seconds; t += 0.05) { if (kind !== 'panne') for (const g of s.gens) g.hp = Math.max(g.hp, 70); s.pilot.hp = 100; a.advance(0.05); a.fx.update(0.05, a.time, 0); if (stop?.()) break; } };
-    if (kind === 'boss') { await go(1); s.foes = []; s.queue = []; s.startBoss(id); await go(60, () => s.boss?.hold?.k > 0.96); await go(1.5); }
+    if (kind === 'boss') { await go(1); s.foes = []; s.queue = []; s.startBoss(id); await go(60, () => s.boss?.hold?.k > 0.96); await go(1.2);  }
     else if (kind === 'super') { await go(12); s.superCharge = 100; s.super = null; s.fireSuper(); s.beam.x = 6; s.beam.z = -s.map.foot - 30; await go(2.6); }
     else if (kind === 'drones') { const { addDrone } = await import('/src/sim/drones.js').catch(() => ({})); if (addDrone) for (const k of ['repair', 'gun', 'medical', 'guard', 'falcon']) addDrone(s, k); s.gens[2].hp = 40; await go(9); }
     else if (kind === 'panne') { await go(12); const n = s.gens; s.disableGen(n[1], 30); if (n[2]) { n[2].hp = 12; } s.hurtGen(n[3] ?? n[0], 9999); await go(1.6); }

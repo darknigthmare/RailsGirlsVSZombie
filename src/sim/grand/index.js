@@ -73,7 +73,7 @@ export class Grand {
 
   // --- À chaque pas, après les infectés et le mode ---------------------------------------------
   step(dt, real) {
-    const s = this.s, fight = s.phase === 'combat'; if (fight) { this.march(dt); this.lifts(dt); this.stairs(dt); } this.super(dt); if (s.boss) this.grasp(s.boss); this.holdAll(dt); this.fall(real); this.rise(dt); this.marks();
+    const s = this.s, fight = s.phase === 'combat'; if (fight) { this.march(dt); this.lifts(dt); this.stairs(dt); } this.super(dt); this.holdAll(dt); this.fall(real); this.rise(dt); this.marks();
   }
   // La foule avance vers le bastion visé. À la ligne, elle devient réelle s'il reste de la place.
   march(dt) {
@@ -92,7 +92,7 @@ export class Grand {
   holdAll(dt) {
     const s = this.s, M = this.map; for (const p of this.piles) p.bodies = p.bodies.filter(f => f.hp > 0 && s.foes.includes(f) && f.pile === p);
     for (const f of s.foes) {
-      if (f.boss) { this.wall(f, 0.4); continue; } if (f.hp <= 0 || f.aboard || f.drop) continue; const d = M.depth(f.x, f.z);
+      if (f.boss) { if (!f.grip?.k) this.wall(f, 0.4); continue; } if (f.hp <= 0 || f.aboard || f.drop) continue; const d = M.depth(f.x, f.z);
       if (f.annexe) { if (!f.high && !(f.y > 0 && d > M.foot)) f.y = Math.max(f.y ?? 0, M.floor(f.x, f.z)); continue; }
       if (AIR.has(f.state) || (f.high && f.state !== 'walk')) continue;
       if (!f.over && !f.pile && !f.rung && f.y > (M.bastion(f.x) ? M.B : M.H) - 1.5 && d < BASTION.front + 1) f.over = true;
@@ -174,8 +174,17 @@ export class Grand {
   // --- Boss à la taille du mur -------------------------------------------------------------------
   // Agrandi avant sa mise en place : assez haut pour poser les mains sur le chemin de ronde.
   scale(b) { const k = clamp((this.map.H + T.boss.over) / b.h, 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
-  // Contre le mur, il s'y accroche : hauteur et place du parapet, et combien il en est près (lu par l'image).
-  grasp(b) { const M = this.map, d = M.depth(b.x, b.z) - M.foot; b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: clamp(1 - (d - b.r * 0.5) / (6 + b.r), 0, 1) }; }
+  // À intervalles, un boss debout se hisse contre le mur et s'y agrippe quelques secondes : un décalage ajouté après sa pensée et retiré avant, sans effet sur ses attaques.
+  // b.hold = { y, z, k } : hauteur et place du parapet, et force de la prise (lu par l'image).
+  grasp(b, dt) {
+    const M = this.map, C = T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
+    if (free) g.t += dt; const on = free && g.t % C.every > C.every - C.hold; if (on && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
+    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), want = M.line(b.x) - Math.max(CREST + b.r * 0.9, M.foot * 0.5);
+    g.z = Math.max(0, want - b.z) * e; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
+    b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: e };
+  }
   // B001 raisonne en coordonnées de rue : on lui prête son repère, décalé du pied du mur.
-  shift(b, run) { const F = this.map.foot; if (b.id !== 'B001') return run(); b.z += F; run(); b.z -= F; }
+shift(b, run, dt) {
+    const g = b.grip ??= { t: 0, k: 0, y: 0, z: 0 }, F = b.id === 'B001' ? this.map.foot : 0; b.z += F - g.z; b.y = (b.y ?? 0) - g.y; g.z = g.y = 0; run(); b.z -= F; this.wall(b, 0.4); if (b.hp > 0) this.grasp(b, dt);
+  }
 }

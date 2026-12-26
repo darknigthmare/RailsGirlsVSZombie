@@ -65,8 +65,8 @@ test('Tireurs et volants travaillent à la hauteur du rempart', () => {
   const s = quiet(grand()), spit = s.spawn('Z022', 0, -s.map.foot - 34, { born: true }), bird = s.spawn('Z034', 5, -40, { born: true }); let shot = null, top = -1e9; run(s, 14, {}, s => { shot ??= s.shotsInFlight[0]; if (s.shotsInFlight[0]?.t > 0.93) top = Math.max(top, s.shotsInFlight[0].y); }); assert.ok(spit.z < -s.map.foot - 10); assert.ok(shot, 'il tire'); assert.ok(top > s.map.B - 1, `${top}`); assert.ok(bird.y > s.map.H);
 });
 
-test('Le boss est à la taille du mur et ne le traverse pas', () => {
-  for (const id of ['B001', 'B002', 'B010', 'B026']) { const s = grand({ boss: id }); s.phase = 'shop'; const b = s.startBoss(id); assert.ok(b.h >= s.map.H || id === 'B026', `${id} : ${b.h} m`); run(s, 30, {}, s => { if (s.boss) assert.ok(s.map.depth(s.boss.x, s.boss.z) >= s.map.foot - 0.01); }); assert.ok(s.grand.crowd.length > 100); assert.ok(s.bossTime > 5); }
+test('Le boss est à la taille du mur, s’y agrippe par moments et ne le traverse pas', () => {
+  for (const id of ['B001', 'B002', 'B010', 'B026']) { const s = grand({ boss: id }); s.phase = 'shop'; const b = s.startBoss(id); let most = 0; assert.ok(b.h >= s.map.H || id === 'B026', `${id} : ${b.h} m`); run(s, 45, {}, s => { const o = s.boss; if (!o) return; s.pilot.hp = 100; const d = s.map.depth(o.x, o.z); most = Math.max(most, o.hold?.k ?? 0); assert.ok(d >= (o.grip?.k ? 1.7 + o.r * 0.9 : s.map.foot) - 0.01, `${id} à ${d.toFixed(1)} m`); if (!o.grip?.k) assert.ok(o.hold.k === 0); }); assert.ok(most > 0.98, `${id} : prise ${most}`); assert.ok(s.grand.crowd.length > 100); assert.ok(s.bossTime > 5); }
 });
 
 test('Chaque arme de base touche au pied du mur et au loin', () => {
