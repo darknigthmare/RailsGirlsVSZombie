@@ -31,14 +31,21 @@ export class Crowd {
   }
   update(t, list = []) {
     const [near, back] = this.sets; near.n = back.n = 0; let a = 0; const torches = []; for (const f of list) if (carries(f.uid) && torches.length < 70) torches.push(f); this.turn++;
-    for (const f of list) {
-      const u = f.uid, s = -f.z > FAR && back.n < back.max ? back : near; if (s.n >= s.max) continue; const n = s.n++, k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), w = u & 8191;
-      if ((u + this.turn) % 10 === 0) { let v = 0; for (const q of torches) { const x = q.x - f.x, z = q.z - f.z, l = x * x + z * z; if (l < 60) v += 1 - l / 60; } this.warm[w] = Math.min(1.6, v); }
-      O.position.set(f.x, f.y, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); const h = this.warm[w]; C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walkOf(f, t), C.r * (1 + h * 1.1), C.g * (1 + h * 0.42), C.b * (1 + h * 0.05));
+    this.t = t; for (const f of list) {
+      const n = this.put(f, walkOf(f, t)), u = f.uid, k = this.k; if (n < 0) continue;
+      if ((u + this.turn) % 10 === 0) { let v = 0; for (const q of torches) { const x = q.x - f.x, z = q.z - f.z, l = x * x + z * z; if (l < 60) v += 1 - l / 60; } this.warm[u & 8191] = Math.min(1.6, v); }
       if (a < AIR) { if (carries(u)) { this.pos.setXYZW(a, f.x + 0.3 * k, 2.15 * k, f.z - 0.1, 3.4 * k); this.kind.setXY(a++, 0, f.seed); } else if (dusty(u) && f.speed > 0.2) { this.pos.setXYZW(a, f.x, 1, f.z + 1.2, 5 + f.seed * 3); this.kind.setXY(a++, Math.min(1, f.speed / 3) * 0.5 + 0.5, f.seed); } }
     }
-    for (const s of this.sets) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.needsUpdate = true; s.gait.needsUpdate = true; } } this.air.geometry.instanceCount = a; this.air.visible = a > 0; if (a) { this.pos.needsUpdate = true; this.kind.needsUpdate = true; }
+    this.flush(); this.air.geometry.instanceCount = a; this.air.visible = a > 0; if (a) { this.pos.needsUpdate = true; this.kind.needsUpdate = true; }
   }
+  // Un corps de plus. Renvoie sa place, ou −1 si la série est pleine.
+  put(f, walk) {
+    const [near, back] = this.sets, u = f.uid, s = -f.z > FAR && back.n < back.max ? back : near; if (s.n >= s.max) return -1; const n = s.n++, k = this.k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), h = this.warm[u & 8191];
+    O.position.set(f.x, f.y ?? 0, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(this.t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walk, C.r * (1 + h * 1.1), C.g * (1 + h * 0.42), C.b * (1 + h * 0.05)); return n;
+  }
+  flush() { for (const s of this.sets) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.needsUpdate = true; s.gait.needsUpdate = true; } } }
+  // Vrais infectés trop petits à l'écran pour mériter leur maillage (src/render/stream/foes.js) : ajoutés à la foule de l'image en cours.
+  join(list) { if (!list.length) return; for (const [f, walk] of list) this.put(f, walk); this.flush(); }
 }
 // Phase de marche : sur place, un simple balancement ; en route, les jambes suivent la distance parcourue.
 export const walkOf = (f, t) => (f.speed > 0.2 ? Math.hypot(f.x - f.x0, f.z - f.z0) * 3.6 + f.seed * 6 : Math.sin(t * (0.6 + f.seed * 0.5) + f.uid) * 0.35);
