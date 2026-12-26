@@ -33,5 +33,5 @@ export function wash(d, list) {
     fragmentShader: 'varying vec2 q;varying vec3 c;void main(){float r=dot(q,q);if(r>1.)discard;gl_FragColor=vec4(c*exp(-r*2.6)*(1.-r),0.);}' }));
   m.frustumCulled = false; m.renderOrder = 1; m.name = 'nappes de lumière'; m.userData.mirror = false; d.root.add(m); return m;
 }
-// Une lampe du lieu : la vraie lumière près du mur (grille des lampes, sans appel de dessin) et sa nappe au sol, visible jusqu'au fond.
-export const lampPool = (d, x, q, y, color, { size = 26, k = 5, power = 90, radius = 22 } = {}) => { const [px, , pz] = d.at(x, d.m.foot + q); if (q < 74) d.glowAt(color, power, radius, px, y, pz - 0.4); return [px, 0.07, pz, 'sol', size, size, color, k]; };
+// Une lampe du lieu, sans ombre propre (elle redessinerait toute la forêt) : la vraie lumière près du mur (grille des lampes, sans appel de dessin) et sa nappe au sol, visible jusqu'au fond.
+export const lampPool = (d, x, q, y, color, { size = 26, k = 5, power = 90, radius = 22 } = {}) => { const [px, , pz] = d.at(x, d.m.foot + q); if (q < 74) d.glowAt(color, power, radius, px, y, pz - 0.4).userData.light.shadow = false; return [px, 0.07, pz, 'sol', size, size, color, k]; };
