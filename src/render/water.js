@@ -300,7 +300,7 @@ export class Water {
           float si=dot(diffuseColor.rgb,vec3(.35,.5,.15));diffuseColor.rgb=mix(diffuseColor.rgb,si*vec3(1.25,1.1,.82)+vec3(.012,.01,.005),.6*smoothstep(.04,.5,un));
           float sw=reach*(.55+.35*sin(uTime*.75+vW.x*.3)+.5*n2(vW.xz*.8));gWet=max(gWet,smoothstep(sw+.3,sw-.2,-sd)*step(uLevel-.05,vW.y)*smoothstep(reach,.0,vW.y-uLevel)*.95);}
         float al=smoothstep(1.5,.0,abs(vW.y-uLevel-.15)+dn)*${f(algae)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.075,.022)*(.5+gDetail),al*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.45,1.2)+.02,smoothstep(.07,.0,abs(vW.y-dn*.2-uHigh-.12))*.5);}`,
-      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=caustic(cp*.55,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);totalEmissiveRadiance+=diffuseColor.rgb*cc*(uFogTint*2.2+uFogSun*.6+uShot*1.6)*uCaus*${f(caustics * 2.4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
+      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=causticNet(cp*.8,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);gLitBy+=(diffuseColor.rgb+.03)*cc*(uFogTint*4.+uFogSun*1.2+uShot*1.6)*uCaus*uCausK.z*${f(caustics * 4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
     };
   }
 

@@ -72,7 +72,7 @@ const f4 = (...v) => new T.Vector4(...v);
 // Reflet mouvant de l'eau sur ce qui la borde : murs, piliers, voûte. Compté dans la lumière reçue, jamais dans la lueur propre : le halo l'ignore.
 const CAUSED = /* glsl */`
 {float gc=uCausK.y*uCausK.z;if(gc>.01&&vW.y>uCausK.x-.1){vec2 cd=max(abs(vW.xz-uCausAt.xy)-uCausAt.zw,0.);vec3 cn=normalize(vWN);float cf=exp(-length(cd)*.32-max(vW.y-uCausK.x,0.)*.09)*(1.-smoothstep(.25,.6,cn.y))*(1.-smoothstep(28.,48.,distance(cameraPosition,vW)));
-if(cf>.02){vec3 an=abs(cn);vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;gLitBy+=diffuseColor.rgb*caustic(cp*.5,uTime*.7)*cf*gc*(uFogTint*4.+uFogSun*1.4+vec3(.05,.09,.1));}}}`;
+if(cf>.02){vec3 an=abs(cn);vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;gLitBy+=(diffuseColor.rgb+.03)*causticNet(cp*.75,uTime*.7)*cf*gc*(uFogTint*6.+uFogSun*1.6+vec3(.06,.11,.12));}}}`;
 // Liseré Fresnel : au ras du regard, un objet renvoie l'air éclairé qui se trouve derrière lui. Il détache infectés, machines et objets du décor sans les repeindre.
 const RIM = /* glsl */`
 if(uLook.z>.01){vec3 rd=normalize(vW-cameraPosition);float rv=1.-saturate(abs(dot(normal,geometryViewDir)));rv*=rv;vec3 rn=normalize(vWN);
@@ -123,8 +123,8 @@ export function pbr(opts = {}, detail = {}) {
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.28,.24),dirt);`}
         float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
         ${meso ? `// Ce que l'œil voit à quinze mètres : ondulation de la pose, auréoles et coulures qui descendent des appuis. Le grain fin, lui, ne se lit que de près.
-        {float side=1.-smoothstep(.35,.7,abs(wn.y)),m0=n3(vW*vec3(1.05,.8,1.05)),m1=n3(vW*2.6+4.);gMeso=(m0*.62+m1*.38-.5)*mix(.45,1.,side);float along=abs(wn.x)>abs(wn.z)?vW.z:vW.x,run=n2(vec2(along*2.3,vW.y*.16+7.))*.6+n2(vec2(along*6.1,vW.y*.22))*.4;
-        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side;diffuseColor.rgb*=1.+uLook.x*(gMeso*.55*uP.z*2.2-.24*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
+        {float side=1.-smoothstep(.35,.7,abs(wn.y)),m0=n3(vW*vec3(1.05,.8,1.05)),m1=n3(vW*2.6+4.);float raw=smoothstep(.3,.75,roughness);gMeso=(m0*.62+m1*.38-.5)*mix(.45,1.,side)*raw;float along=abs(wn.x)>abs(wn.z)?vW.z:vW.x,run=n2(vec2(along*2.3,vW.y*.16+7.))*.6+n2(vec2(along*6.1,vW.y*.22))*.4;
+        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.42*uP.z*2.2-.17*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
         gWet=mix(min(uWet,.14),uWet,gOut)*uP2.x*(.45+.55*upN);
         ${color}
         ${fine && !matter ? MICRO : ''}
@@ -153,7 +153,7 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
-        ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.11*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
+        ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.06*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD*uLook.x);' : ''}
         // Relief plus fin que le pixel (fissure, gravier) : il élargit le reflet au lieu de semer des points brillants colorés.
         {vec3 nx=dFdx(normal),ny=dFdy(normal);roughnessFactor=sqrt(sqrt(pow(roughnessFactor,4.)+min(.3*(dot(nx,nx)+dot(ny,ny)),.3)));}

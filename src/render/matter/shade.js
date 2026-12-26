@@ -112,7 +112,7 @@ export const AFTER = /* glsl */`
   #ifdef USE_ENVMAP
   if(gL0.w>.01){float f=.04+.96*pow(1.-nv,5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,getIBLRadiance(geometryViewDir,gSmooth,gL1.w),0.)+getIBLRadiance(geometryViewDir,gSmooth,gL1.w)*f*gL0.w;}
   #endif
-  if(gL0.x>.01)reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.)+gL1.rgb*.35,gL0.x);
+  if(gL0.x>.01)reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.)+gL1.rgb*.24*uLook.w,gL0.x);
   if(gL0.z>.01)reflectedLight.indirectDiffuse*=1.+gL0.z*gL1.rgb*pow(1.-nv,3.)*1.2;}
 #endif
   gOcc=pow(clamp(gOcc,0.,1.),uLook.y);reflectedLight.indirectDiffuse*=gOcc;reflectedLight.directDiffuse*=mix(1.,gOcc,.35);{float so=saturate(pow(saturate(dot(normal,geometryViewDir))+gOcc,exp2(-16.*material.roughness-1.))-1.+gOcc);reflectedLight.indirectSpecular*=so;reflectedLight.directSpecular*=mix(1.,so,.5);}`;
