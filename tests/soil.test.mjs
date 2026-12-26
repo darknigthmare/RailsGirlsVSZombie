@@ -8,6 +8,7 @@ import { Smooth } from '../src/game/smooth.js';
 import { feel, earth, pop, soak } from '../src/game/earth.js';
 import { breakAt } from '../src/render/infected.js';
 import { Siege, STEP } from '../src/sim/siege.js';
+import { POOL } from '../src/sim/maps/M011.js';
 
 const wetSpot = () => { for (let x = -12; x < 12; x += 0.5) for (let z = -30; z < 0; z += 0.5) if (puddleAt(x, z, 1) > 0.95) return [x, z]; };
 const fakeFx = () => { const calls = [], f = n => (...a) => { calls.push([n, ...a]); }; return { calls, scale: 1, level: 1, calm: false, surface: 'asphalt', soft: { list: [] }, floor: () => 0, after: (t, run) => run(), ...Object.fromEntries(['add', 'light', 'flash', 'sparks', 'mist', 'bolt', 'ring'].map(n => [n, f(n)])), debris: { burst: f('burst') } }; };
@@ -50,4 +51,14 @@ test('interpolation : position intermédiaire à l’image, partie intacte au bi
 });
 test('interpolation : un saut n’est jamais une glissade, un angle prend le chemin court', () => {
   const s = new Smooth(), b = { x: 0, y: 0, z: 0, yaw: 3.1 }, g = { pilot: b }; s.before(g); b.x = 9; s.enter(g, 0.5); assert.equal(b.x, 9); s.leave(); s.before(g); b.yaw = -3.1; s.enter(g, 0.5); assert.ok(Math.abs(Math.abs(b.yaw) - Math.PI) < 0.05); s.leave(); assert.equal(b.yaw, -3.1);
+});
+test('l’étang de M008 et la piscine de M011 répondent à chaque arme, et seulement dans l’eau', async () => {
+  const { default: M008 } = await import('../src/render/maps/M008.js'), { default: M011 } = await import('../src/render/maps/M011.js');
+  for (const [Map, basin, wet, dry] of [[M008, 'pond', [18, -19], [0, -19]], [M011, 'pool', null, [0, -1]]]) {
+    const seen = [], place = Object.create(Map.prototype); place[basin] = { splash: (x, z, k, kind) => seen.push(kind) }; place.gore = true;
+    const [x, z] = wet ?? [0, -(POOL.inner + POOL.outer) / 2], end = { x, z, miss: true, ground: true };
+    place.event({ type: 'explosion', x, z, r: 3, element: 'Électricité' }); place.event({ type: 'explosion', x, z, r: 3, element: 'Glace' }); place.event({ type: 'fire', end }); place.event({ type: 'death', foe: { x, z } });
+    for (const kind of ['shock', 'cryo', 'bullet', 'body', 'blood']) assert.ok(seen.includes(kind), `${basin} ${kind}`);
+    seen.length = 0; place.event({ type: 'explosion', x: dry[0], z: dry[1], r: 3, element: 'Électricité' }); place.event({ type: 'death', foe: { x: dry[0], z: dry[1] } }); assert.equal(seen.length, 0, `${basin} au sec`);
+  }
 });
