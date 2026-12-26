@@ -88,6 +88,8 @@ export const wardrobe = {
   },
   // S'arrêter un instant sur une tenue suffit à la coudre : le clic la pose aussitôt.
   hover(ui, id, p) { clearTimeout(this.wait); if (id && id !== p.look.costume) this.wait = setTimeout(() => ahead(p.hero, { ...p.look, costume: id }, ui.app.options), 90); },
+  // Dans l'atelier, « Retour » (Échap, bouton B) remonte d'abord de la pièce à la liste.
+  back(ui, p) { ui.app.sound?.play?.('ui'); if (p.tab === 'atelier' && p.slot) this.on.slot(ui, '', null, p); else ui.pop(); },
   redo(ui, p) { ui.app.scene3d(this.stage(ui, p)); ui.draw(); },
   on: {
     ...atelierOn((ui, p) => wardrobe.redo(ui, p)), tab(ui, k, el, p) { p.tab = k; p.slot = p.no = p.also = null; ui.draw(); }, buy(ui, arg) { buy(ui, arg); }, clear(ui, a, el, p) { p.f = {}; ui.draw(); },

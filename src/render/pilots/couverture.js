@@ -832,3 +832,4 @@ veste fermee haut poches zip|______AAAAAA
 veste haut poches sans zip|mZmZ__AAAAAA
 veste queuedepie revers rs=B|mZmZ__AAAAAA
 `;
+export const CLOTH = ``;

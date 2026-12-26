@@ -3,7 +3,7 @@
 import { bible } from '../../sim/core.js';
 import { RECIPES } from '../../data/costumes.js';
 import { MATURE, MATURE_ONLY } from '../../data/mature.js';
-import { COVERAGE } from './couverture.js';
+import { CLOTH, COVERAGE } from './couverture.js';
 
 // Les 24 emplacements du chapitre 10, dans son ordre. L'ordre fait partie des codes déjà partagés : ne rien déplacer.
 export const SLOTS = 'tete cheveux lunettes masque oreilles collier sousHaut haut veste torse epauleG epauleD brasG brasD gants ceinture sousBas bas jupe cuisses jambes chaussures dos deco'.split(' ');
@@ -38,7 +38,8 @@ const pair = (a, b) => (a < b ? `${a}+${b}` : `${b}+${a}`), together = (a, b) =>
 for (const s of Object.values(SOURCES)) for (const a of s.pieces) for (const b of s.pieces) if (a !== b && together(a, b)) worn.add(pair(a.kind, b.kind));
 // Regardées en image et refusées, bien qu'une tenue d'origine les associe avec une coupe faite pour : la plaque ou les poches passent au travers de l'étoffe d'une autre.
 export const TORN = 'jupe+cuissards jupe+pantalon pantalon+jambarts'.split(' '); for (const p of TORN) worn.delete(pair(...p.split('+')));
-export const goes = (a, b) => a === b || worn.has(pair(a, b)) || !ZONES.some(z => z.has(a) && z.has(b));
+export const near = (a, b) => ZONES.some(z => z.has(a) && z.has(b)); // même zone du corps
+export const goes = (a, b) => a === b || worn.has(pair(a, b)) || !near(a, b);
 // Le tableau du chapitre 10 : pour chaque genre, ceux de sa zone qu'il refuse.
 export const refusals = () => Object.fromEntries([...new Set(ZONES.flatMap(z => [...z]))].map(a => [a, kinds.filter(b => !goes(a, b))]));
 
@@ -60,7 +61,9 @@ const takes = (a, slot, f) => (HARD.has(a.kind) ? RIGID.includes(f) : SOFT.inclu
 export const sourceAt = (c, slot) => (Object.hasOwn(c.swaps, slot) ? c.swaps[slot] : c.base);
 export const held = (c, slot) => { const s = sourceAt(c, slot); return s ? piecesAt(s, slot) : []; };
 export const fabricsFor = (c, slot) => (FIXED.includes(slot) ? [] : FABRICS.filter(f => held(c, slot).some(a => takes(a, slot, f))));
-export const fabricAt = (c, slot) => c.mats[slot] ?? held(c, slot).flatMap(a => a.text.split(' ')).find(x => FABRICS.includes(x)) ?? null;
+const sewn = new Map(CLOTH.trim().split('\n').map(l => l.split('|')));
+// La matière portée : choisie à l'atelier, sinon écrite dans la recette, sinon celle que la pièce reçoit d'office.
+export const fabricAt = (c, slot) => c.mats[slot] ?? held(c, slot).map(a => a.text.split(' ').find(x => FABRICS.includes(x)) ?? sewn.get(a.cut) ?? sewn.get(a.kind)).find(f => f) ?? null;
 const TORSO = new Set('veste manteau combi gilet kimono chemise sous peignoir plastron corset body'.split(' ')), LEGS = new Set('pantalon jupe short leggings combi manteau kimono sous peignoir tablier'.split(' ')), strip = text => /\bcourt\b/.test(text) && Number(text.match(/\blow=([\d.]+)/)?.[1] ?? 0) >= 1.1; // un bandeau n'est pas un haut
 const tidy = c => {
   const swaps = {}, mats = {}; for (const s of SLOTS) { if (Object.hasOwn(c.swaps, s)) { const from = c.swaps[s] && piecesAt(c.swaps[s], s).length ? c.swaps[s] : null; if (from !== c.base && (from || piecesAt(c.base, s).length)) swaps[s] = from; } if (c.mats[s]) mats[s] = c.mats[s]; }

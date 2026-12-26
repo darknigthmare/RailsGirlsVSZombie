@@ -2,7 +2,8 @@
 import { baseBody } from '../../src/render/pilots/body.js';
 import { Tailor } from '../../src/render/pilots/tailor.js';
 import { PIECES, parse } from '../../src/render/pilots/pieces.js';
-import { SOURCES } from '../../src/render/pilots/compose.js';
+import { MAT } from '../../src/render/pilots/shader.js';
+import { FABRICS, SOURCES } from '../../src/render/pilots/compose.js';
 
 const trunk = baseBody()[0], N = trunk.pos.length / 3, at = v => [trunk.pos[v * 3], trunk.pos[v * 3 + 1], trunk.pos[v * 3 + 2]];
 const near = (x, y, front) => { let best = 1e9, hit = 0; for (let v = 0; v < N; v++) { const p = at(v); if ((p[2] > -0.008) !== front) continue; const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < best - 1e-9) { best = d; hit = v; } } return hit; };
@@ -23,6 +24,12 @@ export async function build() {
     const out = [1, 2, 3].map(level => { const t = new Tailor(), [a] = parse(cuts.get(cut)); try { PIECES[a.name](t, a, { level, hero: 'Ashley', id: 'C001' }); } catch (e) { failed.push(`${cut} : ${e.message}`); return 'AAAAAAAAAAAA'; } return covered(t, a.name).map(n => B64[n >> 6] + B64[n & 63]).join(''); });
     while (out.length > 1 && out.at(-1) === out.at(-2)) out.pop(); if (out.some(m => /[^A]/.test(m))) lines.push([cut, ...out].join('|'));
   }
+  // Matière cousue quand la recette n'en dit rien : lue sur la plus grande étoffe de la pièce.
+  const names = Object.fromEntries(Object.entries(MAT).map(([k, v]) => [v, k])), stuff = {}; for (const cut of [...cuts.keys()].sort()) {
+    const [a] = parse(cut), t = new Tailor(); PIECES[a.name](t, a, { level: 1, hero: 'Ashley', id: 'C001' }); const sum = {}; for (const s of t.shells) { let n = 0; for (const m of s.m) n += m < 0; sum[s.mat] = (sum[s.mat] ?? 0) + n * 3; } if (!t.shells.length) for (const f of t.free) sum[f.mat] = (sum[f.mat] ?? 0) + f.pos.length;
+    const best = Object.entries(sum).filter(([m]) => FABRICS.includes(names[m])).sort((x, y) => y[1] - x[1])[0]; if (best) (stuff[a.name] ??= {})[cut] = names[best[0]];
+  }
+  const cloth = Object.entries(stuff).map(([kind, l]) => { const n = {}; for (const f of Object.values(l)) n[f] = (n[f] ?? 0) + 1; const main = Object.entries(n).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0][0]; return [`${kind}|${main}`, ...Object.entries(l).filter(([cut, f]) => f !== main && cut !== kind).map(([cut, f]) => `${cut}|${f}`)].join('\n'); });
   if (failed.length) throw new Error(`Pièces impossibles à mesurer seules :\n${failed.join('\n')}`);
-  return `// Écrit par tools/data/couverture.mjs : coupe | points couverts au niveau Glamour | Ecchi | Ecchi accentué. Un niveau absent est pareil au précédent. Ne pas modifier à la main.\nexport const COVERAGE = \`\n${lines.join('\n')}\n\`;\n`;
+  return `// Écrit par tools/data/couverture.mjs : coupe | points couverts au niveau Glamour | Ecchi | Ecchi accentué. Un niveau absent est pareil au précédent. Ne pas modifier à la main.\nexport const COVERAGE = \`\n${lines.join('\n')}\n\`;\n// Matière d'une coupe dont la recette ne dit rien : le genre d'abord, puis ses exceptions.\nexport const CLOTH = \`\n${cloth.join('\n')}\n\`;\n`;
 }
