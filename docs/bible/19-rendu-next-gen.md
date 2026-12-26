@@ -140,6 +140,8 @@ La priorité d'affichage et les limites de flash de la [page 12](12-direction-ar
 
 Son spatial 3D, réverbération calculée selon la géométrie, occlusion par les murs, pluie qui change de timbre selon la surface touchée, tonnerre retardé par la distance. Règle inchangée : l'alerte perce tout.
 
+Dans la version web, au statut `prototype` et sans aucune écoute humaine : gauche et droite par panoramique, l'arrière plus sourd, réverbération réglée à la main pour chaque carte et non calculée sur sa géométrie, occlusion par les obstacles de la carte, pluie et impacts selon la surface, tonnerre retardé puis étouffé par la distance, front du lendemain audible quarante secondes avant la nuit.
+
 ## Budgets de la version Unreal
 
 Le web a son propre objectif : 60 images/s à 1080p sur un PC de jeu moyen, à mesurer.

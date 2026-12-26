@@ -35,7 +35,7 @@ export class UI {
   back() { const s = this.now; if (s?.back) return s.back(this, this.p); this.app.sound.play('ui'); this.pop(); }
   pop() { if (this.stack.length < 2) return; this.leave(); this.stack.pop(); this.enter(); }
   leave() { const s = this.now; if (s && !this.closed) s.leave?.(this, this.p); }
-  enter() { const { now: s, p } = this; this.closed = false; this.hovered = null; this.menu.hidden = false; s.enter?.(this, p); if (this.now !== s) return; this.app.scene3d?.(s.stage ? s.stage(this, p) : null); this.draw(true); }
+  enter() { const { now: s, p } = this; this.closed = false; this.hovered = null; this.menu.hidden = false; this.app.sound?.scene?.(s.id); s.enter?.(this, p); if (this.now !== s) return; this.app.scene3d?.(s.stage ? s.stage(this, p) : null); this.draw(true); }
   // Ferme les menus pour laisser la place au combat.
   close() { this.leave(); this.stack = []; this.closed = true; this.menu.hidden = true; this.menu.replaceChildren(); this.app.scene3d?.(null); }
   hide() { this.close(); }

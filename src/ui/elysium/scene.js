@@ -13,6 +13,7 @@ import { Volume, PIXELS } from './volume.js';
 import { Figure, HERO_LOOKS, ARCHETYPES, lookOf, clearFigures } from './figures.js';
 import { FLAT } from './flats.js';
 import { grows } from './growth.js';
+import { dresses } from './fetes.js';
 import { SET_W } from './sets.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
@@ -41,11 +42,11 @@ export class Depot {
   }
 
   // Applique l'état de la partie : salles ouvertes, gens présents, heure.
-  populate({ open, slot, heroes, people, crowd, age = 0 }) {
+  populate({ open, slot, heroes, people, crowd, age = 0, fete = null }) {
     this.slot = slot; if (!this.started) this.sky.set(slot, 1); const rank = d => (FIRST.indexOf(d.id) + 100) % 100;
     for (const d of [...ROOMS].sort((a, b) => rank(a) - rank(b))) {
-      const v = this.rooms[d.id], is = open(d.id), old = is && grows(d.id) ? age : null, key = `${d.id}:${is ? 1 : 0}${old ?? ''}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
-      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, age: old, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
+      const v = this.rooms[d.id], is = open(d.id), old = is && grows(d.id) ? age : null, party = is && dresses(fete, d.id) ? fete : null, key = `${d.id}:${is ? 1 : 0}${old ?? ''}${party ?? ''}`; if (v.key === key) continue; v.key = key; v.on = 0; v.isOpen = is;
+      this.foundry.ask({ key, kind: 'room', id: d.id, open: is, age: old, fete: party, seed: Number(d.id.slice(1)) }).then(data => { if (!this.gone && v.key === key) { v.fill(data); if (this.away) v.group.visible = false; else this.seat(); } });
     }
     this.guests = { heroes, people, crowd }; const here = new Set([...heroes, ...people].map(h => h.name));
     for (const name of [...this.actors.keys()]) if (!here.has(name) && !name.startsWith('civil')) this.drop(name); this.started = true; if (!this.away) this.seat(true);
