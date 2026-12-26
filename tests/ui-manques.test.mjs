@@ -13,6 +13,7 @@ import { expressions, poses } from '../src/ui/look.js';
 import { GRAVE, grave } from '../src/ui/faces.js';
 import { studioName } from '../src/ui/text/en/studio.js';
 import { Hud } from '../src/ui/hud.js';
+import { spread } from '../src/ui/spread.js';
 import { LESSONS } from '../src/ui/tutorial.js';
 import { ARMORS } from '../src/sim/armors.js';
 import { english, setLang } from '../src/ui/text.js';
@@ -44,6 +45,11 @@ test('En anglais, une protection à l’étal ne laisse passer aucun mot frança
   await english(); setLang('en'); try { const g = evening(8); let o; for (let i = 0; i < 80 && !(o = g.stalls.find(s => ARMORS[s.item])); i++) { g.credits = 9999; g.reroll(); } assert.ok(o, 'aucune protection tirée'); const text = shop.stall(g, o).raw; assert.match(text, /Resistance|resistance/); assert.doesNotMatch(text, /résistance|mobilité|tenue|énergie/); } finally { setLang('fr'); }
 });
 
+test('Un emplacement refusé garde sa taille, se marque à part et dit pourquoi', () => {
+  const g = evening(), why = 'Pas assez de place à côté', free = g.freeSlots()[0]; g.map = { ...g.map, slots: g.map.slots.map((s, i) => (i === free ? { ...s, x: g.map.slots[0].x + 0.1, z: g.map.slots[0].z } : s)) }; assert.equal(placement(g, 'GEN01', free).reason, why);
+  const text = shop.view({ app: { game: g, options: defaults() }, stack: [1] }, { id: 'GEN01', at: free }).raw; assert.match(text, /slot free barred/); assert.match(text, new RegExp(why)); assert.match(text, /ghostgen no/); assert.match(text, /data-act="raise"[^>]*disabled/);
+});
+
 test('Vos cartes : rangs, fusions entamées et équipement de la partie', () => {
   const s = evening(); for (const id of ['U052', 'U052', 'U053']) s.addCard(id); assert.equal(owned(s).length, 2); const [f] = brewing(s); assert.equal(f.name, 'Firestorm'); assert.equal(f.ready, false); assert.deepEqual(f.needs.map(n => [n.rank, n.ranks]), [[2, 2], [1, 2]]);
   s.addCard('U053'); assert.equal(brewing(s)[0].ready, true); const text = deck.view({ app: { game: s }, stack: [1, 2] }).raw; assert.match(text, /Wildfire/); assert.match(text, /M60 Classic/); assert.doesNotMatch(text, /undefined/);
@@ -67,3 +73,11 @@ test('Au studio : chaque visage et chaque pose ont un nom anglais, les visages g
 });
 
 test('L’illustration des cartes est un réglage à part, en symboles au départ', () => { const base = defaults(); assert.equal(base.cardArt, 'symbols'); assert.equal(restore({ cardArt: 'pilot' }, base).cardArt, 'pilot'); assert.equal(restore({ cardArt: 'nue' }, base).cardArt, 'symbols'); });
+
+test('Les étiquettes d’alerte ne recouvrent ni un message ni une autre étiquette ; un danger reste toujours visible', () => {
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y, box = { top: 80, bottom: 460 }, hint = { x: 350, y: 370, w: 260, h: 40 };
+  const list = [{ x: 411, y: 373, w: 95, h: 32 }, { x: 183, y: 378, w: 180, h: 48, danger: true }, { x: 430, y: 380, w: 90, h: 32 }], got = spread(list, [hint], box), seen = list.map((l, i) => ({ ...l, y: got[i] })).filter(l => l.y !== null);
+  assert.ok(got[1] !== null); for (const a of seen) { assert.ok(!hit(a, hint)); for (const b of seen) if (a !== b) assert.ok(!hit(a, b)); }
+  assert.deepEqual(spread([{ x: 10, y: 200, w: 90, h: 32 }], [hint], box), [200], 'sans obstacle, rien ne bouge');
+  const wall = { x: 0, y: 80, w: 900, h: 380 }; assert.deepEqual(spread([{ x: 10, y: 200, w: 90, h: 32 }, { x: 300, y: 200, w: 90, h: 32, danger: true }], [wall], box), [null, 200], 'sans place : cachée, sauf un danger');
+});

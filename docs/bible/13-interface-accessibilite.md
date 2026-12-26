@@ -19,7 +19,7 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 
 - **Réticule** : anneau de chaleur autour, munitions dessous.
 - **Générateurs** : une pastille par générateur, dans leur ordre réel de gauche à droite.
-- **Alertes** : flèche sur le bord, forme propre à chaque type.
+- **Alertes** : flèche sur le bord, forme propre à chaque type. Aucune étiquette ne recouvre un message ni une autre étiquette : elle s'écarte, ou se cache et laisse sa flèche. Un danger reste toujours visible.
 - Trois densités : complète, réduite, minimale.
 
 ## Les écrans de la slice

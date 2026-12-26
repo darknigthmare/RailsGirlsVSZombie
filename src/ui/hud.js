@@ -6,6 +6,7 @@ import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
 import { bible } from '../sim/core.js';
 import { meta } from './meta.js';
+import { spread } from './spread.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
@@ -30,7 +31,7 @@ export class Hud {
     this.marks = $('#marks'); this.ctx = this.marks.getContext('2d'); this.el = Object.fromEntries($$('[id]', root).map(n => [n.id, n]));
   }
   settings() {
-    const o = this.app.options, e = this.el; if (!e['x-aim']) return; e['x-aim'].innerHTML = `<path d="${RETICLE[o.reticle]}" style="stroke:${o.reticleColor}" transform="scale(${o.reticleSize / 100})"/>`; this.last = {}; e['h-crl'].textContent = t('credits'); this.root.dataset.density = o.hud;
+    const o = this.app.options, e = this.el; if (!e['x-aim']) return; e['x-aim'].innerHTML = `<path d="${RETICLE[o.reticle]}" style="stroke:${o.reticleColor}" transform="scale(${o.reticleSize / 100})"/>`; this.last = {}; this.held = null; for (const a of this.alerts) a.w = 0; e['h-crl'].textContent = t('credits'); this.root.dataset.density = o.hud;
   }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; this.el[id].textContent = v; } }
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
@@ -128,11 +129,17 @@ export class Hud {
       <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>`);
   }
   // Flèches au bord de l'écran, puis repères à 66 px du réticule quand la menace est hors du regard.
+  // Messages à ne jamais recouvrir. Relevés cinq fois par seconde : lire la mise en page à chaque image coûterait trop.
+  blocks(dt) {
+    if ((this.blockT = (this.blockT ?? 0) - dt) > 0 && this.held) return this.held; this.blockT = 0.2;
+    return (this.held = ['h-hint', 'h-say', 'h-subs', 'h-boss', 'h-goal', 'h-gens', 'h-skills'].filter(id => id !== 'h-say' || this.el[id].classList.contains('on')).map(id => this.el[id].getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+  }
   edges(dt) {
-    const dirs = []; for (const a of [...this.alerts]) {
+    const dirs = [], shown = []; for (const a of [...this.alerts]) {
       if ((a.left -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) { this.drop(a); continue; } const at = a.foe ? { x: a.foe.x, y: (a.foe.y ?? 0) + (a.foe.h ?? 2), z: a.foe.z } : a, { q, a: angle } = this.angle(at), off = q.behind || q.x < 70 || q.x > innerWidth - 70 || q.y < 90 || q.y > innerHeight - 110;
-      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); a.n.style.transform = `translate(${clamp(q.x, 70, innerWidth - 70)}px,${clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120)}px)`; if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
+      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger' }); if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
     }
+    if (shown.length) spread(shown, this.blocks(dt), { top: 80, bottom: innerHeight - 80 }).forEach((y, i) => { const { a, px } = shown[i]; a.n.classList.toggle('tucked', y === null); a.n.style.transform = `translate(${px}px,${(y ?? shown[i].y) + 16}px)`; });
     this.html('x-dirs', dirs.join(''), () => dirs.join(''));
   }
   radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }

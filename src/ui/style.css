@@ -199,7 +199,7 @@ body:has(#menu:not([hidden])) :is(#hud, #touch) { visibility: hidden; } #hud { p
 
 /* --- Chantier : emprise, portée, façade --- */
 .reach, .ghostgen { position: absolute; transform: translate(-50%, -50%); pointer-events: none; } .reach { border-radius: 50%; background: color-mix(in srgb, var(--mint) 16%, transparent); border: 1px dashed var(--mint-t); } .ghostgen { z-index: 2; background: color-mix(in srgb, var(--amber) 45%, transparent); border: 2px solid var(--amber); display: grid; place-items: center; min-width: 1.6rem; min-height: 1.6rem; } .ghostgen.no { background: color-mix(in srgb, var(--red) 45%, transparent); border-color: var(--red); } .ghostgen b { font-style: normal; font-size: .8rem; line-height: 1; color: var(--txt); text-shadow: 0 0 3px #000; }
-.slot.bar { border-color: var(--red); color: var(--red); } .slot.here { border-color: transparent; background: none; } .site { border-left-color: var(--amber); margin-bottom: .7rem; } .site .row { margin-top: .5rem; } .site kbd { font: inherit; opacity: .8; border: 1px solid; padding: 0 .3rem; font-size: .8em; }
+.slot.barred { border-color: var(--red); color: var(--red); } .slot.here { border-color: transparent; background: none; } .site { border-left-color: var(--amber); margin-bottom: .7rem; } .site .row { margin-top: .5rem; } .site kbd { font: inherit; opacity: .8; border: 1px solid; padding: 0 .3rem; font-size: .8em; }
 .lesson { border-left: 4px solid var(--amber); background: var(--panel); padding: .55rem .9rem; margin: 0; max-width: 80ch; }
 
 /* --- Ornements de thème. Chaque thème change ses couleurs et ces formes, jamais la mise en page. ---
@@ -227,3 +227,5 @@ body:has(#menu:not([hidden])) :is(#hud, #touch) { visibility: hidden; } #hud { p
   .card .art, [data-theme=gothic] .card .art { height: 2.7rem; } .evening > h1::after, .column > h1::after { display: none !important; }
 }
 :root[data-big] .site { position: static; scroll-margin-bottom: 7rem; } :root[data-big] .site kbd { display: none; }
+@media (max-width: 1100px) { :root[data-big] .s-shop .head { flex-wrap: wrap; row-gap: .4rem; } :root[data-big] .s-shop .head .grow { display: none; } }
+.edge.tucked { visibility: hidden; } #h-hint, #h-say, #h-subs { z-index: 1; }
