@@ -2,15 +2,17 @@
 import * as T from 'three';
 import { Turret } from '../render/machines.js';
 import { Pilot } from '../render/pilot.js';
-import { standard, wear } from '../ui/look.js';
+import { lookOf, standard, wear } from '../ui/look.js';
 import { soil } from './soil.js';
 import { Local } from '../net/local.js';
 
 const GUN_BACK = 0.86;
+// À distance, la tenue annoncée par l'autre page ; sur cette machine, celle rangée dans le profil.
+const dressed = (app, hero) => { const c = app.game?.config, sent = app.remote?.host ? c?.second?.wear : c?.wear; return app.remote ? { costume: standard(hero), hair: null, colors: null, ...sent } : { ...lookOf(app, hero) }; };
 class Wing {
   constructor(app, w) { this.app = app; this.group = new T.Group(); app.scene.add(this.group); this.turret = new Turret(this.group); this.turret.lamp.visible = false; this.turret.fx = app.fx; this.pilot = new Pilot(this.group); this.ammo = w.gun.ammo; this.aim = new T.Vector3(0, 1.2, -20); this.goal = new T.Vector3(); this.arm(w); }
   arm(w) {
-    const list = (w.secondaries ?? []).map(o => o.weapon).join(), key = [w.weapon, w.platform, list].join(); if (this.hero !== w.hero) { this.hero = w.hero; const costume = standard(w.hero); wear(this.pilot, w.hero, { costume, hair: null, colors: null }, this.app.options); }
+    const list = (w.secondaries ?? []).map(o => o.weapon).join(), key = [w.weapon, w.platform, list].join(); if (this.hero !== w.hero) { this.hero = w.hero; wear(this.pilot, w.hero, dressed(this.app, w.hero), this.app.options); }
     if (key === this.key) return; this.key = key; this.turret.platform(w.platform ?? 'T001'); this.turret.weapon(w.weapon, {}); this.turret.secondaries((w.secondaries ?? []).map(o => ({ weapon: o.weapon, order: o.order })));
   }
   update(w, dt, time, live) {
