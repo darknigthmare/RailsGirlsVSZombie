@@ -15,7 +15,7 @@ export function probe(b, kinds = ['plate', 'engine', 'kick', 'spin', 'step', 'ma
       if ((p < 0 || q < 0 || r < 0) && (p > 0 || q > 0 || r > 0)) continue; const d = p + q + r; if (Math.abs(d) < 1e-9) continue; const h = (q * t[a] + r * t[3 + a] + p * t[6 + a]) / d; if (ok(h) && (best === null || h * sign > best * sign)) { best = h; owner = t.owner; }
     } return best;
   };
-  return { top: (x, z, cap = 1.6, or = 0.73) => cast(1, 1, z, x, h => h < cap) ?? or, side: (s, y, z, or = 1.25) => cast(0, s, y, z) ?? s * or, front: (x, y, or = -0.85) => cast(2, -1, x, y) ?? or, back: (x, y, or = 1.16) => cast(2, 1, x, y) ?? or,
+  return { get owner() { return owner; }, top: (x, z, cap = 1.6, or = 0.73) => cast(1, 1, z, x, h => h < cap) ?? or, side: (s, y, z, or = 1.25) => cast(0, s, y, z) ?? s * or, front: (x, y, or = -0.85) => cast(2, -1, x, y) ?? or, back: (x, y, or = 1.16) => cast(2, 1, x, y) ?? or,
     // Rayon plein autour de l'axe (x, y) à la profondeur z, vu de quatre côtés.
     radius(x, y, z, or = 0.04) { const v = [cast(0, 1, y, z), cast(0, -1, y, z)].map(h => (h === null ? 0 : Math.abs(h - x))).concat([cast(1, 1, z, x), cast(1, -1, z, x)].map(h => (h === null ? 0 : Math.abs(h - y)))).filter(h => h > 0.008).sort((p, q) => p - q); return v[Math.floor((v.length - 1) / 2)] ?? or; },
     // Pose un ornement sur la pièce touchée par le dernier rayon : il tombe avec sa tôle de blindage.

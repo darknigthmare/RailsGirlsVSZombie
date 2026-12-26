@@ -4,11 +4,14 @@
 import * as T from 'three';
 import { glow, pbr } from '../../env.js';
 import { Decor, placed } from '../base.js';
+import { Kit } from '../../kit.js';
 import { railKit } from '../rail.js';
 import { Crowd } from './crowd.js';
+import { FUELS, GUARDS, LEDGES, WALLS, formOf, row, turn } from './forms.js';
+import { Vista } from './vista.js';
 import { grandMap, BASTION, CREST } from '../../../sim/grand/place.js';
 
-const O = new T.Object3D(), RED = new T.Color(4.5, 0.35, 0.12), AMBER = new T.Color(3.2, 1.5, 0.25), OFF = new T.Color(0.12, 0.05, 0.04);
+const O = new T.Object3D(), RED = new T.Color(4.5, 0.35, 0.12), AMBER = new T.Color(3.2, 1.5, 0.25), OFF = new T.Color(0.012, 0.011, 0.012);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Corps à terre ou pris dans une pile : silhouette simple, lue de loin.
 function lump() {
@@ -19,9 +22,25 @@ function lump() {
 
 export class GrandDecor extends Decor {
   constructor(ctx, id, { seed = 5, ground = {}, sky = {} } = {}) {
-    super(ctx, { seed, ground: { size: 860, puddles: 0.7, ...ground } }); const m = this.m = grandMap(id); this.H = m.H; this.id = id;
+    super(ctx, { seed, ground: { size: 860, puddles: 0.7, ...ground } }); const m = this.m = grandMap(id); this.H = m.H; this.B = m.B; this.id = id; this.form = formOf(id);
     this.sky = { fog: 0.34, fogTop: 30, shadow: 54, eaves: [], ...sky }; this.view = { shop: { pos: [-7.5, 5.4, 7.5], look: [5, -1.5, -15], sway: 1.4 } };
-    this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.moving(); this.crowd = new Crowd(this.root); this.contact = null; this.finish();
+    this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.form.flank?.(this); this.vista = new Vista(this); this.moving(); this.crowd = new Crowd(this.root); this.contact = null; this.finish();
+  }
+  // Pièces répétées, version de loin : hors du garde-corps et des consoles, tout se voit à plus de quinze mètres. Ni arêtes usées ni chanfreins ; trois copies ou moins se fondent dans leur zone au lieu de coûter un appel chacune.
+  many(fill, places, o) {
+    if (!places.length || !places.every(([x, y, z]) => y < this.H - 4 || this.m.depth(x, z) > this.m.foot)) return super.many(fill, places, o);
+    const plain = q => { q.box = (m, w, h, d, x, y, z, rx, ry, rz, b = 0.02) => (b > 0.12 ? Kit.prototype.box.call(q, m, w, h, d, x, y, z, rx, ry, rz, b) : q.add(new T.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz)); q.rod = (m, r, l, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, seg = 12) => q.add(new T.CylinderGeometry(r2, r, l, r < 0.3 ? Math.min(seg, 6) : seg), m, x, y, z, rx, ry, rz); fill(q); };
+    // À cette distance, les petites matières se fondent aussi : une seule matière teintée, un seul appel.
+    if (places.length > 3 || places.some(p => p[5] || p[6]) || o?.cast === false) { const M = this.M; this.small = this.fades ??= new Set([M.steel, M.dark, M.rust, M.red, M.blue, M.yellow, M.cream, M.olive, M.burnt, M.plastic, M.rubber, M.lampOff, M.wood].filter(Boolean)); const out = super.many(plain, places, o); this.small = null; return out; }
+    const k = new Kit(); plain(k); for (const [x, y, z, ry = 0, s = 1] of places) for (const [m, list] of k.sets) for (const g of list) this.k.add(g.clone(), m, x, y, z, 0, ry, 0, s, s, s); return [];
+  }
+  // Une enseigne tournée vers l'ennemi reçoit un panneau plein dans le dos : depuis le mur, on ne la lit jamais à l'envers.
+  sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { if (Math.cos(ry) < -0.3 && z < 6) this.k.box(this.M.dark, w + 0.5, h + 0.4, 0.2, x - Math.sin(ry) * 0.2, y, z - Math.cos(ry) * 0.2, 0, ry, 0, 0); return super.sign(text, color, w, h, x, y, z, ry, opt); }
+  // Le nom du lieu, sur un portique de la plaine, face au rempart : c'est la joueuse qui le lit.
+  board(text, color, { w = 15, h = 2.8, side = 1, deep = 58, y = 12, opt = {} } = {}) {
+    const { m, k, M } = this, roads = m.grand.roads; let x = side * m.grand.width * (this.sky.indoor ? 0.3 : 0.42); for (let i = 0; i < 9 && roads.some(r => Math.abs(r - x) < w / 2 + 5); i++) x += side * 2.5; const z = m.line(x) - m.foot - deep, ry = -Math.atan2(x, -z) * 0.8, q = placed(k, x, 0, z, ry);
+    for (const e of [-1, 1]) { q.box(M.steel, 0.5, y + h / 2, 0.5, e * w * 0.42, (y + h / 2) / 2, -0.5, 0, 0, 0, 0.03); q.box(M.steel, 0.24, 7, 0.24, e * w * 0.42, 3, -2.2, 0.5); } q.box(M.dark, w + 1, h + 0.9, 0.4, 0, y, -0.3, 0, 0, 0, 0.05); q.box(M.rust, w + 1.4, 0.22, 0.7, 0, y - h / 2 - 0.5, -0.1);
+    return super.sign(text, color, w, h, x + Math.sin(ry) * 0.05, y, z + 0.06, ry, { font: '900 170px Arial', power: 4, frame: false, rate: 0.12, ...opt });
   }
   // Point du monde à l'abscisse x, à d mètres devant le rail, à la hauteur y.
   at(x, d, y = 0) { return [x, y, this.m.line(x) - d]; }
@@ -41,22 +60,22 @@ export class GrandDecor extends Decor {
 
   // --- Mur, chemin de ronde, bastions ---------------------------------------------------
   rampart() {
-    const { M, k, s, m, H, mats: Q, R } = this, W = this.reachX, F = m.foot; this.back ??= 9;
-    this.strip(Q.deck, [[-this.back, H], [CREST, H]], -W, W); this.strip(Q.face, [[CREST, H - 0.35], [(CREST + F) / 2 - 0.2, H / 2], [F, 0]], -W, W, { step: 2.4, rough: this.rough ?? 0 }); this.strip(Q.trim, [[F - 0.35, 0.9], [F + 0.55, 0.62], [F + 0.75, 0]], -W, W, { rough: this.rough ? 0.3 : 0 });
+    const { M, s, m, H, mats: Q, R, form } = this, W = this.reachX; this.back ??= 9;
+    this.strip(Q.deck, [[-this.back, H], [CREST, H]], -W, W); WALLS[form.wall](this);
     this.strip(Q.deck, [[-this.back, -0.2], [-this.back + 0.01, H]].reverse(), -W, W, { step: 8 }); railKit(s, m.tracks[0], { rail: M.steel, rust: M.rust, wood: M.wood, hazard: M.hazard }, { random: R });
-    // Parapet entre les bastions : assez bas pour voir le pied du mur en se penchant.
-    for (const [a, b] of this.gaps(-W, W)) if (b - a > 0.5) this.strip(Q.trim, [[CREST - 0.5, H], [CREST - 0.5, H + 0.62], [CREST + 0.12, H + 0.62], [CREST + 0.12, H - 0.55], [CREST - 0.05, H - 0.7]], a, b);
-    for (const o of m.slots) this.bastion(o.x);
-    if (this.merlon) { const at = []; for (const [a, b] of this.gaps(-W, W)) { const n = Math.floor((b - a) / 2.1); for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; at.push([x, H + 0.62, m.line(x) - CREST + 0.18]); } } this.many(this.merlon, at, { cast: true }); }
+    // Garde-corps, puis consoles des générateurs en contrebas : on voit par-dessus les deux.
+    const [step, rail] = GUARDS[form.guard]; this.many(q => rail(q, this), row(this, step, CREST - 0.22, H), { cast: false });
+    const ledge = LEDGES[form.ledge]; if (ledge) this.many(q => ledge(q, this), m.slots.map(o => [o.x, this.B, m.line(o.x), 0])); else for (const o of m.slots) this.bastion(o.x);
+    this.many(q => q.add(new T.CylinderGeometry(1.5, 1.6, 0.12, 20), M.dark, 0, 0.06, 0), m.slots.map(o => [o.x, this.B, o.z]), { cast: false }); this.many(q => q.tube(M.rubber, [[0.9, 0.08, -3.7], [1.6, 0.06, -2.8], [0.9, 0.3, -2], [0.8, BASTION.drop * 0.6, -1.85], [0.8, BASTION.drop + 0.06, -1.3], [0.7, BASTION.drop + 0.06, -0.6]], 0.05, 14), m.slots.map(o => [o.x, this.B, m.line(o.x)]), { cast: false });
     this.portal();
   }
+  // Console « bastion » : une tour pleine à pans coupés, du plancher jusqu'au sol.
   bastion(x) {
-    const { k, m, H, mats: Q, M } = this, h = BASTION.half, F = BASTION.front, top = [[-h, CREST - 0.2], [-h, F - 1.5], [-h + 1.3, F], [h - 1.3, F], [h, F - 1.5], [h, CREST - 0.2]], low = m.foot + 1.1, z = m.line(x), pos = [], cap = [], V = ([a, d], y, e = 0) => { const q = e ? 1 + (low - F) / F * (d > CREST ? 1 : 0) : 1; return [x + a * (e ? 1.26 : 1), y, z - (e && d > CREST ? d * q - (F - d) * 0.1 : d)]; };
-    for (let i = 0; i < top.length - 1; i++) { const a = V(top[i], H), b = V(top[i + 1], H), c = V(top[i], 0, 1), e = V(top[i + 1], 0, 1); pos.push(...a, ...b, ...c, ...b, ...e, ...c); if (i && i < top.length - 1) cap.push(...V(top[0], H + 0.02), ...V(top[i + 1], H + 0.02), ...V(top[i], H + 0.02)); }
+    const { k, m, B, mats: Q, M } = this, h = BASTION.half, F = BASTION.front, top = [[-h, CREST - 0.2], [-h, F - 1.3], [-h + 1.1, F], [h - 1.1, F], [h, F - 1.3], [h, CREST - 0.2]], low = m.foot + 1.1, z = m.line(x), pos = [], cap = [], V = ([a, d], y, e = 0) => [x + a * (e ? 1.3 : 1), y, z - (e && d > CREST ? low - (F - d) * 1.1 : d)];
+    for (let i = 0; i < top.length - 1; i++) { const a = V(top[i], B), b = V(top[i + 1], B), c = V(top[i], 0, 1), e = V(top[i + 1], 0, 1); pos.push(...a, ...b, ...c, ...b, ...e, ...c); if (i && i < top.length - 1) cap.push(...V(top[0], B + 0.02), ...V(top[i + 1], B + 0.02), ...V(top[i], B + 0.02)); }
     const g = p => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.computeVertexNormals(); return q; }; k.add(g(pos), Q.tower ?? Q.face); k.add(g(cap), Q.deck);
-    // Garde-corps bas du bastion, plot du générateur, câble vers le chemin de ronde.
-    for (let i = 0; i < top.length - 1; i++) { const [a, d] = top[i], [b, e] = top[i + 1], l = Math.hypot(b - a, e - d); k.box(Q.trim, l + 0.3, 0.5, 0.34, x + (a + b) / 2, H + 0.25, z - (d + e) / 2, 0, Math.atan2(e - d, b - a), 0, 0.04); }
-    k.box(Q.trim, 0.5, 0.42, 5.4, x - h - 0.1, H - 0.9, z - (F + CREST) / 2, 0, 0, 0, 0.03); k.box(Q.trim, 0.5, 0.42, 5.4, x + h + 0.1, H - 0.9, z - (F + CREST) / 2, 0, 0, 0, 0.03); k.add(new T.CylinderGeometry(1.5, 1.65, 0.12, 20), M.dark, x, H + 0.07, z - BASTION.gen); this.s.tube(M.rubber, [[x + 0.9, H + 0.08, z - BASTION.gen + 0.5], [x + 1.5, H + 0.05, z - 3], [x + 1.1, H + 0.05, z - 1.9]], 0.05, 10);
+    for (let i = 0; i < top.length - 1; i++) { const [a, d] = top[i], [b, e] = top[i + 1], l = Math.hypot(b - a, e - d); k.box(Q.trim, l + 0.3, 0.5, 0.34, x + (a + b) / 2, B + 0.25, z - (d + e) / 2, 0, Math.atan2(e - d, b - a), 0, 0.04); }
+    for (const e of [-0.28, 0.28]) k.box(M.steel, 0.06, BASTION.drop + 0.7, 0.06, x + 1.5 + e, B + BASTION.drop / 2 + 0.3, z - 1.8); for (let y = 0.3; y < BASTION.drop; y += 0.36) k.box(M.steel, 0.56, 0.04, 0.05, x + 1.5, B + y, z - 1.8);
   }
   // La porte, au pied du mur, et la trappe de l'escalier en haut.
   portal() {
@@ -72,17 +91,16 @@ export class GrandDecor extends Decor {
   // --- Pièces mobiles : balises, échelles, piles, corps de la plaine -------------------------
   moving() {
     const { m, M, H, R } = this, F = m.foot, n = m.slots.length, basic = new T.MeshBasicMaterial({ color: 0xffffff });
-    this.lights = new T.InstancedMesh(new T.SphereGeometry(0.17, 10, 8), basic, n * 2); m.slots.forEach((o, i) => [-1, 1].forEach((e, j) => { O.position.set(o.x + e * (BASTION.half - 0.15), H + 0.72, m.line(o.x) - BASTION.front + 1.35); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.lights.setMatrixAt(i * 2 + j, O.matrix); this.lights.setColorAt(i * 2 + j, OFF); })); this.lights.frustumCulled = false; this.add(this.lights);
+    this.lights = new T.InstancedMesh(new T.SphereGeometry(0.11, 8, 6), basic, n * 2); m.slots.forEach((o, i) => [-1, 1].forEach((e, j) => { O.position.set(o.x + e * (BASTION.half - 0.1), this.B + 1.05, m.line(o.x) - BASTION.front + 0.15); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.lights.setMatrixAt(i * 2 + j, O.matrix); this.lights.setColorAt(i * 2 + j, OFF); })); this.lights.frustumCulled = false; this.add(this.lights);
     // Échelle ou monte-charge, couché puis dressé. Sa longueur suit le fruit du mur.
     const L = Math.hypot(F - CREST, H) + 0.7, hoist = m.grand.lifts !== 'echelle'; this.lean = Math.atan2(F - CREST, H); this.climbs = Array.from({ length: 3 }, () => this.item(q => {
       if (!hoist) { for (const e of [-0.62, 0.62]) q.box(M.wood, 0.17, L, 0.14, e, L / 2, 0, 0, 0, 0, 0.02); for (let y = 0.5; y < L; y += 0.52) q.rod(M.wood, 0.05, 1.3, 0, y, 0, 0, 0, Math.PI / 2, 0.05, 6); for (const e of [-0.62, 0.62]) { q.box(M.steel, 0.24, 0.5, 0.3, e, L - 0.2, 0.08); q.box(M.hazard, 0.2, 0.7, 0.18, e, L * 0.62, 0, 0, 0, 0, 0.01); } }
       else { for (const e of [-0.95, 0.95]) { q.box(M.yellow, 0.2, L, 0.2, e, L / 2, 0, 0, 0, 0, 0.02); for (let y = 0.6; y < L - 1; y += 1.4) q.box(M.yellow, 0.07, 1.65, 0.07, e, y + 0.4, 0.14, 0, 0, 0.5); } for (let y = 0.6; y < L; y += 1.4) q.box(M.steel, 1.9, 0.09, 0.09, 0, y, 0); q.box(M.dark, 2.1, 0.2, 1.5, 0, L * 0.6, -0.7, 0, 0, 0, 0.02); q.box(M.hazard, 2.1, 0.5, 0.1, 0, L * 0.6 + 0.3, -1.4, 0, 0, 0, 0.01); q.rod(M.steel, 0.35, 0.5, 0, L, 0, 0, 0, Math.PI / 2, 0.35, 12); }
     }, { at: [0, -100, 0] })); for (const g of this.climbs) { g.rotation.order = 'YXZ'; g.visible = false; }
-    const body = pbr({ color: 0x3b322c, roughness: 0.95 }, { space: 'object', scale: 3, bump: 0.02, vary: 0.8, grime: 0.6 }), geo = lump(); this.heapN = 34; this.heaps = new T.InstancedMesh(geo, body, n * this.heapN); this.down = new T.InstancedMesh(geo, body, 220);
+    const body = pbr({ color: 0x3b322c, roughness: 0.95 }, { space: 'object', scale: 3, bump: 0.02, vary: 0.8, grime: 0.6 }), geo = lump(); this.heapN = 46; this.heaps = new T.InstancedMesh(geo, body, n * this.heapN); this.down = new T.InstancedMesh(geo, body, 220);
     for (const q of [this.heaps, this.down]) { q.count = 0; q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; this.add(q); } this.seeds = Array.from({ length: this.heapN }, () => [R(), R(), R(), R()]); this.levels = m.slots.map(() => 0);
-    m.grand.fuel.forEach(([x, d], i) => { const ry = (R() - 0.5) * 1.6; this.prop('citerne' + i, q => this.tanker(q), this.at(x, F + d), ry); });
+    m.grand.fuel.forEach(([x, d], i) => { const ry = (R() - 0.5) * 1.6; this.fuelLamp ??= glow(0xff5a1c, 5); this.prop('citerne' + i, q => { FUELS[this.form.fuel](q, this); q.box(this.fuelLamp, 0.26, 0.26, 0.26, 0, 5.4, 0, 0, 0, 0, 0); q.rod(M.dark, 0.05, 5.3, 0, 2.65, 1.3, 0, 0, 0, 0.05, 5); }, this.at(x, F + d), ry); });
   }
-  tanker(q) { const { M } = this; q.rod(M.red, 1.15, 5.6, 0, 1.75, 0, 0, 0, Math.PI / 2, 1.15, 18); for (const e of [-2.8, 2.8]) q.add(new T.SphereGeometry(1.15, 16, 8), M.red, e, 1.75, 0, 0, 0, 0, 0.35, 1, 1); q.box(M.hazard, 0.5, 2.36, 2.36, 0, 1.75, 0, 0, 0, 0, 0.2); q.box(M.dark, 6.4, 0.25, 1.4, 0, 0.6, 0); for (const x of [-2, -1, 2]) for (const z of [-0.8, 0.8]) q.add(new T.TorusGeometry(0.36, 0.15, 7, 14), M.rubber, x, 0.48, z); q.rod(M.steel, 0.3, 0.3, 0, 3, 0, 0, 0, 0, 0.3, 12); q.box(this.fuelLamp ??= glow(0xff5a1c, 5), 0.24, 0.24, 0.24, 1.2, 3.02, 0, 0, 0, 0, 0); }
   // Phare qui balaie la plaine : cône visible et tache de lumière réelle. À appeler dans wall().
   searchlight(x, d, y, { color = 0xffe2a8, reach = 120, swing = 0.5, speed = 0.12, aim = 0, power = 1 } = {}) {
     const { M } = this, p = this.at(x, d, y), g = this.item(q => { q.rod(M.dark, 0.5, 0.9, 0, 0, 0, Math.PI / 2, 0, 0, 0.62, 18); q.rod(glow(color, 9), 0.48, 0.06, 0, 0, -0.47, Math.PI / 2, 0, 0, 0.48, 18); }, { at: p }), c = this.cone(color, 0, 0, -0.5, reach, reach * 0.085, { top: 0.45, power: 0.55 * power }); c.rotation.x = Math.PI / 2; g.add(c); g.rotation.order = 'YXZ';
@@ -91,7 +109,7 @@ export class GrandDecor extends Decor {
   night(game) { return Math.min(1, Math.max(0.15, ((this.dark ?? 0.5)))); }
 
   tick(t, calm, dt, game) {
-    const o = game.grand, m = this.m, H = this.H, F = m.foot; this.live?.(t, calm, dt, game); if (!o) { this.crowd.update(t); return; } this.crowd.update(t, o.crowd);
+    const o = game.grand, m = this.m, H = this.H, F = m.foot; this.live?.(t, calm, dt, game); this.vista.update(t, calm, dt, game); if (!o) { this.crowd.update(t); return; } this.crowd.update(t, o.crowd);
     // Balises : ambre quand la marée vise ce bastion, rouge quand la pile monte.
     m.slots.forEach((s, i) => { const p = o.piles[i], hot = p.level > 0.35, on = hot || o.aim?.slot === i, beat = 0.5 + 0.5 * Math.sin(t * (hot ? 9 : 5)), c = on ? (hot ? RED : AMBER) : OFF, k = on ? (calm ? 0.8 : 0.25 + beat * 0.75) : 1; for (const j of [0, 1]) this.lights.setColorAt(i * 2 + j, C.copy(c).multiplyScalar(k)); }); this.lights.instanceColor.needsUpdate = true;
     // La porte bat sous les coups, puis tombe.
@@ -100,11 +118,11 @@ export class GrandDecor extends Decor {
     this.climbs.forEach((l, i) => { const a = o.ladders[i]; l.visible = !!a; if (!a) return; const up = a.done ? 0 : smooth(-2.4, -0.1, a.t), fall = a.broken ? smooth(0, 1.4, a.done) : a.done ? smooth(0, 1.6, a.done) : 0; l.position.set(a.x, 0.05, m.line(a.x) - F - 0.25); l.rotation.set(a.done ? this.lean - fall * (this.lean + 1.5) : -1.5 + up * (1.5 + this.lean), 0, a.broken ? fall * 0.5 : 0); });
     // Piles : des corps écrasés montent sous les vivants.
     let dirty = this.heaps.count === 0; o.piles.forEach((p, i) => { const v = this.levels[i], w = v + (p.level - v) * Math.min(1, dt * 1.6); if (Math.abs(w - v) > 0.0005) { this.levels[i] = w; dirty = true; } });
-    if (dirty) { let n = 0; m.slots.forEach((s, i) => { const v = this.levels[i]; if (v < 0.02) return; for (let j = 0; j < this.heapN; j++) { const [a, b, c, e] = this.seeds[j], y = H * v * 0.86 * Math.pow(j / this.heapN, 1.3), k = y / H, wide = 4.2 * (1 - k * 0.8); O.position.set(s.x + (a - 0.5) * 2 * wide, y, m.line(s.x) - (F + 1.1 - (F - BASTION.front) * k) - b * 1.2 * (1 - k)); O.rotation.set(-0.5 - c * 0.7, e * 6.3, (a - 0.5) * 1.2); O.scale.setScalar(1.05); O.updateMatrix(); this.heaps.setMatrixAt(n++, O.matrix); } }); this.heaps.count = Math.max(n, 0); this.heaps.visible = n > 0; this.heaps.instanceMatrix.needsUpdate = true; if (!n) this.heaps.count = 1; }
+    if (dirty) { let n = 0; m.slots.forEach((s, i) => { const v = this.levels[i]; if (v < 0.02) return; for (let j = 0; j < this.heapN; j++) { const [a, b, c, e] = this.seeds[j], y = this.B * v * 0.9 * Math.pow(j / this.heapN, 1.3), k = y / this.B, wide = 4.2 * (1 - k * 0.8); O.position.set(s.x + (a - 0.5) * 2 * wide, y, m.line(s.x) - (F + 1.1 - (F - BASTION.front) * k) - b * 1.2 * (1 - k)); O.rotation.set(-0.5 - c * 0.7, e * 6.3, (a - 0.5) * 1.2); O.scale.setScalar(1.05); O.updateMatrix(); this.heaps.setMatrixAt(n++, O.matrix); } }); this.heaps.count = Math.max(n, 0); this.heaps.visible = n > 0; this.heaps.instanceMatrix.needsUpdate = true; if (!n) this.heaps.count = 1; }
     // Morts de la plaine, laissés sur place jusqu'au soir.
     const f = o.fallen; if (f.mark !== this.mark) { this.mark = f.mark; f.list.forEach((q, i) => { O.position.set(q.x, 0.02, q.z); O.rotation.set(0, q.a, 0); O.scale.setScalar(q.k); O.updateMatrix(); this.down.setMatrixAt(i, O.matrix); }); this.down.count = f.list.length; this.down.instanceMatrix.needsUpdate = true; } this.down.visible = f.list.length > 0;
     for (const [i, b] of (this.beams ?? []).entries()) { const a = b.aim + (calm ? 0 : Math.sin(t * b.speed + i * 2.1)) * b.swing, far = b.reach * (0.62 + 0.18 * Math.sin(t * b.speed * 1.7 + i)), tilt = Math.atan2(b.y, far), n = (this.app?.night ?? 1); b.g.rotation.set(-tilt, -a, 0); if (b.l) { b.l.target.position.set(b.p[0] + Math.sin(a) * far, 0, b.p[2] - Math.cos(a) * far); b.l.intensity = 900 * b.power * n; } }
   }
 }
 const C = new T.Color();
-export { placed, smooth, T };
+export { placed, smooth, T, turn };

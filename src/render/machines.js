@@ -5,6 +5,7 @@ import { edgeField } from './machines/edges.js';
 import { hotMetal, damagePaint, disposeMaterials } from './machines/mats.js';
 import { weaponPlan, weaponPaint, disposePlans, WEAPON_MODELS } from './machines/weapons.js';
 import { platformPlan, disposePlatforms, PLATFORM_MODELS, LIVERIES } from './machines/platforms.js';
+import { skinById } from '../meta/skins.js';
 import { supportPlan, moveSupport, disposeSupports, SUPPORT_MODELS } from './machines/supports.js';
 import { postPlan, disposePosts, POSTS, POST_OF } from './machines/posts.js';
 export { SUPPORT_MODELS, POSTS, POST_OF };
@@ -19,8 +20,8 @@ const turnTo = (o, k, v, q) => { const d = v - o[k]; o[k] += Math.atan2(Math.sin
 // Un exemplaire d'arme avec sa chaleur, son recul et ses mouvements.
 export class Gun {
   constructor(id, { paint, evolution } = {}) {
-    const plan = weaponPlan(id, evolution), tip = Math.min(...plan.muzzles.map(m => m[2])), long = Math.abs(tip) > 1.5; this.id = id; this.plan = plan; this.heat = { value: 0 }; this.own = { hot: hotMetal(this.heat, long ? -0.55 : -0.35, tip) };
-    this.model = assemble(plan, weaponPaint(id, paint), this.own); this.g = this.model.group; this.shots = 0; this.age = 9; this.side = 0; this.kick = plan.muzzles.length > 1 ? plan.muzzles.map(() => 0) : [0]; this.s = { t: 0, dt: 0, spin: 0, heat: 0, shotAge: 9, shots: 0, firing: 0, fire: 0, reload: 0, ammo: 1, kick: this.kick, form: 0 };
+    const plan = weaponPlan(id, evolution, paint), tip = Math.min(...plan.muzzles.map(m => m[2])), long = Math.abs(tip) > 1.5; this.id = id; this.plan = plan; this.heat = { value: 0 }; const coat = weaponPaint(id, paint); this.own = { hot: hotMetal(this.heat, long ? -0.55 : -0.35, tip, coat.barrel, coat.accent) };
+    this.model = assemble(plan, coat, this.own); this.g = this.model.group; this.shots = 0; this.age = 9; this.side = 0; this.kick = plan.muzzles.length > 1 ? plan.muzzles.map(() => 0) : [0]; this.s = { t: 0, dt: 0, spin: 0, heat: 0, shotAge: 9, shots: 0, firing: 0, fire: 0, reload: 0, ammo: 1, kick: this.kick, form: 0 };
   }
   shoot(power = 1) { this.side = this.shots++ % this.plan.muzzles.length; this.age = 0; this.kick[this.side] = Math.min(1, this.kick[this.side] + 0.75 * power); }
   update(dt, t, { firing = false, heat = 0, reload = 0, ammo = 1, form = 0 } = {}) {
@@ -70,6 +71,7 @@ export class Turret {
   point(s, q) { const a = s.aim, p = s.holder.position; turnTo(s.holder.rotation, 'y', Math.atan2(-(a.x - p.x), -(a.z - p.z)), q); s.holder.rotation.x += (Math.max(-0.5, Math.min(0.9, Math.atan2(a.y - p.y, Math.hypot(a.x - p.x, a.z - p.z)))) - s.holder.rotation.x) * q; }
 
   update(dt, x, aim, firing, heat, shot, game) {
+    if (this.fx && this.dressed !== this.key) { this.dressed = this.key; (this.fx.skins ??= {})[this.current] = skinById[this.options?.paint]; }
     this.t += dt; this.root.position.x = x; const g = game?.gun, reload = g?.reload > 0 ? 1 - g.reload / (g.reloadFull || 1) : 0, info = this.info ??= {}; Object.assign(info, { firing, heat, reload: reload && Math.max(0.001, reload), ammo: g ? g.ammo / (game.magazine || 1) : 1, form: ((game?.day ?? 1) - 1) % 3 }); if (this.options?.evolution && this.current === 'W060') info.form = Number(String(this.options.evolution).slice(-1)) - 1;
     if (shot) { this.turnIndex = ((this.turnIndex ?? 0) + 1) % this.guns.length; this.guns[this.turnIndex].shoot(); } for (const w of this.guns) w.update(dt, this.t, info); if (game?.hull) this.damage(game.hull.states ?? game.hull);
     // Support abîmé : l'arme tremble et penche.

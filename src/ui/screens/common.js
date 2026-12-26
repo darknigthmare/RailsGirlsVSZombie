@@ -6,6 +6,7 @@ import { bible } from '../../sim/core.js';
 import * as Arms from '../../sim/secondaries.js';
 import { SECRET_WEAPONS } from '../../sim/weapons.js';
 import { meta } from '../meta.js';
+import { conditions, isLegend } from '../../meta/specials.js';
 
 export const head = (ui, title, more = '') => h`<header class="head">${ui.stack.length > 1 && button('back', t('back'), { cls: 'back' })}<h1>${title}</h1><div class="grow"></div>${more}</header>`;
 export const amount = (id, n) => h`<span class="res" title="${bible.resources[id].name}">${icon(RESOURCE_ICON[id])}<b>${num(n)}</b><span class="sr"> ${bible.resources[id].name}</span></span>`;
@@ -13,13 +14,14 @@ export const purse = (ui, ids = ['R01', 'R02', 'R05', 'R07']) => h`<div class="p
 export const price = cost => h`<span class="price">${Object.entries(cost ?? {}).map(([id, n]) => amount(id, n))}</span>`;
 // Armes du catalogue et quatre armes secrètes, montrées seulement une fois trouvées.
 export const ARMS = { ...bible.weapons, ...SECRET_WEAPONS };
-export const has = (ui, kind, id) => ui.app.profile.has(kind === 'weapons' && SECRET_WEAPONS[id] ? 'secrets' : kind, id);
+// Une tenue Legends se range à part des trois cents, mais se demande comme une tenue.
+export const has = (ui, kind, id) => ui.app.profile.has(kind === 'weapons' && SECRET_WEAPONS[id] ? 'secrets' : kind === 'costumes' && isLegend(id) ? 'legends' : kind, id);
 export const armsOf = ui => Object.values(ARMS).filter(w => !SECRET_WEAPONS[w.id] || has(ui, 'weapons', w.id));
 // Comment obtenir un objet : phrases du catalogue, ou rien si le module manque.
 export const sources = (kind, id) => (meta('catalog').sourcesOf?.(kind, id) ?? []).map(s => s.text).filter(Boolean);
 export const offerOf = (ui, kind, id) => meta('economy').offer?.(ui.app.profile, kind, id) ?? null;
 export function buyBox(ui, kind, id) {
-  if (has(ui, kind, id)) return ''; const o = offerOf(ui, kind, id), from = sources(kind, id);
+  if (has(ui, kind, id)) return ''; const o = offerOf(ui, kind, id), from = kind === 'skins' || isLegend(id) ? conditions(ui.app.profile, kind, id).map(c => c.goal ? `${c.text} (${c.now} / ${c.goal})` : c.text) : sources(kind, id);
   return h`<div class="get">${from.length > 0 && h`<ul class="plain">${from.map(s => h`<li>${s}</li>`)}</ul>`}
     ${o && !o.locked && button('buy', h`${t('buy')} ${price(o.cost)}`, { arg: `${kind}:${id}`, cls: 'go small', off: !ui.app.profile.canPay(o.cost) })}
     ${o?.locked && h`<p class="note">${o.locked}</p>`}${!o && !from.length && h`<p class="note">${t('locked')}</p>`}</div>`;

@@ -47,3 +47,4 @@ test('ombre du soleil en Basse : neuf points pesés, sans tirage au hasard', () 
 test('caustiques : la fonction est définie une fois et une seule, mur ordinaire comme mur de bassin', () => {
   state.mrt = false; const wet = Water.prototype.wet.call({ wallUniforms: {}, tall: 0.1 }, { crack: 1 }), count = f => f.split('float caustic(').length - 1; assert.equal(count(compile(pbr({}, wet)).fragmentShader), 1); assert.equal(count(compile(pbr({})).fragmentShader), 1);
 });
+test('les sols des cartes insèrent leurs déclarations devant « float gDetail, » : ce repère reste unique', () => { state.mrt = false; for (const o of [{}, { crack: 1, meso: false }]) assert.equal(compile(pbr({}, o)).fragmentShader.split('float gDetail,').length - 1, 1); });

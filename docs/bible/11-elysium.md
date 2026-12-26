@@ -159,6 +159,7 @@ Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Cha
 | 40 habitants, 100 silhouettes, 12 commerces, 60 recherches | Fait | `src/data/elysium`, `src/meta` |
 | Marcus lit les trains chaque matin | Fait : trois par matin, huit matins pour la grille | `src/data/elysium/trains.js` |
 | Rescapés qui améliorent les services | Fait | `src/meta/refuge.js` |
+| Murs, lambris, usure et dalles techniques ([D158](17-decisions.md)) | Fait | `src/ui/elysium/matter.js`, `src/ui/elysium/outside.js` |
 | Décor des quatre festivals | Fait dans trois salles ; guirlandes dans huit | `src/ui/elysium/fetes.js` |
 | Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
 | Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

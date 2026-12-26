@@ -1,8 +1,10 @@
 // Les 60 armes et les 4 armes secrètes : nature de tir, chiffres propres et identité. Noms, indices et textes viennent de la bible.
 // Champs lus par fire.js : element, slowBy/slowFor, burn, acid, push, stun, silence, noRegen, freezeAt/freezeFor (nombre d'impacts), falloff [plein, bout, plancher],
+//   whole : part d'un coup que porte le projectile seul ; contre un objet du décor, le coup compte en entier.
 //   touch (à l'impact), after (après l'explosion), shot (après le tir), frozen (au gel). area : arme de zone ou de contrôle, −20 % de dégâts nominaux.
 //   effect : effet permanent de l'arme en main (l'identité qui n'est pas dans le tir lui-même).
 import { ELEMENT_COLORS } from '../elements.js';
+import { ALTERNATES } from './alternates.js';
 import { blast, burn, chain, closest, distract, interceptAt, isArmored, isMutant, later, lay, lift, middle, mine, near, stagger, suppress } from './tools.js';
 
 const v = (shape, color, more = {}) => ({ shape, color, ...more });
@@ -92,13 +94,14 @@ export const TABLE = {
   W055: { kind: 'wave', style: 'onde', element: 'Sonique', area: true, range: 22, angle: 0.36, push: 0.22, visual: v('wave', C.Sonique, { size: 1 }) },
   W056: { kind: 'shell', style: 'projectile', element: 'Genesis', speed: 46, g: 3, radius: 1.8, splash: 0.4, knock: 0, visual: v('spore', C.Genesis, { size: 0.14 }), effect: { stats: {
     damage: (s, c) => (mine(c) && isMutant(c.foe) ? 0.3 : 0) } }, touch: [(s, c) => { if (c.foe.mutation) suppress(s, c.foe, 3); }] },
-  W057: { kind: 'orb', style: 'projectile', element: 'Gravité', area: true, speed: 18, size: 0.3, radius: 0, share: 0.215, wellR: 5, wellLife: 1.5, field: 3, life: 1.4, visual: v('singularity',
+  W057: { kind: 'orb', style: 'projectile', element: 'Gravité', area: true, speed: 18, size: 0.3, radius: 0, share: 0.215, whole: 0.215, wellR: 5, wellLife: 1.5, field: 3, life: 1.4, visual: v('singularity',
     0x101018, { size: 0.35 }), after: [well] },
   W058: { kind: 'bullet', style: 'laser', element: 'Genesis', noRegen: 5, visual: v('helix', C.Genesis, { width: 0.06, length: 3 }), touch: [(s, c) => { const f = c.foe; f.linked = f.link = null;
     if (f.tether) f.tether = null; f.unlinked = 5; }] },
   W059: { kind: 'rail', style: 'rail', reach: 160, visual: v('rail', 0x9fd0ff, { width: 0.12 }), effect: { stats: { plateDamage: 1 } } },
   W060: { kind: 'bullet', style: 'balle', visual: v('tracer', 0xffffff) }
 };
+Object.assign(TABLE, ALTERNATES);
 // Project Omega : une forme par jour. Chacune garde les 400 DPS nominaux de l'arme et son propre rythme.
 export const OMEGA_FORMS = [
   { form: 'Essaim', rate: 80, kind: 'bullet', style: 'balle', push: 0.03, visual: v('tracer', 0xffffff, { width: 0.05, length: 4 }) },
@@ -137,8 +140,10 @@ function cluster(s, c) {
 const gap = (s, f) => s.gens.reduce((n, g) => (g.hp > 0 ? Math.min(n, Math.hypot(g.x - f.x, g.z - f.z)) : n), 99);
 // Micro trou noir : quatre battements qui portent les dégâts de l'arme, attraction entre les deux.
 function well(s, c) {
-  const { w, p } = c, d = p.damage; let beat = 0;
+  const { w, p } = c, d = p.damage, held = s.phase === 'boss' && (p.direct?.boss || p.direct?.annexe) ? p.direct : null; let beat = 0;
   lay(s, pull(c.x, c.z, w, { kind: 'singularity', pull: 9, step: (s, o) => { if (w.returns) interceptAt(s, o.x, 1.2, o.z, o.r, true); if (o.t < beat * w.wellLife / 4 || beat > 3) return; beat++;
+    // Collée à un boss, elle le suit et pulse dans la pièce touchée.
+    if (held?.hp > 0) { o.x = held.x; o.z = held.z; s.damage(held, p.zone ?? 'torso', 1, middle(held), { x: 0, y: -1, z: 0 }, 12, { damage: d, source: c.source, element: 'Gravité', area: true, weapon: w, part: p.part }); }
     blast(s, { x: o.x, z: o.z, r: 1.7, damage: d, source: c.source, element: 'Gravité', kind: 'pulsation', knock: 0, falloff: 0.3, weapon: w });
     if (beat === 4 && w.finale) later(s, 0.1, () => blast(s, { x: o.x, z: o.z, r: 4, damage: d * w.finale, source: c.source, kind: 'supernova', element: 'Plasma' })); } }), 4);
 }
@@ -148,5 +153,5 @@ export function spread(s, from, most, on) { for (const f of near(s, from.x, from
 
 // Réglage de duel (D69) : dégâts de l'arme pendant l'assaut contre un boss. Sans la foule, les armes de zone et de contrôle perdent leur raison d'être ; les plus vives, elles, sautaient les phases. Mesuré sur les 60 armes et les 30 boss.
 export const DUEL = { W004: 0.92, W007: 0.92, W008: 0.87, W012: 1.3, W015: 0.87, W016: 0.71, W018: 1.06, W020: 0.77, W021: 0.88, W023: 0.8, W024: 0.9, W025: 0.88, W026: 0.8, W027: 1.2, W029: 1.1, W030: 1.9, W031: 1.22, W035: 1.7,
-  W036: 1.6, W038: 2.4, W040: 1.5, W041: 1.7, W042: 1.5, W043: 1.6, W044: 1.55, W045: 0.82, W046: 1.45, W049: 2, W050: 0.92, W052: 0.86, W054: 0.8, W055: 1.62, W057: 1.7, W059: 0.8, W060: 0.85 };
+  W036: 1.6, W038: 2.4, W040: 1.5, W041: 1.3, W042: 1.2, W043: 1.3, W044: 1.25, W045: 0.82, W046: 1.25, W049: 0.85, W050: 0.92, W052: 0.86, W054: 0.8, W055: 1.62, W057: 1.1, W059: 0.8, W060: 0.85 };
 for (const [id, k] of Object.entries(DUEL)) TABLE[id].duel = k;

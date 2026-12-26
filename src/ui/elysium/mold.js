@@ -6,7 +6,7 @@ import * as T from 'three';
 export const M = {
   paint: [0, 0.82, 0, 0], wood: [1, 0.55, 0, 0], metal: [2, 0.34, 1, 0], iron: [2, 0.6, 0.8, 0], brass: [2, 0.25, 1, 0], cloth: [3, 0.95, 0, 0], velvet: [3, 0.7, 0, 0], tile: [4, 0.18, 0, 0], concrete: [5, 0.9, 0, 0], screen: [6, 0.2, 0, 1.5],
   glow: [7, 0.4, 0, 3.2], soft: [7, 0.5, 0, 1.1], water: [8, 0.04, 0, 0.25], leaf: [9, 0.6, 0, 0], dance: [10, 0.12, 0, 1.5], brick: [11, 0.9, 0, 0], rug: [12, 1, 0, 0], gloss: [0, 0.16, 0, 0], glass: [13, 0.05, 0, 0.12], flame: [14, 1, 0, 3], rock: [15, 1, 0, 0],
-  plank: [16, 0.42, 0, 0], skin: [17, 0.55, 0, 0], hair: [18, 0.4, 0, 0], mirror: [19, 0.03, 1, 0], earth: [20, 1, 0, 0], plasma: [21, 0.2, 0, 2.6], snow: [20, 0.7, 0, 0]
+  plank: [16, 0.42, 0, 0], skin: [17, 0.55, 0, 0], hair: [18, 0.4, 0, 0], mirror: [19, 0.03, 1, 0], earth: [20, 1, 0, 0], plasma: [21, 0.2, 0, 2.6], snow: [20, 0.7, 0, 0], panel: [22, 0.46, 0, 0]
 };
 const tint = new Map();
 export function rgb(c) { let v = tint.get(c); if (!v) { const k = new T.Color(c); v = [k.r, k.g, k.b]; tint.set(c, v); } return v; }
@@ -16,8 +16,14 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 function chamfer(w, h, d, b) {
   const p = [], n = [], X = w / 2, Y = h / 2, Z = d / 2, x = X - b, y = Y - b, z = Z - b;
   const quad = (a, c, e, g, m) => { for (const v of [a, c, e, a, e, g]) { p.push(...v); n.push(...m); } }, r = Math.SQRT1_2, q = 1 / Math.sqrt(3);
+  // Une grande face est redécoupée, sinon l'ombre cuite à ses quatre coins la noircit en entier.
+  const cut = (l, m) => {
+    const len = (u, t) => Math.hypot(l[t][0] - l[u][0], l[t][1] - l[u][1], l[t][2] - l[u][2]), q = Math.max(len(0, 1), len(0, 3)) > 0.85 && Math.min(len(0, 1), len(0, 3)) > 0.24, i1 = q ? Math.min(14, Math.ceil(len(0, 1) / 0.5)) : 1, j1 = q ? Math.min(14, Math.ceil(len(0, 3) / 0.5)) : 1;
+    const at = (i, j) => [0, 1, 2].map(k => { const u = i / i1, t = j / j1; return (l[0][k] * (1 - u) + l[1][k] * u) * (1 - t) + (l[3][k] * (1 - u) + l[2][k] * u) * t; });
+    for (let i = 0; i < i1; i++) for (let j = 0; j < j1; j++) quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), m);
+  };
   for (const s of [1, -1]) {
-    const f = (l, m) => (s > 0 ? quad(...l, m) : quad(...l.slice().reverse(), m));
+    const f = (l, m) => (s > 0 ? cut(l, m) : cut(l.slice().reverse(), m));
     f([[-x, -y, s * Z], [x, -y, s * Z], [x, y, s * Z], [-x, y, s * Z]], [0, 0, s]); f([[s * X, -y, z], [s * X, -y, -z], [s * X, y, -z], [s * X, y, z]], [s, 0, 0]); f([[-x, s * Y, z], [x, s * Y, z], [x, s * Y, -z], [-x, s * Y, -z]], [0, s, 0]);
   }
   if (b > 0.001) for (const s of [1, -1]) for (const t of [1, -1]) {
@@ -57,7 +63,7 @@ export class Mold {
   ball(r, x, y, z, color, m, o = {}) { const n = o.seg ?? (r < 0.07 ? 7 : 14); return this.put(shape(`s${n}`, () => new T.SphereGeometry(1, n, Math.ceil(n * 0.7))), x, y, z, color, m, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
   ring(r, t, x, y, z, color, m, o = {}) { return this.put(shape(`t${r},${t},${o.arc ?? 7}`, () => new T.TorusGeometry(r, t, 7, 28, o.arc ?? Math.PI * 2)), x, y, z, color, m, o); }
   lathe(pts, x, y, z, color, m, o = {}) { return this.put(shape('l' + pts.join(), () => new T.LatheGeometry(pts.map(q => new T.Vector2(q[0], q[1])), o.seg ?? 16)), x, y, z, color, m, o); }
-  tube(pts, r, color, m, o = {}) { return this.put(shape(`u${r}` + pts.join(), () => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q)), !!o.closed), o.seg ?? Math.max(6, pts.length * 5), r, o.sides ?? 6)), 0, 0, 0, color, m, o); }
+  tube(pts, r, color, m, o = {}) { return this.put(shape(`u${r}` + pts.join(), () => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q)), !!o.closed), o.seg ?? Math.max(6, pts.length * 5), r, o.sides ?? 6)), 0, 0, 0, color, m, r < 0.05 ? { ...o, shade: 0 } : o); }
   fold(w, h, x, y, z, color, m, o = {}) { // tissu plissé
     const n = o.folds ?? Math.max(3, Math.round(w * 4)), a = o.deep ?? 0.05; return this.put(shape(`f${w.toFixed(2)},${h.toFixed(2)},${n},${a}`, () => { const g = new T.PlaneGeometry(w, h, n * 6, 4), q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin((q.getX(i) / w) * n * Math.PI * 2) * a * (1 + 0.25 * (0.5 - q.getY(i) / h))); g.computeVertexNormals(); return g; }), x, y, z, color, m, o);
   }

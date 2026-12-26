@@ -6,7 +6,7 @@ import { aimAt, horde, run } from './arsenal-outils.mjs';
 import { check } from './arsenal-scenes.mjs';
 
 const ids = Object.values(bible.weapons).flatMap(w => w.evolutions.map(e => e.id));
-test('180 évolutions, toutes reliées à leur arme et décrites', () => { assert.equal(ids.length, 180); for (const id of ids) { const e = EVOLUTIONS[id]; assert.ok(e && (e.stats || e.on || e.tune), id);
+test('240 évolutions, toutes reliées à leur arme et décrites', () => { assert.equal(ids.length, 240); for (const id of ids) { const e = EVOLUTIONS[id]; assert.ok(e && (e.stats || e.on || e.tune), id);
   assert.ok(e.name && e.text, id); if (e.tune) assert.ok(Object.keys(e.tune(weaponStats(e.weapon))).length, id); } });
 check(0);
 const fight = (weapon, evolution) => { const s = new Siege({ weapon, evolution }); s.startDay(); s.queue = []; s.left = 999; return s; };

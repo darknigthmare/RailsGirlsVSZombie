@@ -35,15 +35,15 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 
 ### Grand Siège, une taille et non un mode
 
-Sur la fiche de carte, « Taille » vaut Normale ou Grand Siège. Le Grand Siège n'a pas d'identifiant : c'est une autre version de la même carte, avec les règles du mode choisi. La tourelle roule en hauteur (rempart, viaduc, barrage, toit, falaise) et tire vers le bas sur une foule bien plus nombreuse, visible de loin. La taille normale reste celle par défaut et aucun de ses chiffres ne change. Les records sont tenus à part.
+Sur la fiche de carte, « Taille » vaut Normale ou Grand Siège. Le Grand Siège n'a pas d'identifiant : c'est une autre version de la même carte, avec les règles du mode choisi. La tourelle roule en hauteur (rempart, viaduc, barrage, toit, falaise) et tire vers le bas sur une foule bien plus nombreuse, visible de loin. La taille normale reste celle par défaut et aucun de ses chiffres ne change. Les records sont tenus à part. Le choix existe en Classic Siege, en Endless Survival, en Night Siege et en Daily Challenge. La campagne et les missions gardent leur propre terrain.
 
 Trois règles propres à la hauteur, chacune annoncée par un message, un repère et un son :
 
-1. **La pile.** Au pied d'un bastion, les infectés s'entassent. Assez nombreux, ils atteignent le chemin de ronde. Tuer ceux du bas fait retomber la pile.
+1. **La pile.** Sous une console, les infectés s'entassent. Assez nombreux, ils atteignent le générateur, puis le rail. Tuer ceux du bas fait retomber la pile.
 2. **La porte.** À partir du jour 2, une part de la foule vise la porte au pied du mur. Tombée, elle ouvre l'escalier : ils arrivent derrière le parapet.
-3. **Les échelles**, ou monte-charges selon la carte. Elles se dressent entre deux bastions et se détruisent au tir.
+3. **Les échelles**, ou monte-charges selon la carte. Elles se dressent entre deux consoles et se détruisent au tir.
 
-La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
+La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Aide à la visée : un tir qui passe à moins de 0,45 m d'un corps, sans rien toucher d'autre, compte au torse ; jamais sur un boss, jamais en taille normale. Au loin, les silhouettes sont jusqu'à 60 % plus grandes que nature, à l'image comme au tir. Une super-arme ouvre aussi une trouée dans la foule lointaine. Le boss est agrandi pour dépasser le mur de 3 m. Toutes les 15 secondes, il se hisse contre le mur et s'y agrippe 7 secondes, tête à hauteur de la tourelle : un message l'annonce, la prise ne blesse personne et c'est le moment de viser. Un boss long et bas se dresse contre le mur. Les volants réels arrivent par petits vols de 3 à 5. En Crise I et en dessous, les coups sur la pilote et sur le réseau sont allégés et la charge gagne 22 % ; ces aides s'effacent peu à peu jusqu'à la Crise IV, où les infectés ont aussi 90 % de vie en plus. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
 
 **Décor des modes.** Chaque mode, sauf Classic Siege, pose sur la carte un objet dont les voyants suivent la partie ([D113](17-decisions.md)) : `src/render/maps/stage/modes.js`, vérifié par `tests/maps-stage.test.mjs`. Aucun décor de DLC n'est commencé ([D114](17-decisions.md)).
 

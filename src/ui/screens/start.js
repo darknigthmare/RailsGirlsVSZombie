@@ -1,7 +1,8 @@
 // Démarrage : premier lancement, titre, menu principal, sauvegarde.
 import { h, raw, button, choice, download, embedded } from '../dom.js';
 import { t, num, setLang } from '../text.js';
-import { purse, head } from './common.js';
+import { purse, head, has } from './common.js';
+import { LINES, news, toTell } from '../../meta/specials.js';
 import { lookOf, standard, levelsFor } from '../look.js';
 import { meta } from '../meta.js';
 import { bible } from '../../sim/core.js';
@@ -51,12 +52,16 @@ export const title = {
 // Ce qu'on veut savoir de la recherche avant d'y descendre : en cours, puis achevé.
 function labs(ui) { const { RESEARCH = [], researchState } = meta('research'); if (!researchState) return t('menu.research.x', { n: 0 }); const all = RESEARCH.map(r => researchState(ui.app.profile, r.id).state), run = all.filter(s => s === 'active').length; return run ? t('menu.research.run', { n: run }) : t('menu.research.x', { n: all.filter(s => s === 'done').length }); }
 
-const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'market', 'wardrobe', 'creator', 'photo', 'codex', 'records', 'options', 'save'];
+// Vitrine : ce qui vient d'être gagné, sinon le compte.
+function shelf(ui) { const n = news(ui.app.profile).length, all = Object.values(LINES).flatMap(f => f()); return n ? t('menu.showcase.new', { n }) : t('menu.showcase.x', { n: all.filter(o => has(ui, o.kind, o.id)).length, m: all.length }); }
+const ENTRIES = ['campaign', 'modes', 'elysium', 'research', 'garage', 'showcase', 'market', 'wardrobe', 'creator', 'photo', 'codex', 'records', 'options', 'save'];
 export const menu = {
   id: 'menu', title: 'menu.title', cls: 'clear',
+  // Une annonce, une seule fois, pour ce qui a été gagné depuis la dernière visite.
+  enter(ui) { const l = toTell(ui.app.profile); if (l.length) ui.toast(t(l.length > 1 ? 'show.won.n' : 'show.won', { name: l[0].name, n: l.length }), 'good'); },
   view(ui, p) {
     const d = ui.app.profile.data, at = p.at ?? 'campaign', chapter = bible.chapters[Math.min(19, (d.campaign.chapter ?? 1) - 1)];
-    const more = { campaign: t('menu.campaign.x', { n: chapter.number, name: chapter.name }), modes: t('menu.modes.x'), elysium: t('menu.elysium.x', { n: d.evening.moments }), research: labs(ui), garage: t('menu.garage.x', { n: Object.keys(d.weapons).length }), wardrobe: t('menu.wardrobe.x', { n: d.costumes.length }), codex: t('menu.codex.x', { n: Object.keys(d.codex.infected).length }) };
+    const more = { campaign: t('menu.campaign.x', { n: chapter.number, name: chapter.name }), modes: t('menu.modes.x'), elysium: t('menu.elysium.x', { n: d.evening.moments }), research: labs(ui), garage: t('menu.garage.x', { n: Object.keys(d.weapons).length, m: Object.keys(bible.weapons).length }), wardrobe: t('menu.wardrobe.x', { n: d.costumes.filter(id => bible.costumes[id]).length }), showcase: shelf(ui), codex: t('menu.codex.x', { n: Object.keys(d.codex.infected).length }) };
     return h`<header class="head">${button('back', t('back'), { cls: 'back' })}<div class="grow"></div>${purse(ui)}</header><nav class="line" aria-label="${t('menu.title')}">
       ${ui.app.saved && button('resume', t('resume'), { cls: 'stop' })}${ENTRIES.map(k => h`<button class="stop" data-act="open" data-arg="${k}" data-hover="${k}" ${k === at ? h`aria-current="true" data-focus` : ''}><b>${t('menu.' + k)}</b><small>${more[k] ?? t(`menu.${k}.x`)}</small></button>`)}</nav>`;
   },

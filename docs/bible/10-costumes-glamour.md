@@ -121,6 +121,33 @@ Une horde a traversé des boutiques, des théâtres et des valises. On y retrouv
 
 Chances non testées, à régler en jeu.
 
+## Gagner les tenues Legends
+
+Une tenue Legends récompense un exploit avec son héroïne : la porter au niveau 20 et battre, avec elle, le boss qui lui répond ([D143](17-decisions.md)). Jamais en boutique, jamais dans un coffre, jamais portée par une autre.
+
+| Tenue | Nom | Héroïne | Boss |
+|---|---|---|---|
+| C301 | Dawn Ace | Ashley | B001 Executioner |
+| C302 | Last Rampart | Raven | B002 Warden |
+| C303 | Ghost Signal | Akira | B028 Colossus |
+| C304 | North Star Admiral | Victoria | B004 General |
+| C305 | Grand Forge | Elena | B021 Iron Corpse |
+| C306 | Crimson Silence | Jillian | B022 Lazarus |
+| C307 | Toxic Regent | Nyx | B014 Crocodile Alpha |
+| C308 | Caldera | Morgan | B007 Hydra |
+| C309 | White Vigil | Rebecca | B005 Patient Zero |
+| C310 | Golden Bolt | Sasha | B020 Worm |
+| C311 | Starlight Finale | Luna | B018 Hive Heart |
+| C312 | Scarlet Thorn | Scarlet | B016 Mother |
+| C313 | Clockwork Garden | Mei | B024 War Machine |
+| C314 | Rimebound | Freya | B012 Plague Bear |
+| C315 | Sirocco | Carmen | B011 Cerberus |
+| C316 | Astrolabe | Iris | B009 Regenerator Prime |
+| C317 | Comet Run | Bianca | B013 Raven King |
+| C318 | Ink Moon | Yuki | B003 Butcher |
+| C319 | Chrome Thunder | Roxanne | B010 Flesh Titan |
+| C320 | Plasma Heart | Aurora | B030 Omega |
+
 ## Signatures de la slice
 
 Quatre costumes, deux par pilote.
@@ -194,9 +221,9 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 
 ## Dressing et studio photo
 
-- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
+- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage. Le décor est une loge, glace et ampoules comprises ([D157](17-decisions.md)).
 - Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
-- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local. Chaque décor éclaire la scène à sa façon tant que la joueuse ne règle rien ([D155](17-decisions.md), [D157](17-decisions.md)).
 - La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
 - Une tenue gagnée s'essaie depuis l'écran de résultat.
 - La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.
