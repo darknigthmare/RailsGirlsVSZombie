@@ -9,9 +9,10 @@ L'archive ne conservait que les noms ; tous les effets ci-dessous sont écrits p
 - **Tirage** : 45/28/17/8/2 % au jour 1, vers 25/25/25/18/7 % au jour 10.
 - **Rangs** : l'effet indiqué s'ajoute à chaque rang. Une carte au rang maximal quitte le tirage.
 - **Additif, puis multiplicatif** : les cartes s'additionnent entre elles, puis multiplient les modules.
-- **Plafonds** : critique 75 %, cadence +150 %, recharge −70 %, résistance 80 %, remise 40 %.
+- **Plafonds** : critique 75 %, cadence +150 %, recharge −70 %, résistance 80 %, remise 40 %. Limit Break les relève tous de 10 points, remises des étals, des générateurs et des réparations comprises.
+- **Après la partie** : Efficient Craft baisse les prix de l'atelier jusqu'à la fin de la partie suivante. Scrap Collector et Research Bonus s'appliquent aux ressources gagnées ([D214](17-decisions.md)).
 - **Légendaires** : une de chaque, deux au plus par partie. Elles changent la façon de jouer et ont presque toutes un prix.
-- **Pas de choix mort** : une carte inutile avec l'équipement en cours ne sort pas. Au moins une des trois concerne l'arme équipée.
+- **Pas de choix mort** : une carte inutile avec l'équipement ou le mode en cours ne sort pas. Même règle pour les étals : pas de charge là où elle ne mène à aucun tir, pas de soin de générateur en Hardcore, pas de prime de boss quand le boss finit la partie, rien qui se paie au bilan en Boss Rush ([D213](17-decisions.md)). Au moins une des trois concerne l'arme équipée.
 - **Trace** : l'écran de choix montre l'effet avant/après et les fusions en cours.
 - **Vos cartes** : un écran, ouvert depuis la carte offerte, la boutique et la pause, montre les cartes tenues, leurs rangs, l'équipement et les fusions entamées avec le rang de chaque ingrédient. Le codex liste les 200 cartes et les dix fusions.
 - **Illustration** : un motif par famille et une paire de symboles propre à chaque carte. L'illustration glamour est facultative et sans effet : la pilote pose à côté des cartes, dans la tenue qu'elle porte, sur grand écran ([D91](17-decisions.md)).

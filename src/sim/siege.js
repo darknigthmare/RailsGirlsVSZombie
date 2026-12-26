@@ -62,12 +62,14 @@ export class Siege {
     if (hero) this.hero = hero; if (weapon) { this.weapon = weapon; this.evolution = more.evolution ?? null; }
     for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
-    this.base = weaponStats(this.weapon, this.evolution); if (this.grand) this.base = this.grand.tune(this.base); this.kit = HEROES[this.hero];
+    this.base = this.fit(weaponStats(this.weapon, this.evolution)); this.kit = HEROES[this.hero];
     this.fx.set('hero', this.kit.effects); this.fx.set('tuning', heroTuning(this.hero)); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;
   }
+  // Une arme montée : à l'échelle du terrain, puis de la plateforme.
+  fit(base) { if (this.grand) base = this.grand.tune(base); return PLATFORMS[this.platform]?.fit?.(base) ?? base; }
   // Effet temporaire, nommé : le relancer prolonge sa durée au lieu de l'empiler.
   buff(id, seconds, effect) { const old = this.timed.find(b => b.id === id); if (old) old.left = Math.max(old.left, seconds); else this.timed.push({ id, left: seconds, effect }); this.fx.set('timed', this.timed.map(b => b.effect)); }
 
@@ -143,7 +145,7 @@ export class Siege {
   buyStall(id) { const o = this.stalls.find(i => i.id === id && !i.sold); if (this.phase !== 'shop' || !o || o.useful?.(this) === false || !this.pay(o.price)) return false; o.sold = true; o.buy(this); this.emit('buy', { offer: o }); return true; }
   get canBuild() { return this.phase === 'shop' || this.phase === 'construction'; }
   freeSlots() { return this.map.slots.map((_, i) => i).filter(i => !this.gens.some(g => g.slot === i && g.hp > 0)); }
-  genPrice(id) { return GENERATORS[id] ? Math.round(GENERATORS[id].price * (1 + Math.max(-0.4, this.sum('shopPrice')))) : null; }
+  genPrice(id) { return GENERATORS[id] ? Math.round(GENERATORS[id].price * (1 + Math.max(-0.4 - this.cap, this.sum('shopPrice')))) : null; }
   build(id, slot = this.freeSlots()[0], turn = 0) {
     const price = this.genPrice(id);
     if (!this.canBuild || !this.rules.build || !price || !this.freeSlots().includes(slot) || !placement(this, id, slot, turn).ok || !this.pay(price)) return false;
@@ -155,7 +157,7 @@ export class Siege {
   sellPrice(gen) { return sellPrice(this, gen); }
   sellGen(gen) { return sellGen(this, gen); }
   // Jamais de résurrection : un générateur détruit se rachète.
-  get repairRate() { return data.repairCostPerPoint * (1 + Math.max(-0.4, this.sum('repairPrice'))); }
+  get repairRate() { return data.repairCostPerPoint * (1 + Math.max(-0.4 - this.cap, this.sum('repairPrice'))); }
   get repairCost() { return Math.ceil(this.gens.reduce((n, g) => n + (g.hp > 0 ? g.max - g.hp : 0), 0) * this.repairRate); }
   repair() {
     if (!this.canBuild || !this.rules.repair || this.credits <= 0) return false; const rate = this.repairRate;
@@ -306,7 +308,7 @@ export class Siege {
     const zoneFactor = zone === 'head' ? data.headshotMultiplier * (1 + this.sum('headMult', c)) : zone === 'weak' ? 2.5 : zone === 'torso' || zone === 'plate' ? 1 : 0.8;
     c.critical = this.combatRandom() < Math.min(0.75 + this.cap, this.sum('crit', c));
     c.value = damage * power * (main ? 1 + this.modules.power * data.modules.power.bonus : 1) * Math.max(0, 1 + this.sum('damage', c)) * zoneFactor * (c.critical ? 2 + this.sum('critDamage', c) : 1);
-    if (element) { const e = f.immune?.includes(element) ? 0 : 1 + this.sum('elementDamage', c) - (f.resist?.[element] ?? 0); c.value *= Math.max(0, e); }
+    if (element) { const free = this.sum('ignoreResist', c) > 0, e = !free && f.immune?.includes(element) ? 0 : 1 + this.sum('elementDamage', c) - (free ? 0 : f.resist?.[element] ?? 0); c.value *= Math.max(0, e); }
     this.fx.run('hit', c); BEHAVIOURS[f.id]?.hit?.(this, f, c); if (f.mutation) MUTATIONS[f.mutation].hit?.(this, f, c); if (f.boss) BOSSES[f.id].hit?.(this, f, c);
     // Plaque : absorbe 70 % jusqu'à rupture. f.plate en points, sur le torse ou une partie marquée 'plate'.
     if (f.plate > 0 && !(this.sum('ignorePlates') > 0) && (zone === 'plate' || zone === 'torso')) { const eaten = c.value * 0.7; f.plate -= eaten * (1 + this.sum('plateDamage', c)); c.value -= eaten; c.zone = 'plate'; if (f.plate <= 0) { f.plate = 0; this.emit('plateBreak', { foe: f, p }); } }

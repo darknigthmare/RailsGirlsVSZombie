@@ -30,6 +30,9 @@ void main(){
 }`;
 const FRAG = /* glsl */`
 #include <common>
+#ifndef WEAVE
+#define WEAVE 620.
+#endif
 varying vec3 vP,vN,vC,vQ,vV,vW;varying vec4 vM,vA;uniform float uTime,uBeat,uOn,uPick,uCalm;uniform vec4 uL[3],uBox;uniform vec3 uLC[3],uAmb,uWall,uSkyC;uniform sampler2D tMir;uniform mat4 uMir;uniform float uMirK,uFine;
 #ifdef ACTOR
 uniform float uBlush;uniform vec3 uRim;
@@ -57,10 +60,14 @@ void main(){
   }
   else if(kind<1.5){vec2 w=an.x>.6?vP.zy:an.y>.6?vP.xz:vP.xy;float rings=n2(vec2(w.x*2.2,w.y*26.)+gr*2.);col*=.72+.5*rings;h=rings*.35;rough+=(.5-rings)*.2;}
   else if(kind<2.5){float s=n2(uv*vec2(3.,90.));col*=.8+.35*s;float wear=smoothstep(.62,.8,gr);col=mix(col,col*vec3(.55,.42,.34),wear*.5);rough=clamp(rough+(s-.5)*.22+wear*.3,.08,1.);h=s*.12;}
-  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;
+  else if(kind<3.5){vec2 w=uv*WEAVE;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);
+    #ifdef ACTOR
+    vec2 wz=vQ.zy*WEAVE;t=mix(t,sin(wz.x)*sin(wz.y)*clamp(1.3-length(fwidth(wz))*.55,0.,1.),smoothstep(.35,.8,an.x));
+    #endif
+    float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;
     #ifdef ACTOR
     // Plis aux coudes, à la taille et aux genoux ; ombre entre les jambes et sous les bras ; ourlets.
-    float jo=exp(-abs(vQ.y-1.12)*17.)*step(.16,abs(vQ.x))+exp(-abs(vQ.y-.49)*13.)+.9*exp(-abs(vQ.y-.90)*15.)+.7*exp(-abs(vQ.y-1.09)*20.),fo=n2(vec2(vQ.y*44.+vQ.x*22.,vQ.z*16.+vQ.x*9.));h+=fo*jo*2.4;col*=1.-.34*min(jo,1.)*(1.-fo);
+    float jo=exp(-abs(vQ.y-1.12)*17.)*smoothstep(.13,.20,abs(vQ.x))+exp(-abs(vQ.y-.49)*13.)+.9*exp(-abs(vQ.y-.90)*15.)+.7*exp(-abs(vQ.y-1.09)*20.),fo=n2(vec2(vQ.y*44.+vQ.x*22.,vQ.z*16.+vQ.x*9.));h+=fo*jo*2.4;col*=1.-.34*min(jo,1.)*(1.-fo);
     col*=mix(1.,smoothstep(-.01,.075,abs(vQ.x)),.62*smoothstep(.88,.80,vQ.y));col*=1.-.4*smoothstep(.155,.135,abs(vQ.x))*smoothstep(.1,.17,abs(vQ.x))*step(1.1,vQ.y)*step(vQ.y,1.3)*step(vQ.z,.05);
     #endif
   }
@@ -128,4 +135,4 @@ void main(){
 const make = (defines, extra) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...SHARED, ...extra }, side: T.DoubleSide });
 // Une matière par salle ; toutes partagent le même programme.
 export const roomMatter = lights => make({ ROOM: '1.', DEEP: '1.' }, lights);
-export const actorMatter = lights => make({ ROOM: '1.', DEEP: '.5', ACTOR: '' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });
+export const actorMatter = lights => make({ ROOM: '1.', DEEP: '.5', ACTOR: '', WEAVE: '1500.' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });
