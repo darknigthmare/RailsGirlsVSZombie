@@ -273,12 +273,16 @@ export function syllables(text) { return text.split(/[^\p{L}'’]+/u).filter(Boo
 export const spoken = text => syllables(text) / 6.8 + 0.06 * (text.slice(0, -1).match(/[,.!?:…]/g) ?? []).length;
 
 // Une porte-parole retient ce qui a été dit : rien ne se répète avant 90 s, rien ne se dit par-dessus une alerte ou une autre réplique.
+// L'anglais (lines-en.js) se charge à la demande : speakEnglish(module) le met en service, speakEnglish(null) revient au français.
+let english = null; export const speakEnglish = book => { english = book; };
+const inTongue = (id, kind, text) => english?.LINES_EN[id]?.[SITUATIONS.indexOf(kind)]?.[LINES[id][kind].indexOf(text)] ?? text;
+export const radioLine = id => english?.LAST_HOPE_EN[id] ?? LAST_HOPE_LINES[id];
 export class Speaker {
   constructor(random = Math.random) { this.random = random; this.said = new Map(); this.until = -1; }
   say(hero, situation, now = performance.now() / 1000, alertUntil = -1) {
     const id = heroId(hero), kind = LINES[id][situation] ? situation : SAME[situation]; if (!kind || now < alertUntil || now < this.until) return null;
     const free = LINES[id][kind].filter(t => now - (this.said.get(id + t) ?? -1e9) >= 90); if (!free.length) return null;
-    const text = free[Math.floor(this.random() * free.length)], seconds = spoken(text); this.said.set(id + text, now); this.until = now + seconds + 0.3; return { hero: id, name: bible.heroes[id].name, situation: kind, text, seconds, start: now };
+    const own = free[Math.floor(this.random() * free.length)], text = inTongue(id, kind, own), seconds = spoken(text); this.said.set(id + own, now); this.until = now + seconds + 0.3; return { hero: id, name: bible.heroes[id].name, situation: kind, text, seconds, start: now };
   }
   cut(now) { this.until = Math.min(this.until, now); }
 }
@@ -306,4 +310,4 @@ export const LAST_HOPE_LINES = {
   H011: 'Luna. Je chante. Il ne chantera pas plus fort.', H012: 'Scarlet. La dette est payée, mesdames.', H013: 'Mei. Quatre-vingt-dix drones au rendez-vous.', H014: 'Freya. Radio ouverte. Je réponds, moi.', H015: 'Carmen. J’arrive, gardez-moi une voie !', H016: 'Iris. J’ai signé le début. Je signe la fin.', H017: 'Bianca. Ciel dégagé. Je reste en l’air.', H018: 'Yuki. Ce qui est brisé se répare.', H019: 'Roxanne. J’ai rien entendu de plus beau.', H020: 'Aurora. J’ai une préférence : que vous viviez.',
 };
 // Réplique numéro n d'un boss : dans l'ordre, puis en boucle. Rend null s'il ne parle pas.
-export function bossLine(id, n = 0) { const l = BOSS_LINES[id]; if (!l) return null; const text = l[((n % l.length) + l.length) % l.length]; return { boss: id, name: bible.bosses[id].name, text, seconds: Math.max(1.2, spoken(text)) }; }
+export function bossLine(id, n = 0) { const l = BOSS_LINES[id]; if (!l) return null; const k = ((n % l.length) + l.length) % l.length, text = english?.BOSS_EN[id]?.[k] ?? l[k]; return { boss: id, name: bible.bosses[id].name, text, seconds: Math.max(1.2, spoken(text)) }; }
