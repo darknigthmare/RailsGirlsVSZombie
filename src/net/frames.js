@@ -5,7 +5,7 @@ import { GENERATORS } from '../sim/generators.js';
 import { ORDERS } from '../sim/secondaries.js';
 import { encode, decode } from '../ui/journal.js';
 
-export const PROTOCOL = 2, MAX_PACKET = 8192, MAX_FRAMES = 120, MAX_ACTS = 4, WINDOW = 900, PHRASES = 10;
+export const PROTOCOL = 3, MAX_PACKET = 8192, MAX_FRAMES = 120, MAX_ACTS = 4, WINDOW = 900, PHRASES = 10;
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), one = (...l) => v => l.includes(v), stall = v => typeof v === 'string' && /^S\d{1,7}$/.test(v);
 const gen = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && int(v.$gen, 1, 1e7);
 // Actions permises et contrôle de chaque argument. Une action commençant par $ s'adresse à la séance : prête, tir final, pause, reprise, phrase toute faite.

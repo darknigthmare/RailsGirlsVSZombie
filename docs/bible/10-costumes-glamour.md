@@ -200,6 +200,47 @@ Sept noms de la V0.8 absents du registre C001–C300 et deux doublons sont ici r
 
 L1 est toujours présente et opaque. Aucune combinaison de pièces ne peut la retirer.
 
+### Ce que le jeu sait faire
+
+Les 300 tenues sont des recettes écrites : une ligne par tenue, ses six couleurs, puis ses pièces (`src/data/costumes.js`). Une couturière en code coupe chaque pièce sur le corps, sans modèle importé (`src/render/pilots`). Les six couleurs changent pour toutes. Quatorze matières existent : les douze ci-dessus, plus le velours et la fourrure. Chaque pièce porte la liste des niveaux où elle se voit ; la version Tactical ajoute une combinaison de dessous partout où l'étoffe manque.
+
+Chaque genre de pièce a sa place parmi les 24 emplacements ([D179](17-decisions.md)) :
+
+| Couche | Emplacements | Pièces |
+|---|---|---|
+| L1 | sous-couche haute, sous-couche basse | soutien-gorge, culotte, porte-jarretelles, combinaison de dessous (les deux). Le jeu complète toujours ce qui manque |
+| L2 | haut, bas, jupe | haut, chemise, corset ; pantalon, short, leggings ; jupe, traîne, tablier, pans. La combinaison prend haut et bas ; le body prend haut et sous-couche basse |
+| L3 | veste | veste, manteau, kimono, peignoir |
+| L4 | torse, épaules, bras, cuisses, jambes | plastron, plaque de ventre, gilet, harnais, bretelles, écharpe ; épaulettes, épaulières, manches ballon ; gantelets, manches, poignets, bracelets, brassard, câbles ; cuissards, bas, collants, holster, jarretière, sangles ; jambarts, jambières, genouillères |
+| L5 | tête, cheveux, lunettes, masque, oreilles, collier, gants, ceinture, chaussures, dos | coiffures de tête et bandeaux ; ruban, fleur ; lunettes, visière ; masque ; oreilles, boucles, casque audio ; cravate, foulard, col ; gants ; ceinture, chaînes, fourreau ; bottes, escarpins, sandales, baskets, geta ; cape, ailes, sac, réacteur, étui |
+| L6 | décoration | médailles, fourragère, emblème, roses, guirlande, liserés lumineux, drone |
+
+### Atelier de tenue
+
+Un onglet du dressing ([D180](17-decisions.md)). On part d'une tenue, on touche un emplacement, on choisit parmi les pièces des tenues que l'on possède, puis une matière. L'aperçu suit chaque geste. Les couleurs se règlent dans leur onglet. Un bouton rend la tenue d'origine, un autre annule le dernier geste. Les tenues composées se rangent avec les 20 enregistrées, avec un nom si l'on veut, et se partagent par un code court « DT1. ». Le code ne dit ni l'héroïne ni la coiffure. Un code qui cite une tenue non possédée s'essaie sans se porter, et l'écran dit laquelle manque.
+
+Une tenue Legends reste entière : ni départ, ni source de pièces.
+
+**Garanties** ([D181](17-decisions.md)), vérifiées sur toutes les poses possibles d'une pièce qui habille, puis sur 3 000 compositions longues :
+
+- la sous-couche est là, opaque, et sa matière ne se change pas ;
+- aux niveaux Glamour, Ecchi et Ecchi accentué, une composition couvre au moins autant, zone par zone (buste, ventre, dos, bassin, cuisses, jambes), qu'une des 300 tenues au même niveau. Hors contenu adulte, il faut aussi un vrai haut au niveau Glamour et un vrai bas à tous les niveaux : des collants n'en sont pas un ;
+- une pièce d'étoffe venue d'une tenue adulte rend la composition adulte : sans l'option, elle se montre en version Tactical. Des gants ou des oreilles n'y changent rien ;
+- la version Tactical couvre toujours ;
+- aucun effet sur la protection, le combat ou le score.
+
+**Ce qui ne va pas ensemble** ([D182](17-decisions.md)). Deux pièces voisines venues de tenues différentes se portent ensemble si une des 300 tenues les associe déjà, ou si l'essai en image est bon. Sinon le jeu refuse, d'une phrase. Le tableau complet est calculé par `refusals()` dans `src/render/pilots/compose.js` ; en résumé :
+
+| Pièce | Refuse notamment | Accepte |
+|---|---|---|
+| Veste | plastron, bretelles, gantelets, ailes, réacteur | gilet, corset, haut, cape |
+| Manteau | gilet, épaulières, cape, sac, short, tablier, jambarts | plastron, gantelets, pantalon, jupe |
+| Jupe | pantalon, short, cuissards | jambarts, genouillères, bas |
+| Pantalon | short, jupe, jambarts | cuissards, genouillères |
+| Plastron | veste, chemise, corset, gilet, body | manteau, haut, combinaison, cape |
+| Cape | manteau, chemise, harnais, réacteur | veste, plastron, épaulières |
+| Coiffure de tête | toute autre coiffure de tête, le plus souvent la visière | lunettes, sauf béret, calot et voile |
+
 ## Apparence et protection : deux inventaires
 
 Le profil de protection est invisible et indépendant du costume. On peut porter un maillot avec l'armure la plus lourde.
@@ -224,7 +265,7 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 ## Dressing et studio photo
 
 - Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage. Le décor est une loge, glace et ampoules comprises ([D157](17-decisions.md)).
-- Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
+- Filtres par collection, couleur, matière, niveau, source. Couleurs et matières se lisent dans la recette et les teintes de la tenue, pas dans son nom ; onze couleurs, Legends et tenues composées comprises ([D183](17-decisions.md)). Favoris, tenue aléatoire, 20 tenues enregistrées.
 - Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local. Chaque décor éclaire la scène à sa façon tant que la joueuse ne règle rien ([D155](17-decisions.md), [D157](17-decisions.md)).
 - La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
 - Une tenue gagnée s'essaie depuis l'écran de résultat.
