@@ -73,7 +73,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 |---|---|---|---|---|---|---|
 | W033 | Grenade Storm | 80/40/65 | Barillet de grenades | Carpet : 3 impacts en ligne | Sticky : colle aux cibles | Dud Recovery : ratés rendus |
 | W034 | Rocket Queen | 90/30/60 | Guidée au réticule | Crown : explosion +40 % | Leash : guidage serré | Royal Mint : triple = +30 crédits |
-| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : évite les générateurs |
+| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : fragments vers les menaces des générateurs |
 | W036 | Meteor Launcher | 95/20/55 | Tir en cloche | Impactor : cratère brûlant | Tidal : attire avant impact | Forecast : trajectoire affichée |
 | W037 | Shock Bomb | 65/45/85 | Impulsion électrique | Overvolt : dégâts sur implants ×2 | Blackout : étourdit 1,5 s | Grounding : protège un générateur 3 s |
 | W038 | Cryo Mortar | 60/35/90 | Zone glacée | Hailstorm : 4 impacts | Glacier : zone +50 % | Permafrost : +4 s |
@@ -168,6 +168,18 @@ Vingt armes de plus, une par héroïne ([D140](17-decisions.md)). Chacune descen
 | Aurora | W120 | W053 | Énergie | MIS040 Omega Archive | A4 |
 
 Elles se gagnent par l'histoire de l'héroïne, mission ou affinité, puis servent à toutes ([D141](17-decisions.md)). Elles ne se vendent pas, ne se tirent pas au sort dans les modes à arme imposée et ne comptent pas dans « L'arsenal entier ». Maîtrise, évolutions et peintures fonctionnent comme pour les autres.
+
+## Jouer autrement — *un conseil sur la fiche*
+
+Quelques armes ne se jouent pas comme une mitrailleuse. Leur fiche le dit en une phrase, au choix de l'arme et dans la bibliothèque.
+
+| Conseil | Armes |
+|---|---|
+| Arme courte, pleine force de près : laissez approcher, glissez en face de la menace | W041, W042, W043, W044, W046, W055, W108, W110, W111, W115 |
+| Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer | W023, W059 |
+| Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible | W053, W106 |
+
+**Portée de siège** ([D144](17-decisions.md)) : contre la horde, hors Grand Siège, une arme principale à flammes, à ondes, à nuage ou à arc dont la portée est inférieure à 25 m porte jusqu'à 25 m. Au-delà de sa portée, elle garde la moitié de sa force et ne repousse plus. Les fusils à pompe y gardent au moins 80 % de leur force, avec une gerbe presque deux fois plus serrée. Sans cela, un Cracheur restait hors d'atteinte de tout le rail. Une arme secondaire garde sa portée propre.
 
 ## Skins d'arme — *gagnés, jamais vendus*
 

@@ -5,6 +5,7 @@ import { ARMORS } from '../sim/armors.js';
 import { ORDERS, SUPPORTS, energyBudget } from '../sim/secondaries.js';
 import { EVOLUTIONS } from '../sim/weapons.js';
 import { validStep } from './frames.js';
+import { RULE } from '../sim/bosses/coop.js';
 import { VERSION, bytesOfPart } from '../ui/journal.js';
 
 const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), pick = (o, k, base) => (has(o, k) ? k : base);
@@ -16,7 +17,7 @@ export function cleanGear(g) {
 }
 export function cleanConfig(c) {
   const o = plain(c) ? c : {}; const seed = Number.isInteger(o.seed) && o.seed > 0 && o.seed <= 0xffffffff ? o.seed : 1;
-  return { seed, mode: MODE, crisis: has(data.crisis, String(o.crisis)) ? String(o.crisis) : 'I', map: pick(bible.maps, o.map, 'M001'), superweapon: pick(bible.supers, o.superweapon, 'SW01'), partner: null, shopLevel: SHOP, ...cleanGear(o), second: cleanGear(o.second) };
+  return { seed, mode: MODE, crisis: has(data.crisis, String(o.crisis)) ? String(o.crisis) : 'I', map: pick(bible.maps, o.map, 'M001'), superweapon: pick(bible.supers, o.superweapon, 'SW01'), partner: null, shopLevel: SHOP, ...(o.duties === RULE && { duties: RULE }), ...cleanGear(o), second: cleanGear(o.second) };
 }
 export const MAX_JOURNAL = 6_000_000, MAX_STEPS = 60 * 60 * 180;
 // Journal reçu pour resynchroniser : même forme que la reprise d'une partie, mais relu entièrement avant usage. Rend { text, config } ou null.

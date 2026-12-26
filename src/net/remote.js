@@ -4,6 +4,7 @@ import { Rtc } from './rtc.js';
 import { Overlay } from '../ui/mate.js';
 import { cleanGear } from './config.js';
 import { t } from '../ui/text.js';
+import { lookOut } from './look.js';
 
 const RUN = 'dead-siege-run', EDGES = ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb'], SWAPPED = ['advance', 'act', 'next', 'judge', 'pause', 'store', 'start', 'home', 'finish', 'watch'];
 export const gearOf = o => cleanGear({ hero: o.hero, weapon: o.weapon, evolution: o.evolution, platform: o.platform, armor: o.armor, support: o.support, secondaries: o.secondaries, copy: o.copy });
@@ -11,7 +12,7 @@ export class Remote {
   // status(nom, détail) prévient l'écran d'invitation. resume : partie locale à deux, déjà commencée, sur laquelle inviter.
   constructor(app, { host, status = () => {}, helper = null, resume = null }) {
     Object.assign(this, { app, host, status, helper, input: null, note: '', said: 0, last: performance.now() }); const o = app.options;
-    this.session = new Session({ host, gear: gearOf(o), config: { seed: 1 + Math.floor(Math.random() * 0xfffffffe), crisis: o.crisis, map: o.map, superweapon: o.superweapon }, sample: () => this.sample(), on: { start: (g, s) => this.begin(g, s), state: (k, d) => this.changed(k, d), act: (...a) => this.acted(...a), day: k => this.day(k), say: (s, n) => this.heard(s, n), pause: (s, on) => this.held(on), progress: v => this.status('replay', v), refused: w => this.status('refused', w) } });
+    this.session = new Session({ host, gear: gearOf(o), look: hero => lookOut(app.profile, hero), config: { seed: 1 + Math.floor(Math.random() * 0xfffffffe), crisis: o.crisis, map: o.map, superweapon: o.superweapon }, sample: () => this.sample(), on: { start: (g, s) => this.begin(g, s), state: (k, d) => this.changed(k, d), act: (...a) => this.acted(...a), day: k => this.day(k), say: (s, n) => this.heard(s, n), pause: (s, on) => this.held(on), progress: v => this.status('replay', v), refused: w => this.status('refused', w) } });
     if (resume) this.session.take(resume.game, resume.journal); this.timer = setInterval(() => this.keep(), 100);
   }
   link() { this.rtc?.close(); this.rtc = new Rtc(this.helper); const r = this.rtc; r.ready.then(() => { if (this.rtc === r) { this.session.attach(r); this.status('open'); } }); r.onlink = s => { if (this.rtc === r && s === 'failed') this.status('failed'); }; return r; }

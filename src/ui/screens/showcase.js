@@ -46,7 +46,7 @@ export const showcase = {
   },
   weapons(ui, p, o) {
     const w = GUNS()[o.id], b = GUNS()[o.base], own = has(ui, 'weapons', o.id), on = ui.app.options.weapon === o.id;
-    return h`<h2>${o.name}</h2><p class="note">${o.hero && t('show.of', { name: o.hero })}</p><p>${w.text}.</p>${this.gain(ui, 'weapons', o.id)}${own && button('equip', t(on ? 'equipped' : 'equip'), { arg: o.id, cls: 'go', off: on })}
+    return h`<h2>${o.name}</h2><p class="note">${o.hero && t('show.of', { name: o.hero })}</p><p>${w.text}.</p>${w.tip && h`<p class="note">${w.tip}.</p>`}${this.gain(ui, 'weapons', o.id)}${own && button('equip', t(on ? 'equipped' : 'equip'), { arg: o.id, cls: 'go', off: on })}
       ${b && h`<h3>${t('show.from', { name: b.name })}</h3>${versus(w, b)}<p class="note">${t('show.equal')}</p>${button('origin', t(p.origin ? 'show.seealt' : 'show.seebase', { name: p.origin ? o.name : b.name }), { cls: `ghost small ${p.origin ? 'on' : ''}` })}`}
       ${w.evolutions?.length > 0 && h`<h3>${t('load.evolution')}</h3><ul class="plain">${w.evolutions.map((e, i) => h`<li><b>${e.name}</b>, ${e.text}. <small>${t('mastery', { n: [5, 10, 15][i] })}</small></li>`)}</ul>`}`;
   },

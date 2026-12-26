@@ -136,14 +136,14 @@ class App {
   finish() { if (this.game.settled) return this.gains; this.game.settled = true; write(RUN, null); this.savedRun = undefined; try { this.game.assisted = assisted(options); this.gains = (meta('campaign').settle ?? ((p, g) => p.finish(g)))(this.profile, this.game) ?? {}; } catch (e) { console.error(e); this.gains = {}; } return this.gains; }
 
   // --- Reprise ----------------------------------------------------------------------------
-  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { write(RUN, null); this.savedRun = undefined; this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
+  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start({ quality: this.quality }); this.ui.close(); await progress(5, t('load.replay'));
     try {
       const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
-    } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
+    } catch (e) { console.warn('reprise', e); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.kept'), 'bad'); return false; }
   }
 
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }

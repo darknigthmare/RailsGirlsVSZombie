@@ -1521,7 +1521,8 @@
      "name": "Range Card",
      "text": "point faible affiché"
     }
-   ]
+   ],
+   "tip": "Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer"
   },
   "W024": {
    "id": "W024",
@@ -1831,7 +1832,7 @@
     {
      "id": "W035-E03",
      "name": "Sorting",
-     "text": "évite les générateurs"
+     "text": "fragments vers les menaces des générateurs"
     }
    ]
   },
@@ -1989,7 +1990,8 @@
      "name": "Pilot Light",
      "text": "−30 % chaleur"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W042": {
    "id": "W042",
@@ -2015,7 +2017,8 @@
      "name": "Fetch",
      "text": "crédits ramassés"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W043": {
    "id": "W043",
@@ -2041,7 +2044,8 @@
      "name": "Royal Pardon",
      "text": "pas de surchauffe à 1 cible"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W044": {
    "id": "W044",
@@ -2067,7 +2071,8 @@
      "name": "Ember",
      "text": "1 s de tir en surchauffe"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W045": {
    "id": "W045",
@@ -2119,7 +2124,8 @@
      "name": "Cauterize",
      "text": "pas de démembrés rampants"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W047": {
    "id": "W047",
@@ -2301,7 +2307,8 @@
      "name": "Snap",
      "text": "demi-charge efficace"
     }
-   ]
+   ],
+   "tip": "Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible"
   },
   "W054": {
    "id": "W054",
@@ -2353,7 +2360,8 @@
      "name": "Echo",
      "text": "l'onde revient"
     }
-   ]
+   ],
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W056": {
    "id": "W056",
@@ -2457,7 +2465,8 @@
      "name": "Precision Core",
      "text": "tête = recharge"
     }
-   ]
+   ],
+   "tip": "Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer"
   },
   "W060": {
    "id": "W060",
@@ -2669,7 +2678,8 @@
    "alt": true,
    "hero": "Jillian",
    "mission": "MIS022",
-   "affinity": 4
+   "affinity": 4,
+   "tip": "Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible"
   },
   "W107": {
    "id": "W107",
@@ -2731,7 +2741,8 @@
    "alt": true,
    "hero": "Morgan",
    "mission": "MIS029",
-   "affinity": 4
+   "affinity": 4,
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W109": {
    "id": "W109",
@@ -2793,7 +2804,8 @@
    "alt": true,
    "hero": "Sasha",
    "mission": "MIS021",
-   "affinity": 4
+   "affinity": 4,
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W111": {
    "id": "W111",
@@ -2824,7 +2836,8 @@
    "alt": true,
    "hero": "Luna",
    "mission": "MIS043",
-   "affinity": 4
+   "affinity": 4,
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W112": {
    "id": "W112",
@@ -2948,7 +2961,8 @@
    "alt": true,
    "hero": "Carmen",
    "mission": "MIS055",
-   "affinity": 4
+   "affinity": 4,
+   "tip": "Arme courte, pleine force de près : laissez approcher, glissez en face de la menace"
   },
   "W116": {
    "id": "W116",
@@ -5812,7 +5826,7 @@
    "name": "Merchant Contact",
    "family": "Économie",
    "rarity": "peu commune",
-   "text": "+1 étal demain",
+   "text": "+1 étal dès demain",
    "ranks": 2
   },
   "U161": {
@@ -10716,7 +10730,7 @@
    "name": "Mutation",
    "weight": "Majeur",
    "text": "Un quart des infectés mute",
-   "answer": "Voir page 06"
+   "answer": "Abattre les mutants en premier"
   },
   "EVH09": {
    "id": "EVH09",

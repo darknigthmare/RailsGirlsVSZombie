@@ -30,7 +30,7 @@ export const sameForm = (a, b) => JSON.stringify(cleanForm(a)) === JSON.stringif
 export const ORDER = 'taille jambes tete cou epaules cage ceinture hanches buste bras cuisses mollets machoire angle mentonLarge menton longueur pommettes joues arcade maturite nez nezLarge arete pointe nezHaut levres boucheHaut boucheLarge levresTrait cupidon coins levreBas ecart yeuxHaut inclinaison yeuxLarge ouverture ouvertureBas sommet cils irisLarge irisHaut pli paupiere cilsBas sourcilHaut sourcilPente sourcilEpais arche chute garniture fard blush degrade pointes'.split(' ');
 export const SHADES = 'peau racines longueurs meches iris reflet cils sourcils levres ongles'.split(' ');
 const PREFIX = 'DS1.', LONGEST = 160;
-const sum = bytes => { let c = 0xffff; for (const b of bytes) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff; } return c; };
+export const sum = bytes => { let c = 0xffff; for (const b of bytes) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff; } return c; };
 const mask = (list, has, size) => { const m = new Array(size).fill(0); list.forEach((id, i) => { if (has[id] !== undefined) m[i >> 3] |= 1 << (i & 7); }); return m; };
 export function toCode(hero, form) {
   const f = cleanForm(form) ?? { sliders: {}, colors: {}, recruit: null }, b = [f.recruit ? 1 : 0, heroNames.indexOf(hero), ...mask(ORDER, f.sliders, 8)]; for (const id of ORDER) if (f.sliders[id]) b.push(Math.round(f.sliders[id] * 100) + 100);

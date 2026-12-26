@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { Blueprint, around, assemble, move } from './blueprint.js';
 import { gem, heart } from './guns.js';
+import { Wakes } from './wakes.js';
 const R = Math.PI / 2, P = (base, accent, metal = 0x9aa1a9) => ({ base, accent, metal, pattern: 'uni' });
 // Rotors carénés : bras profilé, anneau à lèvre, trois haubans, moyeu, hélice à deux pales et feu de position.
 const rotors = (b, n, r, y = 0.05, role = 'dark', { size = 0.085, lamp = 'g:9ff5ff:2' } = {}) => around(n, r, (x, z, a) => {
@@ -39,13 +40,16 @@ export class Drones {
     const seen = new Set(); let n = 0;
     for (const d of list) {
       const id = d.uid ?? d.id ?? n, i0 = n++; seen.add(id); let i = this.items.get(id);
-      if (!i) { const kind = d.hero === 'H013' ? 'mei' : droneKind(d.kind ?? d.type ?? d.role), m = assemble(this.plan(kind), DRONE_MODELS[kind].paint); i = { m, g: m.group, x: d.x ?? pilot?.x ?? 0, y: 6, z: d.z ?? 0, phase: i0 * 1.7 }; i.g.position.set(i.x, i.y, i.z); i.g.scale.setScalar(1.35); this.scene.add(i.g); this.items.set(id, i); }
+      if (!i) { const kind = d.hero === 'H013' ? 'mei' : droneKind(d.kind ?? d.type ?? d.role), m = assemble(this.plan(kind), DRONE_MODELS[kind].paint); i = { m, g: m.group, sort: d.kind, x: d.x ?? pilot?.x ?? 0, y: 6, z: d.z ?? 0, phase: i0 * 1.7 }; i.g.position.set(i.x, i.y, i.z); i.g.scale.setScalar(1.35); this.scene.add(i.g); this.items.set(id, i); }
       // Une position absente se remplit : le drone tourne autour de la plateforme.
       const a = i.phase + t * 0.6, tx = d.x ?? (pilot?.x ?? 0) + Math.cos(a) * 1.9, ty = (d.y ?? (pilot?.y ?? 0) + 2.7) + Math.sin(t * 2.2 + i.phase) * 0.08, tz = d.z ?? (pilot?.z ?? 0) + Math.sin(a) * 1.1 - 0.4, q = Math.min(1, dt * 9), vx = tx - i.x, vz = tz - i.z; i.x += vx * q; i.y += (ty - i.y) * q; i.z += vz * q; i.g.position.set(i.x, i.y, i.z);
       const f = d.target ?? d.goal ?? null, yaw = f && f.x !== undefined ? Math.atan2(-(f.x - i.x), -(f.z - i.z)) : 0; i.g.rotation.y += Math.atan2(Math.sin(yaw - i.g.rotation.y), Math.cos(yaw - i.g.rotation.y)) * q; i.g.rotation.z = Math.max(-0.5, Math.min(0.5, -vx * 0.6)); i.g.rotation.x = Math.max(-0.4, Math.min(0.4, vz * 0.4));
       move(i.m, { t, dt, spin: 0, heat: 0, shotAge: 9, shots: 0, firing: 0, fire: 0, reload: 0, ammo: 1, kick: [0], form: 0 }); for (const p of i.m.moving) if (p.type === 'flap') p.node.rotation.z = Math.sin(t * 9 + i.phase) * 0.45 * p.index;
     }
+    // Vus de haut (Grand Siège), ils sont plus grands et portent un feu et un sillage.
+    if (list.some(d => d.y > 10)) this.wakes ??= new Wakes(this.scene); if (this.wakes) for (const i of this.items.values()) i.g.scale.setScalar(2.1);
     for (const [id, i] of this.items) if (!seen.has(id)) { this.scene.remove(i.g); this.items.delete(id); this.fx?.sparks(i.x, i.y, i.z, 8, 3); }
+    this.wakes?.update(this.items, t);
   }
-  dispose() { for (const i of this.items.values()) this.scene.remove(i.g); this.items.clear(); for (const p of this.plans.values()) p.dispose(); this.plans.clear(); }
+  dispose() { this.wakes?.dispose(); this.wakes = null; for (const i of this.items.values()) this.scene.remove(i.g); this.items.clear(); for (const p of this.plans.values()) p.dispose(); this.plans.clear(); }
 }

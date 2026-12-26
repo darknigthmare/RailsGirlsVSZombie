@@ -2,6 +2,20 @@
 // et l'échange sur place des textes déclarés dans src/sim (voir tables.js).
 const list = text => Object.fromEntries(text.trim().split('\n').map(l => l.split(' = ')));
 export const WORDS = list(`
+Panne locale = Local outage
+Défendez-le, il peut repartir = Defend it, it can restart
+Courant rétabli = Power restored
+Générateur affaibli = Generator weakened
+Pas de charge ce soir = No charge tonight
+Ravitaillement sauvé = Supplies saved
+À garder 20 s = Guard it for 20 s
+Caisse perdue = Crate lost
+Rail bloqué = Rail blocked
+Tirez sur l’épave = Shoot the wreck
+Rail dégagé = Rail cleared
+Épave = Wreck
+Projecteur allumé = Spotlight on
+Prime doublée = Double bounty
 Un bras sort de terre = An arm breaks the ground
 Que l’une l’abatte pendant que l’autre tient le boss. = One of you kills it while the other holds the boss.
 Mission gagnée ensemble = Mission won together
@@ -248,7 +262,7 @@ Réseau et pilote invincibles = Invincible grid and pilot
 Réseau présent = Grid present
 Réseau = Grid
 Mannequin de boss = Boss dummy
-Siège complet : météo, événements, bestiaire entier, super-arme au choix = Full siege: weather, events, whole bestiary, choice of super-weapon
+Siège complet : ciel qui compte, événements possibles chaque jour dès le 5, bestiaire entier = Full siege: weather that matters, events possible any day from day 5, whole bestiary
 Réglages = Settings
 Nombre de jours (0 : sans fin) = Number of days (0: endless)
 Durée d’une journée (s) = Length of a day (s)
@@ -378,16 +392,72 @@ Emplacement inconnu = Unknown slot
 Réservé à la campagne terminée = For a finished campaign only
 Emplacement occupé = Slot already taken
 Pas assez de place à côté = Not enough room beside it
+Réparation interdite : il ne servirait à rien = Repairs are forbidden: it would be useless
 Le rail doit rester libre = The rail must stay clear
 La horde n’aurait plus aucun chemin = The horde would have no path left
 Il se cache parmi les survivants. Attendez qu’il se découvre = It is hiding among the survivors. Wait until it shows itself
+Charger Judgment = Charge Judgment
+Tenir le plus longtemps possible = Hold for as long as you can
+Tenir jusqu’à l’aube = Hold until dawn
+Bac à sable : aucun objectif = Sandbox: no objective
+Trois objectifs de la semaine = Three objectives this week
+Évacuer les civils = Evacuate the civilians
+Rallumer tous les secteurs = Light every sector again
+Atteindre l’extraction = Reach the extraction point
+Détruire le barrage = Destroy the roadblock
+Marquer le plus de points en six jours = Score as many points as you can in six days
+Survivre à l’abordage = Survive the boarding
+Mesure en cours = Measuring
+Abattre les trois cibles = Bring down the three targets
+Le suivant approche = The next one is coming
+Stabiliser la contamination = Stabilise the contamination
+Survivre trente jours = Survive thirty days
+Protéger le réseau pendant que Last Hope charge = Protect the grid while Last Hope charges
+éliminations = kills
+quartiers sains = healthy districts
+Couvrir les convois = Cover the convoys
+Couvrir l’évacuation du centre-ville = Cover the downtown evacuation
+Couvrir les ambulances = Cover the ambulances
+Protéger ceux qui refusent de partir = Protect those who refuse to leave
+Récupérer les relais radio de la police = Recover the police radio relays
+Ouvrir les cellules où l’on frappe en rythme = Open the cells where someone knocks in rhythm
+Faire embarquer les passagers = Get the passengers on board
+Protéger les wagons du convoi = Protect the convoy’s carriages
+Suivre l’Aorte de balise en balise = Follow the Aorta from beacon to beacon
+Garder les pompes en marche = Keep the pumps running
+Sauver les archives = Save the archives
+Passer les nuits sans décharge du réacteur = Get through the nights without a reactor discharge
+Ouvrir les cinq laboratoires = Open the five laboratories
+Pirater les défenses de la base = Hack the base’s defences
+Rompre les amarres pour fermer le port = Break the moorings to close the port
+Mettre les habitants à l’abri = Get the residents to safety
+Trouver et brûler les foyers = Find and burn the nests
+Garder les lanternes allumées = Keep the lanterns lit
+Prendre la cryogénie = Take the cryogenics hall
+Suivre et couvrir le bus = Follow and cover the bus
+Observer sans abattre les paisibles = Observe without killing the peaceful ones
+Étudier le nœud sans le réveiller = Study the node without waking it
+Défendre l’abri des réfugiés = Defend the refugees’ shelter
+Carnets du premier laboratoire = Notebooks from the first laboratory
+Objet recherché = Wanted item
+Souvenir = Keepsake
+la pilote = the pilot
+le boss = the boss
+Nord-Ouest = North-West
+Nord-Est = North-East
+Sud-Ouest = South-West
+Sud-Est = South-East
 `);
 // Phrases composées : [modèle français, anglais].
 const FORMS = [
   [/^\+(\d+) crédits$/, '+$1 credits'],
   [/^Éliminer (\d+) infectés(?: à (plus|moins) de (\d+) m)?( sans une surchauffe)?( en roulant)?$/, (m, n, side, d, cool, roll) => `Take down ${n} infected${side ? (side === 'plus' ? ` from beyond ${d} m` : ` within ${d} m`) : ''}${cool ? ' without a single overheat' : ''}${roll ? ' while rolling' : ''}`],
   [/^(\d+) tirs mortels à la tête$/, '$1 lethal headshots'], [/^Atteindre un combo de (\d+)$/, 'Reach a combo of $1'], [/^Abattre (\d+) cibles lourdes$/, 'Bring down $1 heavy targets'],
-  [/^(\d+) éliminations par groupes de trois en deux secondes$/, '$1 kills in groups of three within two seconds'], [/^Franchir (\d+) balises$/, 'Pass $1 markers'], [/^Éviter (\d+) frappes$/, 'Dodge $1 strikes']
+  [/^(\d+) éliminations par groupes de trois en deux secondes$/, '$1 kills in groups of three within two seconds'], [/^Franchir (\d+) balises$/, 'Pass $1 markers'], [/^Éviter (\d+) frappes$/, 'Dodge $1 strikes'],
+  [/^Garder le dernier générateur allumé (\d+) jours$/, 'Keep the last generator lit for $1 days'], [/^Tenir la tempête : (\d+) mutations? en circulation$/, (m, n) => `Weather the storm: ${n} mutation${n > 1 ? 's' : ''} at large`],
+  [/^Défi du jour : (.+)$/, 'Daily challenge: $1'], [/^Rapporter : (.+)$/, (m, x) => `Bring back: ${word(x) ?? x}`], [/^Retourner sur les lieux avec (.+)$/, (m, x) => `Go back there with ${word(x) ?? x}`],
+  [/^Vague (\d+) : secteur (.+)$/, (m, n, x) => `Wave ${n}: ${word(x) ?? x} sector`], [/^(.+) : un groupe perdu$/, '$1: one group lost'], [/^(\d+) \/ (\d+) à l’abri$/, '$1 / $2 safe'], [/^(.+) : (\d+) \/ (\d+) tolérés$/, '$1: $2 / $3 allowed'],
+  [/^(\d+) générateurs? debout, (\d+) à garder$/, (m, n, k) => `${n} generator${n > 1 ? 's' : ''} standing, ${k} to keep`], [/^(?!Abattre )(.+) : (\d+) \/ (\d+)$/, (m, x, a, b) => `${word(x) ?? x}: ${a} / ${b}`], [/^(?:Abattre|Affronter) (.+)$/, (m, x) => `Bring down ${word(x) ?? x}`]
 ];
 export function word(fr) { if (WORDS[fr] !== undefined) return WORDS[fr]; for (const [r, en] of FORMS) if (r.test(fr)) return fr.replace(r, en); }
 
