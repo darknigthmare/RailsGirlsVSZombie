@@ -62,7 +62,7 @@ export const DAY_EVENTS = Object.fromEntries(Object.values(bible.dayEvents).map(
 // Tirage de la veille. Jour 5 : mineur. Jour 8 : majeur. Les autres jours, deux fois sur trois.
 export function rollDayEvent(s, day) {
   s.happening = null; const forced = s.rules.forcedEvent?.(day, s); if (forced !== undefined) return impose(s, forced);
-  if (day < 5 || day > s.lastDay) return null; const roll = s.weatherRandom(), kind = s.weatherRandom(), which = s.weatherRandom(), sky = bible.maps[s.map.id]?.weather ?? [];
+  if (day < 5 || day > s.lastDay || s.rules.calendar && !s.rules.calendar.includes(day)) return null; const roll = s.weatherRandom(), kind = s.weatherRandom(), which = s.weatherRandom(), sky = bible.maps[s.map.id]?.weather ?? [];
   if (day !== 5 && day !== 8 && roll > 0.66) return null; const major = day === 8 || (day !== 5 && kind < 0.4);
   const list = Object.values(DAY_EVENTS).filter(e => e.major === major && e.id !== s.dayEvent && (!e.sky || sky.includes(e.sky)));
   return impose(s, list[Math.floor(which * list.length)].id);

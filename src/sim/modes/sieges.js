@@ -15,8 +15,9 @@ const heroes = Object.values(bible.heroes).map(h => h.name);
 export function bossShop(s, credits) { s.clearField(); s.boss = null; s.credits += credits; s.report = { gained: 0, intact: s.gens.filter(g => g.hp >= g.max).length, kills: s.dayKills ?? 0, income: credits }; for (const g of s.gens) g.off = 0; s.pilot.hp = s.pilot.max; s.openShop(); return true; }
 
 export const MODE001 = {
-  options: [{ key: 'full', label: 'Siège complet : météo, événements, bestiaire entier, super-arme au choix', type: 'bool', value: false }],
-  rules: c => (c.full ? { ...WORLD, superCharge: 0 } : {})
+  options: [{ key: 'full', label: 'Siège complet : ciel qui compte, événements possibles chaque jour dès le 5, bestiaire entier', type: 'bool', value: false }],
+  // Le calendrier de la bible : un événement mineur au jour 5, un majeur au jour 8, rien les autres jours (D193). Le Grand Siège garde sa courbe ; calendar: false rejoue une partie enregistrée avant ce changement.
+  rules: c => (c.full ? { ...WORLD, superCharge: 0 } : c.scale || c.mission || c.calendar === false ? {} : { events: true, calendar: [5, 8] })
 };
 
 // Autant de jours que possible. Un boss tous les dix jours, un Titan tous les cinq.

@@ -2,6 +2,20 @@
 // et l'échange sur place des textes déclarés dans src/sim (voir tables.js).
 const list = text => Object.fromEntries(text.trim().split('\n').map(l => l.split(' = ')));
 export const WORDS = list(`
+Panne locale = Local outage
+Défendez-le, il peut repartir = Defend it, it can restart
+Courant rétabli = Power restored
+Générateur affaibli = Generator weakened
+Pas de charge ce soir = No charge tonight
+Ravitaillement sauvé = Supplies saved
+À garder 20 s = Guard it for 20 s
+Caisse perdue = Crate lost
+Rail bloqué = Rail blocked
+Tirez sur l’épave = Shoot the wreck
+Rail dégagé = Rail cleared
+Épave = Wreck
+Projecteur allumé = Spotlight on
+Prime doublée = Double bounty
 La porte = The gate
 Au pied du mur : tenez-la, ou ils prendront l’escalier. = At the foot of the wall: hold it, or they take the stairs.
 Une marée se lève = A tide is rising
@@ -244,7 +258,7 @@ Réseau et pilote invincibles = Invincible grid and pilot
 Réseau présent = Grid present
 Réseau = Grid
 Mannequin de boss = Boss dummy
-Siège complet : météo, événements, bestiaire entier, super-arme au choix = Full siege: weather, events, whole bestiary, choice of super-weapon
+Siège complet : ciel qui compte, événements possibles chaque jour dès le 5, bestiaire entier = Full siege: weather that matters, events possible any day from day 5, whole bestiary
 Réglages = Settings
 Nombre de jours (0 : sans fin) = Number of days (0: endless)
 Durée d’une journée (s) = Length of a day (s)

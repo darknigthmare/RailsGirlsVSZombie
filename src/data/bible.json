@@ -10729,8 +10729,8 @@
    "id": "EVH08",
    "name": "Mutation",
    "weight": "Majeur",
-   "text": "Un quart des infectés mute",
-   "answer": "Voir page 06"
+   "text": "Un quart des infectés mute (page 06)",
+   "answer": "Abattre les mutants en premier"
   },
   "EVH09": {
    "id": "EVH09",

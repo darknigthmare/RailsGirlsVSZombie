@@ -666,7 +666,7 @@ EVH04|Elite reinforcement|One elite, bounty ×2|Save your ammo
 EVH05|Rain|Electricity +25%, fire −25%|Change element
 EVH06|Blackout|Night, glowing eyes|Aim for the eyes
 EVH07|Supply drop|A crate to guard for 20 s|+200 credits
-EVH08|Mutation|A quarter of the infected mutate|See page 06
+EVH08|Mutation|A quarter of the infected mutate|Drop the mutants first
 EVH09|Blocked rail|Half the rail cut for 25 s|Shoot the wreck
 EVH10|Lull|−30% threat, −30% income|Build
 `;
