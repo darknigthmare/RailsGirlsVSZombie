@@ -8,6 +8,7 @@ import { TROPHIES } from './trophies.js';
 import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
 import { cleanForm, cleanLooks } from './form.js';
+import { cleanShelf, costumeOf, isSkin, skinFits, suits } from './specials.js';
 
 const KEY = 'dead-siege-profile';
 export const VERSION = 2;
@@ -17,7 +18,7 @@ export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], skins: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
   research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
@@ -44,10 +45,12 @@ const whole = (v, a, b) => clamp(Math.round(Number.isFinite(v) ? v : a), a, b), 
 // Remet chaque valeur dans ses bornes et écarte les identifiants inconnus.
 export function repair(d) {
   for (const k of Object.keys(d.resources)) d.resources[k] = bible.resources[k] ? whole(d.resources[k], 0, 1e9) : 0;
-  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume]) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; h.form = cleanForm(h.form); if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
-  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] ? w.paint : null }; }
+  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !suits(name, h.costume)) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; h.form = cleanForm(h.form); if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
+  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] || (isSkin(w.paint) && skinFits(id)) ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
-  for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
+  const worn = d.costumes.filter(id => typeof id === 'string' && costumeOf(id));
+  for (const k of ['platforms', 'supers', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
+  d.costumes = [...new Set([...BASE.costumes, ...worn])]; d.skins = [...new Set(d.skins.filter(isSkin))]; if (d.showcase !== undefined) d.showcase = cleanShelf(d.showcase);
   if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks);
   d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
