@@ -116,6 +116,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D137 | Métal des armes | Canons noirs | Canon tourné avec colliers et bandes dans les couleurs de l'arme, métaux distincts, usure dans la teinte. Plateformes : tôle larmée au sol, liseré et chevrons dans la seconde couleur | Le canon occupe la moitié de l'écran de tir | À confirmer |
 | D138 | Tir des alternatives | Non dit | Une nature de tir par arme, jamais partagée avec les soixante autres | On reconnaît l'arme au tir seul | À confirmer |
 | D139 | Suites des alternatives | Non dit | La simulation nomme la suite, l'image la dessine ; une suite inconnue ne montre rien | Règles et image avancent séparément | À confirmer |
+| D145 | Tenues spéciales des héroïnes | 300 costumes, aucun au-delà | Collection « Legends », C301 à C320, une par héroïne, comptée à part des 300 | Le registre reste stable ; ces tenues récompensent un exploit | À confirmer |
+| D146 | Niveau des tenues Legends | Quatre niveaux par tenue | Une seule version, couverte, identique à tous les niveaux | Le spectacle vient de la silhouette et de la lumière, pas de la peau | À confirmer |
+| D147 | Matières animées | Aucune étoffe ne bouge seule | Six motifs lents réservés aux Legends : veines, constellation, courant, givre, brasier, nacre | Distinctifs sans gêner la lecture du combat ni les joueurs photosensibles | À confirmer |
+| D148 | Rendu des pilotes | Aplats, un reflet par matière | Diffusion sous la peau, liseré de Fresnel, cheveux anisotropes, relief d'étoffe et de couture, métal qui reflète l'horizon | Visible dès la qualité Basse, sans appel de dessin de plus | À confirmer |
+| D149 | Carrure et menton | Épaules rondes, menton en retrait | Deltoïde plus fin, biceps et avant-bras dessinés, menton avancé et arrondi pour toutes | Bras en tube et menton pointu de trois quarts | À confirmer |
 
 ## Ce que cette édition a inventé
 
