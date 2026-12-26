@@ -45,7 +45,7 @@ tools/qa/       partie jouée dans un vrai navigateur, captures
 ## Simulation
 
 - Pas fixe de 60 Hz, quatre pas de rattrapage au plus par image, interpolation au rendu.
-- IA à 20 Hz de près, 5 Hz au loin.
+- Tous les ennemis sont calculés à 60 Hz, près ou loin ([D209](17-decisions.md)). Unreal pourra espacer les calculs au loin.
 - Aléa à graine, un flux par système (horde, boutique, butin, météo, cosmétique). Même graine + mêmes entrées = même partie sur une même version.
 - Chaos anime débris, tissus et corps. Il ne décide jamais d'un dégât.
 - Événements typés : `Fire`, `Hit`, `Damage`, `ArmorBreak`, `LimbDetach`, `Death`, `Reward`, `GeneratorDown`, `WeatherChange`, `DayEnd`. Une récompense par mort, jamais plus.

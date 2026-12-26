@@ -150,6 +150,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D170 | Vie des salles d'Elysium | Cinq attitudes pour tout le monde, mains vides | Chaque salle a ses activités : au garage on répare, à la cantine on mange, au salon on boit et on lit. L'objet de l'activité vient dans la main. Une ombre douce ancre chaque personne au sol | Des gens qui font quelque chose font vivre un lieu mieux que des meubles | À confirmer |
 | D171 | Lumière des salles d'Elysium | Lampes, halos en points, sol peint d'un reflet calculé | Air éclairé autour de chaque lampe, bord avant assombri, vrai reflet plan de la seule salle regardée dès la qualité Moyenne. La Basse garde l'ombre de contact et le bord assombri, sans air éclairé ni reflet | De la profondeur, et une image propre sur une machine modeste | À confirmer |
 | D172 | Présentation d'une arme alternative | Un message « équipée » | La pilote de l'arme la présente d'une phrase, toujours la même, quand on l'équipe dans l'équipement, le garage ou la vitrine, quelle que soit celle qui la porte | Une arme signée mérite la voix de celle qui l'a signée | À confirmer |
+| D209 | Fréquence de calcul des ennemis | 20 Hz de près, 5 Hz au loin | 60 Hz pour tous dans la version web | Le jeu tient déjà ainsi ; espacer les calculs changerait les parties sauvegardées, le jeu à deux et l'équilibre, sans rien montrer de plus | À confirmer |
 
 ## Ce que cette édition a inventé
 
