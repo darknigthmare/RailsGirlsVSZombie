@@ -111,6 +111,10 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D127 | Expressions | 24 en jeu, 60 au studio, sans liste | 24 expressions de jeu, plus 36 nuances réservées au studio | Les nuances ne se lisent pas de loin | À confirmer |
 | D128 | Tenue à la tourelle | Bras tendus, jambes droites | Elle fléchit et s'appuie, coudes pliés ; la tête précède le canon de 0,1 s | Le poids de l'arme se voit, les mains restent sur les poignées | À confirmer |
 | D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. Le moteur existe, l'écran reste à faire | Chaque curseur retenu change quelque chose de visible | À confirmer |
+| D140 | Armes alternatives | 60 armes, une par silhouette | Vingt de plus, W101 à W120, une par héroïne : autre façon de tirer, même règle de dégâts nominaux. Aucun chiffre des 60 ne change | De la variété sans course à la puissance | À confirmer |
+| D141 | Obtenir une arme alternative | Armes vendues par Vincent | Mission de l'héroïne ou affinité A4, puis utilisable par toutes. Ni vente, ni achat, ni tirage au sort ; hors des épreuves de Turret Mastery et du trophée « L'arsenal entier » | Les parties et records existants restent identiques | À confirmer |
+| D142 | Skins d'arme | 340 peintures | Quarante skins en plus, gagnés par des exploits listés page 05. Apparence seule, aucune monnaie | Chaque exploit garde une trace visible | À confirmer |
+| D143 | Gagner les tenues Legends | Non dit | Niveau 20 et victoire contre un boss précis, avec l'héroïne concernée | Un exploit personnel, le même effort pour les vingt | À confirmer |
 
 ## Ce que cette édition a inventé
 

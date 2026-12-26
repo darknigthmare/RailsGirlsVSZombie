@@ -2484,6 +2484,626 @@
      "text": "soutien"
     }
    ]
+  },
+  "W101": {
+   "id": "W101",
+   "name": "Showstopper",
+   "family": "Mitrailleuses",
+   "power": 55,
+   "rate": 70,
+   "control": 72,
+   "text": "Bandes de couleurs : chaque dixième balle rebondit vers la tête la plus proche",
+   "evolutions": [
+    {
+     "id": "W101-E01",
+     "name": "Grand Finale",
+     "text": "rebond toutes les 5 balles"
+    },
+    {
+     "id": "W101-E02",
+     "name": "Spotlight",
+     "text": "le rebond marque et ralentit"
+    },
+    {
+     "id": "W101-E03",
+     "name": "Curtain Call",
+     "text": "mort par rebond = 6 balles rendues"
+    }
+   ],
+   "base": "W001",
+   "alt": true,
+   "hero": "Ashley",
+   "mission": "MIS008",
+   "affinity": 4
+  },
+  "W102": {
+   "id": "W102",
+   "name": "Requiem",
+   "family": "Précision",
+   "power": 75,
+   "rate": 38,
+   "control": 95,
+   "text": "Carreaux silencieux qui clouent, puis reviennent en traversant la cible",
+   "evolutions": [
+    {
+     "id": "W102-E01",
+     "name": "Dies Irae",
+     "text": "retour +60 %"
+    },
+    {
+     "id": "W102-E02",
+     "name": "Long Rest",
+     "text": "cloue 2 s"
+    },
+    {
+     "id": "W102-E03",
+     "name": "Last Rites",
+     "text": "mort au retour = carreau rendu"
+    }
+   ],
+   "base": "W024",
+   "alt": true,
+   "hero": "Raven",
+   "mission": "MIS013",
+   "affinity": 4
+  },
+  "W103": {
+   "id": "W103",
+   "name": "Drone Swarm",
+   "family": "Énergie",
+   "power": 60,
+   "rate": 60,
+   "control": 75,
+   "text": "Drones guidés par le réticule, trois piqûres chacun, à relancer",
+   "evolutions": [
+    {
+     "id": "W103-E01",
+     "name": "Hornets",
+     "text": "une quatrième piqûre"
+    },
+    {
+     "id": "W103-E02",
+     "name": "Jamming",
+     "text": "coupe les capacités"
+    },
+    {
+     "id": "W103-E03",
+     "name": "Homecoming",
+     "text": "drone rentré = −4 de chaleur"
+    }
+   ],
+   "base": "W048",
+   "alt": true,
+   "hero": "Akira",
+   "mission": "MIS032",
+   "affinity": 4
+  },
+  "W104": {
+   "id": "W104",
+   "name": "Royal Battery",
+   "family": "Canons",
+   "power": 88,
+   "rate": 38,
+   "control": 70,
+   "text": "Trois obus posés d'avance sur le sol, tirés d'une seule salve",
+   "evolutions": [
+    {
+     "id": "W104-E01",
+     "name": "Coronation",
+     "text": "un quatrième obus au centre"
+    },
+    {
+     "id": "W104-E02",
+     "name": "Royal Decree",
+     "text": "les marques ralentissent"
+    },
+    {
+     "id": "W104-E03",
+     "name": "Court Budget",
+     "text": "3 morts = 1 obus rendu"
+    }
+   ],
+   "base": "W015",
+   "alt": true,
+   "hero": "Victoria",
+   "mission": "MIS011",
+   "affinity": 4
+  },
+  "W105": {
+   "id": "W105",
+   "name": "Rivet Gun",
+   "family": "Mitrailleuses",
+   "power": 70,
+   "rate": 55,
+   "control": 70,
+   "text": "Les rivets s'empilent, le quatrième fait tout sauter",
+   "evolutions": [
+    {
+     "id": "W105-E01",
+     "name": "Red Hot",
+     "text": "saute au troisième"
+    },
+    {
+     "id": "W105-E02",
+     "name": "Bolted Down",
+     "text": "chaque rivet ralentit"
+    },
+    {
+     "id": "W105-E03",
+     "name": "Scrapper",
+     "text": "l'éclat arrache 60 points de plaque"
+    }
+   ],
+   "base": "W004",
+   "alt": true,
+   "hero": "Elena",
+   "mission": "MIS058",
+   "affinity": 4
+  },
+  "W106": {
+   "id": "W106",
+   "name": "Silent Verdict",
+   "family": "Précision",
+   "power": 82,
+   "rate": 25,
+   "control": 96,
+   "text": "Tir chargé, +40 % sur une cible qui ne vous a pas vue",
+   "evolutions": [
+    {
+     "id": "W106-E01",
+     "name": "Death Sentence",
+     "text": "+80 % au lieu de 40"
+    },
+    {
+     "id": "W106-E02",
+     "name": "Gag Order",
+     "text": "les voisins perdent leur cible"
+    },
+    {
+     "id": "W106-E03",
+     "name": "Closed Case",
+     "text": "cible surprise tuée = balle rendue"
+    }
+   ],
+   "base": "W021",
+   "alt": true,
+   "hero": "Jillian",
+   "mission": "MIS022",
+   "affinity": 4
+  },
+  "W107": {
+   "id": "W107",
+   "name": "Acid Rain",
+   "family": "Expérimentales",
+   "power": 65,
+   "rate": 60,
+   "control": 60,
+   "text": "Jet en cloche ; la flaque ronge l'armure",
+   "evolutions": [
+    {
+     "id": "W107-E01",
+     "name": "Vitriol",
+     "text": "flaque deux fois plus forte"
+    },
+    {
+     "id": "W107-E02",
+     "name": "Quagmire",
+     "text": "la flaque ralentit"
+    },
+    {
+     "id": "W107-E03",
+     "name": "Etching",
+     "text": "+50 % de ferraille"
+    }
+   ],
+   "base": "W056",
+   "alt": true,
+   "hero": "Nyx",
+   "mission": "MIS025",
+   "affinity": 4
+  },
+  "W108": {
+   "id": "W108",
+   "name": "Backdraft",
+   "family": "Thermiques",
+   "power": 78,
+   "rate": 50,
+   "control": 55,
+   "text": "Aspire le feu alentour, puis le rend en un souffle",
+   "evolutions": [
+    {
+     "id": "W108-E01",
+     "name": "Flashover",
+     "text": "le feu avalé compte double"
+    },
+    {
+     "id": "W108-E02",
+     "name": "Vacuum",
+     "text": "attire et avale les tirs ennemis"
+    },
+    {
+     "id": "W108-E03",
+     "name": "Cold Room",
+     "text": "chaque feu avalé refroidit"
+    }
+   ],
+   "base": "W041",
+   "alt": true,
+   "hero": "Morgan",
+   "mission": "MIS029",
+   "affinity": 4
+  },
+  "W109": {
+   "id": "W109",
+   "name": "Lifeline",
+   "family": "Énergie",
+   "power": 50,
+   "rate": 75,
+   "control": 90,
+   "text": "Rayon qui s'accroche : blesse un infecté, répare un générateur de 4 PV/s",
+   "evolutions": [
+    {
+     "id": "W109-E01",
+     "name": "Defibrillator",
+     "text": "décharge toutes les 2 s"
+    },
+    {
+     "id": "W109-E02",
+     "name": "Tourniquet",
+     "text": "ralentit la cible"
+    },
+    {
+     "id": "W109-E03",
+     "name": "Triage",
+     "text": "chaque mort soigne le générateur le plus abîmé"
+    }
+   ],
+   "base": "W047",
+   "alt": true,
+   "hero": "Rebecca",
+   "mission": "MIS006",
+   "affinity": 4
+  },
+  "W110": {
+   "id": "W110",
+   "name": "Thunder Fist",
+   "family": "Énergie",
+   "power": 78,
+   "rate": 48,
+   "control": 75,
+   "text": "Arc court qui grossit à chaque coup au même rythme",
+   "evolutions": [
+    {
+     "id": "W110-E01",
+     "name": "Knockout",
+     "text": "le dixième coup frappe triple"
+    },
+    {
+     "id": "W110-E02",
+     "name": "Body Blow",
+     "text": "étourdit et repousse"
+    },
+    {
+     "id": "W110-E03",
+     "name": "Second Wind",
+     "text": "la série survit à une pause"
+    }
+   ],
+   "base": "W049",
+   "alt": true,
+   "hero": "Sasha",
+   "mission": "MIS021",
+   "affinity": 4
+  },
+  "W111": {
+   "id": "W111",
+   "name": "Encore",
+   "family": "Expérimentales",
+   "power": 65,
+   "rate": 50,
+   "control": 70,
+   "text": "Trois ondes en éventail, +30 % sur le temps",
+   "evolutions": [
+    {
+     "id": "W111-E01",
+     "name": "High Note",
+     "text": "+60 % sur le temps"
+    },
+    {
+     "id": "W111-E02",
+     "name": "Crowd Wave",
+     "text": "sur le temps, repousse et ralentit"
+    },
+    {
+     "id": "W111-E03",
+     "name": "Ovation",
+     "text": "sur le temps, aucune chaleur"
+    }
+   ],
+   "base": "W055",
+   "alt": true,
+   "hero": "Luna",
+   "mission": "MIS043",
+   "affinity": 4
+  },
+  "W112": {
+   "id": "W112",
+   "name": "Blood Rose",
+   "family": "Précision",
+   "power": 78,
+   "rate": 42,
+   "control": 90,
+   "text": "Des épines marquent ; tirer sur une marque les fait toutes éclore",
+   "evolutions": [
+    {
+     "id": "W112-E01",
+     "name": "Full Bloom",
+     "text": "éclosion +50 %"
+    },
+    {
+     "id": "W112-E02",
+     "name": "Briar",
+     "text": "une marque ralentit"
+    },
+    {
+     "id": "W112-E03",
+     "name": "Nectar",
+     "text": "mort par éclosion = balle rendue"
+    }
+   ],
+   "base": "W025",
+   "alt": true,
+   "hero": "Scarlet",
+   "mission": "MIS049",
+   "affinity": 4
+  },
+  "W113": {
+   "id": "W113",
+   "name": "Rail Layer",
+   "family": "Lanceurs",
+   "power": 76,
+   "rate": 32,
+   "control": 70,
+   "text": "Quatre mines en ligne, déclenchées dans l'ordre",
+   "evolutions": [
+    {
+     "id": "W113-E01",
+     "name": "Long Track",
+     "text": "six mines"
+    },
+    {
+     "id": "W113-E02",
+     "name": "Derailment",
+     "text": "étourdit"
+    },
+    {
+     "id": "W113-E03",
+     "name": "Recall Notice",
+     "text": "ligne intacte = tir rendu"
+    }
+   ],
+   "base": "W037",
+   "alt": true,
+   "hero": "Mei",
+   "mission": "MIS037",
+   "affinity": 4
+  },
+  "W114": {
+   "id": "W114",
+   "name": "Valkyrie Spear",
+   "family": "Canons",
+   "power": 72,
+   "rate": 38,
+   "control": 85,
+   "text": "Lance de glace qui revient et frappe deux fois",
+   "evolutions": [
+    {
+     "id": "W114-E01",
+     "name": "Ragnarok",
+     "text": "retour +60 %"
+    },
+    {
+     "id": "W114-E02",
+     "name": "Rime Trail",
+     "text": "laisse une traînée de givre"
+    },
+    {
+     "id": "W114-E03",
+     "name": "Ever Hand",
+     "text": "lance rattrapée = −12 de chaleur"
+    }
+   ],
+   "base": "W017",
+   "alt": true,
+   "hero": "Freya",
+   "mission": "MIS052",
+   "affinity": 4
+  },
+  "W115": {
+   "id": "W115",
+   "name": "Sandstorm",
+   "family": "Fusils à pompe",
+   "power": 62,
+   "rate": 48,
+   "control": 60,
+   "text": "Nuage de grenaille qui ralentit et repousse",
+   "evolutions": [
+    {
+     "id": "W115-E01",
+     "name": "Glass Storm",
+     "text": "deux morsures de plus"
+    },
+    {
+     "id": "W115-E02",
+     "name": "Dust Devil",
+     "text": "aveugle et pousse plus fort"
+    },
+    {
+     "id": "W115-E03",
+     "name": "Mirage",
+     "text": "avale les tirs ennemis"
+    }
+   ],
+   "base": "W027",
+   "alt": true,
+   "hero": "Carmen",
+   "mission": "MIS055",
+   "affinity": 4
+  },
+  "W116": {
+   "id": "W116",
+   "name": "Sample Collector",
+   "family": "Expérimentales",
+   "power": 60,
+   "rate": 62,
+   "control": 85,
+   "text": "Seringues : chaque piqûre ajoute 3 % de dégâts contre l'espèce, 30 % au plus",
+   "evolutions": [
+    {
+     "id": "W116-E01",
+     "name": "Full Spectrum",
+     "text": "jusqu'à 55 %"
+    },
+    {
+     "id": "W116-E02",
+     "name": "Sedative",
+     "text": "endort le pas"
+    },
+    {
+     "id": "W116-E03",
+     "name": "Field Notes",
+     "text": "élite tuée = échantillon"
+    }
+   ],
+   "base": "W058",
+   "alt": true,
+   "hero": "Iris",
+   "mission": "MIS035",
+   "affinity": 4
+  },
+  "W117": {
+   "id": "W117",
+   "name": "Air Strike",
+   "family": "Lanceurs",
+   "power": 84,
+   "rate": 20,
+   "control": 75,
+   "text": "Désigne une ligne ; un passage l'arrose",
+   "evolutions": [
+    {
+     "id": "W117-E01",
+     "name": "Second Pass",
+     "text": "un passage de retour"
+    },
+    {
+     "id": "W117-E02",
+     "name": "Low Flight",
+     "text": "le souffle étourdit et repousse"
+    },
+    {
+     "id": "W117-E03",
+     "name": "Supply Drop",
+     "text": "4 morts en un passage = 30 crédits"
+    }
+   ],
+   "base": "W034",
+   "alt": true,
+   "hero": "Bianca",
+   "mission": "MIS017",
+   "affinity": 4
+  },
+  "W118": {
+   "id": "W118",
+   "name": "Thousand Blades",
+   "family": "Précision",
+   "power": 76,
+   "rate": 45,
+   "control": 88,
+   "text": "Cinq lames en éventail qui pivotent dans l'air vers le réticule",
+   "evolutions": [
+    {
+     "id": "W118-E01",
+     "name": "Thousand Cuts",
+     "text": "deux lames de plus"
+    },
+    {
+     "id": "W118-E02",
+     "name": "Mirror Step",
+     "text": "chaque lame choisit sa cible"
+    },
+    {
+     "id": "W118-E03",
+     "name": "Silk Thread",
+     "text": "volée perdue = tir rendu"
+    }
+   ],
+   "base": "W022",
+   "alt": true,
+   "hero": "Yuki",
+   "mission": "MIS046",
+   "affinity": 4
+  },
+  "W119": {
+   "id": "W119",
+   "name": "Wall of Sound",
+   "family": "Fusils à pompe",
+   "power": 72,
+   "rate": 33,
+   "control": 60,
+   "text": "Mur de son qui avance, traverse tout et repousse",
+   "evolutions": [
+    {
+     "id": "W119-E01",
+     "name": "Distortion",
+     "text": "plaques ×2,5"
+    },
+    {
+     "id": "W119-E02",
+     "name": "Feedback",
+     "text": "le mur revient"
+    },
+    {
+     "id": "W119-E03",
+     "name": "Noise Gate",
+     "text": "arrête les projectiles"
+    }
+   ],
+   "base": "W028",
+   "alt": true,
+   "hero": "Roxanne",
+   "mission": "MIS002",
+   "affinity": 4
+  },
+  "W120": {
+   "id": "W120",
+   "name": "Prism",
+   "family": "Énergie",
+   "power": 74,
+   "rate": 60,
+   "control": 90,
+   "text": "Rayon qui pose des cristaux et se sépare sur chacun",
+   "evolutions": [
+    {
+     "id": "W120-E01",
+     "name": "Rainbow",
+     "text": "cinq cristaux"
+    },
+    {
+     "id": "W120-E02",
+     "name": "Refraction",
+     "text": "les éclats ralentissent"
+    },
+    {
+     "id": "W120-E03",
+     "name": "Solar Cell",
+     "text": "chaque cristal refroidit l'arme"
+    }
+   ],
+   "base": "W053",
+   "alt": true,
+   "hero": "Aurora",
+   "mission": "MIS040",
+   "affinity": 4
   }
  },
  "platforms": {
@@ -2746,6 +3366,370 @@
    "speed": 7,
    "text": "Change de profil entre deux journées",
    "drawback": "Fin de campagne, normalisée en défi"
+  }
+ },
+ "skins": {
+  "SK01": {
+   "id": "SK01",
+   "name": "Dragon de braise",
+   "family": "Dragon",
+   "feat": "Vaincre 5 boss différents"
+  },
+  "SK02": {
+   "id": "SK02",
+   "name": "Dragon de jade",
+   "family": "Dragon",
+   "feat": "Vaincre 15 boss différents"
+  },
+  "SK03": {
+   "id": "SK03",
+   "name": "Dragon d’ivoire",
+   "family": "Dragon",
+   "feat": "Vaincre 25 boss différents"
+  },
+  "SK04": {
+   "id": "SK04",
+   "name": "Dragon de tempête",
+   "family": "Dragon",
+   "feat": "Gagner un Boss Rush"
+  },
+  "SK05": {
+   "id": "SK05",
+   "name": "Rosace de rubis",
+   "family": "Vitrail",
+   "feat": "Terminer le chapitre 5"
+  },
+  "SK06": {
+   "id": "SK06",
+   "name": "Nef de saphir",
+   "family": "Vitrail",
+   "feat": "Terminer le chapitre 10"
+  },
+  "SK07": {
+   "id": "SK07",
+   "name": "Moisson dorée",
+   "family": "Vitrail",
+   "feat": "Terminer le chapitre 15"
+  },
+  "SK08": {
+   "id": "SK08",
+   "name": "Jardin d’hiver",
+   "family": "Vitrail",
+   "feat": "Terminer la campagne"
+  },
+  "SK09": {
+   "id": "SK09",
+   "name": "Banquise",
+   "family": "Glace",
+   "feat": "Maîtrise 10 de W017"
+  },
+  "SK10": {
+   "id": "SK10",
+   "name": "Aurore boréale",
+   "family": "Glace",
+   "feat": "Maîtrise 10 de W051"
+  },
+  "SK11": {
+   "id": "SK11",
+   "name": "Glacier noir",
+   "family": "Glace",
+   "feat": "Maîtrise 10 de W038"
+  },
+  "SK12": {
+   "id": "SK12",
+   "name": "Givre rose",
+   "family": "Glace",
+   "feat": "Maîtrise 10 de W030"
+  },
+  "SK13": {
+   "id": "SK13",
+   "name": "Récif vif",
+   "family": "Corail",
+   "feat": "Gagner 5 défis de mini-jeu"
+  },
+  "SK14": {
+   "id": "SK14",
+   "name": "Lagon",
+   "family": "Corail",
+   "feat": "Gagner 15 défis de mini-jeu"
+  },
+  "SK15": {
+   "id": "SK15",
+   "name": "Abysse",
+   "family": "Corail",
+   "feat": "Gagner 30 défis de mini-jeu"
+  },
+  "SK16": {
+   "id": "SK16",
+   "name": "Nacre rose",
+   "family": "Corail",
+   "feat": "Gagner un défi dans chacun des 12 mini-jeux"
+  },
+  "SK17": {
+   "id": "SK17",
+   "name": "Reine de cœur",
+   "family": "Orfèvre",
+   "feat": "Affinité A3 avec 1 héroïne"
+  },
+  "SK18": {
+   "id": "SK18",
+   "name": "Argent et turquoise",
+   "family": "Orfèvre",
+   "feat": "Affinité A3 avec 5 héroïnes"
+  },
+  "SK19": {
+   "id": "SK19",
+   "name": "Cuivre émaillé",
+   "family": "Orfèvre",
+   "feat": "Affinité A3 avec 10 héroïnes"
+  },
+  "SK20": {
+   "id": "SK20",
+   "name": "Or noir",
+   "family": "Orfèvre",
+   "feat": "Affinité A3 avec 20 héroïnes"
+  },
+  "SK21": {
+   "id": "SK21",
+   "name": "Encre et papier",
+   "family": "Manga",
+   "feat": "Combo de 50"
+  },
+  "SK22": {
+   "id": "SK22",
+   "name": "Pop citron",
+   "family": "Manga",
+   "feat": "Combo de 100"
+  },
+  "SK23": {
+   "id": "SK23",
+   "name": "Planche bleue",
+   "family": "Manga",
+   "feat": "Combo de 200"
+  },
+  "SK24": {
+   "id": "SK24",
+   "name": "Chapitre rose",
+   "family": "Manga",
+   "feat": "Score de 100"
+  },
+  "SK25": {
+   "id": "SK25",
+   "name": "Rouille mère",
+   "family": "Rouille vivante",
+   "feat": "5 000 éliminations"
+  },
+  "SK26": {
+   "id": "SK26",
+   "name": "Vert-de-gris",
+   "family": "Rouille vivante",
+   "feat": "20 000 éliminations"
+  },
+  "SK27": {
+   "id": "SK27",
+   "name": "Lichen",
+   "family": "Rouille vivante",
+   "feat": "50 000 éliminations"
+  },
+  "SK28": {
+   "id": "SK28",
+   "name": "Braise dormante",
+   "family": "Rouille vivante",
+   "feat": "Gagner un Grand Siège"
+  },
+  "SK29": {
+   "id": "SK29",
+   "name": "Enseigne cyan",
+   "family": "Néon",
+   "feat": "Gagner un Night Siege"
+  },
+  "SK30": {
+   "id": "SK30",
+   "name": "Rose de quai",
+   "family": "Néon",
+   "feat": "Gagner un Last Generator"
+  },
+  "SK31": {
+   "id": "SK31",
+   "name": "Ambre nocturne",
+   "family": "Néon",
+   "feat": "Gagner un Blackout"
+  },
+  "SK32": {
+   "id": "SK32",
+   "name": "Vert d’arcade",
+   "family": "Néon",
+   "feat": "Gagner un Apocalypse Marathon"
+  },
+  "SK33": {
+   "id": "SK33",
+   "name": "Reliquaire",
+   "family": "Os",
+   "feat": "Gagner en Crise II"
+  },
+  "SK34": {
+   "id": "SK34",
+   "name": "Os noirci",
+   "family": "Os",
+   "feat": "Gagner en Crise III"
+  },
+  "SK35": {
+   "id": "SK35",
+   "name": "Bélier",
+   "family": "Os",
+   "feat": "Gagner en Crise IV"
+  },
+  "SK36": {
+   "id": "SK36",
+   "name": "Os de lune",
+   "family": "Os",
+   "feat": "Gagner un Hardcore"
+  },
+  "SK37": {
+   "id": "SK37",
+   "name": "Astrolabe de laiton",
+   "family": "Astrolabe",
+   "feat": "Réunir 30 archives"
+  },
+  "SK38": {
+   "id": "SK38",
+   "name": "Planisphère de nuit",
+   "family": "Astrolabe",
+   "feat": "Abattre 40 espèces"
+  },
+  "SK39": {
+   "id": "SK39",
+   "name": "Horloge lunaire",
+   "family": "Astrolabe",
+   "feat": "Réunir 90 archives"
+  },
+  "SK40": {
+   "id": "SK40",
+   "name": "Soleil de cuivre",
+   "family": "Astrolabe",
+   "feat": "Abattre 80 espèces"
+  }
+ },
+ "legends": {
+  "C301": {
+   "id": "C301",
+   "name": "Dawn Ace",
+   "hero": "Ashley",
+   "boss": "B001"
+  },
+  "C302": {
+   "id": "C302",
+   "name": "Last Rampart",
+   "hero": "Raven",
+   "boss": "B002"
+  },
+  "C303": {
+   "id": "C303",
+   "name": "Ghost Signal",
+   "hero": "Akira",
+   "boss": "B028"
+  },
+  "C304": {
+   "id": "C304",
+   "name": "North Star Admiral",
+   "hero": "Victoria",
+   "boss": "B004"
+  },
+  "C305": {
+   "id": "C305",
+   "name": "Grand Forge",
+   "hero": "Elena",
+   "boss": "B021"
+  },
+  "C306": {
+   "id": "C306",
+   "name": "Crimson Silence",
+   "hero": "Jillian",
+   "boss": "B022"
+  },
+  "C307": {
+   "id": "C307",
+   "name": "Toxic Regent",
+   "hero": "Nyx",
+   "boss": "B014"
+  },
+  "C308": {
+   "id": "C308",
+   "name": "Caldera",
+   "hero": "Morgan",
+   "boss": "B007"
+  },
+  "C309": {
+   "id": "C309",
+   "name": "White Vigil",
+   "hero": "Rebecca",
+   "boss": "B005"
+  },
+  "C310": {
+   "id": "C310",
+   "name": "Golden Bolt",
+   "hero": "Sasha",
+   "boss": "B020"
+  },
+  "C311": {
+   "id": "C311",
+   "name": "Starlight Finale",
+   "hero": "Luna",
+   "boss": "B018"
+  },
+  "C312": {
+   "id": "C312",
+   "name": "Scarlet Thorn",
+   "hero": "Scarlet",
+   "boss": "B016"
+  },
+  "C313": {
+   "id": "C313",
+   "name": "Clockwork Garden",
+   "hero": "Mei",
+   "boss": "B024"
+  },
+  "C314": {
+   "id": "C314",
+   "name": "Rimebound",
+   "hero": "Freya",
+   "boss": "B012"
+  },
+  "C315": {
+   "id": "C315",
+   "name": "Sirocco",
+   "hero": "Carmen",
+   "boss": "B011"
+  },
+  "C316": {
+   "id": "C316",
+   "name": "Astrolabe",
+   "hero": "Iris",
+   "boss": "B009"
+  },
+  "C317": {
+   "id": "C317",
+   "name": "Comet Run",
+   "hero": "Bianca",
+   "boss": "B013"
+  },
+  "C318": {
+   "id": "C318",
+   "name": "Ink Moon",
+   "hero": "Yuki",
+   "boss": "B003"
+  },
+  "C319": {
+   "id": "C319",
+   "name": "Chrome Thunder",
+   "hero": "Roxanne",
+   "boss": "B010"
+  },
+  "C320": {
+   "id": "C320",
+   "name": "Plasma Heart",
+   "hero": "Aurora",
+   "boss": "B030"
   }
  },
  "infected": {

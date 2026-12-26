@@ -5,6 +5,7 @@ import { startReputation, factionGain, factionRule } from './factions.js';
 import { settleResearch, researchGain, researchXp, researchById } from './research.js';
 import { prestigePaint, paintById, LIVERIES } from './paints.js';
 import { TROPHIES } from './trophies.js';
+import { dueFeats } from './feats.js';
 import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
 
@@ -16,7 +17,7 @@ export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
   research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
@@ -43,11 +44,11 @@ const whole = (v, a, b) => clamp(Math.round(Number.isFinite(v) ? v : a), a, b), 
 // Remet chaque valeur dans ses bornes et écarte les identifiants inconnus.
 export function repair(d) {
   for (const k of Object.keys(d.resources)) d.resources[k] = bible.resources[k] ? whole(d.resources[k], 0, 1e9) : 0;
-  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume]) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
-  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] ? w.paint : null }; }
+  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume] && !(bible.legends[h.costume]?.hero === name && d.legends.includes(h.costume))) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
+  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] || (id !== 'W060' && bible.skins[w.paint] && d.skins.includes(w.paint)) ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
-  d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
+  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
   for (const f of Object.keys(d.factions)) { if (!bible.factions[f]) delete d.factions[f]; else d.factions[f] = whole(d.factions[f], -100, 100); }
@@ -97,7 +98,7 @@ export class Profile {
   reset() { keep('avant', this.export()); this.data = blank(); this.notice = null; this.save(); }
 
   // --- Possessions ------------------------------------------------------------------------------------------
-  // kind : heroes, weapons, platforms, supers, costumes, hair, armors, paints, liveries, beauty, furniture, secrets.
+  // kind : heroes, weapons, platforms, supers, costumes, hair, armors, paints, liveries, beauty, furniture, secrets, skins, legends.
   has(kind, id) { const c = this.data[kind]; return Array.isArray(c) ? c.includes(id) : kind === 'heroes' ? !!c[id]?.unlocked : !!c?.[id]; }
   unlock(kind, id) {
     if (this.has(kind, id)) return false; const c = this.data[kind];
@@ -107,10 +108,11 @@ export class Profile {
   canPay(cost) { return Object.entries(cost).every(([k, v]) => v >= 0 && this.data.resources[k] >= v); }
   pay(cost) { if (!this.canPay(cost)) return false; for (const [k, v] of Object.entries(cost)) this.data.resources[k] -= v; this.save(); return true; }
   grant(gain) { for (const [k, v] of Object.entries(gain)) if (bible.resources[k] && Number.isFinite(v)) this.data.resources[k] = Math.max(0, this.data.resources[k] + Math.round(v)); this.save(); }
-  // Remet tout ce dont la condition est remplie : tenues, super-armes, livrées, trophées, armes secrètes. Sans effet si rien n'est dû.
+  // Remet tout ce dont la condition est remplie : tenues, super-armes, armes alternatives, livrées, trophées, armes secrètes, skins et tenues Legends. Sans effet si rien n'est dû.
   collect(game) {
     const list = claimable(this); for (const o of list) this.unlock(o.kind, o.id);
     for (const l of LIVERIES) if (!this.has('liveries', l.id) && this.liveryDue(l)) { this.unlock('liveries', l.id); list.push({ kind: 'liveries', id: l.id, name: l.name, reason: l.source.text }); }
+    for (const f of dueFeats(this)) { this.unlock(f.kind, f.id); list.push(f); }
     for (const s of SECRET_WEAPONS) if (!this.has('secrets', s.id) && s.test(this, game)) { this.unlock('secrets', s.id); list.push({ kind: 'secrets', id: s.id, name: s.name, reason: s.text }); }
     for (const t of TROPHIES) if (!this.data.trophies.includes(t.id) && t.test(this, game)) { this.data.trophies.push(t.id); list.push({ kind: 'trophies', id: t.id, name: t.name, reason: t.text }); }
     if (list.length) this.save(); return list;
