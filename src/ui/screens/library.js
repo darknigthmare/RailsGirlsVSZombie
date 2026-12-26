@@ -16,7 +16,7 @@ import { art, fusionArt } from '../cardart.js';
 import { saying } from '../said.js';
 import { DATES, ANSWERS, THEME } from '../../data/elysium/monde.js';
 
-const side = () => ({ left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 320 : innerWidth * 0.3 });
+const side = () => ({ left: Math.min(560, innerWidth * (innerHeight <= 520 ? 0.46 : 0.42)), right: innerWidth > 1100 ? 320 : innerWidth * 0.3 });
 const count = (list, f) => list.filter(f).length;
 
 // --- Garage ----------------------------------------------------------------------------------
@@ -25,7 +25,7 @@ const KINDS = { weapon: 'weapons', platform: 'platforms', armor: 'armors', super
 const showDetail = () => { const el = globalThis.document?.querySelector?.('.screen.sides > .right'); if (document.documentElement.dataset.big !== undefined && el?.offsetTop > innerHeight * 0.8) el.scrollIntoView({ block: 'start' }); };
 export const garage = {
   id: 'garage', title: 'menu.garage', cls: 'sides',
-  stage(ui, p) { const o = ui.app.options, weapon = p.tab === 'weapon' || p.tab === 'paint' ? p.id?.weapon ?? o.weapon : o.weapon, own = ui.app.profile.data.weapons[weapon], close = ['weapon', 'paint'].includes(p.tab ?? 'weapon'); return { kind: 'turret', set: 'garage', margin: side(), viewKey: 'garage' + close, view: close ? { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 } : { yaw: 2.5, pitch: 0.2, dist: 5.6, y: 1.1, fov: 36 }, platform: (p.tab === 'platform' && p.id?.platform) || o.platform, weapon, evolution: weapon === o.weapon ? o.evolution : null, paint: p.id?.paint ?? own?.paint, livery: p.id?.livery ?? ui.app.profile.data.livery }; },
+  stage(ui, p) { const o = ui.app.options, weapon = p.tab === 'weapon' || p.tab === 'paint' ? p.id?.weapon ?? o.weapon : o.weapon, own = ui.app.profile.data.weapons[weapon], close = ['weapon', 'paint'].includes(p.tab ?? 'weapon'); return { kind: 'turret', set: 'garage', alone: close, margin: side(), viewKey: 'garage' + close, view: close ? { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 } : { yaw: 2.5, pitch: 0.2, dist: 5.6, y: 1.1, fov: 36 }, platform: (p.tab === 'platform' && p.id?.platform) || o.platform, weapon, evolution: weapon === o.weapon ? o.evolution : null, paint: p.id?.paint ?? own?.paint, livery: p.id?.livery ?? ui.app.profile.data.livery }; },
   view(ui, p) {
     const tab = p.tab ??= 'weapon', o = ui.app.options, eco = meta('economy'), d = ui.app.profile.data, more = eco.PAINTS ? [['paint', t('garage.paint'), `${d.paints?.length ?? 0} / ${eco.PAINTS.length}`], ['livery', t('garage.livery'), `${d.liveries?.length ?? 0} / ${eco.LIVERIES.length}`]] : [];
     const list = Object.entries(KINDS).map(([k, kind]) => [k, t('load.' + k), `${count(Object.keys(bible[kind]), id => has(ui, kind, id))} / ${Object.keys(bible[kind]).length}`]).concat(more);
@@ -70,7 +70,7 @@ export const codex = {
   id: 'codex', title: 'menu.codex', cls: 'sides',
   stage(ui, p) {
     const tab = p.tab ?? 'infected', id = p.id?.[tab], m = side(), known = ui.app.profile.data.codex; if (tab === 'infected' || tab === 'bosses') { const k = id ?? this.first(ui, tab); return !k || !(known[tab][k] || known.lost[k]) || phobia(k, ui.app.options) ? { kind: 'none', set: 'lab', margin: m } : { kind: 'creature', set: 'lab', margin: m, id: k, viewKey: k }; }
-    if (tab === 'weapons') return { kind: 'turret', set: 'garage', margin: m, viewKey: 'codexw', view: { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 }, platform: 'T001', weapon: id ?? 'W001' }; if (tab === 'heroes') { const n = id ?? 'Ashley'; return { kind: 'pilot', set: 'dock', margin: m, viewKey: 'codexh', view: { yaw: 0.3, pitch: 0.03, dist: 4.2, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; } return { kind: 'none', set: 'library', margin: m };
+    if (tab === 'weapons') return { kind: 'turret', set: 'garage', alone: true, margin: m, viewKey: 'codexw', view: { yaw: 2.4, pitch: 0.16, dist: 3.4, y: 1.5, fov: 34 }, platform: 'T001', weapon: id ?? 'W001' }; if (tab === 'heroes') { const n = id ?? 'Ashley'; return { kind: 'pilot', set: 'dock', margin: m, viewKey: 'codexh', view: { yaw: 0.3, pitch: 0.03, dist: 4.2, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; } return { kind: 'none', set: 'library', margin: m };
   },
   first: (ui, tab) => Object.keys(bible[tab]).find(k => ui.app.profile.data.codex[tab][k] || (tab === 'bosses' && ui.app.profile.data.codex.lost[k])),
   view(ui, p) {
