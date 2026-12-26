@@ -18,6 +18,7 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 ```
 
 - **Réticule** : anneau de chaleur autour, munitions dessous.
+- **Tempo**, pour Luna et les règles qui comptent les temps : au-dessus du réticule, deux traits glissent l'un vers l'autre et se rejoignent sur le temps. Tant qu'ils touchent le repère central, le tir compte ; une ligne dessous montre le bonus acquis. Rien ne clignote, avec ou sans « réduire les flashs ».
 - **Générateurs** : une pastille par générateur, dans leur ordre réel de gauche à droite.
 - **Alertes** : flèche sur le bord, forme propre à chaque type. Aucune étiquette ne recouvre un message ni une autre étiquette : elle s'écarte, ou se cache et laisse sa flèche. Un danger reste toujours visible.
 - Trois densités : complète, réduite, minimale.
