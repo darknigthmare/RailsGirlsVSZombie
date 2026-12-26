@@ -7,10 +7,11 @@ import { prestigePaint, paintById, LIVERIES } from './paints.js';
 import { TROPHIES } from './trophies.js';
 import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
+import { cleanForm, cleanLooks } from './form.js';
 
 const KEY = 'dead-siege-profile';
 export const VERSION = 2;
-const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null });
+const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null, form: null });
 const gun = () => ({ level: 1, xp: 0, upgrade: 0, paint: null });
 export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
@@ -43,10 +44,11 @@ const whole = (v, a, b) => clamp(Math.round(Number.isFinite(v) ? v : a), a, b), 
 // Remet chaque valeur dans ses bornes et écarte les identifiants inconnus.
 export function repair(d) {
   for (const k of Object.keys(d.resources)) d.resources[k] = bible.resources[k] ? whole(d.resources[k], 0, 1e9) : 0;
-  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume]) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
+  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume]) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; h.form = cleanForm(h.form); if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
   for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
+  if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks);
   d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10);
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
