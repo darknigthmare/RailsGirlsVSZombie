@@ -50,7 +50,7 @@ export const wardrobe = {
   enter(ui, p) { p.hero ??= ui.app.options.hero; if (!p.look) open(ui, p); },
   stage(ui, p) {
     const view = p.face ? { yaw: 0.25, pitch: 0.02, dist: 1.5, y: 1.5, fov: 34 } : { yaw: 0.3, pitch: 0.03, dist: 4.3, y: 1, fov: 32 };
-    return { kind: 'pilot', set: p.set ?? 'rose', margin: beside(ui.app.options, 320), viewKey: 'dress' + (p.face ? 'face' : ''), glide: true, view, list: [{ hero: p.hero, look: p.look, pose: p.pose ?? null, aim: !!p.drive }] };
+    return { kind: 'pilot', set: p.set ?? 'theatre', margin: beside(ui.app.options, 320), viewKey: 'dress' + (p.face ? 'face' : ''), glide: true, view, list: [{ hero: p.hero, look: p.look, pose: p.pose ?? null, aim: !!p.drive }] };
   },
   view(ui, p) {
     const tab = p.tab ??= 'costume', w = store(ui), list = [['costume', t('dress.costume')], ['hair', t('dress.hair')], ['colors', t('dress.colors')], ['level', t('dress.level')], ['saved', t('dress.saved'), `${w.saved.length} / ${SAVED}`]];
