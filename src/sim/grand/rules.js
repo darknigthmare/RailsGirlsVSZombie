@@ -19,7 +19,7 @@ export const TUNING = {
   pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
   gate: { from: 2, hp: 1100, step: 110, share: 0.2, delay: 4, warn: 0.4 },
-  wings: day => 3 + Math.floor(day / 4), // volants réels en même temps
+  wings: day => Math.min(5, 3 + Math.floor(day / 4)), // volants réels en même temps
   spit: 40
 };
 // Nage, dort ou guette sur place : ces espèces n'ont pas de sens en plaine sous un mur.

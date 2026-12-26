@@ -1,26 +1,24 @@
-// La foule au loin d'un Grand Siège : game.grand.crowd, dessinée en trois appels (corps proches, corps lointains, torches et poussière).
+// La foule au loin d'un Grand Siège : game.grand.crowd, dessinée en cinq appels (deux silhouettes de près, deux au loin, torches et poussière).
 // Corps très simples, plus contrastés que les vrais et un peu plus grands que nature au loin (swell, la même règle que pour les tirs) : à cent mètres, seule la silhouette compte.
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FOG, G, pbr } from '../../env.js';
 import { NOISE } from '../../glsl.js';
+import { distant } from '../../creatures/far.js';
 import { swell } from '../../../sim/grand/horde.js';
 
 const MAX = 960, AIR = 200, FAR = 88, O = new T.Object3D(), C = new T.Color(), CLOTH = [0x4c5468, 0x6e4a34, 0x3d5a55, 0x84704f, 0x5e2f35, 0x74767a, 0x2f3340, 0x59603a];
-function body(far) {
-  // [rayon, hauteur, x, y, z, pivot, sens du balancier, teinte 0 peau 1 tissu]
-  const parts = [[0.115, 0.08, 0.02, 1.6, -0.1, 0, 0, 0], [0.2, 0.36, 0, 1.18, 0, 0, 0, 1], [0.09, 0.62, 0.11, 0.42, 0, 0.88, 1, 1], [0.09, 0.62, -0.11, 0.42, 0, 0.88, -1, 1], [0.065, 0.5, 0.28, 1.1, -0.08, 1.42, -1, 0], [0.065, 0.5, -0.28, 1.1, -0.1, 1.42, 1, 0], [0.5, 0, 0, 0.06, 0, 0, 0, 2]]; // la dernière : l'ombre au sol
-  return mergeGeometries(parts.map(([r, h, x, y, z, pivot, dir, tone]) => { const g = (tone > 1 ? new T.CircleGeometry(r, far ? 5 : 7).rotateX(-Math.PI / 2) : far ? (r > 0.19 ? new T.CylinderGeometry(0.27, 0.15, h + r * 1.6, 5, 1, true).scale(1, 1, 0.68) : new T.CylinderGeometry(r * 0.8, r, h + r * 1.6, 4, 1, r < 0.1)) : new T.CapsuleGeometry(r, h, 2, 6)).toNonIndexed(), n = g.attributes.position.count; g.translate(x, y, z); g.deleteAttribute('uv'); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([pivot, dir, tone], i * 3); g.setAttribute('aLimb', new T.BufferAttribute(a, 3)); return g; }));
-}
+// Silhouettes : marcheur voûté et manteau en lambeaux de près, marcheur et massif au loin (creatures/far.js). Le corps regarde vers +z, comme les vrais.
+const BODIES = [[false, 0], [false, 1], [true, 0], [true, 2]];
 const carries = u => u % 17 === 3, dusty = u => u % 7 === 1;
 export class Crowd {
   constructor(root, { rim = 1 } = {}) {
     const m = pbr({ color: 0xffffff, roughness: 0.92 }, { space: 'object', scale: 3, bump: 0.01, vary: 0.6, grime: 0.5, key: 'grandCrowd', uniforms: { uRim: this.rim = { value: rim } }, pars: 'uniform float uRim;varying float vUp;', emissive: '{float rm=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.4);totalEmissiveRadiance+=(diffuseColor.rgb*.09+(uFogTint*.7+uFogSun*.25+.02)*rm*.42*smoothstep(.5,1.5,vUp))*step(vGait.w,1.5)*uNight*uRim;}', patch: s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLimb;attribute vec4 aGait;varying vec4 vGait;varying float vUp;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        vGait=vec4(aGait.yzw,aLimb.z);vUp=position.y;{float sw=sin(aGait.x)*.62*aLimb.y,cs=cos(sw),sn=sin(sw);if(aLimb.x>0.){vec2 q=vec2(transformed.y-aLimb.x,transformed.z);transformed.y=aLimb.x+q.x*cs-q.y*sn;transformed.z=q.x*sn+q.y*cs;}transformed.x+=sin(aGait.x)*.05*transformed.y;transformed.z-=max(0.,transformed.y-.9)*.22;transformed.y+=abs(cos(aGait.x))*.04;}`);
+        vGait=vec4(aGait.yzw,aLimb.z);vUp=position.y;{float sw=sin(aGait.x)*.62*aLimb.y,cs=cos(sw),sn=sin(sw);if(aLimb.x>0.){vec2 q=vec2(transformed.y-aLimb.x,transformed.z);transformed.y=aLimb.x+q.x*cs-q.y*sn;transformed.z=q.x*sn+q.y*cs;}transformed.x+=sin(aGait.x)*.05*transformed.y;transformed.z+=max(0.,transformed.y-.9)*.12;transformed.y+=abs(cos(aGait.x))*.04;}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGait;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vGait.w>1.5?vec3(.02):mix(vec3(.3,.25,.17),vGait.xyz,vGait.w)*mix(1.,.38,vGait.w*smoothstep(1.,.86,vUp))*(.55+.45*smoothstep(0.,.5,fract(vUp*1.9+vGait.x*37.)))*mix(.13,.8,uNight);');
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if(vGait.w>1.5)outgoingLight*=.12;\n#include <opaque_fragment>'); // l'ombre au sol ne renvoie pas le ciel
     } });
-    this.sets = [false, true].map(far => { const n = far ? MAX : 420, q = new T.InstancedMesh(body(far), m, n), gait = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); gait.setUsage(T.DynamicDrawUsage); q.geometry.setAttribute('aGait', gait); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.count = 0; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.name = far ? 'foule au fond' : 'foule lointaine'; q.userData.mirror = false; // dans les flaques, seules les torches comptent
+    this.sets = BODIES.map(([far, kind]) => { const n = far ? MAX : 420, q = new T.InstancedMesh(distant({ near: !far, kind }), m, n), gait = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); gait.setUsage(T.DynamicDrawUsage); q.geometry.setAttribute('aGait', gait); q.instanceMatrix.setUsage(T.DynamicDrawUsage); q.count = 0; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.name = far ? 'foule au fond' : 'foule lointaine'; q.userData.mirror = false; // dans les flaques, seules les torches comptent
        root.add(q); return { mesh: q, gait, n: 0, max: n }; }); this.mesh = this.sets[0].mesh;
     // Torches portées et poussière soulevée : panneaux face à la caméra. aPos : place et taille ; aKind : 0 torche, 1 poussière ; graine.
     const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)); this.pos = new T.InstancedBufferAttribute(new Float32Array(AIR * 4), 4); this.kind = new T.InstancedBufferAttribute(new Float32Array(AIR * 2), 2); for (const a of [this.pos, this.kind]) a.setUsage(T.DynamicDrawUsage); g.setAttribute('aPos', this.pos); g.setAttribute('aKind', this.kind); g.instanceCount = 0;
@@ -31,7 +29,7 @@ export class Crowd {
     this.warm = new Float32Array(8192); this.turn = 0;
   }
   update(t, list = []) {
-    const [near, back] = this.sets; near.n = back.n = 0; let a = 0; const torches = []; for (const f of list) if (carries(f.uid) && torches.length < 70) torches.push(f); this.turn++;
+    for (const s of this.sets) s.n = 0; let a = 0; const torches = []; for (const f of list) if (carries(f.uid) && torches.length < 70) torches.push(f); this.turn++;
     this.t = t; for (const f of list) {
       const n = this.put(f, walkOf(f, t)), u = f.uid, k = this.k; if (n < 0) continue;
       if ((u + this.turn) % 10 === 0) { let v = 0; for (const q of torches) { const x = q.x - f.x, z = q.z - f.z, l = x * x + z * z; if (l < 60) v += 1 - l / 60; } this.warm[u & 8191] = Math.min(1.6, v); }
@@ -41,7 +39,7 @@ export class Crowd {
   }
   // Un corps de plus. Renvoie sa place, ou −1 si la série est pleine.
   put(f, walk, lie) {
-    const [near, back] = this.sets, u = f.uid, s = -f.z > FAR && back.n < back.max ? back : near; if (s.n >= s.max) return -1; const n = s.n++, k = this.k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), h = this.warm[u & 8191];
+    const u = f.uid, odd = u % 5 < 2 ? 1 : 0, back = this.sets[2 + odd], s = -f.z > FAR && back.n < back.max ? back : this.sets[odd]; if (s.n >= s.max) return -1; const n = s.n++, k = this.k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), h = this.warm[u & 8191];
     O.position.set(f.x, f.y ?? 0, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(this.t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); if (lie !== undefined) { O.position.y = lie + 0.2 * k; O.rotation.set(-1.5, f.seed * 6.28, 0, 'YXZ'); } else O.rotation.order = 'XYZ'; O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walk, C.r * (1 + h * 0.8), C.g * (1 + h * 0.3), C.b * (1 + h * 0.05)); return n;
   }
   flush() { for (const s of this.sets) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.needsUpdate = true; s.gait.needsUpdate = true; } } }
