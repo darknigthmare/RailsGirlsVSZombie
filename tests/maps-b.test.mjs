@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Siege, STEP, bible } from '../src/sim/siege.js';
 import { MAPS } from '../src/sim/maps/index.js';
-import { SPEED, regionAt } from '../src/sim/maps/M007.js';
+import { SKIES, SPEED, regionAt } from '../src/sim/maps/M007.js';
 import { lit } from '../src/sim/maps/M008.js';
 import { POOL } from '../src/sim/maps/M011.js';
 import { DOORS, WALL } from '../src/sim/maps/M012.js';
@@ -58,6 +58,17 @@ for (const id of IDS) test(`${id} : une journée 1 et une journée 9 se jouent, 
   slain = sent = 0; for (const seed of [7, 1, 2]) day(9, seed); assert.ok(slain > sent * 0.3, `${id} jour 9 : ${slain}/${sent}`);
 });
 
+test('M007 : le ciel change à la sortie du tunnel ; sans règles de météo, il ne compte pas', () => {
+  const ride = rules => { const s = new Siege({ map: 'M007', seed: 7 }), log = []; s.rules = { ...s.rules, weather: rules }; s.weather = rules ? 'MET04' : 'MET01'; s.day = 2; s.startDay(); s.queue = []; assert.equal(s.site.sky, rules ? 'MET04' : 'MET07');
+    if (rules) assert.equal(regionAt(s.site.distance).next, 'town');
+    run(s, 70, {}, () => { s.queue = []; s.left = Math.max(s.left, 50); log.push(...s.drain().filter(e => e.type === 'region' && e.out).map(e => ({ ...e, now: s.weather }))); }); return [s, log]; };
+  for (const rules of [true, false]) { const [s, log] = ride(rules); assert.deepEqual([...new Set(log.map(e => e.region))].sort(), ['forest', 'town', 'viaduct']);
+    for (const e of log) { assert.equal(e.weather, SKIES[e.region]); assert.equal(e.now, rules ? e.weather : 'MET01'); } assert.equal(s.site.sky, log.at(-1).weather); }
+});
+test('M007 : un orage annoncé couvre toute la ligne ; même graine, mêmes ciels', () => {
+  const s = new Siege({ map: 'M007', seed: 7 }); s.rules = { ...s.rules, weather: true }; s.day = 2; s.dayEvent = 'EVH05'; s.weather = 'MET04'; s.startDay(); s.queue = []; run(s, 25, {}, () => { s.queue = []; }); assert.equal(s.weather, 'MET04');
+  const sky = () => { const t = open('M007', 2), l = []; run(t, 45, {}, () => { t.queue = []; l.push(t.weather); }); return l.join(); }; assert.equal(sky(), sky());
+});
 test('M007 : tunnels annoncés à l’oreille, secousse, wagon décroché', () => {
   const s = open('M007', 2), log = []; s.queue = []; run(s, 38, {}, () => log.push(...s.drain().map(e => [s.time, e])));
   const w = log.find(([, e]) => e.what === 'whistle'), j = log.find(([, e]) => e.what === 'jolt'); assert.ok(w && j && j[0] - w[0] >= 1); const kinds = new Set(); for (let d = 0;
