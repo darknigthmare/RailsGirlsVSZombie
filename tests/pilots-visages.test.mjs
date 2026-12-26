@@ -22,3 +22,9 @@ test('cheveux : brins fins près des mèches, racine et pointe repérées, coût
   for (const n of names) { const h = buildHair(HEROES[n].cut), t = []; for (let i = 2; i < h.hair.length; i += 4) t.push(h.hair[i]); assert.ok(t.every(v => v === -1 || (v >= 0 && v <= 1)), n); assert.ok(h.idx.length / 3 < 70000, `${n} : ${h.idx.length / 3}`); assert.ok(h.pos.every(Number.isFinite), n); }
   for (const n of ['Ashley', 'Raven', 'Sasha']) { const h = buildHair(HEROES[n].cut); let tips = 0; for (let i = 2; i < h.hair.length; i += 4) tips += h.hair[i] === 1; assert.ok(tips > 200, `${n} : ${tips} sommets de pointe`); }
 });
+
+test('peau : une seule lumière sous la surface, celle de skinlight.js, bornée par la lumière reçue', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/render/pilots/shader.js', import.meta.url), 'utf8');
+  assert.equal(src.split('giSkin(').length - 1, 1); assert.ok(/gUnder\*mix\([^)]*\)\/max\(dot\(gFull/.test(src)); assert.ok(!/gBand/.test(src), 'ancienne diffusion encore présente');
+  assert.ok(/gThin=step\(\.001,vF\.z\)/.test(src), 'oreilles'); assert.ok(/gThin=\$\{FINGER\}/.test(src), 'doigts');
+});

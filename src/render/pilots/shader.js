@@ -3,6 +3,8 @@ import * as T from 'three';
 import { G, FOG } from '../env.js';
 import { NOISE } from '../glsl.js';
 import { FACE } from './head.js';
+import { JOINTS } from './body.js';
+import { SKIN_LIGHT, SKIN_TONE } from '../skinlight.js';
 
 // Emplacements de couleur : six modifiables, puis peau, noir, blanc, cheveux, vernis, verre.
 export const SLOT = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, skin: 6, noir: 7, blanc: 8, hair: 9, ongle: 10, verre: 11 };
@@ -10,13 +12,13 @@ export const MAT = { peau: 0, coton: 1, denim: 2, cuir: 3, latex: 4, vinyle: 5, 
 export const PAT = { uni: 0, tartan: 1, rayures: 2, pois: 3, camo: 4, resille: 5, etoiles: 6, damier: 7, circuit: 8, fleurs: 9, ecailles: 10, chevrons: 11, matelasse: 12, coeurs: 13, vagues: 14, flammes: 15, losanges: 16, rayuresH: 17, degrade: 18, hexa: 19, plumes: 20, petales: 21, arcenciel: 22, leopard: 23, eclairs: 24, notes: 25, neige: 26, croix: 27, os: 28, braises: 29, veines: 30, constellation: 31, courant: 32, givre: 33, brasier: 34, nacre: 35, gravure: 36 };
 
 // Le dessin de l'ombre (gHit / gFull) est séparé de la quantité de lumière : beaucoup de lampes n'effacent plus le modelé.
-const LIT = /* glsl */`
+const LIT = /* glsl */`${SKIN_LIGHT}
 struct ToonMaterial{vec3 diffuseColor;vec3 shade;float edge;};
-float gSoft=.028;vec3 gFull=vec3(0.),gHit=vec3(0.),gAmb=vec3(0.),gSun=vec3(0.),gSunDir=vec3(0.,1.,0.);float gTop=0.,gCel=1.,gBand=0.;
+float gSoft=.028;vec3 gFull=vec3(0.),gHit=vec3(0.),gAmb=vec3(0.),gSun=vec3(0.),gSunDir=vec3(0.,1.,0.);float gTop=0.,gCel=1.,gThin=-1.;vec3 gUnder=vec3(0.);
 void RE_Direct_Cel(const in IncidentLight d,const in vec3 gp,const in vec3 n,const in vec3 v,const in vec3 cc,const in ToonMaterial m,inout ReflectedLight r){
   float k=dot(n,d.direction)*.5+.5,a=smoothstep(m.edge-gSoft,m.edge+gSoft,k),s=a*.72+.28*smoothstep(.25,.98,k);vec3 c=d.color;float L=dot(c,vec3(.3,.55,.15));
-  if(L>gTop){gTop=L;gSun=c;gSunDir=d.direction;gCel=s;gBand=1.-abs(2.*smoothstep(m.edge-.11,m.edge+.05,k)-1.);}
-  gFull+=c;gHit+=c*s;
+  if(L>gTop){gTop=L;gSun=c;gSunDir=d.direction;gCel=s;}
+  gFull+=c;gHit+=c*s;if(gThin>=0.)gUnder+=c*giSkin(n,d.direction,v,vec3(${SKIN_TONE}),gThin);
 }
 void RE_Indirect_Cel(const in vec3 i,const in vec3 gp,const in vec3 n,const in vec3 v,const in vec3 cc,const in ToonMaterial m,inout ReflectedLight r){gAmb+=i;}
 #define RE_Direct RE_Direct_Cel
@@ -37,10 +39,11 @@ outgoingLight+=rim*(uFogSun*.6+uFogTint*.8+gSun*.35)*(.22+diffuseColor.rgb);
 // Fresnel : la tranche des formes prend la couleur du ciel, plus fort vers le haut et à contre-jour.
 vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);float fre=pow(1.-ndv,4.)*(.35+.65*smoothstep(-.4,.7,wN.y))*(.25+.75*gAo);
 outgoingLight+=fre*rimK*(uFogTint*1.1+uFogSun*.5+gSun*.30)*(.35+.9*diffuseColor.rgb);`;
-// Peau : la lumière diffuse sous la surface. Le rouge déborde dans l'ombre, les parties fines rougissent à contre-jour, un voile doux suit la lumière.
-const SKIN = /* glsl */`{vec3 lit=diffuseColor.rgb*gSun;outgoingLight+=lit*vec3(.17,.034,.014)*gBand*(.35+.65*gAo);
-float back=pow(max(dot(-V,normalize(gSunDir)),0.),2.),thin=pow(1.-ndv,2.5);outgoingLight+=lit*vec3(.30,.085,.05)*thin*(.22+1.6*back)*gAo;
+// Peau : la lumière qui déborde de l'ombre et traverse les parties fines vient de skinlight.js, la même que pour les infectés. Elle est rapportée à la lumière déjà bornée : dix lampes ne font pas une peau rouge.
+const SKIN = /* glsl */`{outgoingLight+=diffuseColor.rgb*dot(gSun,vec3(.3,.55,.15))*gUnder*mix(.55,.85,gThin)/max(dot(gFull,vec3(.3,.55,.15)),1e-3)*(.35+.65*gAo);
 float wh=max(dot(normal,normalize(V+gSunDir)),0.);outgoingLight+=vec3(.085,.070,.062)*gSun*pow(wh,14.)*gAo*(1.+1.6*uWet);}`;
+// Doigts dans la posture de référence : 0 à la paume, 1 après la première phalange.
+const at = n => new T.Vector3(...JOINTS[n].slice(1)), palm = at('handL'), along = at('indexBL').sub(palm), FINGER = `smoothstep(.75,1.1,dot(vec3(abs(vR.x),vR.yz)-vec3(${palm.toArray().map(x => x.toFixed(5))}),vec3(${along.clone().divideScalar(along.lengthSq()).toArray().map(x => x.toFixed(5))})))`;
 // Reflet d'environnement dessiné : sol sombre, horizon clair et net, ciel teinté par l'heure.
 const ENV = /* glsl */`
 vec3 envTint(){vec3 c=uFogTint+uFogSun*.55+.04;return mix(vec3(1.),c/max(max(c.r,c.g),c.b),.42);}
@@ -166,7 +169,7 @@ export function clothMaterial(colors, state) {
           }
           vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p),r1=cross(b,normal),r2=cross(normal,a);float det=dot(a,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-clamp(g,-abs(det)*.55,abs(det)*.55));
           diffuseColor.rgb*=1.-.30*smoothstep(.55,.05,w)*min(1.,e)*soft*far+.10*smoothstep(.7,1.,w)*min(1.,e)*soft;}`)
-      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0)gSoft=.075;else if(gM==14||gM==15||gM==6)gSoft=.055;material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
+      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=.075;gThin=${FINGER};}else if(gM==14||gM==15||gM==6)gSoft=.055;material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
       .replace('#include <opaque_fragment>', `
         float rimK=gK.z*.55*(gl_FrontFacing?1.:.25);${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
@@ -232,7 +235,7 @@ export function faceMaterial(u, state) {
         vec3 sh=normalize(uSunDir*mat3(modelMatrix));float bx=vR.x+clamp(sh.x,-.6,.6)*.010,bt=.5+.5*sin(bx*uBang.w+1.6*sin(bx*71.)),bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*(1.5*bt*bt-.9)-clamp(sh.y,0.,.8)*.004;float bs=smoothstep(bl-.0011,bl+.0011,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
         {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0012,-.0012,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.4195,1.4225,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
-      .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
+      .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;gThin=step(.001,vF.z);material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
       .replace('#include <opaque_fragment>', `float rimK=.32*(1.-gLit);${RIM}
         // Modelé : les vraies normales du relief contre la normale adoucie. Pommettes, arête, ailes, lèvres et menton prennent la lumière et l'ombre sans salir l'aplat.
         if(vF.z<.001){vec3 no=normalize(vNo),so=normalize(vec3(vR.x*1.05,(vR.y-1.565)*.42,vR.z+.02)),L=normalize(gSunDir*normalMatrix),S=normalize(vec3(.45*sign(L.x+.001),.62,.62));float on=smoothstep(.02,.05,vR.z)*(1.-gLit)*step(.0,vR.z)*smoothstep(1.455,1.47,vF.x);
@@ -241,7 +244,7 @@ export function faceMaterial(u, state) {
           // Ombre portée du nez : le triangle arête-pointe poussé à l'opposé de la lumière.
           vec2 p=vec2(vR.x,vF.x-1.5)*1000.,A=vec2(0.,72.),B=vec2(0.,uTrait[1].x-3.5),K=B+clamp(-L.xy/max(L.z,.35),vec2(-1.1,-.75),vec2(1.1,.25))*15.;K.x+=sign(K.x)*uTrait[1].y*4.5;float sg=sign(K.x);vec2 e0=B-A,e1=K-B,e2=A-K;float d0=(e0.x*(p.y-A.y)-e0.y*(p.x-A.x))/length(e0),d1=(e1.x*(p.y-B.y)-e1.y*(p.x-B.x))/length(e1),d2=(e2.x*(p.y-K.y)-e2.y*(p.x-K.x))/length(e2);float ins=min(min(d0*sg,d1*sg),d2*sg);
           outgoingLight*=mix(vec3(1.),uSkin2*1.03,smoothstep(-.9,1.3,ins)*.48*on*smoothstep(-.1,.25,dot(so,L))*smoothstep(.10,.32,abs(L.x)));}
-        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}if(vF.z>.001)outgoingLight+=diffuseColor.rgb*vec3(.20,.035,.02)*gSun*(.35+1.5*pow(max(dot(-V,normalize(gSunDir)),0.),2.));outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
+        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
   m.customProgramCacheKey = () => 'pilote-visage'; return m;
