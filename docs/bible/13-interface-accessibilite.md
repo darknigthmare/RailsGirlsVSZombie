@@ -44,15 +44,28 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 
 ### Inventaire
 
-Le jeu compte 54 écrans distincts, et une quarantaine d'onglets à l'intérieur. Le chiffre de 60 de la V0.8 est abandonné ([D94](17-decisions.md)).
+Le jeu compte 55 écrans distincts, et une quarantaine d'onglets à l'intérieur. Le chiffre de 60 de la V0.8 est abandonné ([D94](17-decisions.md)).
 
 | Groupe | Nombre | Identifiants |
 |---|---:|---|
 | Démarrage et système | 7 | `first`, `adult`, `title`, `menu`, `save`, `options`, `pause` |
 | Missions | 8 | `campaign`, `briefing`, `dialogue`, `ending`, `modes`, `loadout`, `result`, `coop` |
 | Partie | 5 | combat (interface de tir), `report`, `card`, `shop`, `deck` |
-| Collections et style | 8 | `codex`, `garage`, `records`, `market`, `wardrobe`, `creator`, `photo`, `keepsake` |
+| Collections et style | 9 | `codex`, `garage`, `showcase`, `records`, `market`, `wardrobe`, `creator`, `photo`, `keepsake` |
 | Elysium | 26 | la visite, et 25 panneaux : chambres, rencontres, albums, boutiques, services, dossiers, mini-jeux |
+
+### La vitrine des objets spéciaux
+
+Trois onglets : armes alternatives, skins d'armes, tenues Legends. Tout se regarde en entier avant d'être gagné ([D160](17-decisions.md)).
+
+- **La fiche** dit comment obtenir l'objet, dans les mots du catalogue, avec le compte quand il y en a un (affinité, niveau, maîtrise, défis gagnés). Si aucune condition n'est fixée, elle le dit.
+- **Arme alternative** : l'héroïne à qui elle appartient, ses trois évolutions, et l'arme d'origine sur les trois mêmes barres, avec l'écart écrit ([D161](17-decisions.md)). Un bouton montre l'arme d'origine à la place.
+- **Skin d'arme** : aperçu sur la tourelle, qui tourne seule, avec l'arme de son choix. Il prend la place de la peinture.
+- **Tenue Legends** : l'héroïne tourne sur elle-même. Une version unique, couverte, quel que soit le style choisi.
+- **Filtres** : tout, à gagner, gagnés. Le garage et le dressing ont aussi « Spécial » et « À gagner » ([D162](17-decisions.md)).
+- **Annonce** : une ligne au résultat du siège, ou un message bref au menu, une seule fois. La fiche garde la marque « Nouveau » jusqu'à ce qu'on l'ouvre ([D163](17-decisions.md)).
+
+Tant qu'une héroïne n'est pas cousue, l'écran montre une silhouette et « Préparation de… » : jamais une autre héroïne à sa place ([D164](17-decisions.md)).
 
 ### La boutique
 

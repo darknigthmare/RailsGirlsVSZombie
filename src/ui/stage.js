@@ -11,6 +11,8 @@ import { wear } from './look.js';
 import { grave } from './faces.js';
 import { LEVELS } from './settings.js';
 import { clamp } from './dom.js';
+import { heroByName } from '../sim/core.js';
+import { t as text } from './text.js';
 
 // Butée basse : l'objectif ne descend jamais sous le genou (0,5 m), et il vise toujours au-dessus de la taille.
 // Vue large du décor seul : sans elle, un écran sans personnage garderait l'angle de l'écran précédent.
@@ -40,13 +42,24 @@ export class Stage {
   show(want) {
     if (!this.on) { this.saved = { fog: G.uFog.value, wet: G.uWet.value, rain: G.uRain.value, scorch: G.uScorch.value.w }; this.on = true; } this.want = want; this.margin = { left: 0, right: 0, ...want.margin }; this.free = !!want.free;
     if (this.setId !== (want.set ?? 'ink')) { this.set?.dispose(); this.setId = want.set ?? 'ink'; this.set = buildSet(this.setId); this.scene.add(this.set.group); } if (want.view && this.viewKey !== want.viewKey) { this.viewKey = want.viewKey; Object.assign(this.view, want.view); if (!want.glide) this.at = boundView(this.view, this.free); }
-    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5 * this.gain;
+    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5 * this.gain; this.settle();
   }
-  hide() { if (!this.on) return; this.on = false; G.uFog.value = this.saved.fog; G.uWet.value = this.saved.wet; G.uRain.value = this.saved.rain; G.uScorch.value.w = this.saved.scorch; this.swap(this.app.scene, this.app.camera); for (const e of this.pilots) e.holder.visible = false; this.foe?.clear(); this.last = null; this.viewKey = null; }
+  hide() { if (!this.on) return; this.on = false; G.uFog.value = this.saved.fog; G.uWet.value = this.saved.wet; G.uRain.value = this.saved.rain; G.uScorch.value.w = this.saved.scorch; this.swap(this.app.scene, this.app.camera); for (const e of this.pilots) e.holder.visible = false; this.foe?.clear(); this.last = null; this.viewKey = null; this.settle(); }
   only(kind) { for (const e of this.pilots) e.holder.visible = kind === 'pilots'; if (this.mount) this.mount.visible = kind === 'turret'; if (this.genBox) this.genBox.visible = kind === 'gen'; if (kind !== 'foe' && this.last) { this.foe.clear(); this.last = null; } this.kindNow = kind; }
   crew(n) { while (this.pilots.length < n) { const holder = new T.Group(); this.models.add(holder); this.pilots.push({ holder, pilot: new Pilot(holder) }); } }
+  // Une tenue se coud en tâche de fond. Tant que la pilote demandée n'est pas cousue, le modèle porte encore l'ancienne : on le cache et on dit qui se prépare, plutôt que de montrer une autre héroïne.
+  static fits(e) { return !!e.want && (!heroByName(e.want.hero) || e.pilot.hero === e.want.hero); }
+  settle() {
+    const late = []; if (this.on && this.kindNow === 'pilots') for (const e of this.pilots) { const ok = Stage.fits(e); e.holder.visible = ok; if (e.want && !ok) late.push(e.want.hero); }
+    const say = late.length ? text('stage.wait', { name: late.join(', ') }) : ''; if (say === (this.said ?? '')) { if (say) this.place(); return; } this.said = say;
+    if (!this.note) { if (!say || typeof document === 'undefined') return; this.note = document.createElement('div'); this.note.id = 'prep'; this.note.setAttribute('role', 'status'); document.querySelector('#menu').before(this.note); }
+    this.note.textContent = say; this.note.hidden = !say; if (say) this.place();
+  }
+  place() { const s = this.note?.style; if (s) { s.left = `${this.margin.left}px`; s.right = `${this.margin.right}px`; } }
+  // Vrai quand toutes les pilotes demandées sont à l'écran. La photo s'en sert avant d'exporter.
+  get waiting() { return this.kindNow === 'pilots' && this.pilots.some(e => e.want && !Stage.fits(e)); }
   // list : [{ hero, look, pose, expression, x, z, turn, aim }]
-  showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.holder.visible = !!w; if (!w) return; e.want = w; wear(e.pilot, w.hero, w.look, grave(w.expression) ? { ...this.app.options, level: LEVELS[0] } : this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
+  showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.want = w ?? null; e.holder.visible = !!w; if (!w) return; wear(e.pilot, w.hero, w.look, grave(w.expression) ? { ...this.app.options, level: LEVELS[0] } : this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
   showTurret({ platform, weapon, evolution, paint, livery, secondaries = [], support = null }) {
     if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries); this.machine.support?.(support);
   }
@@ -62,6 +75,7 @@ export class Stage {
   swap(scene, camera) { const { post } = this.app; if (post.view) { post.view(scene, camera); return; } post.camera = camera; for (const p of post.composer?.passes ?? []) if (p.scene && p.camera) { p.scene = scene; p.camera = camera; } }
   frame(dt, t) {
     const { app } = this, a = this.at, v = this.view, k = 1 - Math.exp(-dt * 10); this.time += dt; for (const n in v) a[n] += (v[n] - a[n]) * k; Object.assign(a, boundView(a, this.free));
+    this.settle(); if (this.want.spin && !this.held) this.view.yaw += dt * 0.12;
     G.uFog.value = 0; G.uWet.value = 0; G.uRain.value = 0; G.uTime.value = t % 3600; G.uScorch.value.w = 0; if (this.kindNow === 'pilots') for (const e of this.pilots) if (e.holder.visible) e.pilot.update(dt, t, { idle: !e.want.aim, wind: this.want.wind ?? 0.12, firing: false, aimX: 0, aimY: 0 });
     if (this.kindNow === 'turret') { this.machine.update(dt, 0, { x: 0, y: 1.3, z: -20 }, false, 0, false, app.game); if (!this.held) this.view.yaw += dt * 0.12; } if (this.kindNow === 'gen') this.gens.update(this.genShown, dt, t, true); if (this.kindNow === 'foe' && this.body) { this.body.age = t; this.foe.update(dt, t); this.body.x = this.body.z = 0; }
     const c = this.camera, cp = Math.cos(a.pitch); c.position.set(a.x + Math.sin(a.yaw) * cp * a.dist, a.y + Math.sin(a.pitch) * a.dist, Math.cos(a.yaw) * cp * a.dist); c.lookAt(a.x, a.y, 0); c.fov = a.fov; c.aspect = innerWidth / innerHeight;

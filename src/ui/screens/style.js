@@ -15,6 +15,7 @@ import { FILTERS, filterOf } from '../filters.js';
 import { DEFAULT_LIGHTS, boundView } from '../stage.js';
 import { drawn } from '../../meta/form.js';
 import { calledIn } from './creator.js';
+import { costumeOf, isLegend, legendFor, look as seen } from '../../meta/specials.js';
 
 export const COLORS = ['primary', 'secondary', 'border', 'metal', 'pattern', 'glow'], SAVED = 20;
 const SWATCH = ['#e8afd0', '#56603f', '#f4efe2', '#c9ccd2', '#403449', '#ffcc66'];
@@ -31,7 +32,7 @@ export const MATTERS = Object.keys(LOOKUP);
 const cache = new Map();
 export function traits(id) {
   if (cache.has(id)) return cache.get(id);
-  const c = bible.costumes[id], more = costumes()[id] ?? {}, look = Object.values(bible.collections).find(x => x.name === c.collection)?.look ?? '', text = `${c.name} ${more.look ?? ''}`;
+  const c = costumeOf(id), more = costumes()[id] ?? {}, look = Object.values(bible.collections).find(x => x.name === c.collection)?.look ?? '', text = `${c.name} ${more.look ?? ''}`;
   const hues = Object.keys(HUES).filter(k => HUES[k].test(text)), own = [more.matter, more.matters, more.materials, more.fabric].flat().filter(v => typeof v === 'string').join(' ');
   const out = { hues: hues.length ? hues : Object.keys(HUES).filter(k => HUES[k].test(look)), matters: MATTERS.filter(m => LOOKUP[m].test(own || `${text} ${look}`)) }; cache.set(id, out); return out;
 }
@@ -39,7 +40,8 @@ const store = ui => { const d = ui.app.profile.data; d.wardrobe ??= {}; d.wardro
 const SOURCE = ['shop', 'boss', 'chapter', 'mastery', 'affinity', 'minigame', 'festival', 'mission', 'event', 'chest'];
 export function filtered(ui, p) {
   const f = p.f ?? {}, w = store(ui), sig = f.sig ? signatures(p.hero) : null, from = id => (meta('catalog').sourcesOf?.('costumes', id) ?? []).some(s => s.type === f.src);
-  return Object.values(bible.costumes).filter(c => (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase())) && (!f.col || c.collection === f.col) && (!f.hue || traits(c.id).hues.includes(f.hue)) && (!f.mat || traits(c.id).matters.includes(f.mat))
+  const mine = legendFor(p.hero), earn = id => !has(ui, 'costumes', id) && (isLegend(id) || (meta('catalog').sourcesOf?.('costumes', id) ?? []).some(s => !['shop', 'chest', 'start'].includes(s.type)));
+  return [...(mine ? [mine] : []), ...Object.values(bible.costumes)].filter(c => (!f.special || isLegend(c.id)) && (!f.earn || earn(c.id)) && (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase())) && (!f.col || c.collection === f.col) && (!f.hue || traits(c.id).hues.includes(f.hue)) && (!f.mat || traits(c.id).matters.includes(f.mat))
     && (!f.lv || (f.lv === 'adult') === mature(c.id)) && (!f.src || from(c.id)) && (!f.fav || w.fav.includes(c.id)) && (!f.own || has(ui, 'costumes', c.id)) && (!sig || sig.includes(c.id)));
 }
 const pick = (key, label, all, value, name = v => v) => h`<label class="pickone"><select data-in="${'f:' + key}" aria-label="${label}"><option value="">${label}</option>${all.map(v => h`<option value="${v}" ${v === value ? raw('selected') : ''}>${name(v)}</option>`)}</select></label>`;
@@ -64,8 +66,8 @@ export const wardrobe = {
     const f = p.f ??= {}, all = filtered(ui, p);
     return h`<div class="filters"><input type="search" data-in="f:q" placeholder="${t('dress.search')}" aria-label="${t('dress.search')}" value="${f.q ?? ''}">${pick('col', t('dress.collection'), Object.values(bible.collections).map(c => c.name), f.col)}
       ${pick('hue', t('dress.hue'), Object.keys(HUES), f.hue, v => t('hue.' + v))}${pick('mat', t('dress.matter'), MATTERS, f.mat, matter)}${pick('lv', t('dress.lv'), ['open', 'adult'], f.lv, v => t('dress.lv.' + v))}${meta('catalog').sourcesOf && pick('src', t('dress.source'), SOURCE, f.src, v => t('src.' + v))}
-      ${[['own', 'dress.owned'], ['fav', 'dress.fav'], ['sig', 'dress.sig']].map(([k, n]) => h`<label class="chip"><input type="checkbox" data-in="${'f:' + k}" ${f[k] ? raw('checked') : ''}>${t(n)}</label>`)}</div><p class="note" role="status">${t('dress.count', { n: all.length })}</p>
-      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" data-hover="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small>${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
+      ${[['special', 'show.special'], ['earn', 'dress.toearn'], ['own', 'dress.owned'], ['fav', 'dress.fav'], ['sig', 'dress.sig']].map(([k, n]) => h`<label class="chip"><input type="checkbox" data-in="${'f:' + k}" ${f[k] ? raw('checked') : ''}>${t(n)}</label>`)}</div><p class="note" role="status">${t('dress.count', { n: all.length })}</p>
+      <div class="picks" data-scroll="wear"><div class="grid tight">${all.map(c => h`<button class="tile ${has(ui, 'costumes', c.id) ? '' : 'locked'}" data-act="wear" data-arg="${c.id}" data-hover="${c.id}" aria-pressed="${String(p.look.costume === c.id)}"><b>${c.name}</b><small class="${isLegend(c.id) ? 'cover' : ''}">${c.collection}</small>${coverTag(ui, c.id)}${w.fav.includes(c.id) && icon('star', 'fav')}</button>`)}</div>
       ${!all.length && h`<p>${t('dress.nothing')} ${button('clear', t('dress.clear'), { cls: 'ghost small' })}</p>`}</div>`;
   },
   hair(ui, p) {
@@ -78,11 +80,11 @@ export const wardrobe = {
   },
   level(ui) { return h`<div class="picks">${choice(t('set.level'), 'level', levelsFor(ui.app.options).map(v => [v, t(`val.level.${v}`), t(`val.level.${v}.x`)]), ui.app.options.level, 'rows')}<p class="note">${t('dress.level.x')}</p>${!ui.app.options.adult && h`<p class="note">${t('adult.more')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}</div>`; },
   saved(ui, p, w) {
-    return h`<div class="picks" data-scroll="saved">${button('keep', t('dress.keep'), { cls: 'go small', off: w.saved.length >= SAVED })}${w.saved.map((s, i) => h`<div class="field"><button class="item" data-act="load" data-arg="${i}"><span><b>${bible.costumes[s.costume]?.name}</b>
+    return h`<div class="picks" data-scroll="saved">${button('keep', t('dress.keep'), { cls: 'go small', off: w.saved.length >= SAVED })}${w.saved.map((s, i) => h`<div class="field"><button class="item" data-act="load" data-arg="${i}"><span><b>${costumeOf(s.costume)?.name}</b>
       <small>${s.hero}${s.hair ? `, ${bible.hair[s.hair]?.name}` : ''}</small></span></button>${button('drop', t('dress.drop'), { arg: i, cls: 'ghost small' })}</div>`)}${!w.saved.length && h`<p class="note">${t('dress.saved.x')}</p>`}</div>`;
   },
   sheet(ui, p, w) {
-    const c = bible.costumes[p.look.costume], own = has(ui, 'costumes', c.id), hair = p.look.hair, hairOk = !hair || has(ui, 'hair', hair), x = traits(c.id), now = lookOf(ui.app, p.hero), key = l => JSON.stringify([l.costume, l.hair, l.colors]), same = key(now) === key(p.look), fav = w.fav.includes(c.id);
+    const c = costumeOf(p.look.costume), own = has(ui, 'costumes', c.id), hair = p.look.hair, hairOk = !hair || has(ui, 'hair', hair), x = traits(c.id), now = lookOf(ui.app, p.hero), key = l => JSON.stringify([l.costume, l.hair, l.colors]), same = key(now) === key(p.look), fav = w.fav.includes(c.id);
     return h`<h2>${c.name}</h2><p class="note">${c.collection}${x.matters.length ? `, ${x.matters.map(m => matter(m).toLowerCase()).join(', ')}` : ''}</p>${costumes()[c.id]?.text && h`<p>${costumes()[c.id].text}</p>`}${p.said?.id === c.id && p.said.hero === p.hero && h`<p class="quote" role="status">${p.said.text}</p>`}${hair && h`<p>${t('dress.withhair', { name: bible.hair[hair]?.name })}</p>`}${covered(ui, c.id) && h`<p class="note">${t('adult.covered.x')}</p>${button('go', t('adult.see'), { arg: 'adult', cls: 'ghost small' })}`}${drawn(p.look.form) && h`<p class="note">${t('creator.worn', { name: calledIn(p.hero, p.look.form) })}</p>`}<p class="note">${t('dress.nobonus')}</p>
       ${own && hairOk && has(ui, 'heroes', p.hero) ? button('take', t(same ? 'dress.worn' : 'dress.take', { name: p.hero }), { cls: 'go', off: same }) : h`<p class="warn">${t('dress.trying')}</p>`}
       <div class="row">${button('fav', h`${icon('star')} ${t(fav ? 'dress.unfav' : 'dress.dofav')}`, { arg: c.id, cls: `ghost small ${fav ? 'on' : ''}` })}${button('face', t(p.face ? 'dress.body' : 'dress.face'), { cls: 'ghost small' })}${button('shoot', t('menu.photo'), { cls: 'ghost small' })}${button('form', t('creator.link'), { cls: 'ghost small' })}</div>
@@ -93,7 +95,7 @@ export const wardrobe = {
   redo(ui, p) { ui.app.scene3d(this.stage(ui, p)); ui.draw(); },
   on: {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); }, buy(ui, arg) { buy(ui, arg); }, clear(ui, a, el, p) { p.f = {}; ui.draw(); },
-    wear(ui, id, el, p) { p.look = { ...p.look, costume: id, colors: null }; if (has(ui, 'heroes', p.hero)) { p.said = { id, hero: p.hero, text: wearing(p.hero, id) }; murmur(ui.app, p.hero, p.said.text); } wardrobe.redo(ui, p); }, hair(ui, id, el, p) { p.look = { ...p.look, hair: id || null }; wardrobe.redo(ui, p); }, plain(ui, a, el, p) { p.look = { ...p.look, colors: null }; wardrobe.redo(ui, p); },
+    wear(ui, id, el, p) { seen(ui.app.profile, id); p.look = { ...p.look, costume: id, colors: null }; if (has(ui, 'heroes', p.hero)) { p.said = { id, hero: p.hero, text: wearing(p.hero, id) }; murmur(ui.app, p.hero, p.said.text); } wardrobe.redo(ui, p); }, hair(ui, id, el, p) { p.look = { ...p.look, hair: id || null }; wardrobe.redo(ui, p); }, plain(ui, a, el, p) { p.look = { ...p.look, colors: null }; wardrobe.redo(ui, p); },
     drive(ui, a, el, p) { p.drive = !p.drive; wardrobe.redo(ui, p); }, face(ui, a, el, p) { p.face = !p.face; wardrobe.redo(ui, p); },
     level(ui, v, el, p) { ui.app.option('level', v); wardrobe.redo(ui, p); },
     random(ui, a, el, p) { const all = filtered(ui, p), mine = all.filter(c => has(ui, 'costumes', c.id)), l = (mine.length > 1 ? mine : all).filter(c => c.id !== p.look.costume); if (l.length) wardrobe.on.wear(ui, l[Math.floor(Math.random() * l.length)].id, el, p); },
@@ -138,7 +140,7 @@ export const photo = {
   },
   who(p) { return radios(t('photo.group'), 'at', p.list.map((e, i) => [i, e.hero]), p.at); },
   group(ui, p) {
-    const e = p.list[p.at], mine = Object.values(bible.costumes).filter(c => has(ui, 'costumes', c.id) || c.id === e.look.costume), move = [['x', -1.8, 1.8, 0.02, e.x ?? 0, ' m'], ['z', -1.2, 1.2, 0.02, e.z ?? 0, ' m'], ['turn', -180, 180, 2, Math.round((e.turn ?? 0) * DEG), '°']];
+    const e = p.list[p.at], mine = [...Object.values(bible.costumes), legendFor(e.hero)].filter(c => c).filter(c => has(ui, 'costumes', c.id) || c.id === e.look.costume), move = [['x', -1.8, 1.8, 0.02, e.x ?? 0, ' m'], ['z', -1.2, 1.2, 0.02, e.z ?? 0, ' m'], ['turn', -180, 180, 2, Math.round((e.turn ?? 0) * DEG), '°']];
     return h`${this.who(p)}<div class="row">${button('add', t('photo.add'), { cls: 'ghost small', off: p.list.length >= 4 })}${button('remove', t('photo.remove'), { cls: 'ghost small', off: p.list.length < 2 })}</div>
       <label class="field"><span class="name">${t('load.hero')}</span><select data-in="hero">${heroes(e.hero)}</select></label><label class="field"><span class="name">${t('dress.costume')}</span><select data-in="costume">${mine.map(c => h`<option value="${c.id}" ${c.id === e.look.costume ? raw('selected') : ''}>${c.name}${covered(ui, c.id) ? ` (${t('adult.covered').toLowerCase()})` : ''}</option>`)}</select></label>
       ${move.map(([k, a, b, s, v, u]) => slide('s:' + k, t('photo.' + k), a, b, s, v, u))}`;
@@ -173,6 +175,7 @@ export const photo = {
       else if (a === 's') { e[{ x: 'dx', z: 'dz', turn: 'dt' }[b]] = b === 'turn' ? n / DEG : n; place(p); const o = s.pilots[p.at].holder; o.position.set(e.x, 0, e.z); o.rotation.y = Math.PI + e.turn; }
     },
     export(ui, a, el, p) {
+      if (ui.app.stage.waiting) { ui.toast(t('stage.wait', { name: p.list.map(e => e.hero).join(', ') })); return; }
       const k = Math.min(2, devicePixelRatio), [w, v] = !p.size || p.size === 'screen' ? [Math.round(innerWidth * k), Math.round(innerHeight * k)] : p.size.split('x').map(Number);
       ui.app.stage.shoot(w, v, filterOf(p.filter)).toBlob(b => { if (!b) { ui.toast(t('photo.failed'), 'bad'); return; } const file = `dead-siege-${p.list.map(e => e.hero.toLowerCase()).join('-')}.png`;
         if (embedded()) { if (ui.now === photo) ui.go('keepsake', { blob: b, name: file, names: p.list.map(e => e.hero).join(', '), w, h: v }); return; } download(file, b); ui.toast(t('photo.done', { w: num(w), h: num(v) }), 'good'); }, 'image/png');
