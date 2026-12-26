@@ -11,4 +11,5 @@ import * as style from './style.js';
 import * as keepsake from './keepsake.js';
 import * as adult from './adult.js';
 import * as coop from './coop.js';
-export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, deck, library, market, style, adult, keepsake, coop].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));
+import * as creator from './creator.js';
+export const SCREENS = Object.fromEntries([start, settings, campaign, modes, evening, deck, library, market, style, adult, keepsake, coop, creator].flatMap(m => Object.values(m)).filter(s => s?.id && s.view).map(s => [s.id, s]));
