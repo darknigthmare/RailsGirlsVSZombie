@@ -8,7 +8,7 @@ import { shop } from '../src/ui/screens/evening.js';
 import { COMMANDS } from '../src/ui/commands.js';
 import { validAct } from '../src/net/frames.js';
 import { cleanJournal, cleanConfig } from '../src/net/config.js';
-import { Journal, LIMIT, bytesOfPart, encode, replay } from '../src/ui/journal.js';
+import { Journal, LIMIT, bytesOfPart, encode, replay, VERSION } from '../src/ui/journal.js';
 import { expand, squeeze } from '../src/ui/pack.js';
 import { weaponStats } from '../src/sim/weapons.js';
 import { runOk } from '../src/meta/vault.js';
@@ -46,6 +46,6 @@ test('journal : compressé sans perte, une ou deux joueuses, et six heures de co
 });
 test('journal : une partie d’avant se relit, se compresse, et un texte abîmé est refusé', async () => {
   const c = cleanConfig({ seed: 4, second: {} }), g = new Siege(structuredClone(c)), j = new Journal(c), h = hand(3); g.startDay(); j.act('startDay'); for (let i = 0; i < 400; i++) g.step(STEP, j.step({ ...h(i), input2: h(i + 50) })); const text = j.text(g), d = JSON.parse(text), again = t => replay(t, k => new Siege(structuredClone(k)), STEP, () => {}, (g, v) => v, COMMANDS);
-  const old = JSON.stringify({ ...d, parts: d.parts.map(p => (typeof p === 'string' ? btoa(String.fromCharCode(...bytesOfPart(p))) : p)) }); assert.ok(old.length > text.length * 3); for (const t of [text, old]) { assert.ok(cleanJournal(t)); assert.ok(runOk(JSON.parse(t), 2, ['startDay'])); const o = await again(t); assert.equal(o.journal.text(o.game), text); }
+  const old = JSON.stringify({ ...d, parts: d.parts.map(p => (typeof p === 'string' ? btoa(String.fromCharCode(...bytesOfPart(p))) : p)) }); assert.ok(old.length > text.length * 3); for (const t of [text, old]) { assert.ok(cleanJournal(t)); assert.ok(runOk(JSON.parse(t), VERSION, ['startDay'])); const o = await again(t); assert.equal(o.journal.text(o.game), text); }
   const i = d.parts.findIndex(p => typeof p === 'string'), bad = p => { const x = structuredClone(d); x.parts[i] = p; return JSON.stringify(x); }; for (const p of ['~', '~AAAA', '~' + btoa('\xff\xffabc'), d.parts[i].slice(0, 60)]) assert.equal(cleanJournal(bad(p)), null, p.slice(0, 20));
 });

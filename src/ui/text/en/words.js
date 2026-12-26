@@ -2,6 +2,7 @@
 // et l'échange sur place des textes déclarés dans src/sim (voir tables.js).
 const list = text => Object.fromEntries(text.trim().split('\n').map(l => l.split(' = ')));
 export const WORDS = list(`
+Le Dernier = The Last One
 Panne locale = Local outage
 Défendez-le, il peut repartir = Defend it, it can restart
 Courant rétabli = Power restored

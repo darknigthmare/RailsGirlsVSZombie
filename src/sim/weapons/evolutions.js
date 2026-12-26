@@ -141,7 +141,8 @@ e('W051', { stats: when(isFrozen, 0.4) }, { tune: () => ({ touch: [(s, c) => { i
 e('W052', { on: { plateBreak: (s, c) => { const f = c.foe; s.hurt(f, (f.plateMax ?? 150) * (f.boss ? 0.3 : 0.7), { source: 'effondrement' }); } } }, { tune: () => ({ touch: [(s, c) => {
   c.foe.silenced = Math.max(c.foe.silenced ?? 0, 3); }] }) },
   { on: { step: (s, c) => { const a = s.aimPoint, g = a && closest(s.gens.filter(g => g.hp > 0), a.x, a.z); if (g && Math.hypot(g.x - a.x, g.z - a.z) < 2.2) s.healGen(g, 2 * c.dt); } } });
-e('W053', { tune: () => ({ over: 2.5 }) }, { tune: () => ({ shot: [(s, c) => { const o = muzzle(s), d = towards(o, { ...c.r.end, y: o.y }), l = Math.min(36, Math.hypot(c.r.end.x - o.x,
+// Overcharge : 1 s pour ×2,5, et la charge compte dès qu’elle dépasse la pleine puissance. À 2 s, tenir la gâchette faisait un tiers de moins que l'arme nue.
+e('W053', { tune: () => ({ over: 2.5, hold: 1 }) }, { tune: () => ({ shot: [(s, c) => { const o = muzzle(s), d = towards(o, { ...c.r.end, y: o.y }), l = Math.min(36, Math.hypot(c.r.end.x - o.x,
   c.r.end.z - o.z)); for (let t = 7; t < l + 2; t += 4) lay(s, { kind: 'afterimage', x: o.x + d.x * t, z: o.z + d.z * t, r: 1.2, life: 1.4, dps: 70 }, 16); }] }) }, { tune: () => ({ snap: 0.5 }) });
 e('W054', { tune: w => ({ width: w.width * 3 }) }, { tune: () => ({ sweep: 0.16 }) }, { stats: { heat: s => (s.gun.heat < 50 ? -0.5 : 0) } });
 

@@ -1,4 +1,5 @@
 // Dead Downtown : la rue de world.js, plus tout ce qui bouge avec la partie. Bus explosif, façade ouest qui se fissure puis s'ouvre, feux de voitures, foule au loin.
+import { wheel } from './vehicles.js';
 import { gravel } from './street.js';
 import { touch } from './touches.js';
 import * as T from 'three';
@@ -18,7 +19,7 @@ function busKit(k, M, burnt) {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 9; i++) k.box(glass, 0.72, 0.66, 0.03, -2.9 + i * 0.86, 2.4, s * 1.2, 0, 0, burnt ? (i % 3 - 1) * 0.12 : 0);
     for (const y of [1.35, 1.62, 1.95]) k.box(M.rubber, 8.2, 0.05, 0.03, 0.6, y, s * 1.2);
-    for (const x of [-3.4, 3]) { if (!burnt) k.add(new T.TorusGeometry(0.34, 0.15, 8, 20), M.rubber, x, 0.48, s * 1.02); k.rod(burnt ? M.burnt : M.steel, 0.24, 0.2, x, 0.48, s * 1.02, Math.PI / 2); }
+    for (const x of [-3.4, 3]) { k.add(new T.CircleGeometry(0.56, 16), M.rubber, x, 0.5, s * 1.187, 0, s > 0 ? 0 : Math.PI, 0); wheel(k, M, x, 0.48, s * 1.1, 0.48, 0.32, { side: s, bare: burnt, rim: burnt ? M.burnt : M.steel }); }
     if (!burnt) { k.box(M.lampOff, 0.05, 0.2, 0.26, -4.88, 1.2, s * 0.8); k.box(M.tail, 0.03, 0.22, 0.24, 4.88, 1.3, s * 0.9); k.box(M.tail, 0.05, 0.12, 0.3, 4.86, 2.9, s * 0.85); }
     k.tube(M.dark, [[-4.4, 1.7, s * 1.1], [-4.9, 1.95, s * 1.35], [-4.7, 2.2, s * 1.42]], 0.02, 10); k.box(M.dark, 0.05, 0.3, 0.2, -4.7, 2.3, s * 1.42);
   }

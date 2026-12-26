@@ -101,7 +101,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 | W050 | Plasma Reaper | 90/55/70 | Lames de plasma | Scythe : coupe en ligne | Halo : lame en orbite | Reclaim : −3 chaleur par mort |
 | W051 | Frost Beam | 55/70/100 | Gel progressif | Deep Freeze : gelé subit +40 % | Bridge : relie les gelés | Cryostat : ne surchauffe jamais |
 | W052 | Ion Breaker | 85/50/80 | Coupe les boucliers | Collapse : bouclier = dégâts | Jam : bloque les capacités | Ground State : générateur visé +2 PV/s |
-| W053 | Photon Lance | 95/30/95 | Charge puis perce | Overcharge : 2 s = ×2,5 | Afterimage : trace blessante | Snap : demi-charge efficace |
+| W053 | Photon Lance | 95/30/95 | Charge puis perce | Overcharge : 1 s = ×2,5 | Afterimage : trace blessante | Snap : demi-charge efficace |
 | W054 | Omega Laser | 100/75/80 | Trait de fin | Dawn : largeur ×3 | Horizon : balayage automatique | Eternal : chaleur ÷2 sous 50 |
 
 ## Expérimentales — *casser les règles*

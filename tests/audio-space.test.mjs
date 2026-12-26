@@ -9,9 +9,9 @@ import { HEADS } from '../src/audio/mixer.js';
 import { Siege, bible } from '../src/sim/siege.js';
 import { grandMap } from '../src/sim/grand/place.js';
 import { regionAt } from '../src/sim/maps/M007.js';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 
-const boot = (quality = 1, volume = {}) => { const c = fake(), s = new Sound(); Object.assign(s.volume, volume); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const boot = (quality = 1, volume = {}) => { const c = fake(), s = steady(new Sound()); Object.assign(s.volume, volume); s.start({ context: c, worker: false, quality }); return { c, s }; };
 const world = (more = {}) => ({ phase: 'combat', day: 4, lastDay: 10, left: 90, time: 0, hero: 'Ashley', weapon: 'W001', weather: 'MET02', combo: 0, gun: { heat: 0 }, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: [], foes: [], map: { obstacles: [] }, ...more });
 const made = (s, act) => { const old = new Set(s.mixer.voices); act(); return [...s.mixer.voices].filter(v => !old.has(v)); };
 const turn = (s, c, g, map = 'M001', n = 1) => { for (let i = 0; i < n; i++) { s.update({ playing: true, mode: 'fight', map, game: g }); c.advance(0.05); } };

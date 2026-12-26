@@ -1,4 +1,5 @@
 // Inferno Refinery (M010) : raffinerie en feu, torchère géante derrière la horde, tours de distillation, racks de tuyaux, passerelle haute.
+import { cab, wheel } from './vehicles.js';
 import { touch } from './touches.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
 import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable,
@@ -123,9 +124,9 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       k.rod(M.hazard, 1.78, 0.5, o.x, 1.3, o.z, 0, 0, 0, 1.78, 26); ladder(s, M.dark, o.x, 0.4, 4.6, o.z + 1.8); s.box(lamp, 0.26, 0.16, 0.2, o.x + 0.9, 4.2, o.z + 1.55); }
     const tk = new Kit(), truck = new T.Group(); tk.rod(M.silver, 1.25, 7, 0, 1.95, 0, 0, 0, Math.PI / 2, 1.25, 24);
       tk.add(new T.SphereGeometry(1.25, 20, 10), M.silver, -3.5, 1.95, 0, 0, 0, 0, 0.35, 1, 1); tk.add(new T.SphereGeometry(1.25, 20, 10), M.silver, 3.5, 1.95, 0, 0, 0, 0, 0.35, 1, 1);
-      tk.box(M.hazard, 6.6, 0.34, 0.05, 0, 1.6, 1.24); tk.box(M.dark, 9.6, 0.24, 1.6, 0.8, 0.66, 0); tk.box(M.red, 2, 2.3, 2.3, 5.4, 1.75, 0, 0, 0, 0, 0.14);
-      tk.box(M.glass, 0.06, 0.85, 1.9, 6.42, 2.2, 0); for (const e of [-1, 1]) { tk.box(M.glass, 1.1, 0.75, 0.05, 5.6, 2.25, e * 1.16); for (const wx of [-2.9, -1.8, 5.4]) {
-      tk.add(new T.TorusGeometry(0.36, 0.17, 8, 20), M.rubber, wx, 0.5, e * 1); tk.rod(M.steel, 0.24, 0.2, wx, 0.5, e * 1, Math.PI / 2); } } this.build(tk, truck);
+      tk.box(M.hazard, 6.6, 0.34, 0.05, 0, 1.6, 1.24); tk.box(M.dark, 9.6, 0.24, 1.6, 0.8, 0.66, 0); cab(tk, M, 6.4, M.red, { w: 2.3, base: 0.75, h: 1.95 });
+      for (const e of [-1, 1]) { for (const wx of [-2.9, -1.8, 5.4]) {
+      wheel(tk, M, wx, 0.5, e, 0.52, 0.34, { side: e }); } } this.build(tk, truck);
       truck.position.set(13.4, 0, -27.2); truck.rotation.set(0, 2.5, 0); this.add(truck);
     this.stage(truck, { crack: 3, fall: 6, run: (n, v) => { n.rotation.x = v * 0.42; n.position.y = v * 0.16; } });
     // Grillage du fond et portail arraché.
