@@ -18,7 +18,7 @@ const turn = (s, c, g, map = 'M001', n = 1) => { for (let i = 0; i < n; i++) { s
 const filter = (v, type) => v.nodes.find(n => n.type === type), at = (s, c, o, x = 0) => { c.advance(1); return made(s, () => s.play('foe:Z021:act', x, o))[0]; };
 
 test('distance : plus faible, plus sourd, et plus de salle', () => {
-  const { s, c } = boot(); turn(s, c, world()); const halls = [], list = [5, 15, 30, 60].map(d => { const v = at(s, c, { z: -d }); halls.push(s.mixer.far.findIndex(n => v.nodes.at(-1).out.has(n))); return v; }), cut = v => filter(v, 'lowpass')?.frequency.value ?? 20000;
+  const { s, c } = boot(); turn(s, c, world()); const halls = [], list = [5, 15, 30, 60].map(d => { const v = at(s, c, { z: -d }); halls.push(s.mixer.far.findIndex(n => v.nodes.some(o => o.out.has(n)))); return v; }), cut = v => filter(v, 'lowpass')?.frequency.value ?? 20000;
   list.forEach((v, i) => { if (!i) return; assert.ok(v.g.gain.value < list[i - 1].g.gain.value); assert.ok(cut(v) < cut(list[i - 1])); }); assert.deepEqual(halls, [-1, 0, 1, 2]); assert.ok(s.mixer.far.every((n, i, l) => !i || n.gain.value > l[i - 1].gain.value)); s.dispose();
 });
 test('hauteur : au-dessus plus clair, en contrebas plus sourd ; une alerte ne s’assombrit jamais', () => {
