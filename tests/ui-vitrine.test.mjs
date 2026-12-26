@@ -73,3 +73,7 @@ test('plateau : tant qu’une autre héroïne est cousue, elle n’est pas montr
   const stage = Object.assign(Object.create(Stage.prototype), { on: true, kindNow: 'pilots', margin: { left: 0, right: 0 }, pilots: [{ ...e('Raven', 'Ashley'), holder: { visible: true } }] }); stage.settle(); assert.equal(stage.pilots[0].holder.visible, false); assert.equal(stage.said, 'Préparation de Raven'); assert.ok(stage.waiting);
   stage.pilots[0].pilot.hero = 'Raven'; stage.settle(); assert.equal(stage.pilots[0].holder.visible, true); assert.equal(stage.said, ''); assert.ok(!stage.waiting); assert.match(readFileSync(new URL('../src/ui/screens/style.js', import.meta.url), 'utf8'), /stage\.waiting/);
 });
+
+test('options : la courbe de couleur (AgX ou ACES) se choisit à la page Image, dans les deux langues', () => {
+  const ui = fake(); ui.app.imageNow = () => ({ tier: 0 }); for (const [lang, name] of [['fr', 'Rendu des couleurs'], ['en', 'Colour rendering']]) { setLang(lang); const s = SCREENS.options.view(ui, { tab: 'image' }).raw; assert.ok(s.includes(name)); assert.match(s, /AgX/); assert.match(s, /ACES/); } setLang('fr');
+});
