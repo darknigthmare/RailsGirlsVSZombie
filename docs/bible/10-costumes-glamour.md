@@ -164,6 +164,8 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 - Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
 - Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
 - Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions, 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
+- Une tenue gagnée s'essaie depuis l'écran de résultat.
 - La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.
 
 ## Contrôle qualité d'une tenue
