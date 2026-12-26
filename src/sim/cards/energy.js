@@ -29,7 +29,7 @@ export default {
   U143: { on: { dayEnd: s => { const v = Math.round((s.overflow ?? 0) * 50); if (v > 0) { s.credits += v; s.emit('jackpot', { credits: v, kind: 'overflow' }); } } } },
   U144: { needs: s => s.gens.some(g => g.id === 'GEN04' && g.hp > 0), stats: { genHp: (s, c, r) => (c?.gen?.id === 'GEN04' ? 0.25 * r : 0) }, on: taken('U144', refreshGens) },
   U145: { needs: s => s.gens.some(g => g.id === 'GEN05' && g.hp > 0) },
-  U146: { needs: s => seen(s, 'outage') || s.rules.events, stats: { outage: -0.5 } },
+  U146: { needs: s => seen(s, 'outage') || s.rules.events && !s.rules.calendar, stats: { outage: -0.5 } },
   U147: { stats: { superPower: 0.25 } },
   U148: { stats: { charge: (s, c) => (c?.gen && dual(s) === c.gen ? 0.5 : 0) } },
   U149: { on: { income: (s, c) => { c.gained = Math.max(6, c.gained); } } },

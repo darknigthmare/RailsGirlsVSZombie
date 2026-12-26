@@ -21,7 +21,7 @@ export default {
   U085: { on: { genHit: (s, c, r) => { if (charging(s, c.from)) c.value *= 1 - 0.2 * r; }, pilotHit: (s, c, r) => { if (charging(s, c.from)) c.value *= 1 - 0.2 * r; } } },
   U086: { needs: s => seen(s, 'Feu'), stats: ward('Feu', 0.15) },
   U087: { needs: s => seen(s, 'Glace'), stats: { ...ward('Glace', 0.15), chill: -0.15 } },
-  U088: { needs: s => seen(s, 'outage') || s.rules.events, stats: { outage: -0.25 } },
+  U088: { needs: s => seen(s, 'outage') || s.rules.events && !s.rules.calendar, stats: { outage: -0.25 } },
   U089: { needs: s => seen(s, 'Corrosion'), stats: ward('Corrosion', 0.15) },
   U090: { stats: { pilotDamage: (s, c, r) => (s.pilot.still > 1 ? -0.15 * r : 0), genDamage: (s, c, r) => (s.pilot.still > 1 && c?.gen && gap(c.gen, s.pilot) < 10 ? -0.05 * r : 0) }, say: r => `À l’arrêt : −${15 * r} % de dégâts reçus, −${5 * r} % sur les générateurs proches` },
   U091: { stats: { boardTime: 0.4 } },

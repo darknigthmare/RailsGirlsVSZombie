@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Siege, STEP } from '../src/sim/siege.js';
 import { DAY_EVENTS, rollDayEvent } from '../src/sim/dayevents.js';
+import { CARDS } from '../src/sim/cards.js';
 import { visibility } from '../src/sim/weather.js';
 import { Journal, READS, VERSION, replay } from '../src/ui/journal.js';
 import { Robot } from '../tools/balance/robot.mjs';
@@ -32,6 +33,9 @@ test('une partie enregistrée avant le changement se reprend à l’identique et
   const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.day, 5); assert.equal(r.game.dayEvent, null); assert.equal(r.game.stats.kills, old.stats.kills);
   // Réenregistrée sous la nouvelle version, elle garde ses règles.
   const again = JSON.parse(r.journal.text(r.game)); assert.equal(again.v, VERSION); assert.equal(again.config.calendar, false); assert.equal((await replay(JSON.stringify(again), make, STEP)).game.dayEvent, null);
+});
+test('le calendrier n’ajoute pas à la boutique des cartes qui ne serviraient qu’un jour sur dix', () => {
+  const classic = new Siege(), full = new Siege({ full: true }); for (const id of ['U088', 'U115', 'U146', 'U167', 'U175']) { const c = CARDS.find(o => o.id === id); assert.ok(!c.needs(classic), id); assert.ok(c.needs(full), id); }
 });
 test('l’annonce de la veille dit le poids, l’effet et la réponse, dans les deux langues', async () => {
   const s = evening(new Siege({ seed: 5 }), 7); s.nextEvent = 'EVH08'; const text = () => String(shop.tomorrow(s, false).raw ?? shop.tomorrow(s, false));

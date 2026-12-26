@@ -10,6 +10,8 @@ const EVENTS = {
   // Brouillard : le projecteur se rallume d'un tir et découpe la brume 20 s.
   EVH01: { sky: 'MET06', start(s) {
     for (const u of [-0.55, 0.55]) lamp(s, u);
+    // Classic Siege : les deux projecteurs sont déjà allumés, et le restent la moitié du jour (D193).
+    if (s.rules.calendar) s.lights = s.happening.lamps.map(p => ({ x: p.x, z: p.z - 11, r: 9, left: s.left * 0.5 }));
   } },
   // Panne : la horde sent le trou. S'il garde 70 % de l'intégrité qu'il avait, le générateur repart sans perte.
   EVH02: { start(s) { later(s, 0.25, () => {
