@@ -95,3 +95,8 @@ test('aucune règle ne lit l’apparence', async () => {
   const { readdirSync } = await import('node:fs'), root = new URL('../src/sim/', import.meta.url); for (const f of readdirSync(root, { recursive: true })) if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(new URL(f, root), 'utf8'), /meta\/form|pilots\/creator|lookOf|formOf/, f);
   for (const [k, v] of Object.entries(CREATOR)) assert.ok(v.length === 2 && v[0] && v[1], k); assert.equal(Object.keys(bible.heroes).length, 20);
 });
+
+test('Elysium : la pilote qui parle suit sa réplique, les autres se taisent, et un récit fait taire tout le monde', async () => {
+  const { Depot } = await import('../src/ui/elysium/scene.js'), said = [], one = name => ({ name, spot: { x: 0 }, pilot: { talk: (s, x) => said.push([name, s, x]), expression() {} } }), depot = { scenery: { v: { plan: { x: 0 } }, cast: [one('Ashley'), one('Raven')] }, aim: {} }, say = (...a) => Depot.prototype.say.call(depot, ...a);
+  say('Raven', 'Joie', false, 'Tu es revenue plus tôt que prévu.'); assert.equal(said[0][1], 0); assert.equal(said[1][2], 'Tu es revenue plus tôt que prévu.'); assert.ok(said[1][1] > 1.5 && said[1][1] < 3); said.length = 0; say('', null, false, 'La lampe grésille.'); assert.deepEqual(said.map(x => x[1]), [0, 0]); say('Ashley', null, false, 'mot '.repeat(400)); assert.equal(said.at(-2)[1], 12);
+});
