@@ -10,7 +10,7 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, own = (o, k) =
 const gen = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && int(v.$gen, 1, 1e7);
 // Actions permises et contrôle de chaque argument. Une action commençant par $ s'adresse à la séance : prête, tir final, pause, reprise, phrase toute faite.
 const ACTS = {
-  takeCard: [v => own(bible.cards, v)], reroll: [], build: [v => own(GENERATORS, v), v => int(v, 0, 63)], repair: [], repairArmor: [], buyModule: [one('power', 'cooling')], buyStall: [stall], lockStall: [stall],
+  takeCard: [v => own(bible.cards, v)], reroll: [], build: [v => own(GENERATORS, v), v => int(v, 0, 63)], buildTurned: [v => own(GENERATORS, v), v => int(v, 0, 63), v => int(v, 0, 3)], repair: [], repairArmor: [], buyModule: [one('power', 'cooling')], buyStall: [stall], lockStall: [stall],
   upgradeGen: [gen, one('production', 'resistance', 'utility')], sellGen: [gen], chooseCell: [v => int(v, 0, 399)], setOrder: [v => int(v, 0, 3), v => own(ORDERS, v)],
   $ready: [], $judge: [], $wait: [], $pause: [], $resume: [], $say: [v => int(v, 0, PHRASES - 1)]
 };
