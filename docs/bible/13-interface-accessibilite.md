@@ -82,7 +82,7 @@ Pink Apocalypse (par défaut), Military Tactical, Gothic Nightmare, Cyber Infect
 |---|---|
 | Vue | Texte 100–200 %, contraste élevé, contours d'ennemis colorables, réticule personnalisable |
 | Couleurs | Formes et symboles partout, trois palettes |
-| Ouïe | Sous-titres avec nom et direction, radar visuel des sons |
+| Ouïe | Sous-titres avec nom et direction, légendes des 80 cris d'infectés, des 30 boss, du réseau et de la météo, radar visuel des sons, son mono, mode nuit ([D119](17-decisions.md)) |
 | Motricité | Remappage total, maintien ou bascule, tir automatique, assistance de visée 0–100 %, jeu à une main |
 | Mouvement | Secousses 0–100 %, champ de vision 40–80°, mouvements réduits, flou coupé |
 | Photosensibilité | Flashs réduits, avertissement au démarrage |

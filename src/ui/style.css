@@ -229,3 +229,5 @@ body:has(#menu:not([hidden])) :is(#hud, #touch) { visibility: hidden; } #hud { p
 :root[data-big] .site { position: static; scroll-margin-bottom: 7rem; } :root[data-big] .site kbd { display: none; }
 @media (max-width: 1100px) { :root[data-big] .s-shop .head { flex-wrap: wrap; row-gap: .4rem; } :root[data-big] .s-shop .head .grow { display: none; } }
 .edge.tucked { visibility: hidden; } #h-hint, #h-say, #h-subs { z-index: 1; }
+/* Tempo de Luna et des règles qui comptent les temps : aucune lueur, aucun clignotement. */
+#x-tempo path { stroke: #fff; stroke-width: 2; } #x-tempo .rail { stroke: #fff4; } #x-tempo .window { stroke: var(--mint-t); stroke-width: 3; } #x-tempo .tick { stroke-width: 3; } #x-tempo.on .tick { stroke-width: 4.5; } #x-tempo .groove { stroke: var(--amber); stroke-width: 3; }

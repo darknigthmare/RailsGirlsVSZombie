@@ -13,6 +13,7 @@ import { expressions, poses } from '../src/ui/look.js';
 import { GRAVE, grave } from '../src/ui/faces.js';
 import { studioName } from '../src/ui/text/en/studio.js';
 import { Hud } from '../src/ui/hud.js';
+import { onBeat } from '../src/sim/cards/tools.js';
 import { spread } from '../src/ui/spread.js';
 import { LESSONS } from '../src/ui/tutorial.js';
 import { ARMORS } from '../src/sim/armors.js';
@@ -80,4 +81,11 @@ test('Les étiquettes d’alerte ne recouvrent ni un message ni une autre étiqu
   assert.ok(got[1] !== null); for (const a of seen) { assert.ok(!hit(a, hint)); for (const b of seen) if (a !== b) assert.ok(!hit(a, b)); }
   assert.deepEqual(spread([{ x: 10, y: 200, w: 90, h: 32 }], [hint], box), [200], 'sans obstacle, rien ne bouge');
   const wall = { x: 0, y: 80, w: 900, h: 380 }; assert.deepEqual(spread([{ x: 10, y: 200, w: 90, h: 32 }, { x: 300, y: 200, w: 90, h: 32, danger: true }], [wall], box), [null, 200], 'sans place : cachée, sauf un danger');
+});
+
+test('Le repère du tempo dit « sur le temps » exactement quand la règle de Luna l’accepte, et seulement pour qui en a besoin', () => {
+  const node = () => ({ at: {}, setAttribute(k, v) { this.at[k] = v; }, removeAttribute(k) { delete this.at[k]; }, hasAttribute(k) { return k in this.at; } }), n = { ...node(), children: [node(), node(), node(), node()], on: null, classList: { toggle: (k, v) => { n.on = v; } } }; n.at = { hidden: '' };
+  const hud = Object.assign(Object.create(Hud.prototype), { el: { 'x-tempo': n } }), s = new Siege({ seed: 1, map: 'M001', hero: 'Luna' }); s.startDay(); s.groove = 0.5;
+  for (let i = 0; i < 200; i++) { s.time = i * 0.0137; hud.tempo(s); assert.equal(n.on, onBeat(s), `à ${s.time} s`); } assert.ok(!('hidden' in n.at)); assert.equal(n.children[2].at.d, 'M-15.0-38H15.0');
+  hud.tempo(new Siege({ seed: 1, map: 'M001', hero: 'Ashley' })); assert.ok('hidden' in n.at);
 });

@@ -61,13 +61,24 @@ Priorité d'affichage : signal d'attaque > impact > tir > ambiance > décor. Qua
 - Une alerte baisse la musique de 6 dB et les armes de 3 dB pendant 0,4 s.
 - 64 voix simultanées, 32 au niveau Compact. Les alertes ne sont jamais coupées.
 - Chaque arme a quatre couches : attaque, corps, mécanique, queue de réverbération propre à la carte.
-- La chaleur s'entend (voir [page 03](03-combat.md#chaleur)).
+- La chaleur s'entend (voir [page 03](03-combat.md#chaleur)) : le tir monte de ton, puis le canon grésille à partir de 50.
+- L'impact dit la matière touchée : quinze matières, les mêmes que celles que l'œil voit. Les douilles tombent sur le sol de la carte.
+- Un mur retient le son, jamais une alerte. Ce qui est derrière la pilote est plus sourd. À Blackwood Forest, la direction des cris ment ; celle des alertes, non.
+- Les graves reculent et les écarts se resserrent en **mode nuit** ; **mono** envoie la même chose aux deux oreilles. Les deux sont coupés par défaut.
+
+### Voix
+
+Aucune voix enregistrée. Chaque héroïne a un timbre synthétique : effort, choc, murmure de la longueur du sous-titre. Elle parle peu, une réplique toutes les quinze secondes environ au plus fort, jamais pendant une alerte ([D116](17-decisions.md)). Une option, coupée par défaut, fait lire le texte par une voix déjà installée sur l'appareil.
 
 ### Musique
 
 Identité : **synthwave industrielle + cordes + voix féminine sans paroles**. Le thème principal compte cinq notes. Il manque toujours la dernière, jusqu'à la fin de la campagne.
 
 Cinq couches qui s'empilent selon la pression : pouls, basse, batterie, guitare, voix. Les transitions se font à la mesure.
+
+- Une phrase sur quatre porte le motif de la pilote, dans la tonalité du lieu.
+- Chaque phase de boss monte d'un demi-ton et presse le tempo de 3 %. L'enrage ouvre toutes les couches.
+- Quand une règle se joue au tempo (Luna, *Apocalypse Concert*, *Sync*, Hive Heart), la musique prend ce tempo et s'y cale ([D117](17-decisions.md)).
 
 | Usage | Nombre |
 |---|---:|
@@ -76,6 +87,7 @@ Cinq couches qui s'empilent selon la pression : pouls, basse, batterie, guitare,
 | Elysium | 10 |
 | Rythme et karaoké | 30 |
 | Menus | 5 |
+| Fins de campagne, une chacune ([D118](17-decisions.md)) | 5 |
 
 **Slice** : un thème de carte à cinq couches, un thème de boss, une ambiance de menu, une de victoire.
 

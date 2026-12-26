@@ -183,7 +183,7 @@ Capitaine d'une équipe nationale dont l'avion n'est jamais arrivé à Terminal 
 Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : *« Restez chez vous. »* Des gens l'ont écoutée parce que c'était elle.
 
 - **Veut** : dire enfin quelque chose de vrai. **Se trompe** : elle croit que sa voix ne sait que vendre.
-- **Passif — Tempo** : tirer en rythme avec la musique donne jusqu'à +12 % de dégâts. Indicateur visuel pour jouer sans le son.
+- **Passif — Tempo** : tirer en rythme avec la musique donne jusqu'à +12 % de dégâts. Indicateur visuel pour jouer sans le son : au-dessus du réticule, deux traits glissent l'un vers l'autre et se rejoignent sur le temps ; tant qu'ils touchent le repère central, le tir compte. Une ligne dessous montre le bonus acquis. Rien ne clignote.
 - **Active — Battle Rhythm** (20 s) : 6 s où le combo ne retombe pas.
 - **Signature — Idol Encore** : relance immédiatement les actives de l'équipe. Seule : la sienne, deux fois.
 - **Défense** : Idol Pulse, onde sonore (10 s).

@@ -5,14 +5,17 @@ import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
 import { duoFor } from '../sim/duos.js';
 import { bible } from '../sim/core.js';
+import { heroId } from '../audio/lines.js';
 import { meta } from './meta.js';
+import { tempoOf } from '../audio/space.js';
 import { spread } from './spread.js';
+import { captionFor } from '../audio/captions.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
 const RETICLE = { cross: 'M-11 0H-4M4 0H11M0-11V-4M0 4V11', dot: 'M-1.5 0h3', circle: 'M0-7a7 7 0 1 0 .01 0M-1 0h2', chevron: 'M-9 8 0 0 9 8M-1 0h2' };
-// Sons montrés par le radar : seulement ce qui renseigne.
-const HEARD = { brute: ['brute', 'enemy'], spitter: ['spitter', 'enemy'], groan: ['horde', 'enemy'], critical: ['gen', 'danger'], roar: ['boss', 'danger'], raise: ['boss', 'danger'], drag: ['boss', 'danger'], slam: ['blast', 'danger'], boom: ['blast', 'danger'], thunder: ['weather', 'calm'] };
+// Sons montrés par le radar et légendés : seulement ce qui renseigne (table dans audio/captions.js).
+const GROAN = { fr: 'râle', en: 'groan', kind: 'horde', tone: 'enemy' }; // cris de fond sans légende propre
 const WARN = { spit: 1, warn: 1 };
 
 export class Hud {
@@ -27,7 +30,7 @@ export class Hud {
     <div class="h-gens" id="h-gens" role="list"></div><div class="h-skills" id="h-skills"></div>
     <div id="cross" aria-hidden="true"><svg viewBox="-90 -90 180 180" fill="none">
       ${ring('x-back', 31)}${ring('x-heat', 31, 'transform="rotate(-90)"')}${ring('x-win', 31, 'transform="rotate(-90)"')}<g id="x-aim"></g><path id="x-lock" d="M-21-21 21 21"/><path id="x-mark" d="M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10"/>
-      <g id="x-pips"></g><g id="x-dirs"></g><g id="x-sound"></g><g id="x-grip" hidden>${ring('x-grip-t', 17, 'transform="rotate(-90)"')}<text text-anchor="middle" dy="6"></text></g></svg><div id="x-ammo"></div></div>`;
+      <g id="x-pips"></g><g id="x-dirs"></g><g id="x-sound"></g><g id="x-tempo" hidden><path class="rail" d="M-30-46H30"/><path class="window" d="M-10.8-46H10.8"/><path class="groove" d="M0-41H0"/><path class="tick"/></g><g id="x-grip" hidden>${ring('x-grip-t', 17, 'transform="rotate(-90)"')}<text text-anchor="middle" dy="6"></text></g></svg><div id="x-ammo"></div></div>`;
     this.marks = $('#marks'); this.ctx = this.marks.getContext('2d'); this.el = Object.fromEntries($$('[id]', root).map(n => [n.id, n]));
   }
   settings() {
@@ -59,8 +62,10 @@ export class Hud {
     n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
   }
   heard(name, x = 0) {
-    const s = HEARD[name] ?? HEARD[/growl|scream|roar|moan|hiss|howl/.test(name) ? 'groan' : name]; if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s[0] && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s[0], tone: s[1], x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
-    const key = 'snd.' + name; if (this.app.options.subtitles && this.app.options.soundCaptions !== false && tr(key) && (this.captionAt ?? 0) < performance.now()) { this.captionAt = performance.now() + 1500; this.subtitle({ text: '[' + t(key) + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 }); }
+    const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
+    // Une légende à la fois, jamais deux fois la même en six secondes ; un danger passe devant le reste.
+    const o = this.app.options, now = performance.now(), told = this.told ??= new Map(); if (!o.subtitles || o.soundCaptions === false || now < (told.get(s.fr) ?? -1e9) + 6000 || (now < (this.captionAt ?? 0) && !(s.tone === 'danger' && this.captionTone !== 'danger'))) return;
+    told.set(s.fr, now); this.captionAt = now + 1500; this.captionTone = s.tone; this.subtitle({ text: '[' + s[lang()] + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 });
   }
   // Événements de la simulation : ce que l'interface doit dire, sans toucher au jeu.
   event(e) {
@@ -91,7 +96,7 @@ export class Hud {
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + s.weather) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
     const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
-    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
@@ -145,6 +150,13 @@ export class Hud {
   radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }
   grip(s) {
     const i = s.invaders?.[0], n = this.el['x-grip']; if (!i) { n.setAttribute('hidden', ''); return; } n.removeAttribute('hidden'); const side = (i.foe.side ?? 1) > 0 ? 1 : -1; n.setAttribute('transform', `translate(${side * 60} -26)`); n.querySelector('circle').style.strokeDasharray = `${clamp(1 - i.t / i.limit, 0, 1) * 100} 100`; this.text(n.querySelector('text'), this.app.options.oneHand === 'mouse' ? '●' : this.app.controls.key('defend')); n.classList.toggle('guard', !!s.guarding);
+  }
+  // Tempo : deux traits glissent vers le centre et s'y rejoignent sur le temps. Tant qu'ils touchent le repère, le tir compte. Rien ne clignote : seule la position change, y compris avec « réduire les flashs ».
+  // La ligne du dessous montre le bonus de Luna. Le Hive Heart a son propre cœur : on suit ici la règle de la pilote, pas la sienne.
+  tempo(s) {
+    const n = this.el['x-tempo'], c = tempoOf(Object.create(s, { boss: { value: null } })); if (!c) { if (!n.hasAttribute('hidden')) n.setAttribute('hidden', ''); return; } if (n.hasAttribute('hidden')) n.removeAttribute('hidden');
+    const late = c.phase < 0.5 ? c.phase : c.phase - 1, x = Math.abs(late) * 60, on = Math.abs(late) < 0.18, [, , groove, tick] = n.children; tick.setAttribute('d', `M${(-x).toFixed(1)}-51v10M${x.toFixed(1)}-51v10`); n.classList.toggle('on', on);
+    const g = heroId(s.hero) === 'H011' ? clamp(s.groove ?? 0, 0, 1) * 30 : 0; groove.setAttribute('d', `M${(-g).toFixed(1)}-38H${g.toFixed(1)}`);
   }
   // Points faibles, élites et objets à ramasser : dessinés sur un seul calque.
   overlay(s) {
