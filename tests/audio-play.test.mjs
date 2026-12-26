@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
 import { Sound } from '../src/audio/audio.js';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 import { occlusion, tempoOf } from '../src/audio/space.js';
 import { Chatter } from '../src/audio/chatter.js';
 import { captionFor, FOE, BOSS } from '../src/audio/captions.js';
@@ -13,7 +13,7 @@ import { TRACKS, FINALES, trackFor } from '../src/audio/tracks.js';
 import { bar, keysOf, barTime } from '../src/audio/compose.js';
 import { localVoice, manner } from '../src/audio/speech.js';
 
-const boot = (quality = 1) => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const boot = (quality = 1) => { const c = fake(), s = steady(new Sound()); s.start({ context: c, worker: false, quality }); return { c, s }; };
 const world = (more = {}) => ({ phase: 'combat', day: 4, lastDay: 10, left: 90, time: 0, hero: 'Ashley', weapon: 'W001', weather: 'MET02', combo: 0, gun: { heat: 0 }, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: [{ id: 'GEN01', slot: 0, x: 2, z: -8, hp: 100, max: 100, off: 0 }], foes: [], map: { obstacles: [] }, ...more });
 const run = (s, c, g, n, o = {}) => { for (let i = 0; i < n; i++) { s.update({ foes: g?.foes?.length ?? 0, level: 1, playing: true, mode: 'fight', map: 'M001', game: g, ...o }); s.bank.idle(400); c.advance(0.05); if (g) { g.time += 0.05; } } };
 const made = (s, act) => { const old = new Set(s.mixer.voices); act(); return [...s.mixer.voices].filter(v => !old.has(v)); };
