@@ -17,7 +17,7 @@ import { wearing } from '../said.js';
 import { L, see, say, num, lang } from '../text.js';
 
 const card = (title, text, state, ...foot) => el(`div.ecard${state ? '.' + state : ''}`, {}, el('h4', {}, title), text && el('p', {}, text), el('div.foot', {}, foot)), span = (t, cls) => el(`span${cls ? '.' + cls : ''}`, {}, t);
-const tabs = (h, list, now, pick) => el('div.etabs', { role: 'tablist' }, list.map(([id, label]) => button(label, () => { pick(id); h.draw(); }, { cls: id === now ? 'on' : null }))), purse = (h, ...k) => el('div.cost', {}, cost(Object.fromEntries(k.map(q => [q, h.p.data.resources[q]]))));
+const tabs = (h, list, now, pick) => el('div.etabs', { role: 'tablist' }, list.map(([id, label]) => { const b = button(label, () => { pick(id); h.draw(); }, id === now ? { cls: 'on', first: true } : {}); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === now)); return b; })), purse = (h, ...k) => el('div.cost', {}, cost(Object.fromEntries(k.map(q => [q, h.p.data.resources[q]]))));
 const KINDS = { weapons: 'Armes', platforms: 'Plateformes', supers: 'Super-armes', costumes: 'Tenues', hair: 'Coiffures', armors: 'Armures', paints: 'Peintures', liveries: 'Livrées', beauty: 'Beauté', furniture: 'Mobilier', supplies: 'Fournitures', packs: 'Lots' }, ui = {};
 // Séance de travail : elle coûte un moment, puis reste ouverte jusqu'au suivant.
 const session = (h, kind, run) => { if (!life.working(h.p, kind) && !life.work(h.p, kind)) { h.toast('Plus de moment ce soir. Demain, tout sera encore là.'); return; } const r = run(); h.refresh(); h.draw(); return r; };
