@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HEROES, MANNERS } from '../src/render/pilots/heroes.js';
 import { headPoint } from '../src/render/pilots/head.js';
+import { hair } from '../src/render/pilots/bench.js';
 import { buildHair } from '../src/render/pilots/hair.js';
 import { POSES } from '../src/render/pilots/poses.js';
 
@@ -27,4 +28,8 @@ test('peau : une seule lumière sous la surface, celle de skinlight.js, bornée 
   const src = (await import('node:fs')).readFileSync(new URL('../src/render/pilots/shader.js', import.meta.url), 'utf8');
   assert.equal(src.split('giSkin(').length - 1, 1); assert.ok(/gUnder\*mix\([^)]*\)\/max\(dot\(gFull/.test(src)); assert.ok(!/gBand/.test(src), 'ancienne diffusion encore présente');
   assert.ok(/gThin=step\(\.001,vF\.z\)/.test(src), 'oreilles'); assert.ok(/gThin=\$\{FINGER\}/.test(src), 'doigts');
+});
+
+test('cheveux au poste de tir : version allégée, sans les brins détachés', () => {
+  for (const n of names) { const { index, mid, low } = hair({ cut: HEROES[n].cut }).geo, at = (mid ?? index).length / 3; assert.ok(at < 36000, `${n} : ${at}`); assert.ok(low.length / 3 < 32000, `${n} : trait ${low.length / 3}`); if (index.length / 3 > 24000) assert.ok(mid, n); }
 });

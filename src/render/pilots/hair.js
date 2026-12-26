@@ -8,7 +8,7 @@ const dirOf = (az, el) => [Math.cos(el * D) * Math.sin(az * D), Math.sin(el * D)
 function spline(p, t) { const n = p.length - 1, f = Math.min(n - 1e-6, Math.max(0, t * n)), i = f | 0, u = f - i, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)], r = []; for (let k = 0; k < 3; k++) r.push(0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u)); return r; }
 
 class Coif {
-  constructor(seed) { this.pos = []; this.nor = []; this.tan = []; this.hair = []; this.tone = []; this.idx = []; this.chains = []; this.R = seeded(seed * 7919 + 13); this.top = 0.13; this.ears = true; }
+  constructor(seed) { this.pos = []; this.nor = []; this.tan = []; this.hair = []; this.tone = []; this.idx = []; this.chains = []; this.fins = []; this.R = seeded(seed * 7919 + 13); this.top = 0.13; this.ears = true; }
   r(a = 1) { return (this.R() - 0.5) * 2 * a; }
   chain(rest, soft = 1) { const p = []; for (let i = 0; i < 5; i++) p.push(spline(rest, i / 4)); this.chains.push({ rest: p, soft }); return this.chains.length; }
   // Mèche : points, largeur, chaîne porteuse et part de longueur (c0 → c1) sur cette chaîne.
@@ -32,7 +32,7 @@ class Coif {
       const s = k ? -first : first, side = (0.62 + 0.42 * this.R()) * w * s, up = 0.0016 + 0.0042 * this.R(), cut = 0.84 + 0.22 * this.R(), drift = 0.007 * this.R() * s;
       const q = pts.map((p, i) => { const t = i / n, a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], tg = unit(sub(b, a)), x = unit(o.out ?? [p[0], (p[1] - 1.6) * (p[1] > 1.6 ? 1.1 : 0.12), p[2] + 0.004]), c = cross(tg, x), l = len(c) || 1, h = Math.sin(Math.min(1, t * 1.6) * 1.5708); return add(add(p, c, (side * h + drift * t * t) / l), x, up * h); });
       if (cut < 1) q[n] = L3(q[n - 1], q[n], cut); else q[n] = add(q[n], sub(q[n], q[n - 1]), (cut - 1) * 1.4);
-      this.lock(q, w * (0.2 + 0.16 * this.R()), { ...o, flat: 0.7, root: 0.2, full: 0.45, tip: 0.01, seg: o.wave || o.curl ? o.seg : Math.max(6, Math.round(o.seg * 0.8)), sides: 4, solo: 2 });
+      const from = this.idx.length; this.lock(q, w * (0.2 + 0.16 * this.R()), { ...o, flat: 0.7, root: 0.2, full: 0.45, tip: 0.01, seg: o.wave || o.curl ? o.seg : Math.max(6, Math.round(o.seg * 0.8)), sides: 4, solo: 2 }); this.fins.push([from, this.idx.length]);
     }
   }
   // Ciseaux : tout ce qui a été ajouté depuis « from » et dépasse la ligne y = hem(x, z) est ramené dessus, à un cheveu près.
@@ -148,7 +148,7 @@ const RECIPES = [
   h => { h.scalp({ lift: 0.015 }); h.fringe('epis'); h.crop(0.055, { n: 36, spike: 0.02 }); both(s => h.side(s, 0.15, { n: 3, w: 0.015, wave: 0.01 })); h.mane(0.22, { n: 24, w: 0.02, jag: 0.4, wave: 0.012, waves: 1.7, out: 0.18, flip: 0.5 }); for (let i = 0; i < 6; i++) { const a = h.r(170); h.lock([skull(a, 70, 0.015), skull(a + 14, 78, 0.03), skull(a + 30, 66, 0.038)], 0.007, { seg: 6 }); } },
   h => { h.scalp({ lift: 0.009 }); h.fringe('rideau'); both(s => h.side(s, 0.36, { n: 2, w: 0.018 })); h.mane(0.47, { n: 24, jag: 0.05 }); }, // 021
   h => { h.scalp({ lift: 0.012 }); h.fringe('laterale', -1); both(s => h.side(s, 0.34, { n: 2, w: 0.02, wave: 0.013, waves: 2.6 })); h.mane(0.48, { n: 20, w: 0.028, wave: 0.016, waves: 3, out: 0.1 }); },
-  h => { h.scalp({ lift: 0.017 }); h.fringe('laterale'); both(s => h.side(s, 0.3, { n: 4, w: 0.0135, curl: 0.0145, waves: 4, az: 62 })); h.mane(0.44, { n: 24, w: 0.0175, curl: 0.0185, waves: 5, out: 0.32, layers: 3, jag: 0.25 }); h.crop(0.045, { n: 26, w: 0.013, curl: 0.008, waves: 1.6 }); }, // 023
+  h => { h.scalp({ lift: 0.017 }); h.fringe('laterale'); both(s => h.side(s, 0.3, { n: 4, w: 0.0135, curl: 0.0145, waves: 4, az: 62 })); h.mane(0.44, { n: 21, w: 0.0195, curl: 0.0185, waves: 5, out: 0.32, layers: 3, jag: 0.25 }); h.crop(0.045, { n: 22, w: 0.0145, curl: 0.008, waves: 1.6 }); }, // 023
   h => { h.scalp({ lift: 0.0095 }); h.fringe('coeur'); both(s => h.side(s, 0.33, { n: 2, w: 0.018 })); h.mane(0.76, { n: 24, w: 0.029, jag: 0.08 }); },
   h => { h.scalp({ lift: 0.012 }); h.fringe('rideau'); both(s => h.side(s, 0.44, { n: 3, w: 0.019, wave: 0.015, waves: 3.2 })); h.mane(0.74, { n: 20, w: 0.031, wave: 0.02, waves: 3.8, out: 0.14 }); }, // 025
   h => { h.scalp({ lift: 0.012 }); h.fringe('effilee'); both(s => { h.side(s, 0.15, { n: 1, az: 60, curve: 0.6 }); h.side(s, 0.27, { n: 2, az: 70, curve: 0.2 }); }); h.mane(0.5, { n: 17, layers: 4, jag: 0.5, flip: 0.4 }); },
@@ -217,5 +217,5 @@ export function buildHair(id, { hat } = {}) {
   // Bandeau : il serre la chevelure à sa hauteur, au lieu de flotter autour.
   if (hat === 'bandeau') for (let i = 0; i < N; i++) { const x = h.pos[i * 3], y = h.pos[i * 3 + 1], z = h.pos[i * 3 + 2], d = Math.abs(y - z * 0.12 - 1.652); if (d > 0.034 || h.tone[i * 4 + 3] > 0.5) continue; const r = Math.hypot(x / 0.86, z + 0.006), R = 0.1035 + 0.004 * h.hair[i * 4 + 3], k = 1 - ease(Math.max(0, (d - 0.013) / 0.021)); if (r > R && r < 0.15) { const f = 1 + (R / r - 1) * k; h.pos[i * 3] = x * f; h.pos[i * 3 + 2] = (z + 0.006) * f - 0.006; } }
   else if (hat !== undefined) for (let i = 0; i < N; i++) { const x = h.pos[i * 3], y = h.pos[i * 3 + 1], z = h.pos[i * 3 + 2]; if (y < hat - 0.026) continue; const [az, el] = back(unit([x / 0.0795, (y - 1.584) / 0.1165, (z + 0.004) / (z > 0 ? 0.0935 : 0.1025)])), p = skull(az, el, 0.005 + 0.006 * h.hair[i * 4 + 3] + 0.0012 * h.tone[i * 4 + 2] ** 2 * -1), l = len(sub(p, [0, 1.584, -0.004])), q = len(sub([x, y, z], [0, 1.584, -0.004])); if (q > l) { const k = Math.min(1, (y - hat + 0.026) / 0.022); for (let c = 0; c < 3; c++) h.pos[i * 3 + c] += (p[c] - h.pos[i * 3 + c]) * k; } }
-  return { pos: new Float32Array(h.pos), nor: new Float32Array(h.nor), tan: new Float32Array(h.tan), hair: new Float32Array(h.hair), tone: new Float32Array(h.tone), idx: h.idx, chains: h.chains.slice(0, 16), holo: h.holo ?? 0, energy: h.energy ?? 0 };
+  return { pos: new Float32Array(h.pos), nor: new Float32Array(h.nor), tan: new Float32Array(h.tan), hair: new Float32Array(h.hair), tone: new Float32Array(h.tone), idx: h.idx, fins: h.fins, chains: h.chains.slice(0, 16), holo: h.holo ?? 0, energy: h.energy ?? 0 };
 }
