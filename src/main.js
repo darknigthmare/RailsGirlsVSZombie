@@ -2,6 +2,7 @@
 import { prepareConfig } from './sim/modes/index.js';
 import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
+import { Smooth } from './game/smooth.js';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
 import { ORDERS } from './sim/secondaries.js';
@@ -13,7 +14,7 @@ import { Sky } from './render/sky.js';
 import { createMap } from './render/maps/index.js';
 import { Turret, Generators } from './render/machines.js';
 import { Horde } from './render/infected.js';
-import { Pilot, prepare as sew } from './render/pilot.js';
+import { Pilot } from './render/pilot.js';
 import { Fx } from './render/fx.js';
 import { Post } from './render/post.js';
 import { Sound } from './audio/audio.js';
@@ -24,7 +25,7 @@ import { Comfort } from './ui/comfort.js';
 import { Journal, replay } from './ui/journal.js';
 import { defaults, restore, assisted, graphicsOf } from './ui/settings.js';
 import { assistAim, onTarget, nearest, foePoint } from './ui/aim.js';
-import { lookOf, wear } from './ui/look.js';
+import { ahead, lookOf, wear } from './ui/look.js';
 import { t, setLang } from './ui/text.js';
 import { ARMS } from './ui/screens/common.js';
 import { live, prepare, meta } from './ui/meta.js';
@@ -70,13 +71,13 @@ class App {
     this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; const c = this.sun.shadow.camera; c.left = -26; c.right = 26; c.top = 26; c.bottom = -20; c.near = 1; c.far = 130; this.sun.shadow.mapSize.setScalar([1024, 2048, 4096][q]); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; scene.add(this.sun, this.sun.target);
     this.fill = new T.DirectionalLight(0x8fa6ff, 0.5); this.fill.position.set(-6, 9, 12); scene.add(this.fill); this.ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55); scene.add(this.ambient);
     this.key = new T.SpotLight(0xffe3d2, 0, 9, 0.5, 0.8, 1.6); this.key.position.set(-1.2, 2.5, 4.6); this.key.target.position.set(1.15, 1.25, 1.95);
-    await progress(28, t('load.map')); this.mapId = bible.maps[query.get('map')] ? query.get('map') : 'M001'; this.world = await createMap(this.mapId, { scene, renderer, quality: q });
+    await progress(28, t('load.map')); this.mapId = bible.maps[query.get('map')] ? query.get('map') : 'M001'; this.mapScale = query.get('scale') === 'grand' ? 'grand' : null; this.world = await createMap(this.mapId, { scene, renderer, quality: q, scale: this.mapScale });
     // Le streaming est facultatif : sans lui, warm() prépare les espèces et adapt() règle la finesse.
     const stream = Object.values(STREAM)[0]; if (stream) try { this.stream = new (await stream()).Stream(this); this.stream.enter(this.world); } catch (e) { console.warn('streaming', e); this.stream = null; }
     await progress(48, t('load.grid')); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.gens = new Generators(scene, this.fx);
     await progress(60, t('load.pilot')); this.pilot = new Pilot(this.carrier); this.dress(); this.horde = new Horde(scene, this.fx, q);
     this.post = new Post(renderer, scene, this.camera, this.tier, this.graphics); this.comfort = new Comfort(this); this.stage = new Stage(this); for (const k of Object.keys(options)) this.option(k, options[k], true);
-    this.game = this.newGame({ map: this.mapId }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
+    this.game = this.newGame({ map: this.mapId, ...(this.mapScale && { scale: this.mapScale }) }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
     this.home(); reveal(); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
   }
   fail(e) { this.failed = true; if (e) console.error(e?.stack ?? e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
@@ -97,12 +98,12 @@ class App {
   resetOptions(keys) { const base = defaults(false, touch); for (const k of keys) { const [a, b] = k.split('.'); this.option(k, structuredClone(b ? base[a][b] : base[a])); } }
   save() { write(STORE, JSON.stringify(options)); }
   dress(hero = this.config?.hero ?? options.hero) { wear(this.pilot, hero, lookOf(this, hero), options); }
-  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); const p = o.platform ?? options.platform; for (const [k, list] of [['swap', ['T005']], ['dash', ['T012', 'T016']]]) document.querySelector(`[data-do=${k}]`).hidden = !list.includes(p); }
+  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); }
 
   // --- Déroulement ----------------------------------------------------------------------
   setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; const tap = m === 'fight' && (touch || this.controls.device === 'touch'); document.querySelector('#touch').classList.toggle('on', tap); document.body.classList.toggle('touching', tap); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
   scene3d(want) { if (want) this.stage.show(want); else this.stage?.hide(); }
-  home() { this.paused = false; this.later = null; this.controls.clear(); this.horde.clear(); this.fx.clear(); this.hole = 0; this.super = null; this.config = null; this.journal = null; this.ui.hud.reset(); this.dress(); this.game = this.newGame({ map: this.mapId }); this.arm(options); this.setSky(1, 'MET03'); this.setMode('title'); if (options.seen || query.has('manual') || query.has('debug')) this.ui.title(); else this.ui.go('first', {}, { reset: true }); }
+  home() { this.paused = false; this.later = null; this.controls.clear(); this.horde.clear(); this.fx.clear(); this.hole = 0; this.super = null; this.config = null; this.journal = null; this.ui.hud.reset(); this.dress(); this.game = this.newGame({ map: this.mapId, ...(this.mapScale && { scale: this.mapScale }) }); this.arm(options); this.setSky(1, 'MET03'); this.setMode('title'); if (options.seen || query.has('manual') || query.has('debug')) this.ui.title(); else this.ui.go('first', {}, { reset: true }); }
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
@@ -111,9 +112,9 @@ class App {
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
-    this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
-    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); if (heavy) { const l = lookOf(this, game.hero); await sew(game.hero, l.costume, { hair: l.hair ?? undefined, level: l.level }); } this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
-    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
+    this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale || !this.ready?.has(config.map + config.mode + (config.scale ?? '')));
+    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale) await this.loadMap(config.map, config.scale ?? null); if (heavy) await ahead(game.hero, lookOf(this, game.hero), options); this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
+    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode + (config.scale ?? '')); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
   async warm(config, game) {
@@ -148,7 +149,7 @@ class App {
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
-  async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
+  async loadMap(id, scale = null) { if (id === this.mapId && scale === this.mapScale) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.mapScale = scale; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality, scale }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
 
   // --- Commandes ----------------------------------------------------------------------------
@@ -186,11 +187,13 @@ class App {
     if (this.paused) return; const g = this.game, dt = this.mode === 'fight' ? real * options.speed / 100 : real; this.dt = dt; if (this.later && (this.later.t -= dt) <= 0) { const run = this.later.run; this.later = null; run(); }
     if (this.mode === 'fight') {
       const input = this.input(); this.firingNow = !!input.fire && g.gun.ammo > 0 && !g.gun.locked && g.gun.reload <= 0 && ['combat', 'boss'].includes(g.phase); if (options.hitstop < 100) this.stop = Math.min(this.stop, 0.06 * options.hitstop / 100); this.stop -= dt;
-      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
+      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; (this.smooth ??= new Smooth()).before(g); g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
     } else this.firingNow = false; this.time += dt;
   }
 
-  draw(dt) {
+  // Dessin entre deux pas de simulation : voir src/game/smooth.js.
+  draw(dt) { const s = this.smooth; if (this.mode === 'fight') s?.enter(this.game, this.acc / STEP); try { this.paint(dt); } finally { s?.leave(); } }
+  paint(dt) {
     const g = this.game, time = this.time, { fx } = this; if (this.stage?.on) { this.time += this.paused ? dt : 0; this.stage.draw(dt, this.time); this.hum(g); return; } const step = this.paused ? 0 : dt, p = g.pilot; stepAtmosphere(this, dt, step); drawSpectacle(this, step);
     // Tout ce qui roule vit dans carrier : la voie peut tourner, monter ou changer d'étage.
     const c = this.carrier; c.position.set(p.x, p.y, p.z); c.rotation.y = p.yaw; c.updateMatrixWorld(true); this.title = this.mode === 'title' || (this.mode === 'end' && g.phase === 'victory');
@@ -204,7 +207,7 @@ class App {
   }
   // Champ de vision choisi, puis zoom 1,4× du tir précis. S'applique après la caméra de jeu pour rester valable quel que soit son point de vue.
   lens(dt) { const c = this.camera, on = this.mode === 'fight'; this.zoom += ((on && this.precise ? 1.4 : 1) - this.zoom) * (options.motion ? Math.min(1, dt * 12) : 1); const base = on ? c.fov + (this.readsFov ? 0 : options.fov - 55) : c.fov, fov = this.zoom > 1.001 ? 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI : base; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } }
-  hum(g) { const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: this.fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 || g.combo >= 25 ? 3 : near > 5 || g.combo >= 10 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g }); }
+  hum(g) { const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: this.fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 ? 3 : near > 5 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g }); }
 }
 
 const app = new App(); if (['manual', 'debug', 'inspect'].some(k => query.has(k))) window.siege = app; // pilotage pas à pas par les tests

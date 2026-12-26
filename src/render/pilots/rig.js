@@ -28,7 +28,7 @@ export class Rig {
       const a = p[n] ?? {}, fr = a.in ?? 'c', F = { h: ['hips', R.hips], c: ['chest', R.chest], k: ['head', R.head] }[fr], loc = (x, scale = S) => v(x[0] * s * scale, x[1] * scale, x[2] * scale), dirW = x => { const d = v(x[0] * s, x[1], x[2]).normalize(); return F ? d.applyQuaternion(W[F[0]]) : d; };
       const at = a.at ?? [0.235, -0.36, 0.03], target = F ? loc(at).applyQuaternion(W[F[0]]).add(P[F[0]]) : a.world ? v(...a.world) : loc(at), pole = dirW(a.pole ?? [0.55, -0.25, -0.8]);
       let q = id(), sh; for (let i = 0; i < 2; i++) { put('clav' + n, q); sh = v().subVectors(R['arm' + n], R['clav' + n]).applyQuaternion(W['clav' + n]).add(P['clav' + n]); if (i) break; const d = v().subVectors(target, sh).applyQuaternion(W.chest.clone().invert()).normalize(), up = Math.max(0, d.y + 0.25), fw = Math.max(0, d.z), inn = Math.max(0, -d.x * s); q = quat(0, -s * (fw * 10 + inn * 12), s * (up * 24 + Math.max(0, up - 0.55) * 22)); }
-      const ik = this.limb(sh, target, pole, this.len.up, this.len.fo); const rd = v(ARMDIR[0] * s, ARMDIR[1], 0), rb = basis(rd, v(0, 0, 1)), wu = basis(ik.u, ik.bend).multiply(rb.clone().invert()), wf0 = basis(ik.f, ik.bend).multiply(rb.clone().invert());
+      (this.reach ??= {})[n] = sh.distanceTo(target) / (this.len.up + this.len.fo); const ik = this.limb(sh, target, pole, this.len.up, this.len.fo); const rd = v(ARMDIR[0] * s, ARMDIR[1], 0), rb = basis(rd, v(0, 0, 1)), wu = basis(ik.u, ik.bend).multiply(rb.clone().invert()), wf0 = basis(ik.f, ik.bend).multiply(rb.clone().invert());
       let wh = wf0; if (a.f || a.p) { const f = a.f ? dirW(a.f) : ik.f.clone(), palm = a.p ? dirW(a.p) : v(-s, 0, 0); wh = basis(f, palm).multiply(basis(rd, v(-0.75 * s, -0.66, 0)).invert()); } else if (a.wrist) wh = wf0.clone().multiply(quat(...a.wrist.map((x, i) => (i ? x * s : x))));
       // La torsion se répartit entre l'avant-bras et le poignet.
       const rel = wf0.clone().invert().multiply(wh), ax = rd, dp = rel.x * ax.x + rel.y * ax.y + rel.z * ax.z, tw = new T.Quaternion(ax.x * dp, ax.y * dp, ax.z * dp, rel.w); if (tw.lengthSq() < 1e-6) tw.identity(); else tw.normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w); const half = id().slerp(tw, 0.55), wf = wf0.clone().multiply(half);
@@ -50,6 +50,11 @@ export class Rig {
     const u = d.clone().multiplyScalar(c).addScaledVector(p, s), f = d.clone().multiplyScalar(L).addScaledVector(u, -l1).normalize(); return { u, f, bend: p.multiplyScalar(-1) };
   }
   aim(pose, heel) { this.solve(pose, heel, this.goal, this.goalOff); }
+  // Entre deux étapes d'un geste : jambes et buste d'abord, bras ensuite, mains en dernier. Les parts peuvent dépasser 1 : c'est l'élan.
+  mix(m, heel) {
+    this.solve(m.a, heel, this.goal, this.goalOff); if (m.same) return; const o = (this.other ??= {}), off = (this.otherOff ??= v()); this.solve(m.b, heel, o, off); this.goalOff.lerp(off, m.body);
+    for (const n of NAMES) { const g = this.goal[n], q = o[n]; if (!g || !q) continue; g.slerp(q, /^(arm|fore|clav)/.test(n) ? m.arm : /^(hips|spine|chest|neck|head|bust|leg|shin|foot|toe)/.test(n) ? m.body : m.hand); }
+  }
   // k : part rattrapée vers la pose visée.
   step(k) { for (const n of NAMES) { const q = this.goal[n]; if (q) this.cur[n].slerp(q, k); this.b[n].quaternion.copy(this.cur[n]); } this.off.lerp(this.goalOff, k); this.b.hips.position.copy(this.rest.hips).add(this.off); }
 }
@@ -75,7 +80,10 @@ export class Strands {
           const q = v().subVectors(e.p, cc).applyQuaternion(yaw.clone().invert()).multiplyScalar(1 / scale), a = q.x / 0.155, b = (q.y - 0.02) / 0.25, c = (q.z - 0.0) / (q.z > 0 ? 0.135 : 0.118), m = a * a + b * b + c * c; if (m < 1 && m > 1e-4) { const g = 1 / Math.sqrt(m); q.x *= 1 + (g - 1) * 0.6; q.z *= 1 + (g - 1); e.p.copy(q.multiplyScalar(scale).applyQuaternion(yaw).add(cc)); }
         }
       }
-      for (let k = 1; k < rest.length; k++) { const q = v().subVectors(st[k].p, o).applyQuaternion(inv).multiplyScalar(1 / scale), u = this.u.value[i * 4 + k - 1]; u.set(q.x - rest[k][0], q.y - rest[k][1], q.z - rest[k][2]); if (u.length() > 1.2) u.setLength(1.2); }
+      for (let k = 1; k < rest.length; k++) { const q = v().subVectors(st[k].p, o).applyQuaternion(inv).multiplyScalar(1 / scale), u = this.u.value[i * 4 + k - 1]; u.set(q.x - rest[k][0], q.y - rest[k][1], q.z - rest[k][2]); // Une mèche nouée derrière la tête ne passe jamais devant le visage ; près de l'attache, elle suit le crâne et garde son lien.
+        const near = [0, 0.035, 0.24, 0.5][k] ?? 1.2, ahead = rest[0][2] < -0.02 ? Math.max(0.03, 0.055 * k) : 1.2, side = rest[0][2] < -0.02 ? 0.1 * k : 1.2; let held = false; if (u.z > ahead) { u.z = ahead; held = true; } if (Math.abs(u.x) > side) { u.x = Math.sign(u.x) * side; held = true; } if (u.length() > near) { u.setLength(near); held = true; }
+        if (held) { const e = st[k]; e.p.set(rest[k][0] + u.x, rest[k][1] + u.y, rest[k][2] + u.z).multiplyScalar(scale).applyQuaternion(hq).add(o); e.v.multiplyScalar(0.6); }
+      }
     });
   }
 }

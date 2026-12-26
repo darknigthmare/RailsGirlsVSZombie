@@ -4,6 +4,8 @@ const toxic = from => !!from?.hostile && (from.element === 'Corrosion' || /toxic
 const contaminate = (s, f, dps, seconds, jumps) => { if (f.hp > 0) f.toxin = { dps, left: seconds, jumps }; };
 const mark = (s, f, seconds) => { f.crimson = s.time + seconds; s.emit('mark', { foe: f, kind: 'crimson', seconds }); };
 const crimson = (s, f) => (f?.crimson ?? 0) > s.time;
+// Second rappel de Luna seule : l'active revient dès qu'elle s'achève.
+const again = s => { const k = K(s); if (k.again > 0 && s.active.cooldown > 0 && s.active.left <= 0) { k.again--; s.active.cooldown = 0; s.emit('encore', { hero: s.hero }); } };
 export default {
   Nyx: {
     passive: { on: {
@@ -34,8 +36,8 @@ export default {
       // La dette se transmet : une cible morte cède sa marque et le temps qui reste.
       on: { kill: (s, c) => { const left = (c.foe.crimson ?? 0) - s.time; if (left <= 0.2) return; const f = targetable(s).filter(o => o !== c.foe && !crimson(s, o)).sort((a, b) => gap(a, c.foe) - gap(b, c.foe))[0]; if (f && gap(f, c.foe) < 4) mark(s, f, left); } } },
     active: { seconds: 6, start: (s, input) => { const f = aimFoe(s, input); if (f) mark(s, f, s.active.left * skillPower(s)); } },
-    // Dégâts nets : ni résistance, ni plaque.
-    signature: { seconds: 8, start: s => s.emit('rain', { seconds: s.signature, element: 'Corrosion', kind: 'crimson' }), step: (s, dt) => { if (every(s, 'curse', 0.5, dt)) for (const f of targetable(s)) { f.marks.Corrosion = 4; if (f.plate > 0) f.plate = Math.max(0, f.plate - 12); s.hurt(f, 6 * signaturePower(s) * (f.boss && !f.open ? 0.6 : 1), { source: 'tick', element: 'Corrosion' }); } } },
+    // Pour toute sa corrosion, tirs compris : ni résistance, ni immunité. La brume ronge aussi les plaques.
+    signature: { seconds: 8, effect: { stats: { ignoreResist: (s, c) => (c?.element === 'Corrosion' ? 1 : 0) } }, start: s => s.emit('rain', { seconds: s.signature, element: 'Corrosion', kind: 'crimson' }), step: (s, dt) => { if (every(s, 'curse', 0.5, dt)) for (const f of targetable(s)) { f.marks.Corrosion = 4; if (f.plate > 0) f.plate = Math.max(0, f.plate - 12); s.hurt(f, 6 * signaturePower(s) * (f.boss && !f.open ? 0.6 : 1), { source: 'tick', element: 'Corrosion' }); } } },
     defense: { damage: 520, text: 'fente qui transperce et marque', use: (s, f) => { mark(s, f, 6); for (const o of s.inRadius(f.x, f.z, 3)) if (o !== f) { strike(s, o, 160, { source: 'defend' }); if (o.hp > 0) mark(s, o, 4); } } }
   },
   Carmen: {
@@ -50,11 +52,11 @@ export default {
   },
   Luna: {
     // s.groove : 0 à 1. Tirer sur le temps le fait monter, tirer à côté le fait redescendre.
-    passive: { stats: { damage: (s, c) => (!c || isMain(c) ? 0.12 * (s.groove ?? 0) : 0) }, on: { shot: s => { s.groove = Math.max(0, Math.min(1, (s.groove ?? 0) + (onBeat(s) ? 0.09 : -0.035) * Math.min(1, s.interval / 0.11))); }, step: (s, { dt }) => { if (!s.gun.firing) s.groove = Math.max(0, (s.groove ?? 0) - dt * 0.08); } } },
+    passive: { stats: { damage: (s, c) => (!c || isMain(c) ? 0.12 * (s.groove ?? 0) : 0) }, on: { shot: s => { s.groove = Math.max(0, Math.min(1, (s.groove ?? 0) + (onBeat(s) ? 0.09 : -0.035) * Math.min(1, s.interval / 0.11))); }, step: (s, { dt }) => { again(s); if (!s.gun.firing) s.groove = Math.max(0, (s.groove ?? 0) - dt * 0.08); } } },
     active: { seconds: 6, effect: { stats: { damage: s => 0.25 * skillPower(s), energy: 0.4 } }, step: s => { s.comboTime = Math.max(s.comboTime, 1); s.groove = 1; } },
-    // Relance l'active de l'équipe ; seule, la sienne deux fois de suite, chaque reprise portée par une onde.
-    signature: { seconds: 12, start: s => { K(s).encore = { wave: 0 }; s.active.cooldown = 0; s.emit('encore', { hero: s.partner ?? s.hero }); }, effect: { stats: { damage: 0.15, energy: -0.3 } }, step: (s, dt) => {
-      const e = K(s).encore; s.comboTime = Math.max(s.comboTime, 1); s.groove = 1; if ((e.wave -= dt) > 0) return; e.wave = 4; const f = threat(s); if (f) burst(s, f, 6, 95 * signaturePower(s), { element: 'Sonique', source: 'signature', push: 2, stun: 1, kind: 'sonic' });
+    // Relance l'active des deux pilotes ; seule, la sienne deux fois : la seconde dès que la première s'achève, même après la signature.
+    signature: { seconds: 12, start: s => { const mate = s.mate?.(); K(s).encore = { wave: 0 }; K(s).again = mate ? 0 : 1; s.active.cooldown = 0; if (mate) mate.active.cooldown = 0; s.emit('encore', { hero: s.partner ?? s.hero }); }, effect: { stats: { damage: 0.15, energy: -0.3 } }, step: (s, dt) => {
+      again(s); const e = K(s).encore; s.comboTime = Math.max(s.comboTime, 1); s.groove = 1; if ((e.wave -= dt) > 0) return; e.wave = 4; const f = threat(s); if (f) burst(s, f, 6, 95 * signaturePower(s), { element: 'Sonique', source: 'signature', push: 2, stun: 1, kind: 'sonic' });
     } },
     defense: { damage: 300, use: (s, f, p) => burst(s, s.pilot, 6, 70 * p, { element: 'Sonique', source: 'defend', push: 4, stun: 1.2 }) }
   }

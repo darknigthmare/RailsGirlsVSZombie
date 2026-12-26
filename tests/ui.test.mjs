@@ -15,6 +15,7 @@ import * as missionrules from '../src/meta/missionrules.js';
 import * as factions from '../src/meta/factions.js';
 import * as trophies from '../src/meta/trophies.js';
 import * as archives from '../src/meta/archives.js';
+import * as practice from '../src/meta/practice.js';
 import * as story from '../src/meta/story.js';
 import { provide, prepare, live } from '../src/ui/meta.js';
 import { TEXT, t, setLang } from '../src/ui/text.js';
@@ -27,7 +28,7 @@ import { SETS } from '../src/ui/sets.js';
 import { FILTERS } from '../src/ui/filters.js';
 import { traits, filtered } from '../src/ui/screens/style.js';
 
-for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story })) provide(k, m);
+for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story, practice })) provide(k, m);
 const sources = ['../src/main.js', ...readdirSync(new URL('../src/ui', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'text.js').map(f => '../src/ui/' + f), ...readdirSync(new URL('../src/ui/screens', import.meta.url)).map(f => '../src/ui/screens/' + f)].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
 
 test('chaque texte existe en français et en anglais, avec les mêmes variables', () => {
@@ -62,8 +63,8 @@ test('studio : 30 décors, 25 filtres, objectif jamais sous le genou', () => {
   for (let yaw = -3; yaw < 3; yaw += 0.7) for (const pitch of [-3, -0.6, 0, 1, 3]) for (const dist of [-1, 0.5, 3, 40]) for (const y of [-2, 0, 1, 9]) { const v = boundView({ yaw, pitch, dist, y, x: 0, fov: 40 }, true); assert.ok(v.y + Math.sin(v.pitch) * v.dist >= 0.5 - 1e-6, JSON.stringify(v)); assert.ok(v.dist > 0.3); }
 });
 
-test('dressing : 300 tenues, filtres et favoris', () => {
-  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 300); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
+test('dressing : 300 tenues et la Legends de l’héroïne, filtres et favoris', () => {
+  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 301); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
   assert.ok(all({ q: 'pink' }).length > 0); assert.ok(all({ own: true }).length < 300); for (const c of Object.values(bible.collections)) assert.ok(all({ col: c.name }).length > 0, c.name); assert.equal(all({ fav: true }).length, 0);
 });
 

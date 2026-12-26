@@ -1,6 +1,6 @@
 // Uniformes partagés par tout le décor et fabrique de matériaux : grain, usure, humidité, brume en hauteur.
 import * as T from 'three';
-import { NOISE } from './glsl.js';
+import { NOISE, CAUSTIC } from './glsl.js';
 import { TEX, bakery, bakePending, layerOf } from './matter/bake.js';
 import { PATTERNS } from './matter/patterns.js';
 import { MARK } from './matter/decals.js';
@@ -25,6 +25,11 @@ export const G = {
   uRoof: { value: [new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4), new T.Vector4(1e4, 1e4, 1e4, 1e4)] }, uRoofY: { value: new T.Vector3() },
   uSunCol: { value: new T.Color(1, 1, 1) }, uSunTrue: { value: new T.Vector3(0, 0.2, -1) }, uMoonDir: { value: new T.Vector3(0, 0.4, -1) }, uHour: { value: 18 }, uNight: { value: 0.5 }, uLamps: { value: 1 }, uCover: { value: 0.4 }, uExposure: { value: 1.12 },
   uCloudMap: { value: null }, uCloudXf: { value: new T.Vector4(0, 0.5, 0.5, 0) }, uSH: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uAirRing: { value: Array.from({ length: 5 }, () => new T.Vector3()) }, uAirMix: { value: 0 },
+  // uBeat : temps de la musique (x, en temps) et force du battement (y) : racines Genesis et veines des infectés.
+  uBeat: { value: new T.Vector2(0, 0.7) },
+  // uLook : force du relief des matières, de l'occlusion cuite, du liseré Fresnel, de la diffusion sous la surface (réglés par gi/quality.js).
+  // uCausAt, uCausK : bassin qui éclaire les murs (centre x z, demi-largeur, demi-longueur), hauteur de l'eau, vivacité (0 : pas d'eau), force réglée par gi/quality.js.
+  uLook: { value: new T.Vector4(1, 1, 1, 1) }, uCausAt: { value: new T.Vector4(0, 0, 1, 1) }, uCausK: { value: new T.Vector3(0, 0, 1) },
   // uAirCut : part de la lueur du soleil déjà rendue par les volumes, mètres d'air limpide devant la caméra, part du lointain qui perce toujours. Réglé par post.js.
   uAirCut: { value: new T.Vector3(0, 0, 0) }
 };
@@ -64,18 +69,27 @@ const DIR = 'getDirectionalLightInfo( directionalLight, directLight );';
 const lights = () => T.ShaderChunk.lights_fragment_begin.replace(DIR, `${DIR}\n#if ( UNROLLED_LOOP_INDEX == 0 )\ndirectLight.color*=gShade;\n#endif`);
 const f4 = (...v) => new T.Vector4(...v);
 
+// Reflet mouvant de l'eau sur ce qui la borde : murs, piliers, voûte. Compté dans la lumière reçue, jamais dans la lueur propre : le halo l'ignore.
+const CAUSED = /* glsl */`
+{float gc=uCausK.y*uCausK.z;if(gc>.01&&vW.y>uCausK.x-.1){vec2 cd=max(abs(vW.xz-uCausAt.xy)-uCausAt.zw,0.);vec3 cn=normalize(vWN);float cf=exp(-length(cd)*.32-max(vW.y-uCausK.x,0.)*.09)*(1.-smoothstep(.25,.6,cn.y))*(1.-smoothstep(28.,48.,distance(cameraPosition,vW)));
+if(cf>.02){vec3 an=abs(cn);vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;gLitBy+=(diffuseColor.rgb+.03)*causticNet(cp*.75,uTime*.7)*cf*gc*(uFogTint*6.+uFogSun*1.6+vec3(.06,.11,.12));}}}`;
+// Liseré Fresnel : au ras du regard, un objet renvoie l'air éclairé qui se trouve derrière lui. Il détache infectés, machines et objets du décor sans les repeindre.
+const RIM = /* glsl */`
+if(uLook.z>.01){vec3 rd=normalize(vW-cameraPosition);float rv=1.-saturate(abs(dot(normal,geometryViewDir)));rv*=rv;vec3 rn=normalize(vWN);
+reflectedLight.indirectSpecular+=(mix(uFogTint,airColor(rd),uAirMix)*1.3+uFogSun*(.25+.75*saturate(dot(rn,uSunDir))))*rv*uLook.z*(.4+.6*saturate(rn.y*.7+.5))*gOcc*(.35+diffuseColor.rgb);}`;
+
 // opts : paramètres de MeshStandardMaterial. detail : { space, scale, bump, vary, grime, wet, pars, color, rough, metal, emissive, uniforms, patch, key }.
 // cover (0 à 1) : ce que la surface garde de neige, de cendre et de sable. crack (0 à 1) : fissures et éclats qui viennent avec uDamage.
-// micro : motif de grain fin ajouté au-dessus de Basse (false pour l'éviter) ; wear : arêtes éclaircies ou mises à nu (0 à 1), si la géométrie porte aWear.
+// micro : motif de grain fin, à toutes les qualités (false pour l'éviter) ; wear : arêtes éclaircies ou mises à nu (0 à 1), si la géométrie porte aWear.
 // Tous les nombres passent par des uniformes : deux matières qui ne diffèrent que par eux partagent le même programme.
 // Une matière du catalogue (matter/surface.js) passe ses paramètres par `matter` ; lobes et relief n'activent que ce dont elle se sert.
 export function pbr(opts = {}, detail = {}) {
-  const { space = 'world', scale = 1.4, bump = 0.012, vary = 0.35, grime = 0.4, wet = 1, pars = '', color = '', emissive = '', rough = '', cover = space === 'world' ? 1 : 0.3, crack = 0, matter = null, lobes = false, relief = false, count = 1, decals = space === 'world' } = detail;
+  const { space = 'world', scale = 1.4, bump = 0.012, vary = 0.35, grime = 0.4, wet = 1, pars = '', color = '', emissive = '', rough = '', cover = space === 'world' ? 1 : 0.3, crack = 0, matter = null, lobes = false, relief = false, count = 1, decals = space === 'world', caustics = space === 'world', meso = space === 'world', rim = space !== 'world' } = detail;
   const m = new T.MeshStandardMaterial({ roughness: 0.75, metalness: 0, ...opts }), world = space === 'world', metal = m.metalness > 0.4, own = { uP: { value: f4(scale, bump, vary, grime) }, uP2: { value: f4(wet, cover, crack, 0) }, uUvS: { value: new T.Vector2(1, 1) } };
   const micro = matter ? null : detail.micro ?? (metal ? 'scratch' : 'grain'), wear = detail.wear ?? (metal ? 0.75 : 0.25);
   if (matter) layerOf('grime'); else if (micro) { const p = PATTERNS[micro]; own.uTx = { value: [f4(layerOf(micro), 1 / p.size, p.amp, p.g)] }; own.uTy = { value: [f4(micro === 'grain' ? 0.3 : 0.16, wear, metal ? 1 : 0, Math.min(1, grime + 0.15))] }; }
   if (cover || wet) layerOf('drops');
-  const plan = () => { const Q = bakery.quality, fine = matter || (micro && Q > 0); return { Q, fine, stamps: decals && Q > 0, relief: relief && Q > 1, rain: Q > 0 && wet > 0 }; };
+  const plan = () => { const Q = bakery.quality, fine = matter || !!micro; return { Q, fine, stamps: decals && Q > 0, relief: relief && Q > 1, rain: Q > 0 && wet > 0 }; };
   const hook = m.onBeforeCompile = (s, renderer) => {
     const { Q, fine, stamps, relief, rain } = plan(); if (fine || rain) bakePending(bakery.renderer ?? renderer); m.userData.program = m.customProgramCacheKey();
     Object.assign(s.uniforms, G, TEX, MARK, own, matter, detail.uniforms);
@@ -96,10 +110,10 @@ export function pbr(opts = {}, detail = {}) {
         #endif
         vW=(modelMatrix*wp).xyz;vWN=mat3(modelMatrix)*wn;`);
     s.fragmentShader = def + s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2;${NOISE}${FOG}${COVER}
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW,vO,vWN;varying vec2 vWear;uniform float uTime,uWet,uRain,uGore,uFrost;uniform vec4 uP,uP2,uLook,uCausAt;uniform vec3 uCausK;${NOISE}${FOG}${COVER}${caustics ? CAUSTIC : ''}
         #define vSN ${world ? 'vWN' : 'vON'}
         vec3 bumpN(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p);float f=gl_FrontFacing?1.:-1.;vec3 r1=cross(b,n),r2=cross(n,a);float det=dot(a,r1)*f;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
-        float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.),gUx=vec2(1.,0.),gUy=vec2(0.,1.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
+        vec3 gLitBy=vec3(0.);float gMeso=0.;float gDetail,gWet,gShade=1.,gCov=0.,gOut=1.,gOcc=1.,gMicro=0.;${fine || rain ? READ : 'vec2 gD=vec2(0.),gUx=vec2(1.,0.),gUy=vec2(0.,1.);float gV=0.;'}${matter ? PARAMS : fine ? 'uniform vec4 uTx[1],uTy[1];float gEdge=0.;' : 'float gEdge=0.;'}${LOBES}${stamps ? DECALS : ''}${pars}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${lobes ? LIGHT : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
@@ -108,6 +122,9 @@ export function pbr(opts = {}, detail = {}) {
         float dirt=smoothstep(.42,.75,fbm3(q*.45+3.))*uP.w;
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.28,.24),dirt);`}
         float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
+        ${meso ? `// Ce que l'œil voit à quinze mètres : ondulation de la pose, auréoles et coulures qui descendent des appuis. Le grain fin, lui, ne se lit que de près.
+        {float side=1.-smoothstep(.35,.7,abs(wn.y)),m0=n3(vW*vec3(1.05,.8,1.05)),m1=n3(vW*2.6+4.);float raw=smoothstep(.3,.75,roughness);gMeso=(m0*.62+m1*.38-.5)*mix(.45,1.,side)*raw;float along=abs(wn.x)>abs(wn.z)?vW.z:vW.x,run=n2(vec2(along*2.3,vW.y*.16+7.))*.6+n2(vec2(along*6.1,vW.y*.22))*.4;
+        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.75*uP.z*2.2-.34*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
         gWet=mix(min(uWet,.14),uWet,gOut)*uP2.x*(.45+.55*upN);
         ${color}
         ${fine && !matter ? MICRO : ''}
@@ -125,7 +142,7 @@ export function pbr(opts = {}, detail = {}) {
           // Neige plaquée par le vent sur les murs : un givre fin pris dans les creux, plus dense par endroits, jamais de taches.
           {float near=smoothstep(30.,7.,distance(cameraPosition,vW)),c=n3(vW*vec3(.7,.45,.7))*.5+mix(.5,n3(vW*vec3(8.,3.5,8.)),near)*.3+mix(.5,n3(vW*34.),near)*.2-(gDetail-.5)*.35;sn=max(sn,uSnow*lie*.34*smoothstep(.36,.86,c+uSnow*.05)*step(.02,1.-upN));}
           float as=smoothstep(.55,1.,upN*.75+uAsh*.5+rag)*smoothstep(0.,.3,uAsh)*.85*lie;float sa=smoothstep(.45,1.,upN*.7+uSand*.55+rag)*smoothstep(0.,.3,uSand)*.8*lie;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.8,.9)*(.86+.2*a),sn);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.142,.138)*(.75+.5*b),as);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.31,.165)*(.8+.4*b),sa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.635,.73)*(.80+.3*a),sn) /* sous le seuil de blanc en plein jour : la neige garde son relief */;
           gCov=max(gCov,max(sn,max(as,sa)));gWet*=1.-gCov;gDetail=mix(gDetail,.5+(b-.5)*.35,gCov);gD*=1.-.85*gCov;gOcc=mix(gOcc,1.,gCov*.6);}` : ''}}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${matter ? 'roughnessFactor*=1.4286*gRough;' : 'roughnessFactor=roughnessFactor+(gDetail-.5)*.45+gMicro;'}roughnessFactor=clamp(roughnessFactor,.045,1.);${rough}
@@ -136,18 +153,19 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         gSmooth=normal;
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
-        ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD);' : ''}
+        ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.13*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
+        ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD*uLook.x);' : ''}
         // Relief plus fin que le pixel (fissure, gravier) : il élargit le reflet au lieu de semer des points brillants colorés.
         {vec3 nx=dFdx(normal),ny=dFdy(normal);roughnessFactor=sqrt(sqrt(pow(roughnessFactor,4.)+min(.3*(dot(nx,nx)+dot(ny,ny)),.3)));}
         ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}${caustics ? CAUSED : ''}`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fine ? AFTER : ''}${rim ? RIM : ''}`)
       .replace('#include <fog_fragment>', '')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=airFog(min(gl_FragColor.rgb,vec3(6.)),vW,cameraPosition);')
+      .replace('#include <opaque_fragment>', 'outgoingLight+=gLitBy;\n#include <opaque_fragment>\ngl_FragColor.rgb=airFog(min(gl_FragColor.rgb,vec3(6.)),vW,cameraPosition);')
       .replaceAll('LDROPS', rain ? layerOf('drops').toFixed(1) : '0.');
     detail.patch?.(s);
   };
-  m.customProgramCacheKey = () => { const { Q, fine, stamps, relief, rain } = plan(); return JSON.stringify([space, Q, !!matter, count, lobes, relief, !!fine, stamps, rain, !!cover, !!crack, rain && layerOf('drops'), matter && layerOf('grime'), pars, color, emissive, rough, detail.metal, detail.key]); };
+  m.customProgramCacheKey = () => { const { Q, fine, stamps, relief, rain } = plan(); return JSON.stringify([space, Q, caustics, meso, rim, !!matter, count, lobes, relief, !!fine, stamps, rain, !!cover, !!crack, rain && layerOf('drops'), matter && layerOf('grime'), pars, color, emissive, rough, detail.metal, detail.key]); };
   m.userData.own = own; if (detail.patch?.rigid || !/vertexShader/.test(String(detail.patch ?? ''))) m.userData.hook = hook; return m; // hook : aucun sommet retouché, la matière peut être réunie (stream/rigs.js)
 }
 

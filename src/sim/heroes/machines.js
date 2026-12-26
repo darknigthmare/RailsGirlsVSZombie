@@ -24,7 +24,7 @@ export default {
   Iris: {
     passive: { stats: { damage: (s, c) => (c?.foe && (s.stats.killsBy[c.foe.id] ?? 0) >= 50 ? 0.1 : 0) } },
     // Le relevé donne PV, résistances et faiblesse : les résistances ne protègent plus la cible analysée.
-    active: { seconds: 8, start: s => { reveal(s, s.active.left); for (const f of targetable(s)) { f.scanned = s.time + s.active.left; } }, effect: { stats: { damage: s => 0.25 * skillPower(s) }, on: { hit: (s, c) => { const cut = c.element && c.foe.scanned > s.time ? c.foe.resist?.[c.element] ?? 0 : 0; if (cut > 0 && cut < 1) c.value /= 1 - cut; } } } },
+    active: { seconds: 8, start: s => { reveal(s, s.active.left); for (const f of targetable(s)) { f.scanUntil = s.time + s.active.left; } }, effect: { stats: { damage: s => 0.25 * skillPower(s) }, on: { hit: (s, c) => { const cut = c.element && c.foe.scanUntil > s.time ? c.foe.resist?.[c.element] ?? 0 : 0; if (cut > 0 && cut < 1) c.value /= 1 - cut; } } } },
     // Genesis est dans chaque corps : la rupture coupe mutations et réparation, et entame tout ce qui en vivait.
     signature: { seconds: 6, start: s => {
       s.emit('burst', { x: s.pilot.x, z: s.pilot.z, r: 40, element: 'Genesis', kind: 'breaker' });

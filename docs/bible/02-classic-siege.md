@@ -11,7 +11,7 @@ arme              ↑                              │              ↑
 crise             └──────── charge < 100 % ──────┘── 100 % ─────┘
 ```
 
-**Défaite** dans trois cas seulement, toujours annoncés à l'écran :
+**Défaite** dans trois cas seulement, toujours annoncés à l'écran (dernier générateur debout, charge manquante au matin du dernier jour, enrage du boss 30 s avant) :
 - *Réseau éteint* : plus aucun générateur debout.
 - *Fenêtre manquée* : charge inférieure à 100 % à la fin du jour 10.
 - *Débordement* : le boss n'est pas abattu avant son enrage (180 s).
@@ -68,6 +68,8 @@ Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max`
 | GEN10 | Reserve Vault | 150 | 0 | 700 | 2×2 | Garde 10 points d'excédent pour un second tir | |
 | GEN11 | Genesis Core | 140 | 2,5 | 1200 | 3×3 | Double les échantillons, attire les mutants | |
 | GEN12 | Omega Reactor | 200 | 5 | 2000 | 3×3 | Campagne terminée uniquement | |
+
+La réserve du GEN10 se lit pendant le siège : points gardés sur dix, puis « Second tir prêt » face au boss ([D191](17-decisions.md)).
 
 Les effets de GEN02 et GEN11 sur les cibles sont des ajouts de cette édition : ils donnent à chaque générateur une raison d'être *placé*, et pas seulement acheté.
 

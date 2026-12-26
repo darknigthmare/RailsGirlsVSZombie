@@ -1,13 +1,18 @@
 // Boîte à outils des cartes M007 à M015 : classe de base, matières, feu, fumée, cônes de lumière, tuyaux, passerelles, foule lointaine.
+import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { MAPS } from '../../sim/maps/index.js';
-import { G, FOG, pbr, glow } from '../env.js';
+import { G, FOG, glow as bulb } from '../env.js';
+import { pbr, floorRelief } from './aged.js';
+import { DARK, dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { railKit } from './rail.js';
 import { Ground } from '../ground.js';
 
-export { T, G, FOG, NOISE, Kit, seeded, pbr, glow, railKit };
+export { T, G, FOG, NOISE, Kit, seeded, pbr, railKit };
+// Matière lumineuse d'une ampoule du décor : elle s'éteint avec son coin de rue (soil.js).
+export const glow = (...a) => dims(bulb(...a));
 const obj = new T.Object3D(), DAMP = (a, b, k) => a + (b - a) * k;
 // Additif quand alpha vaut 0, fumée quand il monte : une seule règle de mélange pour tous les effets.
 const PREMUL = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
@@ -54,7 +59,7 @@ export function windy(m, k = 0.02) {
 const STOCK = {
   concrete: c => pbr({ color: c ?? 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 0.8, color: FOOT, key: 'béton' }), blocks: c => pbr({
     color: c ?? 0x6e6d6b, roughness: 0.92 }, { scale: 0.9, bump: 0.03, grime: 0.5, color: BLOCKS + FOOT, crack: 1, key: 'blocks' }),
-  slate: c => pbr({ color: c ?? 0x3a4048, roughness: 0.86 }, { scale: 0.8, bump: 0.03, grime: 0.2, wet: 0.45, cover: 1, color: ROOF,
+  slate: c => pbr({ color: c ?? 0x3a4048, roughness: 0.86 }, { scale: 0.8, bump: 0.03, grime: 0.2, wet: 0.45, cover: 1, flake: 0, age: 0.6, color: ROOF,
     rough: 'roughnessFactor=max(roughnessFactor,.46);', key: 'ardoises' }),
   bricks: c => pbr({ color: c ?? 0x5a2f25, roughness: 0.92 }, { scale: 0.8, bump: 0.03, grime: 0.6, color: BRICKS + FOOT, crack: 1, key: 'bricks' }), tiles: c => pbr({
     color: c ?? 0xa9a698, roughness: 0.28 }, { scale: 0.8, bump: 0.012, grime: 0.7, color: TILES + FOOT, crack: 0.8, key: 'tiles' }),
@@ -65,13 +70,13 @@ const STOCK = {
   paint: c => pbr({ color: c ?? 0x6b1718, roughness: 0.42, metalness: 0.3 }, { grime: 0.75, vary: 0.45 }), rubber: c => pbr({ color: c ?? 0x101113, roughness: 0.92 }, {
     scale: 5, bump: 0.01 }), glass: c => pbr({ color: c ?? 0x0a0d12, roughness: 0.08, metalness: 0.7 }, { bump: 0.001, vary: 0.1, grime: 0.5 }),
   wood: c => pbr({ color: c ?? 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }), planks: c => pbr({ color: c ?? 0x57402d, roughness: 0.9 }, {
-    scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, color: PLANKS + FOOT, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
+    scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, flake: 0, color: PLANKS + FOOT, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
   hazard: () => pbr({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }, { color: HAZARD, key: 'hz' }), grate: c => pbr({
     color: c ?? 0x3f4248, roughness: 0.55, metalness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.004, color: GRATE, key: 'grate' }), burnt: c => pbr({
     color: c ?? 0x1d1a19, roughness: 0.95, metalness: 0.3 }, { scale: 2.4, bump: 0.03, vary: 0.9, grime: 0.9 }),
-  rock: c => pbr({ color: c ?? 0x5c5a58, roughness: 0.95 }, { scale: 0.8, bump: 0.05, vary: 0.7, grime: 0.6 }), clinic: c => pbr({ color: c ?? 0xc9ced2, roughness: 0.32 }, {
+  rock: c => pbr({ color: c ?? 0x5c5a58, roughness: 0.95 }, { scale: 0.8, bump: 0.05, vary: 0.7, grime: 0.6, grain: 'rock', flake: 0 }), clinic: c => pbr({ color: c ?? 0xc9ced2, roughness: 0.32 }, {
     scale: 1.2, bump: 0.004, vary: 0.12, grime: 0.35, color: `float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 pf=abs(fract(vec2(su/1.9,vW.y/2.4))-.5);
-    float seam=max(smoothstep(.488,.496,pf.x),smoothstep(.49,.496,pf.y))*step(abs(vWN.y),.5);diffuseColor.rgb*=1.-seam*.65;gDetail-=seam;`, crack: 0.9, key: 'clinic' })
+    float seam=max(smoothstep(.488,.496,pf.x),smoothstep(.49,.496,pf.y))*step(abs(vWN.y),.5);diffuseColor.rgb*=1.-seam*.65;gDetail-=seam;`, crack: 0.9, age: 0.8, flake: 0.05, key: 'clinic' })
 };
 export function stock(spec) { const M = {}; for (const [k, v] of Object.entries(spec)) { const [name, tint] = Array.isArray(v) ? v : [k, v === true ? undefined : v];
   M[k] = STOCK[name](tint); } return M; }
@@ -86,7 +91,7 @@ export class Place {
   mesh(g, m, x = 0, y = 0, z = 0, shadow = false) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = shadow; return this.add(o); }
   // Un ensemble posé à la racine est découpé en zones (streaming) ; ses pièces lumineuses sont signalées à la lumière globale.
   build(k, parent = this.root, opts) {
-    this.luminous(k, parent); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
+    this.luminous(k, parent); if (this.plain) fuse(k, this.plain, this.tinted ??= tinted({ metalness: 0.25, roughness: 0.55 })); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
     const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c);
       const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
     for (const [name, kit] of zones) { if (!this.chunks.has(name)) { const g = new T.Group(); g.name = `${this.id} ${name}`; g.userData.chunk = true; this.chunks.set(name, this.add(g));
@@ -94,7 +99,7 @@ export class Place {
   }
   // Sol de la carte. L'ombre au pied de ce qui est bâti vient de ground.contact(), relevée à la première image ; dirt : force du bas-côté terreux.
   floor(surface, { dirt = 0.8, ...opts }, { head = '', uniforms = {}, metal = '', emissive = '' } = {}) {
-    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}`, key: this.id, ...opts }),
+    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}${floorRelief(this.id)}`, key: this.id, ...opts }),
       m = g.mesh.material, old = m.onBeforeCompile;
     m.onBeforeCompile = c => {
       Object.assign(c.uniforms, uniforms); old.call(m, c);
@@ -131,6 +136,15 @@ export class Place {
   }
   // Pièce qui cède : jour où elle se fissure, jour où elle tombe. fall(node, k) reçoit l'avancement 0..1.
   stage(node, { crack = 4, fall = 7, run }) { this.stages.push({ node, crack, fall, run, k: null }); return node; }
+  // Bassin d'une carte (this.basin) : balles, corps, décharges, froid et feu le touchent. splash() de la carte dit où est l'eau.
+  event(e, game) {
+    const w = this.basin; if (!w) return; w.gore = this.gore; const KIND = { Électricité: 'shock', Plasma: 'shock', Glace: 'cryo', Feu: 'fire' }, wet = (x, z, element, k = 1) => { if (KIND[element]) this.splash(x, z, k, KIND[element]); };
+    if (e.type === 'fire') { w.flash?.(0.9, 0.55, 0.22); if (e.end?.miss && e.end.ground) { this.splash(e.end.x, e.end.z, 1, 'bullet'); if (Math.random() < 0.5) wet(e.end.x, e.end.z, game?.base?.element); } }
+    else if (e.type === 'hit' && !e.area && e.foe) { if (Math.random() < 0.5) this.splash(e.foe.x + (e.d?.x ?? 0) * 0.6, e.foe.z + (e.d?.z ?? 0) * 0.6, 0.7, 'blood'); }
+    else if (e.type === 'death' && e.foe) { this.splash(e.foe.x, e.foe.z, 1.3, 'body'); this.splash(e.foe.x, e.foe.z, 1.4, 'blood'); }
+    else if (e.type === 'explosion') { this.splash(e.x, e.z, Math.min(2.4, (e.r ?? 3) * 0.5), 'body'); wet(e.x, e.z, e.element, Math.min(2, (e.r ?? 3) * 0.5)); }
+    else if (e.type === 'zone' && e.zone) wet(e.zone.x, e.zone.z, e.zone.element, Math.min(2, (e.zone.r ?? 2) * 0.5));
+  }
   // Un objet interactif reste visible tant qu'il existe dans la partie ; à l'atelier il n'y a pas de partie, on le montre.
   alive(game, id) { return !game?.site || !!game.props?.some(p => p.id === id); }
   // Lumière d'ambiance propre à un intérieur, faite de quelques panneaux lumineux : [couleur, puissance, x, y, z, largeur, hauteur].
@@ -227,8 +241,8 @@ export function shafts(list, { dust = 0.6 } = {}) {
 // Halos de lampes : { x, y, z, size, color, power }.
 export function halos(list) {
   const a = [], c = []; for (const s of list) { a.push(s.x, s.y, s.z, s.size ?? 1); const k = new T.Color(s.color); c.push(k.r, k.g, k.b, s.power ?? 1); }
-  const g = instanced(board(), { aA: [4, a], aC: [4, c] }), o = sheet(g, new T.ShaderMaterial({ ...PREMUL, uniforms: G, vertexShader: `attribute vec4 aA,aC;varying vec2 q;
-    varying vec3 c;varying float d;void main(){q=uv*2.-1.;c=aC.rgb*aC.a;vec4 m=viewMatrix*vec4(aA.xyz,1.);d=-m.z;m.xy+=position.xy*aA.w*2.;m.z+=.25;gl_Position=projectionMatrix*m;
+  const g = instanced(board(), { aA: [4, a], aC: [4, c] }), o = sheet(g, new T.ShaderMaterial({ ...PREMUL, uniforms: { ...G, ...DARK }, vertexShader: `attribute vec4 aA,aC;uniform vec4 uDark[12];uniform float uDarks;varying vec2 q;
+    varying vec3 c;varying float d;void main(){q=uv*2.-1.;c=aC.rgb*aC.a;for(int i=0;i<12;i++){if(float(i)>=uDarks)break;if(distance(aA.xz,uDark[i].xy)<uDark[i].z)c*=1.-uDark[i].w;}vec4 m=viewMatrix*vec4(aA.xyz,1.);d=-m.z;m.xy+=position.xy*aA.w*2.;m.z+=.25;gl_Position=projectionMatrix*m;
     }`, fragmentShader: `varying vec2 q;varying vec3 c;varying float d;uniform float uFog;void main(){float r=length(q);if(r>1.)discard;float f=.22*pow(1.-r,2.)+.9*pow(max(0.,1.-r),9.);
     gl_FragColor=vec4(c*f*(.5+uFog*14.)*exp(-d*uFog*.6),0.);}` }), 6);
   o.set = (i, k) => { g.attributes.aC.setW(i, k); g.attributes.aC.needsUpdate = true; }; o.move = (i, x, y, z) => { g.attributes.aA.setXYZ(i, x, y, z); g.attributes.aA.needsUpdate = true; }; return o;

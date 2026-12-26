@@ -2,21 +2,21 @@
 // src/data/bible.json stays the French source; nothing here is copied back into it.
 export const HEROES = `
 H001|Trade-show model for gun makers|Chain|She used to pose next to machine guns at arms fairs. She learned to fire one the day the booth was overrun, and thirty visitors owe her their lives. She jokes because silence reminds her of the ones she didn't save.|to be taken seriously.|she thinks being funny is the price of it.|In the Groove|10 kills without reloading make the next reload 40% faster.|2 s of fire without heat.|6 s of +60% fire rate, with pink tracers that ricochet once.|Pink Energy Blade, a quick sweep (6 s cooldown).|quick, teasing. “Smile, you're targeted.” / Grid critical: “No. Not again. Not here.”|Smile, you're targeted.~No. Not again. Not here.|needles Raven on purpose, because Raven is the only one who never laughs out of politeness.
-H002|Black Shield mercenary|Absorb|Last survivor of a Black Shield squad abandoned at Blackgate Prison. The order to pull out came from her own command. She hasn't taken an order since.|to protect a team all the way to the end.|she thinks soaking it up alone is enough.|Load-Bearing Wall|a generator within 6 m of her platform takes 15% less damage.|4 s of frontal armour and immunity to grabs.|5 s during which every shot goes through three targets. Plating no longer counts.|Reaper Crossbow, one very heavy bolt (10 s).|low, rare. “Behind me.” / Victory: “Everyone here? … Good.”|Behind me.~Everyone here? … Good.|counts who is present after every mission. Ashley ends up counting with her.
-H003|Hacker|Overload|She stole Aeternum's archives three months before the outbreak and held on to them as leverage instead of publishing. She knows exactly how many people the warning would have saved.|to fix it with code.|she presents her fault as a reasonable calculation.|Dissipation|above 70 heat, +20% energy damage.|dumps 50 heat as a 5 m electric wave.|8 s during which secondary weapons fire at full power.|Neon Pulse Glove (8 s).|fast, ironic, technical. “Patch in progress. Stay dead.”|Patch in progress. Stay dead.|treated Aurora as an equal before anyone else did.
+H002|Black Shield mercenary|Absorb|Last survivor of a Black Shield squad abandoned at Blackgate Prison. The order to pull out came from her own command. She hasn't taken an order since.|to protect a team all the way to the end.|she thinks soaking it up alone is enough.|Load-Bearing Wall|a generator close to her platform (6 m sideways, 9.5 m in all) takes 15% less damage.|4 s of armour: damage taken −70%, grid −50%, immunity to grabs, damage +50%. A shockwave first shoves back whatever was on the generators.|5 s during which every shot goes through three targets and hits 3.3 times as hard. Plating no longer counts.|Reaper Crossbow, one very heavy bolt (10 s).|low, rare. “Behind me.” / Victory: “Everyone here? … Good.”|Behind me.~Everyone here? … Good.|counts who is present after every mission. Ashley ends up counting with her.
+H003|Hacker|Overload|She stole Aeternum's archives three months before the outbreak and held on to them as leverage instead of publishing. She knows exactly how many people the warning would have saved.|to fix it with code.|she presents her fault as a reasonable calculation.|Dissipation|above 70 heat, +20% damage with any main weapon, and every shot leaves an electric mark.|dumps 50 heat as a 5 m electric wave.|8 s during which secondary weapons fire at full power. With none fitted, two neon turrets step in.|Neon Pulse Glove (8 s).|fast, ironic, technical. “Patch in progress. Stay dead.”|Patch in progress. Stay dead.|treated Aurora as an equal before anyone else did.
 H004|Artillery officer|Command|She commanded the defence of Precinct 13 and ordered fire on a bridge that was still occupied, to stop the horde. An inquiry would have cleared her. There are no investigators left.|to rebuild a chain of command worth following.|she mistakes forgiveness for slackness.|Coordinated Fire|+10% explosive damage, +25% on a target hit by a secondary weapon.|secondaries aim at her target for 6 s.|five shells called in at the reticle.|Royal Saber, parry then riposte (9 s).|composed, cutting. “Ranging shot. Then just the shot.”|Ranging shot. Then just the shot.|in an open quarrel with Bianca, who refused one of her orders and was right.
-H005|Railway mechanic|Repair|She maintained the line on which Elysium laid its turrets. The first armed wagon was her idea, sketched on a paper bag. She talks to machines and apologises to them when they break.|for nothing to be thrown away.|she won't grant herself what she grants an engine.|Lucky Hand|repairs −15%.|gives 15% back to a targeted generator, mid-fight.|puts a destroyed generator back up at 40%. Once per run.|Mechanical Tool, a very large wrench (7 s).|warm, clumsy. “Hang in there, big girl… I was talking to the engine.”|Hang in there, big girl… I was talking to the engine.|Mei's rival and partner in crime. One repairs, the other replaces.
+H005|Railway mechanic|Repair|She maintained the line on which Elysium laid its turrets. The first armed wagon was her idea, sketched on a paper bag. She talks to machines and apologises to them when they break.|for nothing to be thrown away.|she won't grant herself what she grants an engine.|Lucky Hand|repairs −15%.|gives 15% back to a targeted generator, mid-fight. Then 8 s of fine tuning: damage +85%, cooling +40%.|puts a destroyed generator back up at 40%, once per run. Otherwise gives 18% back to the whole grid. Either way, fire rate +80% for 8 s.|Mechanical Tool, a very large wrench (7 s).|warm, clumsy. “Hang in there, big girl… I was talking to the engine.”|Hang in there, big girl… I was talking to the engine.|Mei's rival and partner in crime. One repairs, the other replaces.
 H006|Ghost Network agent|Choose|Three identities, not one photograph. Ghost Network erased her from its own files. She came to Elysium to find out who gave the order, and found a room with her name on the door.|the truth about her file.|she thinks the truth will tell her who she is.|Patience|after 1 s without firing, the next shot is critical.|time slows to 40% for 1.5 s. Co-op: no slowdown, wider aim.|six perfect shots, each one on a weak point.|Widow Blade (8 s).|a dry murmur. “One.” … “Two.” She never gets to three.|One.~Two.|plays darts with Yuki without exchanging a word.
 H007|Graffiti artist, factory squatter|Contaminate|She lived in an Aeternum factory she believed abandoned. After two years next to a leak, she resists Genesis. She doesn't know for how long, and makes jokes about it.|to live loudly.|she takes attachment for a waste of time.|Street Vaccine|toxic clouds and puddles don't affect her platform.|the target contaminates its neighbours when it dies.|8 s of guided corrosive spread. Named after one of her own tags.|Toxic Gauntlet (8 s).|hoarse, always about to laugh. “It's not the end of the world. Oh, wait.”|It's not the end of the world. Oh, wait.|Iris is trying to treat her. Nyx is trying not to know.
 H008|Concert pyrotechnician|Ignite|She ran the flames for the big concerts. Her band had a full house on the night of the evacuation: she held the exit with her stage flamethrowers.|to play a full house again some day.|she thinks it's her fault the concert went ahead.|Contagion|a burning target that dies sets fire to everything within 2 m.|a cone of fire that pushes back.|a wall of flame across the whole line, 7 s.|Hellfire Glove (10 s).|big, generous. “Front row, you're going to get warm!”|Front row, you're going to get warm!|Freya puts her out, literally and otherwise. They adore each other.
 H009|Emergency doctor|Protect|She held Mercy Hospital for six days without sleep. On the seventh she had to choose which floor to evacuate. She can recite the first names from the other one.|for nobody else to ever face that choice.|she looks after everyone so she never has to sit down.|Triage|the weakest generator takes 20% less damage.|a 60-point shield on one generator.|6 s during which no generator can drop below 1 point.|Guardian Shield, pushes back without wounding (10 s).|emergency-room calm. “Breathe. Aim. Again.”|Breathe. Aim. Again.|Sasha makes her take her days off.
 H010|International volleyball player|Rally|Captain of a national team whose plane never reached Terminal Zero. She had stayed on the ground with an injury. Ever since, she has trained as if she had to play for six.|to deserve having stayed behind.|it isn't something you deserve.|Rally|generators +10% charge.|instant reload and 20% fire rate for 4 s.|lightning arcs between generators, 7 s.|Thunder Fist (9 s).|frank, encouraging. “Match point!”|Match point!|Luna's fitness coach. Luna hates running.
-H011|Singer|Keep time|A star whose career was decided by other people. Her last tour carried a message from Aeternum: “Stay at home.” People listened because it was her.|to say something true at last.|she thinks her voice only knows how to sell.|Tempo|firing in time with the music gives up to +12% damage. A visual cue lets you play without sound.|6 s during which the combo can't drop.|instantly restarts the whole team's actives. Alone: her own, twice.|Idol Pulse, a sound wave (10 s).|radiant, then sincere. “I wrote this one myself.”|I wrote this one myself.|musical rival of Roxanne, who understood her in one note.
-H012|Heiress and bibliophile|Mark|Her family funded Aeternum for three generations. She opened the vaults to Elysium and burned her grandfather's portrait. She kept the frame.|to settle a debt.|she thinks she can pay it alone, and with style.|Interest|a marked target pays +25% credits.|the target takes +25% damage for 6 s.|a scarlet mist: corrosion ignores resistances for 8 s.|Crimson Rapier (8 s).|exquisite, lethal. “How very ill-mannered.”|How very ill-mannered.|Raven despises her, until the day Scarlet hands back her squad's file.
+H011|Singer|Keep time|A star whose career was decided by other people. Her last tour carried a message from Aeternum: “Stay at home.” People listened because it was her.|to say something true at last.|she thinks her voice only knows how to sell.|Tempo|firing in time with the music gives up to +12% damage. A visual cue lets you play without sound.|6 s during which the combo can't drop, with +25% damage and +40% energy.|instantly restarts both pilots' actives. Alone: her own, twice, the second as soon as the first ends. For 12 s, damage +15% and sound waves.|Idol Pulse, a sound wave (10 s).|radiant, then sincere. “I wrote this one myself.”|I wrote this one myself.|musical rival of Roxanne, who understood her in one note.
+H012|Heiress and bibliophile|Mark|Her family funded Aeternum for three generations. She opened the vaults to Elysium and burned her grandfather's portrait. She kept the frame.|to settle a debt.|she thinks she can pay it alone, and with style.|Interest|a marked target pays +25% credits. When it dies, the mark moves to the nearest one.|the target takes +25% damage for 6 s.|a scarlet mist eats away at the crowd and its plating. For 8 s, Scarlet's corrosion ignores resistances and immunities.|Crimson Rapier (8 s).|exquisite, lethal. “How very ill-mannered.”|How very ill-mannered.|Raven despises her, until the day Scarlet hands back her squad's file.
 H013|Roboticist|Deploy|She built a hundred rescue drones and named every one of them. She lost the first ninety. She keeps the list.|for machines to die instead of people.|she prefers their company.|Small Escort|starts with a Scout Drone (25% of its rated damage).|reveals elites and weak points for 10 s.|eight drones, 12 s.|Pocket Guardian (9 s).|precise, absent-minded. “Number 91, you're up. Be careful.”|Number 91, you're up. Be careful.|teaches Elena to replace, learns from her to repair.
 H014|Polar coastguard|Freeze|Fifteen years of storms behind her, ten of them spent fishing people out of the sea. She held the White Death station alone for two months, with a notebook and a silent radio.|for somebody to answer the radio.|she calls her loneliness discipline.|Cold Blood|slowed targets take +15% damage.|freezes everything within 5 m for 1.2 s.|a storm across the whole line, −60% speed for 8 s.|Frost Axe (12 s).|grave, sparing. “Winter is never in a hurry.”|Winter is never in a hurry.|drinks winter tea with Yuki.
-H015|Rally driver|Dodge|She crossed three countries at war to deliver medicine, and won two rallies along the way. She knows a road to everywhere except home.|to find her brother.|she's gone again before anyone can help her.|Fire on the Move|+12% damage while moving.|an instant 8 m dash that dodges.|8 s of ×2 speed, with no heat while moving.|Explorer Staff (6 s).|sunny, in a rush. “I drive, you shoot. Actually no, I'll do both.”|I drive, you shoot. Actually no, I'll do both.|in a permanent race with Bianca, score kept in chalk.
-H016|Biologist at Aeternum|Analyse|She co-directed Genesis. She signed the 2043 trial, then the 2046 warning, which was ignored. She is the only one who knows the organism was working exactly as designed.|to put out what she lit.|she would like to go out with it.|Open File|each species killed 50 times in a run takes +10% damage.|reveals HP, resistances and weakness.|strips mutations and regeneration from everything on screen.|Bio Disruptor (8 s).|clinical, then cracked. “I know this mutation. I chose its name.”|I know this mutation. I chose its name.|Rebecca refuses to shake her hand until act III.
+H015|Rally driver|Dodge|She crossed three countries at war to deliver medicine, and won two rallies along the way. She knows a road to everywhere except home.|to find her brother.|she's gone again before anyone can help her.|Fire on the Move|+12% damage while moving.|an instant 8 m dash that dodges. The wake knocks back the most threatening infected, then +50% damage for 3 s.|8 s of ×2 speed. While moving: no heat, damage +100%, dodge +50%.|Explorer Staff (6 s).|sunny, in a rush. “I drive, you shoot. Actually no, I'll do both.”|I drive, you shoot. Actually no, I'll do both.|in a permanent race with Bianca, score kept in chalk.
+H016|Biologist at Aeternum|Analyse|She co-directed Genesis. She signed the 2043 trial, then the 2046 warning, which was ignored. She is the only one who knows the organism was working exactly as designed.|to put out what she lit.|she would like to go out with it.|Open File|each species killed 50 times in a run takes +10% damage.|for 8 s, reveals HP, resistances and weakness on the target nearest the reticle, cancels its partial resistances and grants +25% damage.|strips mutations and regeneration from everything on screen and cuts each infected by 45% of its HP (elites 20%, bosses 500). For 6 s, enemy damage −40%.|Bio Disruptor (8 s).|clinical, then cracked. “I know this mutation. I chose its name.”|I know this mutation. I chose its name.|Rebecca refuses to shake her hand until act III.
 H017|Fighter pilot|Designate|She landed a burning airliner on an occupied runway, then refused to bomb a neighbourhood. Grounded for want of aircraft, she flies the closest thing available.|to fly again.|she lives on the ground as if it were a waiting room.|Clear Skies|+30% damage to flyers, and their arrival is announced 2 s earlier.|a strafing run along a line you draw.|three missiles steered by hand.|Falcon Drone (10 s).|cockpit radio, dry humour. “Control tower, I am the tower.”|Control tower, I am the tower.|disobeyed Victoria. Still waiting for an apology she has already received in writing.
 H018|Sabre restorer|Execute|She restored antique blades for a museum. When the display cases gave way, she picked the strongest one, not the prettiest. Every evening she still sharpens a blade she no longer uses.|for the last thing she mended to be of use.|she hides her fear behind control.|Clean Cut|executes non-elites below 12% HP.|the next three shots pierce.|every infected under 35% HP on screen falls, one by one, in 3 s.|Shadow Blade (6 s).|soft, exact. “Done.”|Done.|shares silences with Jillian and Freya.
 H019|Metal guitarist|Shake|Her amp drew two thousand infected out of Dead Downtown, and the district got away. She lost the hearing in one ear and won't have it called heroism.|to record the album she started before.|she shouts so she won't have to say she can't hear well.|Wall of Sound|recoil −30%, sustained fire over 3 s: +10% damage.|pushes back and interrupts within 6 m.|8 s during which every tenth bullet sets off a wave.|Sonic Breaker (11 s).|gravelly, tender by accident. “Louder!”|Louder!|signs the subtitles with Luna, who is learning sign language for her.
@@ -83,6 +83,69 @@ W057|Miniature black hole|final explosion~pulls from further away~returns spit
 W058|Cuts regeneration and links|5%/s on mutants~scatters packs~full file
 W059|Magnetic rail|pierces scenery~trail of frost~headshot = reload
 W060|Changes shape every day|damage~control~support
+W101|Bands of colour: every tenth round bounces to the nearest head|bounces every 5 rounds~the bounce marks and slows~kill by bounce = 6 rounds back
+W102|Silent bolts that pin, then return through the target|return +60%~pins for 2 s~kill on return = bolt back
+W103|Drones steered by the reticle, three stings each, to be relaunched|a fourth sting~jams abilities~drone home = −4 heat
+W104|Three shells marked on the ground first, fired in a single salvo|a fourth shell in the centre~the marks slow~3 kills = 1 shell back
+W105|Rivets stack up, the fourth blows them all|blows at the third~each rivet slows~the burst tears off 60 points of plating
+W106|Charged shot, +40% on a target that has not seen you|+80% instead of 40~neighbours lose their target~surprise kill = round back
+W107|A lobbed jet; the puddle eats through armour|puddle twice as strong~the puddle slows~+50% scrap
+W108|Draws in the fire around, then returns it in one breath|swallowed fire counts double~pulls in and swallows enemy shots~each fire swallowed cools the gun
+W109|A clinging beam: hurts an infected, repairs a generator at 4 HP/s|a jolt every 2 s~slows the target~each kill heals the most damaged generator
+W110|A short arc that grows with every hit on the same rhythm|the tenth hit strikes three times as hard~stuns and pushes back~the streak survives a pause
+W111|Three waves in a fan, +30% on the beat|+60% on the beat~on the beat, pushes back and slows~on the beat, no heat
+W112|Thorns mark; shooting a mark makes them all bloom|bloom +50%~a mark slows~kill by bloom = round back
+W113|Four mines in a row, set off in order|six mines~stuns~untouched row = shot back
+W114|An ice spear that returns and strikes twice|return +60%~leaves a trail of frost~spear caught = −12 heat
+W115|A cloud of shot that slows and pushes back|one more bite~blinds and pushes harder~swallows enemy shots
+W116|Syringes: each dose adds 3% damage against that species, 30% at most|up to 55%~drowsy steps~elite killed = sample
+W117|Marks a line; a flyby rakes it|a return pass~the blast stuns and pushes back~4 kills in one pass = 30 credits
+W118|Five blades in a fan that turn in mid-air towards the reticle|two more blades~each blade picks its own target~5 blades lost = shot back
+W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
+W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
+`;
+// Skins d’arme : nom, exploit demandé.
+export const SKINS = `
+SK01|Ember Dragon|Defeat 5 different bosses
+SK02|Jade Dragon|Defeat 15 different bosses
+SK03|Ivory Dragon|Defeat 25 different bosses
+SK04|Storm Dragon|Win a Boss Rush
+SK05|Ruby Rose Window|Finish chapter 5
+SK06|Sapphire Nave|Finish chapter 10
+SK07|Golden Harvest|Finish chapter 15
+SK08|Winter Garden|Finish the campaign
+SK09|Ice Floe|Mastery 10 with W017
+SK10|Northern Lights|Mastery 10 with W051
+SK11|Black Glacier|Mastery 10 with W038
+SK12|Pink Frost|Mastery 10 with W030
+SK13|Living Reef|Win 5 minigame challenges
+SK14|Lagoon|Win 15 minigame challenges
+SK15|Abyss|Win 30 minigame challenges
+SK16|Pink Pearl|Win a challenge in each of the 12 minigames
+SK17|Queen of Hearts|Affinity A3 with 1 heroine
+SK18|Silver and Turquoise|Affinity A3 with 5 heroines
+SK19|Enamelled Copper|Affinity A3 with 10 heroines
+SK20|Black Gold|Affinity A3 with 20 heroines
+SK21|Ink and Paper|A combo of 50
+SK22|Lemon Pop|A combo of 100
+SK23|Blue Plate|A combo of 200
+SK24|Pink Chapter|A score of 100
+SK25|Mother Rust|5,000 kills
+SK26|Verdigris|20,000 kills
+SK27|Lichen|50,000 kills
+SK28|Sleeping Ember|Win a Grand Siege
+SK29|Cyan Sign|Win a Night Siege
+SK30|Quayside Pink|Win a Last Generator
+SK31|Night Amber|Win a Blackout
+SK32|Arcade Green|Win an Apocalypse Marathon
+SK33|Reliquary|Win in Crisis II
+SK34|Blackened Bone|Win in Crisis III
+SK35|Ram|Win in Crisis IV
+SK36|Moon Bone|Win a Hardcore siege
+SK37|Brass Astrolabe|Collect 30 archives
+SK38|Night Planisphere|Bring down 40 species
+SK39|Lunar Clock|Collect 90 archives
+SK40|Copper Sun|Bring down 80 species
 `;
 export const PLATFORMS = `
 T001|Nothing to learn: the benchmark|No particular strength
@@ -94,7 +157,7 @@ T006|+30 energy budget|Explodes if the armour gives way
 T007|Leaves the rail burning|Cools 15% slower
 T008|Rolling charges a discharge|Empty when stationary
 T009|A 4 m slowing aura|Short range
-T010|Range and zoom +50%|One secondary, narrow field
+T010|Range, shot speed and zoom +50%, spread −35%, +15% damage beyond 20 m|One secondary, narrow field
 T011|Ground anchor: launcher fire rate +40%|Immobile once anchored
 T012|Jumps over a gap in the rail|One secondary
 T013|Repairs the nearest generator at 1 HP/s|One secondary
@@ -104,7 +167,7 @@ T016|Invisible for 3 s after a dodge|One secondary
 T017|Protects 8 m of rail|Almost fixed
 T018|Three secondaries|No support
 T019|Runs underwater, immune to ground areas|Very slow
-T020|Changes profile between two days|End of campaign, normalised in challenges
+T020|Changes profile between two days, picked in the shop or in turn: Assault, Bulwark, Speed, Support|End of campaign, normalised in challenges
 `;
 export const INFECTED = `
 Z001|Advances, strikes. A deep rattle|Anything
@@ -594,9 +657,9 @@ export const WEATHER = `
 MET01|Clear sky|Crisp shadows, dust in the light|None. Activates Solar Reserve
 MET02|Overcast|Low ceiling, soft light|None
 MET03|Drizzle|Gleaming tarmac, haloes around the neon|None
-MET04|Rain|Sheets of rain, runoff, growing puddles|Same as EVH05: electricity +25%, fire −25%
+MET04|Rain|Sheets of rain, runoff, growing puddles|Electricity +25%, fire −25%
 MET05|Thunderstorm|Rain, gusts, lightning in the clouds|Rain, plus a lightning strike announced 2 s ahead that damages everyone
-MET06|Fog|Banks of fog punched through by gunfire|Same as EVH01: visibility 20 m, backlit silhouettes
+MET06|Fog|Banks of fog punched through by gunfire|Visibility 20 m, backlit silhouettes
 MET07|Snow|Settling snow, tracks, visible breath|Cold +15%, weapon cooling +10%
 MET08|Blizzard|Sideways white, frost on the screen|Snow, plus visibility 25 m and a rail to thaw
 MET09|Sandstorm|An ochre wall, visible a minute ahead|Visibility 25 m, weapons +10% heat
@@ -753,7 +816,7 @@ R04|Genesis samples|Research
 R05|Electronics|Modules, drones
 R06|Arcade tokens|Mini-game prizes
 R07|Glamour coupons|Outfits, decoration
-R08|Medals|Prestige
+R08|Medals|Prestige paints
 `;
 export const AFFINITY = `
 A0|Stranger|Event 1

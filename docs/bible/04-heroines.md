@@ -13,7 +13,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 
 | ID | Nom | Âge | Taille | Métier d'avant | Verbe | Plateforme | A/D/M/S |
 |---|---|---:|---:|---|---|---|---|
-| H001 | Ashley | 24 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
+| H001 | Ashley | 26 | 168 | Mannequin de salons d'armement | Enchaîner | T001 Rail Defender | 85/60/80/50 |
 | H002 | Raven | 29 | 178 | Mercenaire de Black Shield | Encaisser | T002 Iron Bastion | 95/90/40/35 |
 | H003 | Akira | 25 | 165 | Hackeuse | Surcharger | T006 Reactor | 90/50/70/75 |
 | H004 | Victoria | 34 | 180 | Officière d'artillerie | Ordonner | T011 Avalanche | 95/75/45/60 |
@@ -23,7 +23,7 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 | H008 | Morgan | 30 | 176 | Pyrotechnicienne de concert | Embraser | T007 Hellhound | 95/65/60/35 |
 | H009 | Rebecca | 32 | 170 | Urgentiste | Protéger | T013 Medic Rail | 45/80/65/100 |
 | H010 | Sasha | 27 | 182 | Volleyeuse internationale | Relancer | T008 Thunder | 75/85/75/90 |
-| H011 | Luna | 23 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
+| H011 | Luna | 25 | 164 | Chanteuse | Rythmer | T008 Thunder | 60/55/75/95 |
 | H012 | Scarlet | 33 | 177 | Héritière et bibliophile | Marquer | T016 Phantom | 85/65/65/70 |
 | H013 | Mei | 25 | 160 | Roboticienne | Déployer | T014 Engineer | 65/60/70/100 |
 | H014 | Freya | 35 | 185 | Garde-côte polaire | Figer | T009 Frostbite | 80/85/50/80 |
@@ -57,9 +57,9 @@ Elle posait à côté de mitrailleuses dans les salons. Elle a appris à s'en se
 Dernière survivante d'une escouade de Black Shield abandonnée à la prison de Blackgate. L'ordre de repli venait de son propre commandement. Elle n'a plus reçu d'ordre depuis.
 
 - **Veut** : protéger une équipe jusqu'au bout. **Se trompe** : elle pense qu'il suffit d'encaisser seule.
-- **Passif — Mur porteur** : un générateur à moins de 6 m de sa plateforme subit 15 % de dégâts en moins.
-- **Active — Heavy Guard** (20 s) : 4 s de blindage frontal, immunité aux agrippes.
-- **Signature — Dark Reaper** : 5 s, chaque tir traverse trois cibles. Les plaques ne comptent plus.
+- **Passif — Mur porteur** : un générateur proche de sa plateforme (6 m de côté, 9,5 m en tout) subit 15 % de dégâts en moins.
+- **Active — Heavy Guard** (20 s) : 4 s de blindage : dégâts reçus −70 %, réseau −50 %, immunité aux agrippes, dégâts +50 %. Une onde repousse d'abord ce qui touche les générateurs.
+- **Signature — Dark Reaper** : 5 s, chaque tir traverse trois cibles et frappe 3,3 fois plus fort. Les plaques ne comptent plus.
 - **Défense** : Reaper Crossbow, un carreau très puissant (10 s).
 - **Voix** : basse, rare. *« Derrière moi. »* / Victoire : *« Tout le monde est là ? … Bien. »*
 - **Lien** : compte les présents après chaque mission. Ashley finit par compter avec elle.
@@ -71,9 +71,9 @@ Dernière survivante d'une escouade de Black Shield abandonnée à la prison de 
 Elle a volé les archives d'Aeternum trois mois avant la rupture et les a gardées pour négocier au lieu de les publier. Elle sait exactement combien de gens l'alerte aurait sauvés.
 
 - **Veut** : réparer par le code. **Se trompe** : elle présente sa faute comme un calcul raisonnable.
-- **Passif — Dissipation** : au-delà de 70 de chaleur, +20 % de dégâts d'énergie.
+- **Passif — Dissipation** : au-delà de 70 de chaleur, +20 % de dégâts, quelle que soit l'arme principale, et chaque tir marque d'électricité.
 - **Active — Energy Pulse** (15 s) : purge 50 de chaleur en onde électrique de 5 m.
-- **Signature — Neon Overclock** : 8 s, les armes secondaires tirent à pleine puissance.
+- **Signature — Neon Overclock** : 8 s, les armes secondaires tirent à pleine puissance. Sans secondaire, deux tourelles néon les remplacent.
 - **Défense** : Neon Pulse Glove (8 s).
 - **Voix** : rapide, ironique, termes techniques. *« Correctif en cours. Restez morts. »*
 - **Lien** : traite Aurora en égale avant tout le monde.
@@ -100,8 +100,8 @@ Elle entretenait la ligne sur laquelle Elysium a posé ses tourelles. C'est elle
 
 - **Veut** : que rien ne soit jeté. **Se trompe** : elle ne s'accorde pas ce qu'elle accorde aux moteurs.
 - **Passif — Main heureuse** : réparations −15 %.
-- **Active — Quick Repair** (20 s) : rend 15 % à un générateur visé, en plein combat.
-- **Signature — Mechanical Miracle** : remet debout un générateur détruit à 40 %. Une fois par partie.
+- **Active — Quick Repair** (20 s) : rend 15 % à un générateur visé, en plein combat. Puis 8 s de réglage : dégâts +85 %, refroidissement +40 %.
+- **Signature — Mechanical Miracle** : remet debout un générateur détruit à 40 %, une fois par partie. Sinon, rend 18 % à tout le réseau. Dans les deux cas, cadence +80 % pendant 8 s.
 - **Défense** : Mechanical Tool, clé à choc (7 s).
 - **Voix** : chaleureuse, maladroite. *« Tiens bon, ma grande… je parlais au moteur. »*
 - **Lien** : rivale et complice de Mei. L'une répare, l'autre remplace.
@@ -178,14 +178,14 @@ Capitaine d'une équipe nationale dont l'avion n'est jamais arrivé à Terminal 
 
 ## H011 — Luna
 
-**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 23 ans : visage, corps et maintien d'adulte, aucun code enfantin.
+**Silhouette** : couettes roses longues et basses, micro-casque, veste de scène. **Couleurs** : rose vif, lilas, blanc. Femme de 25 ans : visage, corps et maintien d'adulte, aucun code enfantin.
 
 Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait un message d'Aeternum : *« Restez chez vous. »* Des gens l'ont écoutée parce que c'était elle.
 
 - **Veut** : dire enfin quelque chose de vrai. **Se trompe** : elle croit que sa voix ne sait que vendre.
 - **Passif — Tempo** : tirer en rythme avec la musique donne jusqu'à +12 % de dégâts. Indicateur visuel pour jouer sans le son.
-- **Active — Battle Rhythm** (20 s) : 6 s où le combo ne retombe pas.
-- **Signature — Idol Encore** : relance immédiatement les actives de l'équipe. Seule : la sienne, deux fois.
+- **Active — Battle Rhythm** (20 s) : 6 s où le combo ne retombe pas, avec +25 % de dégâts et +40 % d'énergie.
+- **Signature — Idol Encore** : relance immédiatement les actives des deux pilotes. Seule : la sienne, deux fois, la seconde dès que la première s'achève. Pendant 12 s, dégâts +15 % et ondes sonores.
 - **Défense** : Idol Pulse, onde sonore (10 s).
 - **Voix** : lumineuse, puis sincère. *« Cette chanson, je l'ai écrite moi-même. »*
 - **Lien** : rivalité musicale avec Roxanne, qui l'a comprise en une note.
@@ -197,9 +197,9 @@ Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait
 Sa famille a financé Aeternum pendant trois générations. Elle a ouvert les coffres à Elysium et brûlé le portrait de son grand-père. Elle a gardé le cadre.
 
 - **Veut** : solder une dette. **Se trompe** : elle croit pouvoir la payer seule et avec élégance.
-- **Passif — Intérêts** : une cible marquée rapporte +25 % de crédits.
+- **Passif — Intérêts** : une cible marquée rapporte +25 % de crédits. À sa mort, la marque passe à la plus proche.
 - **Active — Crimson Mark** (15 s) : la cible subit +25 % de dégâts pendant 6 s.
-- **Signature — Crimson Curse** : brume écarlate, la corrosion ignore les résistances 8 s.
+- **Signature — Crimson Curse** : brume écarlate qui ronge la foule et les plaques. Pendant 8 s, la corrosion de Scarlet ignore résistances et immunités.
 - **Défense** : Crimson Rapier (8 s).
 - **Voix** : précieuse, assassine. *« Quel manque de tenue. »*
 - **Lien** : Raven la méprise, jusqu'au jour où Scarlet lui rend le dossier de son escouade.
@@ -240,8 +240,8 @@ Elle a traversé trois pays en guerre pour livrer des médicaments, et gagné de
 
 - **Veut** : retrouver son frère. **Se trompe** : elle repart avant qu'on puisse l'aider.
 - **Passif — Tir en marche** : +12 % de dégâts en mouvement.
-- **Active — Rail Dash** (10 s) : traversée instantanée de 8 m, esquive.
-- **Signature — Wild Escape** : 8 s, vitesse ×2 et aucune chaleur en mouvement.
+- **Active — Rail Dash** (10 s) : traversée instantanée de 8 m, esquive. Le sillage bouscule l'infecté le plus menaçant, puis +50 % de dégâts pendant 3 s.
+- **Signature — Wild Escape** : 8 s, vitesse ×2. En mouvement : aucune chaleur, dégâts +100 %, esquive +50 %.
 - **Défense** : Explorer Staff (6 s).
 - **Voix** : solaire, pressée. *« Je conduis, tu tires. Ah non, je fais les deux. »*
 - **Lien** : course permanente avec Bianca, score tenu à la craie.
@@ -254,8 +254,8 @@ Elle a codirigé Genesis. Elle a signé l'essai de 2043, puis l'alerte de 2046, 
 
 - **Veut** : éteindre ce qu'elle a allumé. **Se trompe** : elle voudrait disparaître avec.
 - **Passif — Dossier ouvert** : chaque espèce éliminée 50 fois dans la partie subit +10 % de dégâts.
-- **Active — Bio Scanner** (20 s) : révèle PV, résistances et faiblesse.
-- **Signature — Genesis Breaker** : supprime mutations et régénération à l'écran.
+- **Active — Bio Scanner** (20 s) : pendant 8 s, révèle PV, résistances et faiblesse de la cible la plus proche du réticule, annule ses résistances partielles et donne +25 % de dégâts.
+- **Signature — Genesis Breaker** : supprime mutations et régénération à l'écran, et entame chaque infecté de 45 % de ses PV (élites 20 %, boss 500). Pendant 6 s, dégâts reçus de l'ennemi −40 %.
 - **Défense** : Bio Disruptor (8 s).
 - **Voix** : clinique, puis fissurée. *« Je connais cette mutation. J'en ai choisi le nom. »*
 - **Lien** : Rebecca refuse de lui serrer la main jusqu'à l'acte III.
@@ -322,7 +322,13 @@ Aeternum l'a construite pour parler au Collectif. Elle s'est réveillée dans le
 
 Huit gabarits adultes sans effet en jeu : MOR01 athlétique (Morgan, Carmen, Yuki), MOR02 élancée (Akira, Jillian, Bianca), MOR03 pulpeuse (Elena, Rebecca, Scarlet), MOR04 musclée (Raven, Sasha, Roxanne), MOR05 petite adulte (Luna, Mei), MOR06 grande (Victoria, Freya), MOR07 équilibrée (Ashley, Nyx, Iris), MOR08 synthétique (Aurora).
 
-Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 173 paramètres : proportions 12, torse 18, bras 14, jambes 16, visage 20, yeux 18, nez 12, bouche 14, oreilles 8, cheveux 12, peau 10, maquillage 10, physique 9. Les curseurs de proportions et de visage sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 21 ans.
+Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 56 curseurs et 10 couleurs ([D129](17-decisions.md)) : proportions 5, silhouette 7, visage 9, nez 5, bouche 7, yeux 13, sourcils 6, maquillage 2, cheveux 2. Ils sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 25 ans. Le modèle est dans `src/render/pilots/creator.js`, l'écran dans `src/ui/screens/creator.js`.
+
+- **D'origine** : l'héroïne telle quelle. Les réglages sont gardés à côté, pour comparer.
+- **Retouchée** : la même, avec ses curseurs et ses couleurs.
+- **Nouvelle recrue** : une autre combattante prend sa place, avec un nom et un âge de 25 à 60 ans. Elle garde l'équipement, les répliques et l'histoire de l'héroïne : une recrue n'est pas une vingt et unième pilote.
+
+Trois niveaux de détail montrent 18, 47 ou 66 réglages. L'écran garde vingt apparences et les échange par un code court. Un code incomplet, modifié ou forgé est refusé en entier. L'apparence se voit au dressing, au studio photo, à Elysium et en jeu. Aucune règle ne la lit.
 
 ## Progression
 
@@ -330,11 +336,28 @@ Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, no
 |---|---:|---|
 | Héroïne | 1–50 | Variantes d'active et de signature, jamais plus de +10 % de puissance au total |
 | Maîtrise d'arme | 1–20 | Évolutions (5, 10, 15), peinture prestige (20) |
-| Affinité | A0–A5 | Scènes, duo, décoration, tenue |
+| Affinité | A0–A5 | Scènes, duo, tenues. La décoration d'un appartement s'achète, sans palier |
 | Prestige | illimité | Cosmétique |
 
 ## Voix
 
-270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. Slice : 60 répliques pour Ashley et 60 pour Raven suffisent.
+270 répliques par pilote et par langue : présentation 10, combat 40, recharge 15, compétences 15, alertes 20, victoire 15, défaite 10, QG 40, flirt 30, événements 30, costumes 25, mini-jeux 20. Total : 5 400. QG, flirt et événements sont des minimums ; les autres nombres sont exacts.
 
 Une réplique de combat dure moins de 1,8 s, ne se répète pas avant 90 s et ne couvre jamais une alerte.
+
+Hors combat, une réplique s'affiche toujours en toutes lettres : présentation dans l'équipement et le codex, mot sur la tenue essayée, mot sur son arme alternative quand on l'équipe ([D172](17-decisions.md)), départ et bilan des mini-jeux, retrouvailles après une romance choisie ([D98](17-decisions.md)).
+
+## Son objectif à elle
+
+« Veut », « Se trompe » et « Lien » se lisent au codex et à Elysium, sous **Ce qu'elle cherche**. Le chemin compte trois étapes : au départ, à cinq événements vécus, à dix. Une étape décrit ce qu'elle devient, jamais ce que le joueur a répondu : elle reste vraie quels que soient les choix.
+
+## État
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 fiches, histoire, désir, faille, lien | Fait | Codex, Elysium, `src/data/elysium/chemins.js` |
+| 270 répliques par pilote, en français et en anglais | Écrites et jouées en texte | `src/data/voices`, `tests/voix.test.mjs` |
+| Voix enregistrées | Impossible sans comédiennes | Un murmure synthétique tient la place ; la voix du navigateur est une option, coupée par défaut |
+| Variantes, plafond de +10 %, prestige | Fait | `tests/meta-*.test.mjs` |
+| Créateur : trois modes, 66 réglages, recrue de 25 ans et plus | Fait | `tests/ui-createur.test.mjs` ; les 173 paramètres sont abandonnés ([D129](17-decisions.md)) |
+| Poids égal des kits à ±5 points | À mesurer avec de vrais joueurs | La simulation seule ne suffit pas |

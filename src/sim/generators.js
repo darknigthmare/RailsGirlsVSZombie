@@ -26,7 +26,7 @@ export const GENERATOR_EFFECTS = [
     for (const g of s.gens) {
       if (g.id !== 'GEN08' || g.hp <= 0 || g.off) continue; g.coil = Math.max(0, (g.coil ?? 2) - dt); if (g.coil > 0) continue;
       const list = targetable(s).filter(f => !f.boss && gap(f, g) <= reach(s, g)), f = nearest(list.filter(o => o.attack || o.cost >= 4), g) ?? nearest(list, g); if (!f) continue;
-      g.coil = 8 * (g.branch === 'utility' ? 1 - 0.15 * g.rank : 1) / (1 + s.sum('install')); s.emit('arc', { kind: 'tesla', a: { x: g.x, y: 2.6, z: g.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); f.marks.Électricité = 4; interrupt(s, f, 1.2); s.fx.run('arc', { foe: f });
+      g.coil = 8 * (g.branch === 'utility' ? 1 - 0.15 * g.rank : 1) / (1 + s.sum('install')); s.emit('arc', { kind: 'tesla', a: { x: g.x, y: (g.y ?? 0) + 2.6, z: g.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); f.marks.Électricité = 4; interrupt(s, f, 1.2); s.fx.run('arc', { foe: f });
     }
   } } },
   { id: 'GEN09', stats: { charge: (s, c) => (c?.gen?.id === 'GEN09' ? solar(s) / c.gen.charge - 1 : 0) } },
@@ -42,17 +42,18 @@ export const GENERATOR_EFFECTS = [
 export function refreshGens(s) { for (const g of s.gens) { const max = GENERATORS[g.id].hp * (1 + s.sum('genHp', { gen: g })), more = max - g.max; g.max = max; if (g.hp > 0) g.hp = Math.min(max, g.hp + Math.max(0, more)); } }
 
 // --- Placement -----------------------------------------------------------------------------------
-const size = id => GENERATORS[id].cells.split('×').map(n => Number(n) * CELL);
-const overlap = (a, ia, b, ib) => { const [wa, da] = size(ia), [wb, db] = size(ib); return Math.abs(a.x - b.x) < (wa + wb) / 2 - 0.6 && Math.abs(a.z - b.z) < (da + db) / 2 - 0.6; };
+// Emprise au sol en mètres, [largeur, profondeur]. turn : quarts de tour ; un nombre impair couche une emprise 3×2.
+export const footprint = (id, turn = 0) => { const [w, d] = GENERATORS[id].cells.split('×').map(n => Number(n) * CELL); return turn % 2 ? [d, w] : [w, d]; };
+const overlap = (a, ia, ta, b, ib, tb) => { const [wa, da] = footprint(ia, ta), [wb, db] = footprint(ib, tb); return Math.abs(a.x - b.x) < (wa + wb) / 2 - 0.6 && Math.abs(a.z - b.z) < (da + db) / 2 - 0.6; };
 export const locked = (s, id) => id === 'GEN12' && !s.config.campaignDone;
 // { ok, reason } : emplacement tenu, chevauchement, rail gêné, ou dernier chemin de la horde fermé.
-export function placement(s, id, slot) {
+export function placement(s, id, slot, turn = 0) {
   const at = s.map.slots[slot]; if (!GENERATORS[id] || !at) return { ok: false, reason: 'Emplacement inconnu' };
   if (locked(s, id)) return { ok: false, reason: 'Réservé à la campagne terminée' };
   const others = s.gens.filter(g => g.hp > 0); if (others.some(g => g.slot === slot)) return { ok: false, reason: 'Emplacement occupé' };
-  if (others.some(g => overlap(at, id, g, g.id))) return { ok: false, reason: 'Pas assez de place à côté' };
-  const [w, d] = size(id), half = Math.min(w, d) / 2; for (const t of s.map.tracks) for (let i = 0; i <= 40; i++) { const p = t.at(t.min + (t.max - t.min) * i / 40); if (Math.abs((p.y ?? 0) - (at.y ?? 0)) < 2 && gap(p, at) < half + 0.6) return { ok: false, reason: 'Le rail doit rester libre' }; }
-  if (closes(s, id, at, others)) return { ok: false, reason: 'La horde n’aurait plus aucun chemin' };
+  if (others.some(g => overlap(at, id, turn, g, g.id, g.turn))) return { ok: false, reason: 'Pas assez de place à côté' };
+  const [w, d] = footprint(id, turn), half = (turn % 2 ? Math.max(w, d) : Math.min(w, d)) / 2; for (const t of s.map.tracks) for (let i = 0; i <= 40; i++) { const p = t.at(t.min + (t.max - t.min) * i / 40); if (Math.abs((p.y ?? 0) - (at.y ?? 0)) < 2 && gap(p, at) < half + 0.6) return { ok: false, reason: 'Le rail doit rester libre' }; }
+  if (closes(s, id, at, others, turn)) return { ok: false, reason: 'La horde n’aurait plus aucun chemin' };
   return { ok: true, reason: '' };
 }
 // Un chemin existe-t-il encore des bouches au rail ? Grille de 1 m. Si la carte n'en offre déjà aucun sans ce générateur, la règle se tait.
@@ -65,12 +66,12 @@ function open(s, solids) {
   while (queue.length) { const [i, j] = queue.shift(), x = x0 + i, z = z0 + j; if (goals.some(g => Math.hypot(g.x - x, g.z - z) < 2.5)) return true; push(i + 1, j); push(i - 1, j); push(i, j + 1); push(i, j - 1); }
   return false;
 }
-const solid = (id, at) => { const [w, d] = size(id); return { x: at.x, z: at.z, w: w + 0.6, d: d + 0.6 }; };
-function closes(s, id, at, others) { const before = [...(s.map.obstacles ?? []), ...others.map(g => solid(g.id, g))]; return !open(s, [...before, solid(id, at)]) && open(s, before); }
+const solid = (id, at, turn) => { const [w, d] = footprint(id, turn); return { x: at.x, z: at.z, w: w + 0.6, d: d + 0.6 }; };
+function closes(s, id, at, others, turn) { const before = [...(s.map.obstacles ?? []), ...others.map(g => solid(g.id, g, g.turn))]; return !open(s, [...before, solid(id, at, turn)]) && open(s, before); }
 
 // --- Améliorations et revente -------------------------------------------------------------------------
 const find = (s, gen) => (typeof gen === 'object' ? gen : s.gens.find(g => g.uid === gen));
-const discount = s => 1 + Math.max(-0.4, s.sum('shopPrice'));
+const discount = s => 1 + Math.max(-0.4 - s.cap, s.sum('shopPrice'));
 export function upgradePrice(s, gen, branch) { const g = find(s, gen); if (!g || g.hp <= 0 || !BRANCHES[branch] || g.rank >= UPGRADE.length || (g.branch && g.branch !== branch) || (branch === 'utility' && !hasUtility(g.id)) || (branch === 'production' && !g.charge)) return null; return Math.round(GENERATORS[g.id].price * UPGRADE[g.rank] * discount(s)); }
 export function upgradeGen(s, gen, branch) { const g = find(s, gen), price = upgradePrice(s, g, branch); if (!s.canBuild || !s.rules.build || price === null || !s.pay(price)) return false; g.branch = branch; g.rank++; refreshGens(s); s.emit('upgrade', { gen: g }); return true; }
 // Ce qu'une branche apporterait, en clair.

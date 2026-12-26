@@ -1,0 +1,24 @@
+// Planches des décors ajoutés (src/render/maps/stage) sans charger de carte : node tools/qa/stage.mjs <dossier> [modes,arenas,clues,days]. Une image par famille, dans l'ordre affiché en console.
+import { createRequire } from 'node:module';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import { slot } from './studio.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sets = 'modes,arenas,clues,days'] = process.argv.slice(2), cacheDir = join(tmpdir(), 'vite-etape-' + process.pid); mkdirSync(out, { recursive: true });
+await slot(); const server = await createServer({ server: { port: 5900 + process.pid % 90, hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen(); const base = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: 1600, height: 1000 } }); page.on('pageerror', e => console.log(String(e.stack))); page.on('console', m => { if (/error|shader/i.test(m.type() + m.text())) console.log(m.text().slice(0, 900)); });
+await page.route('**/vide.html', r => r.fulfill({ contentType: 'text/html', body: '<body style="margin:0"></body>' })); await page.goto(base + 'vide.html');
+for (const set of sets.split(',')) {
+  const { png, names } = await page.evaluate(async set => {
+    const at = p => import(/* @vite-ignore */ '/src/' + p), [{ T, G }, { Ink, mats }, { MODE_DECOR }, A, { CLUES }, { THINGS }, { Siege }] = await Promise.all(['render/maps/partsC.js', 'render/maps/stage/ink.js', 'render/maps/stage/modes.js', 'render/maps/stage/arena.js', 'render/maps/stage/clues.js', 'render/maps/stage/days.js', 'sim/siege.js'].map(at));
+    const r = window.r ??= new T.WebGLRenderer({ antialias: true }); r.setSize(1600, 1000); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement); const scene = new T.Scene(), M = mats(), items = []; scene.background = new T.Color(0x2a2f38);
+    if (set === 'modes') for (const [id, m] of Object.entries(MODE_DECOR)) { const g = new Siege({ map: 'M001', mode: id, seed: 3 }); if (id !== 'MODE005') g.day = 5; g.phase = 'shop'; Object.assign(g, { bossesDown: 2, superCharge: 70 }); if (g.gens[0]) g.gens[0].lit = g.gens[2 % g.gens.length].lit = true; if (g.travel) g.travel.distance = g.travel.goal * 0.6; if (g.hunt) g.hunt[1].dead = true; items.push([id, k => m.make(k, g), k => m.read(k, g, 1)]); }
+    if (set === 'arenas') { const boss = { stage: 1, enrage: 0, t: 40 }; for (const id of [...Array.from({ length: 30 }, (_, i) => 'B0' + String(i + 1).padStart(2, '0')), 'Z076P']) { const c = A.coreOf(id, 'M001'); items.push([id, c.make, k => c.read(k, 1, boss, true)]); } for (const [id, f] of Object.entries(A.STAKES)) items.push([id, f, k => k.lamps.forEach((_, i) => k.set(i, 3.4))]); }
+    if (set === 'clues') for (const [id, c] of Object.entries(CLUES)) items.push([id, c.make, k => c.read?.(k, 1)]); if (set === 'days') for (const [id, f] of Object.entries(THINGS)) items.push([id, f, () => {}]);
+    const n = Math.ceil(Math.sqrt(items.length * 1.5)), rows = Math.ceil(items.length / n), step = { modes: 4.2, arenas: 4, clues: 2.8, days: 2.4 }[set]; items.forEach(([id, make, read], i) => { const ink = new Ink(M), k = ink.part(); k.at((i % n - (n - 1) / 2) * step, 0, (Math.floor(i / n) - rows + 1) * step * 1.25, 0.25); make(k); scene.add(ink.done(id)); read(k); });
+    const floor = new T.Mesh(new T.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x5a5d62, roughness: 0.9 })); floor.receiveShadow = true; const sun = new T.DirectionalLight(0xfff0dd, 3), w = n * step; sun.position.set(-w * 0.4, w * 0.8, w * 0.5); sun.castShadow = true; sun.shadow.mapSize.setScalar(4096); Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, far: w * 4 }); scene.add(floor, sun, new T.HemisphereLight(0xbfd0ff, 0x554433, 1.6));
+    const depth = rows * step * 1.25, cam = new T.PerspectiveCamera(22, 1.6, 1, 400), d = Math.max(w / 1.6, depth * 0.62) / 2 / Math.tan(11 * Math.PI / 180) * 1.12; cam.position.set(0, 0.62 * d, -depth / 2 + step * 0.6 + 0.78 * d); cam.lookAt(0, 0.5, -depth / 2 + step * 0.6); r.render(scene, cam); r.render(scene, cam); return { png: r.domElement.toDataURL('image/jpeg', 0.92), names: items.map(i => i[0]).reduce((o, v, i) => (i % n ? o[o.length - 1].push(v) : o.push([v]), o), []) };
+  }, set); writeFileSync(`${out}/${set}.jpg`, Buffer.from(png.split(',')[1], 'base64')); console.log(set + '\n' + names.map(r => '  ' + r.join(' ')).join('\n'));
+}
+await browser.close(); await server.close(); rmSync(cacheDir, { recursive: true, force: true }); process.exit(0);

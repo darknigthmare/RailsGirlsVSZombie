@@ -25,7 +25,7 @@ export function burn(s, f, dps, seconds = 3, stack = false) {
   if (f.immune?.includes('Feu')) return; const b = f.burn;
   if (!b) f.burn = { left: seconds, dps, tick: 0 }; else { b.dps = stack ? Math.min(dps * 6, b.dps + dps * 0.5) : Math.max(b.dps, dps); b.left = Math.max(b.left, seconds); }
 }
-export function acid(s, f, dps, seconds = 3) { if (f.immune?.includes('Corrosion')) return; f.acid = { left: seconds, dps: Math.max(dps, f.acid?.dps ?? 0), tick: f.acid?.tick ?? 0 }; }
+export function acid(s, f, dps, seconds = 3) { if (f.immune?.includes('Corrosion') && !(s.sum('ignoreResist', { foe: f, element: 'Corrosion' }) > 0)) return; f.acid = { left: seconds, dps: Math.max(dps, f.acid?.dps ?? 0), tick: f.acid?.tick ?? 0 }; }
 // La cible perd le fil : elle marche vers un leurre invisible. point facultatif.
 export function distract(s, f, seconds, point) {
   if (f.boss) return; const a = s.combatRandom() * 6.283;
@@ -49,6 +49,7 @@ export function blast(s, { x, y = 0.5, z, r, damage, element = null, source = 'm
     const l = Math.hypot(f.x - x, f.z - z), power = 1 - falloff * Math.min(1, Math.max(0, l - f.r) / reach), d = norm({ x: f.x - x, y: 0.3, z: f.z - z }); foes.push(f);
     s.damage(f, 'torso', power, middle(f), d, 12, { damage, source, element, area: true, weapon }); if (knock) s.push(f, d.x * knock * power * 0.5, d.z * knock * power * 0.5);
   }
+  if (damage > 0) s.grand?.burst(x, z, reach, damage, falloff, source);
   for (const p of [...s.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) s.hitProp(p, damage);
   return { foes, kills: foes.filter(f => f.hp <= 0) };
 }
@@ -69,11 +70,11 @@ export function interceptAt(s, x, y, z, r, back = false, most = 99) {
 export function interceptRay(s, o, d, r, length = 60) { for (const q of s.shotsInFlight) { if (q.dead) continue; const t = clamp((q.x - o.x) * d.x + (q.y - o.y) * d.y + (q.z - o.z) * d.z, 0, length);
   if (Math.hypot(o.x + d.x * t - q.x, o.y + d.y * t - q.y, o.z + d.z * t - q.z) < r) { q.dead = true; s.emit('intercept', { x: q.x, y: q.y, z: q.z, kind: q.kind }); } } }
 // Arc électrique : saute de cible en cible. Renvoie les segments pour le rendu.
-export function chain(s, from, first, { jumps = 1, range = 6, damage, power = 1, fall = 0.7, element = 'Électricité', source = 'main', weapon = null, kind = 'arc', struck = [], each } = {}) {
+export function chain(s, from, first, { jumps = 1, range = 6, damage, power = 1, fall = 0.7, element = 'Électricité', source = 'main', weapon = null, kind = 'arc', struck = [], each, at = null } = {}) {
   const arcs = []; let a = from, f = first;
   for (let i = 0; i <= jumps && f; i++) {
-    const b = middle(f); arcs.push({ a, b }); s.emit('arc', { kind, element, a, b }); struck.push(f); s.damage(f, 'torso', power, b, norm({ x: b.x - a.x, y: 0, z: b.z - a.z }), 12, {
-      damage, source, element, weapon }); each?.(f); power *= fall; a = b; f = closest(near(s, b.x, b.z, range, struck), b.x, b.z);
+    const b = middle(f); arcs.push({ a, b }); s.emit('arc', { kind, element, a, b }); struck.push(f); s.damage(f, i || !at ? 'torso' : at.zone, power, b, norm({ x: b.x - a.x, y: 0, z: b.z - a.z }), 12, {
+      damage, source, element, weapon, ...(!i && at && { part: at.part }) }); each?.(f); power *= fall; a = b; f = closest(near(s, b.x, b.z, range, struck), b.x, b.z);
   }
   return arcs;
 }
@@ -81,12 +82,14 @@ export function chain(s, from, first, { jumps = 1, range = 6, damage, power = 1,
 // --- Visée -------------------------------------------------------------------------------------
 export const along = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
 export function aimPoint(s, { o, d }, far = 60) {
-  const h = s.trace(o, d); if (h && h.t <= 90) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe };
+  if (s.grand) far = 260;
+  const h = s.trace(o, d); if (h && h.t <= (s.grand ? 260 : 90)) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe, ...(h.foe?.wall && { barred: true }) };
   const t = d.y < -1e-3 ? Math.min(far, (0.05 - o.y) / d.y) : far; return along(o, d, t);
 }
 export const muzzle = (s, shot) => shot?.from ?? { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.62, z: s.pilot.z - 0.1 };
 // Position d'une cible dans t secondes : les armes lentes visent un peu devant.
-export function lead(s, point, t) { const f = point.foe; if (!f || f.boss || f.attack || f.stun > 0) return point; const v = f.speed * (f.slow > 0 ? 1 - f.slowBy : 1) * t;
+export function lead(s, point, t) { const f = point.foe; if (f?.drift && !(f.stun > 0)) return { ...point, x: point.x + f.drift.x * t, y: point.y + f.drift.y * t, z: point.z + f.drift.z * t };
+  if (!f || f.boss || f.attack || f.stun > 0) return point; const v = f.speed * (f.slow > 0 ? 1 - f.slowBy : 1) * t;
   return { ...point, x: point.x + Math.sin(f.heading) * v, z: point.z + Math.cos(f.heading) * v }; }
 export const turn = (d, a) => ({ x: d.x * Math.cos(a) + d.z * Math.sin(a), y: d.y, z: -d.x * Math.sin(a) + d.z * Math.cos(a) });
 export const towards = (a, b) => norm({ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z });

@@ -13,7 +13,7 @@ export class Robot {
   spend() {
     const s = this.s; if (s.phase === 'shop' && s.offers[0]) s.takeCard(s.offers[0].id); if (!this.k) return; s.repair();
     const launch = s.sum('launchEarly') > -1e6; if (launch && s.canLaunch) { while (s.buyModule('power')); return s.launchJudgment(); }
-    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); return; } } else while (lost() && s.build('GEN01'));
+    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); if (!s.grand || lost() || s.credits < 700) return; } } else while (lost() && s.build('GEN01'));
     while (s.buyModule('power') || s.buyModule('cooling')); if (!launch) while (s.credits > 1500 && s.build('GEN02'));
   }
   // S'écarte d'une zone annoncée, en gardant son élan, et repart de l'autre côté au bout du rail.
@@ -31,7 +31,7 @@ export class Robot {
   duel(b) {
     const s = this.s, p = s.pilot, def = BOSSES[b.id], t = s.track, bad = u => [-0.4, 0, 0.4].some(k => inDanger(s, u + k)), wish = def.stand?.(s, b), from = wish ?? p.u; let move = 0;
     if (!bad(from)) move = Math.abs(from - p.u) > 0.4 ? Math.sign(from - p.u) : 0; else find: for (let k = 0.4; k < 30; k += 0.4) for (const e of [Math.sign(p.v) || 1, -(Math.sign(p.v) || 1)]) { const u = p.u + e * k; if ((t.loop || (u >= t.min && u <= t.max)) && !bad(u)) { move = e; break find; } }
-    const goal = def.aim(s, b), key = goal && (goal.foe?.uid ?? 0) + ':' + (goal.part?.id ?? goal.prop?.id ?? ''); if (key !== this.key) { this.key = key; this.wait = this.k.wait; } this.wait -= STEP;
+    const duty = s.view === 1 && s.foes.find(f => f.duty && f.hp > 0), goal = duty ? { foe: duty, part: duty.parts?.find(q => q.zone === 'weak' && !q.off) } : def.aim(s, b), key = goal && (goal.foe?.uid ?? 0) + ':' + (goal.part?.id ?? goal.prop?.id ?? ''); if (key !== this.key) { this.key = key; this.wait = this.k.wait; } this.wait -= STEP;
     if ((this.think -= STEP) <= 0) { this.think = 0.1; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error * 0.6; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r }; }
     const input = { move, skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100, ground: { x: b.x, z: b.z }, defend: s.invaders.some(i => i.t > 0.35) }; if (!goal) return input;
     const f = goal.foe, at = goal.head && f && !goal.part ? { x: f.x, y: (f.y ?? 0) + f.h - f.head, z: f.z } : f?.crawl && !goal.part ? { x: f.x, y: 0.4, z: f.z } : aimPoint(s, goal); input.aim = this.aim(at); input.fire = this.wait <= 0 && s.gun.heat < this.k.heat; return input;
@@ -41,8 +41,10 @@ export class Robot {
     const s = this.s, p = s.pilot; if (!this.k) return {}; if (s.phase === 'boss' && s.boss?.hp > 0) return this.duel(s.boss); const marks = s.markers ?? [], input = { defend: s.invaders.some(i => i.t > 0.35), skill: true, ultimate: s.energy >= 100, super: s.superCharge >= 100 && s.foes.length > 6 };
     if ((this.think -= STEP) <= 0) {
       this.think = 0.1; const targets = s.targets(), near = f => Math.min(...targets.map(g => Math.hypot(g.x - f.x, g.z - f.z)), Math.hypot(p.x - f.x, p.z - f.z) + 2), calm = marks.filter(m => m.kind === 'épargner').map(m => m.ref);
-      let best = null, top = Infinity; for (const f of s.foes) { if (f.docile || f.hidden || f.untouchable || f.aboard || calm.includes(f) || !s.seen(f)) continue; const v = near(f) - (f.boss ? 2 : 0) + (this.front(f) < 0.35 ? 60 : 0) + (f === this.goal ? -1.5 : 0); if (v < top) { top = v; best = f; } }
+      let best = null, top = Infinity; for (const f of s.foes) { if (f.docile || f.hidden || f.untouchable || f.aboard || calm.includes(f) || !s.seen(f)) continue; const v = near(f) - (f.boss ? 2 : 0) + (this.front(f) < 0.35 ? 60 : 0) + (s.covered(eye(p), { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z }) ? 25 : 0) + (f === this.goal ? -1.5 : 0); if (v < top) { top = v; best = f; } }
       const shoot = marks.find(m => m.kind === 'tirer' && this.front(m.ref) > 0.3), quarry = marks.find(m => m.kind === 'viser' && s.foes.includes(m.ref) && !m.ref.docile); if (quarry && top > 5) best = quarry.ref; if (shoot && s.props.includes(shoot.ref) && top > 7) { best = shoot.ref; top = 0; }
+      // Sur une voie en boucle, la cible signalée peut être derrière : la main tourne vers elle quand rien ne presse.
+      const back = s.track.loop && !shoot && top > 7 && marks.find(m => m.kind === 'tirer' && s.props.includes(m.ref)); if (back) { best = back.ref; top = 0; }
       if (best !== this.goal) { this.wait = this.k.wait; this.head = this.random() < this.k.head; } this.goal = best; this.threat = top; const a = this.random() * 6.283, r = Math.sqrt(-2 * Math.log(1 - this.random() * 0.98)) * this.k.error; this.off = { x: Math.cos(a) * r, y: Math.sin(a) * r };
     }
     this.wait -= STEP; const g = this.goal, side = s.waves?.[0]?.side ?? (s.boss?.state === 'raise' && s.boss.id !== 'Z076P' ? s.boss.side : 0), danger = s.telegraphs.find(t => !t.friendly && t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r + 0.6), go = marks.find(m => m.kind === 'aller');

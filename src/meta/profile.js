@@ -5,17 +5,24 @@ import { startReputation, factionGain, factionRule } from './factions.js';
 import { settleResearch, researchGain, researchXp, researchById } from './research.js';
 import { prestigePaint, paintById, LIVERIES } from './paints.js';
 import { TROPHIES } from './trophies.js';
+import { dueFeats } from './feats.js';
+import { copy, keep, looksRight, open } from './vault.js';
+import { rulesVersion } from './rules.js';
+import { cleanForm, cleanLooks } from './form.js';
+import { cleanShelf } from './specials.js';
+import { dueDuos } from './duos.js';
 
-const KEY = 'dead-siege-profile', VERSION = 2;
-const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null });
+const KEY = 'dead-siege-profile';
+export const VERSION = 3;
+const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null, form: null });
 const gun = () => ({ level: 1, xp: 0, upgrade: 0, paint: null });
 export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1,
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], duos: [], supplies: {}, packed: [], craftDeal: 0, shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
-  research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
+  research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
 
 // --- Sauvegarde : lecture, migration, réparation ------------------------------------------------------
@@ -33,18 +40,21 @@ const merge = (base, data) => {
 };
 // Une étape par version : MIGRATIONS[n] fait passer de n à n + 1.
 const MIGRATIONS = {
-  1: d => { if (plain(d.factions)) for (const f of Object.keys(bible.factions)) if (!d.factions[f]) d.factions[f] = startReputation(f); }   // v2 : la réputation part de la posture de chaque faction
+  1: d => { if (plain(d.factions)) for (const f of Object.keys(bible.factions)) if (!d.factions[f]) d.factions[f] = startReputation(f); },   // v2 : la réputation part de la posture de chaque faction
+  // v3 : les duos s'ouvrent. Les anciennes sauvegardes ne notaient pas ceux qu'elles avaient joués : qui a déjà fait un siège garde donc tous ceux de ses recrues.
+  2: d => { d.duos = d.stats?.runs > 0 ? Object.values(bible.duos).filter(o => o.pair.every(n => d.heroes?.[n]?.unlocked === true)).map(o => o.id) : []; }
 };
 export function migrate(data) { const d = plain(data) ? data : {}; for (let v = Number.isInteger(d.version) ? d.version : 1; v < VERSION; v++) MIGRATIONS[v]?.(d); d.version = VERSION; return d; }
 const whole = (v, a, b) => clamp(Math.round(Number.isFinite(v) ? v : a), a, b), known = (list, set) => [...new Set(list.filter(id => set[id]))];
 // Remet chaque valeur dans ses bornes et écarte les identifiants inconnus.
 export function repair(d) {
   for (const k of Object.keys(d.resources)) d.resources[k] = bible.resources[k] ? whole(d.resources[k], 0, 1e9) : 0;
-  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume]) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
-  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] ? w.paint : null }; }
+  for (const [name, h] of Object.entries(d.heroes)) { if (!blankNames.has(name)) { delete d.heroes[name]; continue; } h.level = whole(h.level, 1, 50); h.xp = whole(h.xp, 0, 1e9); h.prestige = whole(h.prestige, 0, 1e6); h.affinity = whole(h.affinity, 0, 100); if (!plain(h.events)) h.events = {}; if (h.costume && !bible.costumes[h.costume] && !(bible.legends[h.costume]?.hero === name && d.legends.includes(h.costume))) h.costume = null; if (h.hair && !bible.hair[h.hair]) h.hair = null; h.form = cleanForm(h.form); if (!['amitié', 'romance', null].includes(h.route ?? null) && typeof h.route !== 'string') h.route = null; }
+  for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] || (id !== 'W060' && bible.skins[w.paint] && d.skins.includes(w.paint)) ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
-  d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10);
+  if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks); if (d.showcase !== undefined) d.showcase = cleanShelf(d.showcase);
+  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.duos = known(d.duos, bible.duos); d.shopLevel = whole(d.shopLevel, 1, 10); d.craftDeal = clamp(d.craftDeal, 0, 0.5); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
   for (const f of Object.keys(d.factions)) { if (!bible.factions[f]) delete d.factions[f]; else d.factions[f] = whole(d.factions[f], -100, 100); }
@@ -79,15 +89,22 @@ function epitaph(g, rank) {
 
 export class Profile {
   constructor(data) { this.data = repair(merge(blank(), migrate(structuredClone(data ?? {})))); this.settled = new WeakMap(); }
-  // Une sauvegarde illisible est mise de côté, jamais écrasée sans copie.
-  static load() { const text = storage.get(); try { return new Profile(JSON.parse(text ?? '{}')); } catch { if (text) storage.set(text, KEY + '-illisible'); const p = new Profile(); p.notice = 'La sauvegarde était illisible. Une copie a été gardée, une nouvelle partie commence.'; return p; } }
+  // À chaque ouverture, la dernière sauvegarde saine est copiée à part. Une sauvegarde illisible, ou écrite par un jeu plus récent, est mise de côté avant toute écriture ;
+  // la dernière copie saine prend alors le relais. notice : clé de texte à montrer au titre.
+  static load() {
+    const text = storage.get(); if (!text) return new Profile(); let d = null; try { d = JSON.parse(text); } catch { /* illisible */ }
+    if (plain(d) && !(d.version > VERSION)) { try { const p = new Profile(d); if (looksRight(d)) keep('precedente', text); return p; } catch { /* abîmée */ } }
+    const newer = plain(d) && d.version > VERSION, old = open(copy('precedente') ?? '', { version: VERSION }); keep(newer ? 'recente' : 'illisible', text);
+    let p = null; if (!old.why) try { p = new Profile(old.profile); } catch { /* copie abîmée elle aussi */ } const back = !!p; p ??= new Profile(); p.notice = newer ? (back ? 'save.notice.newer.back' : 'save.notice.newer') : back ? 'save.notice.damaged.back' : 'save.notice.damaged'; return p;
+  }
   save() { storage.set(JSON.stringify(this.data)); }
   export() { return JSON.stringify(this.data); }
-  import(text) { let d; try { d = JSON.parse(text); } catch { throw new Error('Sauvegarde illisible'); } if (!plain(d) || !plain(d.heroes) || !plain(d.resources)) throw new Error('Sauvegarde illisible'); if (d.version > VERSION) throw new Error('Sauvegarde d’une version plus récente du jeu'); this.data = repair(merge(blank(), migrate(d))); this.save(); }
-  reset() { this.data = blank(); this.save(); }
+  // Remplace la progression. Tout est lu et réparé avant de toucher à l'ancienne, qui reste en copie. Erreur avec .why : big, broken, other ou newer.
+  import(text) { const o = open(text, { version: VERSION }); let data; if (!o.why) try { data = repair(merge(blank(), migrate(o.profile))); } catch { o.why = 'broken'; } if (o.why) throw Object.assign(new Error(o.why === 'newer' ? 'Sauvegarde d’une version plus récente du jeu' : 'Sauvegarde illisible'), { why: o.why }); keep('avant', this.export()); this.data = data; this.notice = null; this.save(); return o; }
+  reset() { keep('avant', this.export()); this.data = blank(); this.notice = null; this.save(); }
 
   // --- Possessions ------------------------------------------------------------------------------------------
-  // kind : heroes, weapons, platforms, supers, costumes, hair, armors, paints, liveries, beauty, furniture, secrets.
+  // kind : heroes, weapons, platforms, supers, costumes, hair, armors, paints, liveries, beauty, furniture, secrets, skins, legends.
   has(kind, id) { const c = this.data[kind]; return Array.isArray(c) ? c.includes(id) : kind === 'heroes' ? !!c[id]?.unlocked : !!c?.[id]; }
   unlock(kind, id) {
     if (this.has(kind, id)) return false; const c = this.data[kind];
@@ -97,10 +114,12 @@ export class Profile {
   canPay(cost) { return Object.entries(cost).every(([k, v]) => v >= 0 && this.data.resources[k] >= v); }
   pay(cost) { if (!this.canPay(cost)) return false; for (const [k, v] of Object.entries(cost)) this.data.resources[k] -= v; this.save(); return true; }
   grant(gain) { for (const [k, v] of Object.entries(gain)) if (bible.resources[k] && Number.isFinite(v)) this.data.resources[k] = Math.max(0, this.data.resources[k] + Math.round(v)); this.save(); }
-  // Remet tout ce dont la condition est remplie : tenues, super-armes, livrées, trophées, armes secrètes. Sans effet si rien n'est dû.
+  // Remet tout ce dont la condition est remplie : tenues, super-armes, armes alternatives, livrées, trophées, armes secrètes, skins et tenues Legends. Sans effet si rien n'est dû.
   collect(game) {
     const list = claimable(this); for (const o of list) this.unlock(o.kind, o.id);
     for (const l of LIVERIES) if (!this.has('liveries', l.id) && this.liveryDue(l)) { this.unlock('liveries', l.id); list.push({ kind: 'liveries', id: l.id, name: l.name, reason: l.source.text }); }
+    for (const f of dueFeats(this)) { this.unlock(f.kind, f.id); list.push(f); }
+    for (const u of dueDuos(this, game)) { this.unlock('duos', u.id); list.push(u); }
     for (const s of SECRET_WEAPONS) if (!this.has('secrets', s.id) && s.test(this, game)) { this.unlock('secrets', s.id); list.push({ kind: 'secrets', id: s.id, name: s.name, reason: s.text }); }
     for (const t of TROPHIES) if (!this.data.trophies.includes(t.id) && t.test(this, game)) { this.data.trophies.push(t.id); list.push({ kind: 'trophies', id: t.id, name: t.name, reason: t.text }); }
     if (list.length) this.save(); return list;
@@ -143,7 +162,7 @@ export class Profile {
   // Ressources gagnées, avant enregistrement. Vaincu : 40 % de ce que valent les jours tenus.
   rewards(g) {
     const won = g.phase === 'victory', days = heldDays(g), k = g.stats.kills, standing = g.gens.filter(o => o.hp > 0).length, bosses = (g.slain ?? []).length, scale = (won ? 1 : 0.4) * (CRISIS_GAIN[g.crisis] ?? 1);
-    const base = { R01: 100 * days + 2 * k + 150 * standing + (bosses ? 1000 : 0), R02: k / 10 + 5 * days, R03: 10 * standing + 3 * days, R04: (days + 2 * g.stats.elites + 8 * bosses) * (g.gens.some(o => o.id === 'GEN11' && o.hp > 0) ? 2 : 1) + (g.samples ?? 0), R05: days * 0.8 + 3 * bosses, R06: Math.floor(days / 2), R07: 30 * days + (won ? 300 : 0), R08: won && ['II', 'III', 'IV'].includes(g.crisis) ? 1 : 0 };
+    const base = { R01: 100 * days + 2 * k + 150 * standing + (bosses ? 1000 : 0), R02: (k / 10 + 5 * days) * (1 + (g.sum?.('scrap') ?? 0)), R03: 10 * standing + 3 * days, R04: (days + 2 * g.stats.elites + 8 * bosses) * (1 + (g.sum?.('samples') ?? (g.gens.some(o => o.id === 'GEN11' && o.hp > 0) ? 1 : 0))), R05: days * 0.8 + 3 * bosses, R06: Math.floor(days / 2), R07: 30 * days + (won ? 300 : 0), R08: won && ['II', 'III', 'IV'].includes(g.crisis) ? 1 : 0 };
     return Object.fromEntries(Object.entries(base).map(([r, v]) => [r, Math.max(0, Math.round(v * (r === 'R08' ? 1 : scale) * (1 + researchGain(this, r) + factionGain(this, r))))]));
   }
   // Bilan d'une partie : renvoie { resources, xp, levels, loot, unlocks, records, rank, score, epitaph } et enregistre tout. Un second appel rend le même bilan.
@@ -151,10 +170,11 @@ export class Profile {
     if (this.settled.has(g)) return this.settled.get(g); const d = this.data, won = g.phase === 'victory', score = scoreOf(g), rank = g.result?.rank ?? rankOf(score), mode = g.config.mode;
     const out = { resources: {}, xp: {}, levels: [], loot: [], unlocks: [], records: [], rank, score, epitaph: epitaph(g, rank), won }; this.settled.set(g, out);
     d.packed = []; if (NO_REWARD.includes(mode) || g.config.practice) { this.save(); return out; }
+    if (!won && g.boss?.hp > 0 && bible.bosses[g.boss.id]) d.codex.lost[g.boss.id] = (d.codex.lost[g.boss.id] ?? 0) + 1; // ouvre l'entraînement
     const fresh = this.newRecords(g, score, rank); out.records = fresh;
     d.stats.runs++; if (won) d.stats.wins++; d.stats.kills += g.stats.kills; d.stats.seconds += Math.round(g.time); d.stats.heads = (d.stats.heads ?? 0) + g.stats.heads; d.stats.elites = (d.stats.elites ?? 0) + g.stats.elites;
     for (const [id, n] of Object.entries(g.stats.killsBy)) d.codex.infected[id] = (d.codex.infected[id] ?? 0) + n;
-    out.resources = this.rewards(g); this.grant(out.resources);
+    out.resources = this.rewards(g); this.grant(out.resources); d.craftDeal = out.craftDeal = clamp(-(g.sum?.('craft') ?? 0), 0, 0.5); // Efficient Craft : la remise vaut jusqu'à la fin de la partie suivante
     // Expérience : l'héroïne suit la règle des 40 %, la maîtrise de l'arme est toujours conservée en entier.
     const scale = CRISIS_GAIN[g.crisis] ?? 1, full = (40 * heldDays(g) + g.stats.kills * 0.5 + (won ? 200 : 0)) * scale, h = full * (won ? 1 : 0.4) * (1 + researchXp(this, 'hero')), w = full * (1 + researchXp(this, 'weapon'));
     out.xp[g.hero] = Math.round(h); out.xp[g.weapon] = Math.round(w); if (g.partner && d.heroes[g.partner] && g.partner !== g.hero) out.xp[g.partner] = Math.round(h / 2);
@@ -165,15 +185,20 @@ export class Profile {
     const mine = d.heroes[g.hero]?.bosses; for (const id of g.slain ?? []) { d.codex.bosses[id] = (d.codex.bosses[id] ?? 0) + 1; if (mine && !mine[id]) { mine[id] = 1; out.loot.push(this.openChest({ source: `Première victoire ${/^[AEIOUÉ]/.test(g.hero) ? 'd’' : 'de '}${g.hero} sur ${bible.bosses[id]?.name ?? g.boss?.name ?? 'un boss'}`, roll: g.lootRandom() }, BOSS_COSTUMES[id])); } }
     // Affinité : une mission ou un chapitre réussi ensemble rapproche.
     if (won && (g.config.mission || g.config.chapter)) for (const name of new Set([g.hero, g.partner])) if (d.heroes[name]) this.addAffinity(name, 8 + (d.research.RS59?.done ? 2 : 0));
-    d.history.unshift({ mode, map: g.config.map, mission: g.config.mission?.id ?? null, chapter: g.config.chapter ?? null, hero: g.hero, weapon: g.weapon, crisis: g.crisis, won, day: g.day, score, rank, kills: g.stats.kills, seconds: Math.round(g.time), reason: g.reason ?? null }); d.history.length = Math.min(d.history.length, HISTORY);
+    d.history.unshift({ mode, ...(g.config.scale === 'grand' && { scale: 'grand' }), map: g.config.map, mission: g.config.mission?.id ?? null, chapter: g.config.chapter ?? null, hero: g.hero, weapon: g.weapon, crisis: g.crisis, won, day: g.day, score, rank, kills: g.stats.kills, seconds: Math.round(g.time), reason: g.reason ?? null }); d.history.length = Math.min(d.history.length, HISTORY);
     const { unlocks, ...evening } = this.nextEvening(); out.evening = evening; out.unlocks.push(...unlocks, ...this.collect(g)); this.save(); return out;
   }
   newRecords(g, score, rank) {
-    const r = this.data.records, out = [], won = g.phase === 'victory', key = g.config.mission ? `MISSION:${g.config.mission.id}` : g.config.chapter ? `CHAPITRE:${g.config.chapter}:${g.crisis}` : `${g.config.mode}:${g.crisis}`, title = g.config.mission?.name ?? (g.config.chapter ? `Chapitre ${g.config.chapter}` : bible.modes[g.config.mode]?.name ?? 'Siège') + `, crise ${CRISIS_NAMES[g.crisis] ?? g.crisis}`;
-    const better = (id, label, value, low, more = {}) => { const old = r[id]?.value; if (!(value > 0) || (old !== undefined && (low ? value >= old : value <= old))) return; r[id] = { value, hero: g.hero, weapon: g.weapon, ...more }; out.push({ id, label, value, previous: old ?? null }); };
+    const big = g.config.scale === 'grand' ? ':grand' : '', size = big && ', Grand Siège', r = this.data.records, out = [], won = g.phase === 'victory', key = g.config.mission ? `MISSION:${g.config.mission.id}` : g.config.chapter ? `CHAPITRE:${g.config.chapter}:${g.crisis}` : `${g.config.mode}:${g.crisis}${big}`, title = g.config.mission?.name ?? (g.config.chapter ? `Chapitre ${g.config.chapter}` : bible.modes[g.config.mode]?.name ?? 'Siège') + `, crise ${CRISIS_NAMES[g.crisis] ?? g.crisis}${size}`;
+    // Une foule dix fois plus dense fausserait les records communs : le Grand Siège a ses propres lignes.
+    // Vitesse réduite ou forte assistance : classement à part (« :aide »). Un record fait sous d'autres chiffres n'est pas à battre : il reste à côté, dans former, et un nouveau classement commence.
+    const rules = rulesVersion(), better = (base, label, value, low, more = {}) => { const id = g.assisted ? base + ':aide' : base, was = r[id], other = !!was?.rules && was.rules !== rules, old = other ? undefined : was?.value; if (!(value > 0) || (old !== undefined && (low ? value >= old : value <= old))) return; const { former, ...plainWas } = was ?? {}; r[id] = { value, hero: g.hero, weapon: g.weapon, rules, ...more, ...(other ? { former: plainWas } : former ? { former } : {}) }; out.push({ id, label, value, previous: old ?? null }); };
     better(key, `Score : ${title}`, score, false, { score, rank }); better(key + ':jours', `Jours tenus : ${title}`, heldDays(g)); if (won) better(key + ':temps', `Temps : ${title}`, Math.round(g.time), true);
-    better('combo', 'Meilleur combo', g.stats.bestCombo); better('eliminations', 'Éliminations en un siège', g.stats.kills); if (g.stats.shots >= 50) better('precision', 'Précision', Math.round(1000 * Math.min(1, g.stats.hits / g.stats.shots)) / 10);
-    if (won && g.boss) better('boss:' + g.boss.id, `Temps contre ${g.boss.name}`, Math.round(g.bossTime * 10) / 10, true); if (g.boss) { const t = r['lent:' + g.boss.id]; if (!t || g.bossTime > t.value) r['lent:' + g.boss.id] = { value: Math.round(g.bossTime) }; }
+    // Modes à points : le classement se fait aux points. Boss Rush : une ligne par taille de série, temps et générateurs sauvés. Les anciennes lignes restent.
+    if (g.mode?.scored && !g.config.mission && !g.config.chapter) better(key + ':points', `Points : ${title}`, g.result?.points);
+    if (won && g.rush && !g.config.training) { const n = g.rush.total, of = `${title}, série de ${n}`, saved = g.gens.filter(o => o.hp > 0).length; better(`${key}:s${n}:temps`, `Temps : ${of}`, Math.round(g.rush.time), true); better(`${key}:s${n}:reseau`, `Générateurs sauvés : ${of}`, saved); }
+    better('combo' + big, 'Meilleur combo' + size, g.stats.bestCombo); better('eliminations' + big, 'Éliminations en un siège' + size, g.stats.kills); if (g.stats.shots >= 50) better('precision' + big, 'Précision' + size, Math.round(1000 * Math.min(1, g.stats.hits / g.stats.shots)) / 10);
+    if (won && g.boss) better('boss:' + g.boss.id + big, `Temps contre ${g.boss.name}${size}`, Math.round(g.bossTime * 10) / 10, true); if (g.boss && !big) { const t = r['lent:' + g.boss.id]; if (!t || g.bossTime > t.value) r['lent:' + g.boss.id] = { value: Math.round(g.bossTime) }; }
     return out;
   }
 }

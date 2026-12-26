@@ -117,9 +117,112 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 
 **Règle anti-déchet** : une arme choisie par moins de 2 % ou plus de 12 % des joueurs qui la possèdent est retravaillée.
 
+## Armes alternatives — *l'histoire d'une héroïne*
+
+Vingt armes de plus, une par héroïne ([D140](17-decisions.md)). Chacune descend d'une arme du catalogue, mais tire autrement. Une autre façon de jouer, pas une amélioration : même règle de dégâts nominaux, mêmes tests. Elles s'ajoutent aux 60, dont aucun chiffre ne change.
+
+| ID | Nom | P/C/C | Identité | E01 | E02 | E03 |
+|---|---|---|---|---|---|---|
+| W101 | Showstopper | 55/70/72 | Bandes de couleurs : chaque dixième balle rebondit vers la tête la plus proche | Grand Finale : rebond toutes les 5 balles | Spotlight : le rebond marque et ralentit | Curtain Call : mort par rebond = 6 balles rendues |
+| W102 | Requiem | 75/38/95 | Carreaux silencieux qui clouent, puis reviennent en traversant la cible | Dies Irae : retour +60 % | Long Rest : cloue 2 s | Last Rites : mort au retour = carreau rendu |
+| W103 | Drone Swarm | 60/60/75 | Drones guidés par le réticule, trois piqûres chacun, à relancer | Hornets : une quatrième piqûre | Jamming : coupe les capacités | Homecoming : drone rentré = −4 de chaleur |
+| W104 | Royal Battery | 88/38/70 | Trois obus posés d'avance sur le sol, tirés d'une seule salve | Coronation : un quatrième obus au centre | Royal Decree : les marques ralentissent | Court Budget : 3 morts = 1 obus rendu |
+| W105 | Rivet Gun | 70/55/70 | Les rivets s'empilent, le quatrième fait tout sauter | Red Hot : saute au troisième | Bolted Down : chaque rivet ralentit | Scrapper : l'éclat arrache 60 points de plaque |
+| W106 | Silent Verdict | 82/25/96 | Tir chargé, +40 % sur une cible qui ne vous a pas vue | Death Sentence : +80 % au lieu de 40 | Gag Order : les voisins perdent leur cible | Closed Case : cible surprise tuée = balle rendue |
+| W107 | Acid Rain | 65/60/60 | Jet en cloche ; la flaque ronge l'armure | Vitriol : flaque deux fois plus forte | Quagmire : la flaque ralentit | Etching : +50 % de ferraille |
+| W108 | Backdraft | 78/50/55 | Aspire le feu alentour, puis le rend en un souffle | Flashover : le feu avalé compte double | Vacuum : attire et avale les tirs ennemis | Cold Room : chaque feu avalé refroidit |
+| W109 | Lifeline | 50/75/90 | Rayon qui s'accroche : blesse un infecté, répare un générateur de 4 PV/s | Defibrillator : décharge toutes les 2 s | Tourniquet : ralentit la cible | Triage : chaque mort soigne le générateur le plus abîmé |
+| W110 | Thunder Fist | 78/48/75 | Arc court qui grossit à chaque coup au même rythme | Knockout : le dixième coup frappe triple | Body Blow : étourdit et repousse | Second Wind : la série survit à une pause |
+| W111 | Encore | 65/50/70 | Trois ondes en éventail, +30 % sur le temps | High Note : +60 % sur le temps | Crowd Wave : sur le temps, repousse et ralentit | Ovation : sur le temps, aucune chaleur |
+| W112 | Blood Rose | 78/42/90 | Des épines marquent ; tirer sur une marque les fait toutes éclore | Full Bloom : éclosion +50 % | Briar : une marque ralentit | Nectar : mort par éclosion = balle rendue |
+| W113 | Rail Layer | 76/32/70 | Quatre mines en ligne, déclenchées dans l'ordre | Long Track : six mines | Derailment : étourdit | Recall Notice : ligne intacte = tir rendu |
+| W114 | Valkyrie Spear | 72/38/85 | Lance de glace qui revient et frappe deux fois | Ragnarok : retour +60 % | Rime Trail : laisse une traînée de givre | Ever Hand : lance rattrapée = −12 de chaleur |
+| W115 | Sandstorm | 62/48/60 | Nuage de grenaille qui ralentit et repousse | Glass Storm : une morsure de plus | Dust Devil : aveugle et pousse plus fort | Mirage : avale les tirs ennemis |
+| W116 | Sample Collector | 60/62/85 | Seringues : chaque piqûre ajoute 3 % de dégâts contre l'espèce, 30 % au plus | Full Spectrum : jusqu'à 55 % | Sedative : endort le pas | Field Notes : élite tuée = échantillon |
+| W117 | Air Strike | 84/20/75 | Désigne une ligne ; un passage l'arrose | Second Pass : un passage de retour | Low Flight : le souffle étourdit et repousse | Supply Drop : 4 morts en un passage = 30 crédits |
+| W118 | Thousand Blades | 76/45/88 | Cinq lames en éventail qui pivotent dans l'air vers le réticule | Thousand Cuts : deux lames de plus | Mirror Step : chaque lame choisit sa cible | Silk Thread : 5 lames perdues = tir rendu |
+| W119 | Wall of Sound | 72/33/60 | Mur de son qui avance, traverse tout et repousse | Distortion : plaques ×2,5 | Feedback : le mur revient | Noise Gate : arrête les projectiles |
+| W120 | Prism | 74/60/90 | Rayon qui pose des cristaux et se sépare sur chacun | Rainbow : cinq cristaux | Refraction : les éclats ralentissent | Solar Cell : chaque cristal refroidit l'arme |
+
+| Héroïne | Arme | Descend de | Famille | Mission | Ou affinité |
+|---|---|---|---|---|---|
+| Ashley | W101 | W001 | Mitrailleuses | MIS008 Lost Memories | A4 |
+| Raven | W102 | W024 | Précision | MIS013 Fallen Squad | A4 |
+| Akira | W103 | W048 | Énergie | MIS032 Aeternum Firewall | A4 |
+| Victoria | W104 | W015 | Canons | MIS011 Operation Redemption | A4 |
+| Elena | W105 | W004 | Mitrailleuses | MIS058 Mechanical Recovery | A4 |
+| Jillian | W106 | W021 | Précision | MIS022 Lost Agent | A4 |
+| Nyx | W107 | W056 | Expérimentales | MIS025 Industrial Rescue | A4 |
+| Morgan | W108 | W041 | Thermiques | MIS029 Last Guitar | A4 |
+| Rebecca | W109 | W047 | Énergie | MIS006 Guardian Mission | A4 |
+| Sasha | W110 | W049 | Énergie | MIS021 Power Recovery | A4 |
+| Luna | W111 | W055 | Expérimentales | MIS043 Lost Recording | A4 |
+| Scarlet | W112 | W025 | Précision | MIS049 Lost Archive | A4 |
+| Mei | W113 | W037 | Lanceurs | MIS037 Drone Rescue | A4 |
+| Freya | W114 | W017 | Canons | MIS052 Polar Rescue | A4 |
+| Carmen | W115 | W027 | Fusils à pompe | MIS055 Hidden Cache | A4 |
+| Iris | W116 | W058 | Expérimentales | MIS035 Genesis Evidence | A4 |
+| Bianca | W117 | W034 | Lanceurs | MIS017 Evacuation Flight | A4 |
+| Yuki | W118 | W022 | Précision | MIS046 Ghost Rescue | A4 |
+| Roxanne | W119 | W028 | Fusils à pompe | MIS002 Lost Studio | A4 |
+| Aurora | W120 | W053 | Énergie | MIS040 Omega Archive | A4 |
+
+Elles se gagnent par l'histoire de l'héroïne, mission ou affinité, puis servent à toutes ([D141](17-decisions.md)). Elles ne se vendent pas, ne se tirent pas au sort dans les modes à arme imposée et ne comptent pas dans « L'arsenal entier ». Maîtrise, évolutions et peintures fonctionnent comme pour les autres.
+
+## Skins d'arme — *gagnés, jamais vendus*
+
+Quarante skins, dix familles de quatre. Apparence seule, aucun bonus. Un skin gagné va sur toute arme du catalogue, sauf Project Omega qui change déjà chaque jour ([D142](17-decisions.md)).
+
+| ID | Skin | Famille | Condition |
+|---|---|---|---|
+| SK01 | Dragon de braise | Dragon | Vaincre 5 boss différents |
+| SK02 | Dragon de jade | Dragon | Vaincre 15 boss différents |
+| SK03 | Dragon d’ivoire | Dragon | Vaincre 25 boss différents |
+| SK04 | Dragon de tempête | Dragon | Gagner un Boss Rush |
+| SK05 | Rosace de rubis | Vitrail | Terminer le chapitre 5 |
+| SK06 | Nef de saphir | Vitrail | Terminer le chapitre 10 |
+| SK07 | Moisson dorée | Vitrail | Terminer le chapitre 15 |
+| SK08 | Jardin d’hiver | Vitrail | Terminer la campagne |
+| SK09 | Banquise | Glace | Maîtrise 10 de W017 |
+| SK10 | Aurore boréale | Glace | Maîtrise 10 de W051 |
+| SK11 | Glacier noir | Glace | Maîtrise 10 de W038 |
+| SK12 | Givre rose | Glace | Maîtrise 10 de W030 |
+| SK13 | Récif vif | Corail | Gagner 5 défis de mini-jeu |
+| SK14 | Lagon | Corail | Gagner 15 défis de mini-jeu |
+| SK15 | Abysse | Corail | Gagner 30 défis de mini-jeu |
+| SK16 | Nacre rose | Corail | Gagner un défi dans chacun des 12 mini-jeux |
+| SK17 | Reine de cœur | Orfèvre | Affinité A3 avec 1 héroïne |
+| SK18 | Argent et turquoise | Orfèvre | Affinité A3 avec 5 héroïnes |
+| SK19 | Cuivre émaillé | Orfèvre | Affinité A3 avec 10 héroïnes |
+| SK20 | Or noir | Orfèvre | Affinité A3 avec 20 héroïnes |
+| SK21 | Encre et papier | Manga | Combo de 50 |
+| SK22 | Pop citron | Manga | Combo de 100 |
+| SK23 | Planche bleue | Manga | Combo de 200 |
+| SK24 | Chapitre rose | Manga | Score de 100 |
+| SK25 | Rouille mère | Rouille vivante | 5 000 éliminations |
+| SK26 | Vert-de-gris | Rouille vivante | 20 000 éliminations |
+| SK27 | Lichen | Rouille vivante | 50 000 éliminations |
+| SK28 | Braise dormante | Rouille vivante | Gagner un Grand Siège |
+| SK29 | Enseigne cyan | Néon | Gagner un Night Siege |
+| SK30 | Rose de quai | Néon | Gagner un Last Generator |
+| SK31 | Ambre nocturne | Néon | Gagner un Blackout |
+| SK32 | Vert d’arcade | Néon | Gagner un Apocalypse Marathon |
+| SK33 | Reliquaire | Os | Gagner en Crise II |
+| SK34 | Os noirci | Os | Gagner en Crise III |
+| SK35 | Bélier | Os | Gagner en Crise IV |
+| SK36 | Os de lune | Os | Gagner un Hardcore |
+| SK37 | Astrolabe de laiton | Astrolabe | Réunir 30 archives |
+| SK38 | Planisphère de nuit | Astrolabe | Abattre 40 espèces |
+| SK39 | Horloge lunaire | Astrolabe | Réunir 90 archives |
+| SK40 | Soleil de cuivre | Astrolabe | Abattre 80 espèces |
+
 ## Apparence des armes
 
-340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. 870 composants visuels au catalogue. Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. Chaque évolution a sa propre silhouette : 56 pièces rapportées, combinées en 240 assemblages (180 pour les soixante armes, 60 pour les vingt alternatives), sans violet, réservé à Genesis (D100). Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+
+Un skin d'arme va plus loin qu'une peinture : il change la matière de toute l'arme, y pose une bouche, un canon, un dos et deux flancs, et assortit traceurs, étincelles et douilles. Quarante skins, dix familles de quatre formes : Dragon, Vitrail, Glace, Corail, Orfèvre, Manga, Rouille vivante, Néon, Os, Astrolabe. Il se pose sur les 79 armes du catalogue, évoluées ou non ; W060, qui change de forme chaque jour, et les quatre armes secrètes gardent la leur. Il occupe la place de la peinture, ne donne aucun bonus et ne touche ni la silhouette du tir ni les couleurs de danger (D135, D136).
+
+Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139). Onze d'entre elles ont leur propre corps et leur propre affût, du piano à la locomotive (D174) ; chaque tir se reconnaît sur une image arrêtée (D173).
 
 ---
 
@@ -138,7 +241,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T007 | Hellhound | 65/75/70/30 | 5,5 | Laisse un rail enflammé | Refroidit 15 % moins vite |
 | T008 | Thunder | 75/55/90/65 | 6,5 | Rouler charge une décharge | Vide à l'arrêt |
 | T009 | Frostbite | 60/70/85/65 | 5 | Aura ralentissante de 4 m | Portée courte |
-| T010 | Longshot | 50/65/80/25 | 4 | Portée et zoom +50 % | Un secondaire, champ étroit |
+| T010 | Longshot | 50/65/80/25 | 4 | Portée, vitesse des tirs et zoom +50 %, dispersion −35 %, +15 % de dégâts au-delà de 20 m | Un secondaire, champ étroit |
 | T011 | Avalanche | 35/85/80/30 | 3 | Appui au sol : cadence des lanceurs +40 % | Immobile une fois ancrée |
 | T012 | Valkyrie | 95/45/90/50 | 8 | Saute une coupure de rail | Un secondaire |
 | T013 | Medic Rail | 80/55/75/100 | 6,5 | Répare le générateur voisin de 1 PV/s | Un secondaire |
@@ -148,10 +251,29 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T017 | Fortress | 20/100/85/75 | 2 | Protège 8 m de rail | Presque fixe |
 | T018 | Cerberus | 45/80/90/40 | 4 | Trois secondaires | Pas de support |
 | T019 | Leviathan | 30/100/95/55 | 3 | Roule sous l'eau, insensible aux zones | Très lente |
-| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées | Fin de campagne, normalisée en défi |
+| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées, au choix en boutique ou à tour de rôle : Assaut, Rempart, Vitesse, Soutien | Fin de campagne, normalisée en défi |
 
 **Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
 
-**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
+**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours. Un module abîmé s'affiche pendant le combat, un module intact non.
 
-**Dix postes de pilotage**, d'assis à holographique, validés sur les huit morphologies. Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
+**Secondaires** : une sur les plateformes légères (T003, T004, T010, T012, T013, T016), trois sur T018, deux sur toutes les autres, T006 comprise ([D192](17-decisions.md)).
+
+**Dix postes de pilotage** : selle, harnais, accoudoirs, marchepied, cerceau, pupitre, périscope, cuirasse, exo-bras, holographique. Chaque plateforme a le sien ; il tourne avec la tourelle et se règle à la taille de la pilote. Elle reste debout : la selle est un appui assis-debout (D101). Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| Règles des 20 armes alternatives et de leurs 60 évolutions | fait, équilibre mesuré contre dix boss | `src/sim/weapons/alternates.js`, `tests/world-alternatives` |
+| 60 armes, 4 secrètes | fait | planches de l'arsenal, `tests/arsenal-apparence` |
+| 180 évolutions visibles | fait | `machines/evolve.js`, trois formes différentes par arme |
+| 340 peintures, motif et finition | fait | `machines/mats.js`, chaque peinture testée |
+| 40 skins, dix matières animées, pièces, traceurs et douilles | fait | `meta/skins.js`, `machines/skins.js`, `machines/skinmats.js` ; pose testée sur les 79 armes |
+| 20 alternatives : silhouettes, 60 évolutions, tirs, projectiles, suites | fait | `machines/alternates.js`, `fx/alternates.js`, testés |
+| Sons des 20 alternatives : tir, recharge, fin, 25 suites | fait, mesuré, jamais écouté par une personne | `src/audio/alternates.js`, `tests/audio-alternates` |
+| 11 livrées et leurs ornements | fait | `machines/liveries.js`, Warden Black comprise |
+| 20 plateformes, modules en quatre états | fait | fumée du moteur, étincelles de l'alimentation, tôles qui tombent |
+| Modules de support (D64) | fait | `machines/supports.js`, ils bougent quand ils travaillent |
+| Dix postes de pilotage | fait, sauf la pose assise | `machines/posts.js` |
+| Drones, un modèle par métier | fait | `machines/drones.js` |

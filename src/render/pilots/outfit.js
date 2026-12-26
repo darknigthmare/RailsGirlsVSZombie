@@ -1,6 +1,9 @@
 // Tenues : lit une recette, choisit la variante du niveau, garantit la sous-couche opaque, ajoute la signature de l'héroïne et rend l'atelier prêt à coudre.
 import { bible } from '../../sim/core.js';
 import { RECIPES } from '../../data/costumes.js';
+import { LEGENDS } from '../../data/legends.js';
+import { LEGENDE } from './legende.js';
+import { ARMURE } from './armure.js';
 import { Tailor } from './tailor.js';
 import { PIECES, parse } from './pieces.js';
 import { HEROES } from './heroes.js';
@@ -8,14 +11,19 @@ import { MAT, SLOT } from './shader.js';
 
 export const LEVELS = ['Tactical', 'Glamour', 'Ecchi', 'Ecchi accentué'], COLOR_NAMES = ['primaire', 'secondaire', 'bordures', 'métal', 'motifs', 'émission'];
 const MATTERS = ['coton', 'denim', 'cuir', 'latex', 'vinyle', 'satin', 'dentelle', 'maille', 'tactique', 'composite', 'metal', 'holo', 'velours', 'fourrure'], WORDS = { latex: 'latex synthétique', tactique: 'textile tactique', metal: 'métal', holo: 'fibre holographique' };
+const matters = recipe => MATTERS.filter(m => new RegExp(`\\b${m}\\b`).test(recipe)).map(m => WORDS[m] ?? m);
 export const COSTUMES = Object.fromEntries(RECIPES.trim().split('\n').map(line => {
-  const [id, colors, recipe] = line.split('|'), c = bible.costumes[id], mats = MATTERS.filter(m => new RegExp(`\\b${m}\\b`).test(recipe)).map(m => WORDS[m] ?? m);
-  return [id, { id, name: c.name, collection: c.collection, recipe, materials: mats, colors: colors.trim().split(/\s+/).map(h => parseInt(h, 16)) }];
+  const [id, colors, recipe] = line.split('|'), c = bible.costumes[id];
+  return [id, { id, name: c.name, collection: c.collection, recipe, materials: matters(recipe), colors: colors.trim().split(/\s+/).map(h => parseInt(h, 16)) }];
 }));
+// Legends : hors du registre des 300, chacune réservée à son héroïne, toujours cousue en version unique.
+for (const l of Object.values(LEGENDS)) l.materials = matters(l.recipe);
+Object.assign(PIECES, LEGENDE, ARMURE);
+const recipeOf = id => COSTUMES[id] ?? LEGENDS[id], legendary = (hero, costume) => Object.values(LEGENDS).find(l => (l.id === costume || l.name === costume) && l.hero === hero);
 const byName = Object.fromEntries(Object.values(COSTUMES).map(c => [c.name, c.id])), signature = (hero, i) => byName[Object.values(bible.heroes).find(h => h.name === hero)?.outfits[i]] ?? 'C001';
 // Anciens noms de tenue gardés comme raccourcis.
 export const OUTFITS = { Tactical: { of: h => signature(h, 0), level: 0 }, Glamour: { of: h => signature(h, 1), level: 1 }, Cyber: { of: () => 'C081', level: 1 }, Gothic: { of: () => 'C101', level: 1 }, Maid: { of: () => 'C203', level: 1 }, Summer: { of: () => 'C131', level: 2 } };
-export const resolve = (hero, costume, level) => { const a = OUTFITS[costume], id = a ? a.of(hero) : COSTUMES[costume] ? costume : byName[costume] ?? signature(hero, 0), l = typeof level === 'number' ? level : LEVELS.indexOf(level); return { id, level: l >= 0 && l <= 3 ? l : a?.level ?? 2 }; };
+export const resolve = (hero, costume, level) => { const g = legendary(hero, costume); if (g) return { id: g.id, level: 0 }; const a = OUTFITS[costume], id = a ? a.of(hero) : COSTUMES[costume] ? costume : byName[costume] ?? signature(hero, 0), l = typeof level === 'number' ? level : LEVELS.indexOf(level); return { id, level: l >= 0 && l <= 3 ? l : a?.level ?? 2 }; };
 
 // Version Tactical : combinaison couvrante sous la tenue, complétée selon la collection.
 const COVER = {
@@ -80,6 +88,7 @@ function covered(lines, c, has) {
 
 // Liste des pièces portées pour une tenue, un niveau et une héroïne.
 export function piecesOf(id, level, hero) {
+  if (LEGENDS[id]) return [...parse(LEGENDS[id].recipe), ...parse('soutif n satin bandeau cache d=1.26 + culotte n satin c=0.35 b=0.75 dessous')].sort((a, b) => ORDER(a.name) + (a.name === 'cape') - ORDER(b.name) - (b.name === 'cape')); // la cape se pose en dernier, par-dessus les gardes
   const c = COSTUMES[id], lines = parse(c.recipe).filter(a => a.on.includes(String(level))), has = n => lines.some(a => a.name === n), extra = (text, unless = []) => { if (!unless.some(has)) lines.push(...parse(text)); };
   if (level === 0 && COVER[c.collection]) for (const b0 of parse(COVER[c.collection])) { const a = b0.name === 'sous' ? { ...b0, slot: plain(c.colors, b0.slot) } : b0, same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'ceinture' && has('jupe') || a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
   if (level === 0 && !has('sous') && !has('combi')) extra('sous n');
@@ -108,14 +117,16 @@ export function piecesOf(id, level, hero) {
 const NAMES = { P: 0, S: 1, B: 2, M: 3, F: 4, E: 5, primary: 0, secondary: 1, trim: 2, border: 2, glow: 5, metal: 3, pattern: 4, emission: 5, ...Object.fromEntries(COLOR_NAMES.flatMap((n, i) => [[n, i], [n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i]])), bordure: 2, motif: 4 };
 const num = v => (typeof v === 'string' ? parseInt(v.replace('#', ''), 16) : v);
 const apart = (c, skin) => { const a = [16, 8, 0].map(k => c >> k & 255), b = [16, 8, 0].map(k => skin >> k & 255), hue = (a[0] - a[2]) - (b[0] - b[2]), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return d < 54 && Math.abs(hue) < 38 ? a.reduce((v, x, i) => v * 256 + Math.round(x * (a[2] > a[1] + 8 && a[0] > a[1] + 20 ? [0.8, 0.46, 0.56] : [0.58, 0.62, 0.72])[i]), 0) : c; };
-export function palette(id, hero, colors) {
-  const p = COSTUMES[id].colors.slice(), h = HEROES[hero]; if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
+// h : la fiche dessinée, retouche comprise ; le teint choisi au créateur vaut pour tout le corps, et l'étoffe s'en écarte.
+export function palette(id, hero, colors, h = HEROES[hero]) {
+  const p = recipeOf(id).colors.slice(); if (colors) for (const [k, v] of Array.isArray(colors) ? colors.entries() : Object.entries(colors)) { const i = typeof k === 'number' ? k : NAMES[k] ?? NAMES[k.toLowerCase()] ?? Number(k), n = num(v); if (i >= 0 && i < 6 && Number.isFinite(n)) p[i] = n; }
   // Une étoffe ne doit jamais passer pour de la peau : trop proche du teint, elle s'assombrit. Un rose reste rose : le violet est réservé à Genesis.
   for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }
 export function tailorFor(id, level, hero) {
-  const t = new Tailor(), c = { level, hero, id }; for (const a of piecesOf(id, level, hero)) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
+  const t = new Tailor(), c = { level, hero, id }, list = piecesOf(id, level, hero); t.flags.high = list.some(a => (a.name === 'veste' || a.name === 'manteau') && a.f.has('haut') && !a.f.has('revers') && (level === 0 || a.f.has('fermee'))); // un col haut fermé cache le col de chemise
+  for (const a of list) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
   return t;
 }
-export { MAT, SLOT, SIGN };
+export { MAT, SLOT, SIGN, LEGENDS };

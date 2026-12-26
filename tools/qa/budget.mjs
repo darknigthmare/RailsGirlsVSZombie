@@ -1,5 +1,6 @@
-// Budget de dessin, carte par carte, en combat : node tools/qa/budget.mjs [--q 1] [--maps M001,M007,M009,M014,M018] [--foes 12] [--boss] [--frames 24] [--detail 12] [--out f.json] [--shots dossier] [--strict]
+// Budget de dessin, carte par carte, en combat : node tools/qa/budget.mjs [--q 1] [--maps M001,M007,M009,M014,M018] [--foes 12] [--boss] [--frames 24] [--detail 12] [--bodies] [--out f.json] [--shots dossier] [--strict] [--scale grand]
 // Chaque appel et chaque triangle est attribué à une passe (image, reflet, ombres…) et à une famille (décor, infectés, plateforme…). Les dessins sont comptés mais pas exécutés, sauf pour les vues demandées par --shots.
+// En --scale grand, la mesure se fait après 28 s de vraie bataille, foule et cadavres compris.
 // Une ligne « charge » s'ajoute sur la première carte : 40 infectés et un boss. Sort 1 si BUDGET (src/render/stream/limits.js) est dépassé avec --strict. JEU=<dossier> mesure une version déjà compilée.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -25,8 +26,10 @@ const setup = () => {
     const kind = object.isBatchedMesh ? 'lot' : object.isInstancedMesh ? 'série' : object.isSkinnedMesh ? 'corps' : object.isPoints ? 'points' : 'seul', k = [pass, fam, kind, material.name || object.name || object.material?.userData?.key || object.material?.type || ''].join('|'), e = tally.rows.get(k) ?? [0, 0]; e[0] += i.calls - c; e[1] += i.triangles - t; tally.rows.set(k, e);
   };
   window.scene = async (map, count, boss) => {
-    window.dry = true; a.home(); await a.start({ map, seed: 11 }); const g = a.game; g.phase = 'shop'; g.day = 4; g.nextWeather = 'MET04'; a.next(); a.setSky(5, 'MET04', true); g.queue = []; for (const x of g.gens) x.hp = x.max = 1e9; g.pilot.hp = g.pilot.max = 1e9; if (boss) g.startBoss();
-    const ids = ['Z001', 'Z002', 'Z021', 'Z022'], cols = 8; for (let i = 0; i < count; i++) { const f = g.spawn(ids[i % 4], (i % cols - (cols - 1) / 2) * 2.4, -7 - Math.floor(i / cols) * 6 - (i % 3)); if (f) f.hp = f.max = 1e9; } a.consume(); a.setMode('fight'); a.ui.hide(); await S.settled;
+    window.dry = true; a.home(); await a.start({ map, seed: 11, ...(window.scale && { scale: window.scale }) }); const g = a.game; g.phase = 'shop'; g.day = 4; g.nextWeather = 'MET04'; a.next(); a.setSky(5, 'MET04', true); g.queue = []; for (const x of g.gens) x.hp = x.max = 1e9; g.pilot.hp = g.pilot.max = 1e9; if (boss) g.startBoss();
+    const ids = ['Z001', 'Z002', 'Z021', 'Z022'], cols = 8; for (let i = 0; i < count; i++) { const f = g.spawn(ids[i % 4], (i % cols - (cols - 1) / 2) * 2.4, -7 - Math.floor(i / cols) * 6 - (i % 3)); if (f) f.hp = f.max = 1e9; } if (g.grand) { // vraie bataille : la foule du jour marche depuis 28 secondes, des dizaines d'infectés sont au pied du mur
+      for (const f of g.foes.splice(0)) f.gone = true; if (!boss) { a.setMode('fight'); for (let t = 0; t < 28; t += 0.05) { a.advance(0.05); if (Math.round(t * 20) % 40 === 0) { for (const f of g.foes.filter(f => !f.boss).slice(-3)) g.hurt(f, 1e6, { zone: 'torso' }); await wait(0); } } } }
+    a.consume(); a.setMode('fight'); a.ui.hide(); await S.settled;
     window.wantPhotos = [...ids, ...new Set([...g.foes].map(f => f.id))];
     // Tout ce qui s'affine en arrière-plan doit être arrivé : corps complets, niveaux de détail, sondes.
     window.reseed(); const one = () => { S.frameStart(); a.advance(1 / 60); a.draw(1 / 60); }; for (let i = 0, calm = 0; i < 900 && calm < 12; i++) { if (i < 20 || i % 8 === 0) one(); else { a.horde.step(); S.work.run(30); S.scenery?.sync(); } await wait(S.pool.busy ? 15 : 0); calm = i > 24 && !S.pool.busy && !S.scenery?.ready?.length && !a.horde.job && !a.horde.queue.length ? calm + 1 : 0; }
@@ -45,11 +48,12 @@ const picture = async (name, map, n, boss) => {
 const num = v => (v >= 1e4 ? (v / 1e6).toFixed(2) + ' M' : v.toFixed(0)), report = {}, limit = BUDGET[Math.min(BUDGET.length - 1, q)]; let bad = 0;
 const group = (rows, f) => { const m = new Map(); for (const [k, c, t] of rows) { const g = f(k.split('|')), e = m.get(g) ?? [0, 0]; e[0] += c; e[1] += t; m.set(g, e); } return [...m].sort((a, b) => b[1][0] - a[1][0]); }, line = l => l.map(([k, [c, t]]) => `${k} ${num(c)}/${num(t)}`).join('   ');
 try {
-  await page.goto(`${server.url}?manual&q=${q}&seed=11&ratio=${opt('ratio', '0.75')}`); await page.waitForFunction(() => window.siege?.mode === 'title'); await page.evaluate(setup);
+  await page.goto(`${server.url}?manual&q=${q}&seed=11&ratio=${opt('ratio', '0.75')}`); await page.waitForFunction(() => window.siege?.mode === 'title'); await page.evaluate(setup); await page.evaluate(k => { window.scale = k; }, opt('scale', null));
   for (const [name, map, n, boss] of [...maps.map(m => [m, m, foes, false]), ...(has('boss') ? [[`${maps[0]} charge`, maps[0], 40, true]] : [])]) {
     await page.evaluate(([m, n, b]) => window.scene(m, n, b), [map, n, boss]); const r = report[name] = await page.evaluate(n => window.count(n), frames), over = r.calls > limit.calls || r.triangles > limit.triangles; bad += over;
     console.log(`${name.padEnd(12)} appels ${num(r.calls)} (max ${r.callsMax})   triangles ${num(r.triangles)} (max ${num(r.trianglesMax)})   ${over ? 'AU-DELÀ' : 'dans le budget'} ${limit.calls} / ${num(limit.triangles)}`);
     console.log('   passes   ', line(group(r.rows, k => k[0]))); console.log('   familles ', line(group(r.rows, k => k[1] || 'finitions'))); if (detail) for (const by of [1, 2]) console.log(by === 1 ? '   appels   ' : '   triangles', [...r.rows].sort((a, b) => b[by] - a[by]).slice(0, detail).map(([k, c, t]) => `${k} ${num(c)}/${num(t)}`).join('\n             '));
+    if (has('bodies')) console.log('   corps    ', (await page.evaluate(() => { const a = window.siege, n = new Map(); for (const e of [...a.horde.live.values(), ...a.horde.corpses]) { const m = e.mesh, k = [e.key, e.foe?.boss ? 'boss' : a.horde.corpses.includes(e) ? 'mort' : 'vif', 'niveau ' + (e.st?.level ?? '?'), e.s?.draft ? 'provisoire' : '', a.stream.foes.impostors?.slots.has(e.key) ? 'photo' : 'sans photo', e.st?.far > 0.5 ? 'carte' : 'maillage', m?.geometry?.index ? m.geometry.index.count / 3 + ' tri' : '?'].join(' '), q = n.get(k) ?? [0, 1e9, 0]; q[0]++; q[1] = Math.min(q[1], e.st?.px ?? 0); q[2] = Math.max(q[2], e.st?.px ?? 0); n.set(k, q); } return [...n].sort((x, y) => y[1][0] - x[1][0]).map(([k, q]) => `${q[0]} × ${k}, ${q[1].toFixed(0)}–${q[2].toFixed(0)} px`); })).join('\n             '));
     if (shots && views.includes(name)) await picture(name, map, n, boss);
     if (out) writeFileSync(out, JSON.stringify(report));
   }

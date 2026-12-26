@@ -1,5 +1,5 @@
 // Planches de pilotes : une seule page garde le moteur et les programmes, chaque vue ne coûte que son dessin. Voir tools/qa/pilots.mjs.
-// view({ ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet })
+// view({ act, u, ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet })
 import * as T from 'three';
 import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
@@ -16,7 +16,8 @@ export default async function main(q) {
   window.view = v => {
     for (const h of held) { h.p.dispose(); h.g.removeFromParent(); } const P = { ...PART[v.part ?? 'body'], ...v }, ids = v.ids.split(','), n = ids.length, at = (x, i) => (typeof x === 'string' && x.includes('|') ? x.split('|')[i] : x), time = v.t ?? 1.2, t0 = performance.now(); G.uWet.value = v.wet ?? 0.1;
     held = ids.map((id, i) => { const [hero, costume, hair] = id.split(':'), g = new T.Group(); g.position.x = (i - (n - 1) / 2) * P.gap; g.rotation.y = Math.PI + Number(at(v.yaw ?? 0, i)); scene.add(g); const p = new Pilot(g); p.seed = 3 + i * 0; p.dress(hero, costume || 'Tactical', { hair: hair || undefined, level: v.level ?? 2 }); if (v.pose) p.pose(at(v.pose, i)); if (v.expr) p.expression(at(v.expr, i)); if (v.win) p.victory(); if (v.wear) p.wear(v.wear); return { p, g }; });
-    const built = performance.now() - t0; for (let t = 0; t < time; t += 1 / 30) { G.uTime.value = t; for (const { p } of held) p.update(1 / 30, t, { idle: v.aim ? false : true, wind: v.wind ?? 0, firing: v.fire }); } scene.updateMatrixWorld(true); const w = new T.Vector3();
+    const built = performance.now() - t0; for (let t = 0; t < time; t += 1 / 30) { G.uTime.value = t; for (const { p } of held) p.update(1 / 30, t, { idle: v.aim ? false : true, wind: v.wind ?? 0, firing: v.fire }); } // act : « famille:détail » par modèle ; u : instant du geste, de 0 à 1.
+    if (v.act) held.forEach(({ p }, i) => { const [f, d] = at(v.act, i).split(':'), u = Number(at(v.u ?? 0.5, i)); p.playing = null; p.rest = 1e9; if (f === 'victoire') p.victory(); if (f === 'defaite') p.defeat(); p.act(f, isNaN(d) ? d : Number(d)); const n = Math.round(p.playing.seconds * u * 60); for (let k = 0; k < n; k++) p.update(1 / 60, time + k / 60, { idle: !v.aim }); }); scene.updateMatrixWorld(true); const w = new T.Vector3();
     // Visage et mains : chaque modèle est amené à la hauteur de l'objectif.
     if (P.face || P.hand) for (const { p, g } of held) { const b = p.rig.b[P.face ? 'head' : v.side ?? 'handL']; b.getWorldPosition(w); g.position.y += 1.5 - w.y - (P.face ? 0.095 * p.fit.head : -0.05); if (P.hand) { g.position.x += g.position.x - w.x; g.position.z -= w.z; } } camera.fov = P.fov; camera.updateProjectionMatrix(); camera.position.set(v.cx ?? 0, P.cy ?? 1.5, P.dist); camera.lookAt(v.lx ?? v.cx ?? 0, P.ly ?? 1.5, 0);
     for (let i = 0; i < 2; i++) post.render(1 / 30, time, G.uSunDir.value, 0); return { built: Math.round(built), png: renderer.domElement.toDataURL('image/png') };

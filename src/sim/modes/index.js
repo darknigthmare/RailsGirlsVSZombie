@@ -10,13 +10,14 @@ import { MODE002 } from './campaign.js';
 import { MODE011 } from './coop.js';
 import { finishRun } from './score.js';
 import { stepLights } from '../weather.js';
+import { wantsGrand } from '../grand/rules.js';
 
 export { scoreRun, rankOf, REASONS } from './score.js';
 export { chapterInfo, chapterMinutes } from './campaign.js';
 export { MISSION_TYPES } from './missions.js';
 export { TRIALS, SANDBOX_OPTIONS, LAB_OPTIONS, measures, exportLab } from './lab.js';
 export { chooseCell, RUSH } from './field.js';
-export { dailySeed, weeklySeed, TWISTS, OBJECTIVES } from './challenge.js';
+export { dailySeed, weeklySeed, TWISTS, OBJECTIVES, briefing } from './challenge.js';
 
 const HOOKS = ['dayStart', 'dayEnd', 'kill', 'hit', 'shot', 'overheat', 'bossStart', 'genDown'];
 const classic = s => (s.phase === 'boss' ? { text: `Abattre ${s.boss?.name ?? 'le boss'}`, value: Math.round((1 - (s.boss?.hp ?? 0) / (s.boss?.max ?? 1)) * 100), goal: 100, unit: '%' } : { text: `Charger ${bible.supers[s.superweapon]?.name ?? 'la super-arme'}`, value: Math.floor(s.charge), goal: s.rules.chargeTarget, unit: '%' });
@@ -29,4 +30,4 @@ const build = m => {
 };
 export const MODES = Object.fromEntries(Object.values(bible.modes).map(m => [m.id, build(m)]));
 // Configuration complète d'une partie (carte, pilote, arme imposées par le mode), à passer à l'interface avant de charger le décor.
-export function prepareConfig(config = {}) { const c = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', ...config }; MODES[c.mode]?.prepare?.(c, config); return c; }
+export function prepareConfig(config = {}) { const c = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', ...config }; MODES[c.mode]?.prepare?.(c, config); if (c.scale && !wantsGrand(c)) delete c.scale; return c; }

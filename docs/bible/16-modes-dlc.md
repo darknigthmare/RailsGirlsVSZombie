@@ -18,7 +18,7 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 | MODE008 | Sandbox | Tout régler | Aucune | P1 |
 | MODE009 | Daily Challenge | Même graine pour tous | Score | P3 |
 | MODE010 | Weekly Challenge | Trois objectifs imposés | Score | P3 |
-| MODE011 | Cooperative Siege | 2 à 4, un seul réseau | Boss collectif | P3 |
+| MODE011 | Cooperative Siege | 2 à 4 tourelles, un seul réseau, deux joueuses au plus (D43, D120) | Boss collectif | P3 |
 | MODE012 | Last Generator | Un seul, très gros | Tenir | P2 |
 | MODE013 | Evacuation | Couvrir des convois | Quota de survivants | P2 |
 | MODE014 | Mutation Storm | Une mutation de plus chaque jour | Tenir | P2 |
@@ -33,9 +33,33 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 | MODE023 | Random Arsenal | Une arme différente chaque jour | Boss | P2 |
 | MODE024 | Apocalypse Marathon | 30 jours, trois boss | Dernier boss | P2 |
 
+### Grand Siège, une taille et non un mode
+
+Sur la fiche de carte, « Taille » vaut Normale ou Grand Siège. Le Grand Siège n'a pas d'identifiant : c'est une autre version de la même carte, avec les règles du mode choisi. La tourelle roule en hauteur (rempart, viaduc, barrage, toit, falaise) et tire vers le bas sur une foule bien plus nombreuse, visible de loin. La taille normale reste celle par défaut et aucun de ses chiffres ne change. Les records sont tenus à part. Le choix existe en Classic Siege, en Endless Survival et en Night Siege ; en Daily Challenge, c'est la date qui la fixe (D211). La campagne et les missions gardent leur propre terrain.
+
+Trois règles propres à la hauteur, chacune annoncée par un message, un repère et un son :
+
+1. **La pile.** Sous une console, les infectés s'entassent. Assez nombreux, ils atteignent le générateur, puis le rail. Tuer ceux du bas fait retomber la pile.
+2. **La porte.** À partir du jour 2, une part de la foule vise la porte au pied du mur. Tombée, elle ouvre l'escalier : ils arrivent derrière le parapet.
+3. **Les échelles**, ou monte-charges selon la carte. Elles se dressent entre deux consoles et se détruisent au tir.
+
+La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Aide à la visée : un tir qui passe à moins de 0,45 m d'un corps, sans rien toucher d'autre, compte au torse ; jamais sur un boss, jamais en taille normale. Au loin, les silhouettes sont jusqu'à 60 % plus grandes que nature, à l'image comme au tir. Une super-arme ouvre aussi une trouée dans la foule lointaine. Le boss est agrandi pour dépasser le mur de 3 m. Toutes les 15 secondes, il se hisse contre le mur et s'y agrippe 7 secondes, tête à hauteur de la tourelle : un message l'annonce, la prise ne blesse personne et c'est le moment de viser. Un boss long et bas se dresse contre le mur. Les volants réels arrivent par petits vols de 3 à 5. En Crise I et en dessous, les coups sur la pilote et sur le réseau sont allégés et la charge gagne 22 % ; ces aides s'effacent peu à peu jusqu'à la Crise IV, où les infectés ont aussi 90 % de vie en plus. Les nombres sont dans `src/sim/grand/` ; ils sont à confirmer (D80).
+
+### Défis du jour et de la semaine
+
+La date impose tout ce qui change une partie : graine, carte, taille, pilote, arme, plateforme et contraintes, à la Crise I. Le défi du jour a deux contraintes et se joue en Grand Siège environ un jour sur quatre. Le défi de la semaine a une contrainte, toujours en taille normale, et trois objectifs parmi dix. Ces objectifs sont écrits en toutes lettres sur la fiche du mode, en combat, en pause et au bilan, chacun avec son avancée et son état : en cours, tient, atteint ou manqué ([D210](17-decisions.md)). Un objectif jugé à la fin « tient » tant que la partie dure ; il n'est « atteint » qu'une fois la partie finie. Chaque objectif atteint vaut 3 000 points.
+
+Les défis et Superweapon Mayhem se classent aux points, affichés au bilan. Boss Rush garde, pour chaque taille de série et chaque crise, le meilleur temps et le plus grand nombre de générateurs sauvés ([D212](17-decisions.md)).
+
+**Décor des modes.** Chaque mode, sauf Classic Siege, pose sur la carte un objet dont les voyants suivent la partie ([D113](17-decisions.md)) : `src/render/maps/stage/modes.js`, vérifié par `tests/maps-stage.test.mjs`. Aucun décor de DLC n'est commencé ([D114](17-decisions.md)).
+
 Classements séparés par mode, crise et version des règles. Sandbox et Laboratoire ne donnent aucune récompense permanente. Aucune récompense de défi n'est exclusive dans le temps.
 
+**État** : les 24 modes se jouent de bout en bout avec leurs règles propres ; chacun est mené à une fin par le robot dans `tests/world-play.test.mjs` et `tests/world-play2.test.mjs`. Les défis du jour et de la semaine tirent leur graine de la date en temps universel (D123).
+
 ## DLC
+
+**État** : aucun n'est commencé. Ils viennent après la 1.0 (D26) ; le jeu ne contient que leurs fiches.
 
 Seize extensions. Les budgets viennent de la V0.13 et sont vérifiés à la somme. Colonnes : héroïnes / cartes / armes / infectés / boss / tenues.
 

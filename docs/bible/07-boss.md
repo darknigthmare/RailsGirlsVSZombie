@@ -6,7 +6,7 @@
 - **Aucun dégât inévitable sans signal** d'au moins 1 s, sonore et visuel.
 - **Une fenêtre d'ouverture** par cycle d'attaque : dégâts pleins. Hors fenêtre, 40 % des dégâts passent.
 - **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier.
-- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur.
+- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur. Toutes les 17 s, un appendice de plus par équipière sort près d'un générateur ; abattu dans les 10 s, il ne frappe pas ([D203](17-decisions.md)).
 - **Enrage** à 180 s : l'arène se referme, le joueur le voit venir dès 150 s.
 
 PV cibles : 30 000 au chapitre 1, +3 000 par chapitre, Omega 100 000 répartis sur quatre phases. Les PV montent avec la racine carrée du multiplicateur de crise.
@@ -73,4 +73,13 @@ Le Collectif n'a pas de visage, alors il emprunte ceux qu'il connaît. En phase 
 
 Premier boss à 11 800 PV, puis +700 à chaque suivant : une arme de départ bien jouée doit pouvoir finir la série de cinq. Portée des armes courtes pendant l'assaut : D69. Patient Zero soigné deux fois par un tir trop pressé affiche un conseil : attendre qu'il se découvre.
 
-Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première défaite face à un boss. Une boutique tous les trois boss. Records locaux par difficulté, temps et générateurs sauvés.
+Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première rencontre finie face à un boss, perdue ou gagnée (D81). Une boutique tous les trois boss. Records locaux par taille de série et par crise : temps et générateurs sauvés (D212).
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| 30 corps de boss et Stalker Prime | fait | `render/bosses/B0xx.js`, `tests/bossbodies*` |
+| Une entrée en scène par boss | fait | `render/bosses/entrances.js` |
+| Changement visible à chaque phase | fait | lecture de `stage` ou des parties perdues dans chaque fiche |
+| Une mort propre à chaque boss | fait | `die` ou état `dead` dans chaque fiche, vue aussi à gore 0 |

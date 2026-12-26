@@ -56,7 +56,7 @@ export const reactionFor = (a, b) => PAIRS.get(a + '+' + b) ?? null;
 export const reactionBonus = (s, f) => { const shock = f.brittle > 0 ? 0.35 + s.sum('shock') : 0, pure = f.purified > 0 && isMutant(f) ? 0.35 : 0; return Math.max(shock, pure); };
 
 export function applyElement(s, f, element, more = {}) {
-  if (!element || f.immune?.includes(element) || f.hp <= 0) return; const marks = f.marks ??= {};
+  if (!element || f.hp <= 0 || (f.immune?.includes(element) && !(s.sum('ignoreResist', { foe: f, element }) > 0))) return; const marks = f.marks ??= {};
   if (element === 'Glace') s.slow(f, 0.4, 1.5);
   // Dégâts nés d'une réaction : ils blessent mais ne marquent pas, donc jamais de chaîne.
   if (more.source === 'reaction' || s.reacting) return;

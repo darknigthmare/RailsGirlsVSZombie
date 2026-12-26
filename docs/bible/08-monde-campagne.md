@@ -48,7 +48,7 @@ Le monde répond aux trois questions que tout joueur pose.
 | F09 | Omega Collective | Hostile | Que plus personne ne soit seul | — |
 | F10 | Free Traders | Neutre | Que ça circule | Dimitri |
 
-Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne.
+Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne. Chaque faction confie **sa** mission dès le palier allié, une fois la carte libérée : dix missions, en plus des soixante ([D96](17-decisions.md)).
 
 ---
 
@@ -157,9 +157,24 @@ Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, La
 
 **Archives** : 120 documents, six par carte. Journal, message radio, dossier, témoignage, rapport de mutation, vidéo. Aucune n'est nécessaire pour comprendre l'histoire ; ensemble, elles racontent Aeternum de l'intérieur.
 
+## État du récit
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 chapitres, 5 actes, recrues, faits découverts | Fait | `tests/meta-campaign.test.mjs` |
+| Chapitre 19 : une pilote part, et peut revenir | Fait | Même test, `src/ui/elysium/life.js` |
+| Sept choix, leurs effets et leurs suites | Fait | `src/sim/modes/aftermath.js` |
+| Cinq fins, dans l'ordre, puis rejouables | Fait | Campagne, chapitre 20 ; dossiers d'Elysium |
+| 60 missions, 4 de festival, 10 de faction | Fait, toutes gagnées par un joueur automatique | `tests/meta-campaign.test.mjs` |
+| 120 archives, six par carte | Fait | `src/meta/archives.js` |
+| Chronologie, trois réponses, thème | Fait : onglet « Le monde », au codex et à Elysium. Une date se révèle avec le chapitre qui la raconte | `src/data/elysium/monde.js` |
+| Compréhension de l'histoire par de vrais joueurs | Impossible ici | Aucun testeur |
+
 ---
 
 # Les 20 cartes
+
+**État des décors.** Les vingt cartes ont leur repère, leur interaction et leur météo. S'y ajoutent, hors des voies de tir, un indice caché tiré de « Ce qu'on découvre » ([D110](17-decisions.md)), une trace nouvelle aux jours 2, 3, 4, 6, 7 et 9 ([D111](17-decisions.md)) et l'arène du boss ([D112](17-decisions.md)). Code : `src/render/maps/stage/` ; vérifié par `tests/maps-stage.test.mjs`.
 
 Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours. Ciel, météo et eau de chaque carte : [page 19](19-rendu-next-gen.md#météo-par-carte).
 
@@ -185,6 +200,33 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M018 | White Death | Linéaire, coupures | 4 | Blanc sur blanc, aurore | Gèle le rail | Chauffer un tronçon |
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
 | M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
+
+## Les 20 cartes en Grand Siège
+
+Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. Chaque lieu a sa structure : forme du rail, mur, garde-corps, consoles et repères. Les générateurs sont sur des consoles, 3 m sous le rail, pour laisser voir le vide. Hauteurs, profondeurs et nombres de consoles sont à confirmer (D80).
+
+| Où roule la tourelle | Carte | Famille | Hauteur | Consoles | Profondeur | Ils montent par | Ce qu'on reconnaît |
+|---|---|---|---:|---:|---:|---|---|
+| Viaduc de l’avenue | M001 | Viaduc | 15 m | 8 | 220 m | Échelles | Rails de métro et glissières ; la rame pend dans le vide |
+| Toit des urgences | M002 | Toit ou galerie | 19 m | 7 | 190 m | Monte-charges | Héliport en encorbellement, croix géante, garde-corps de verre |
+| Verrière du centre commercial | M003 | Toit ou galerie | 16 m | 8 | 200 m | Monte-charges | Verrières en berceau, consoles de verre |
+| Toit-terrasse du commissariat | M004 | Toit ou galerie | 17 m | 7 | 180 m | Échelles | Proue de pierre crénelée, gargouilles, antenne et château d’eau |
+| Mur d’enceinte | M005 | Rempart | 16 m | 8 | 220 m | Échelles | Tours pleines, miradors, barbelés |
+| Passerelle du terminal | M006 | Viaduc | 20 m | 8 | 250 m | Monte-charges | Passerelle sur pilotis, tour de contrôle, avion accosté |
+| Pont ferroviaire | M007 | Viaduc | 24 m | 7 | 200 m | Échelles | Pont de bois à chevalets, téléphérique au-dessus de la foule |
+| Mezzanine de la grande gare | M008 | Toit ou galerie | 13 m | 7 | 150 m | Monte-charges | Balcon à balustres, colonnes, tableau des départs |
+| Digue du grand collecteur | M009 | Barrage | 13 m | 7 | 160 m | Échelles | Tuyaux et cuves, deux conduites qui se déversent |
+| Passerelle des colonnes | M010 | Viaduc | 21 m | 8 | 200 m | Monte-charges | Passerelle d’acier ouverte, colonnes, torchère allumée |
+| Couronne du réacteur | M011 | Barrage | 22 m | 8 | 200 m | Monte-charges | Couronne de béton, tour de refroidissement, dôme |
+| Galerie du laboratoire | M012 | Toit ou galerie | 14 m | 7 | 160 m | Monte-charges | Galerie vitrée, bras de manutention, cuves suspendues |
+| Rempart de la forteresse | M013 | Rempart | 17 m | 8 | 240 m | Échelles | Conteneurs empilés, sacs, radar et batterie |
+| Pont du porte-conteneurs | M014 | Navire | 20 m | 8 | 210 m | Échelles | Coque, pavois, étrave et portique de quai |
+| Murs du vieux village | M015 | Rempart | 13 m | 7 | 180 m | Échelles | Palissade de pieux, tour de guet en bois, moulin |
+| Crête aux lucioles | M016 | Crête | 17 m | 7 | 190 m | Échelles | Crête rocheuse, garde-corps de corde, tour d’incendie, arbres géants |
+| Terrasse des mausolées | M017 | Rempart | 14 m | 7 | 180 m | Échelles | Grilles forgées, échauguettes, clocher de l’abbaye |
+| Barrage gelé | M018 | Barrage | 25 m | 8 | 240 m | Monte-charges | Voûte de béton prise par la glace, conduites forcées |
+| Falaise du puits | M019 | Crête | 23 m | 7 | 250 m | Monte-charges | Falaise, squelette de colosse à cheval sur le bord |
+| Dernier rempart | M020 | Toit ou galerie | 32 m | 9 | 250 m | Monte-charges | Toit de gratte-ciel, nacelles, tours brisées, grue |
 
 ## M001 en détail *(slice)*
 

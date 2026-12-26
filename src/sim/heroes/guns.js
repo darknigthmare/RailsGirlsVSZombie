@@ -37,8 +37,10 @@ export default {
     passive: { stats: { execute: 0.12, pierce: s => (K(s).piercing ? 8 : 0), fullPierce: s => (K(s).piercing ? 1 : 0), ignorePlates: s => (K(s).piercing ? 1 : 0) }, on: { shot: (s, c) => { const k = K(s); k.piercing = k.focusShots > 0; if (k.piercing) { k.focusShots--; c.power *= Math.max(1.35, 105 / s.base.damage) * skillPower(s); } } } },
     active: { start: s => { K(s).focusShots = 3; } },
     signature: { seconds: 3, start: s => { K(s).petals = { wait: 0 }; }, step: (s, dt) => {
-      const k = K(s).petals; if (!k || (k.wait -= dt) > 0) return; const weak = targetable(s).filter(f => !f.boss && f.hp < f.max * 0.35 * signaturePower(s)).sort((a, b) => a.hp - b.hp)[0]; k.wait = 0.22;
-      if (weak) { s.emit('mark', { foe: weak, kind: 'petal', seconds: 0.1 }); s.hurt(weak, weak.hp + 1, { source: 'signature' }); return; }
+      // La cadence suit le nombre : tous tombent avant la fin, un par un.
+      const k = K(s).petals; if (!k || (k.wait -= dt) > 0) return; const weak = targetable(s).filter(f => !f.boss && f.hp < f.max * 0.35 * signaturePower(s)).sort((a, b) => a.hp - b.hp), pace = Math.min(0.22, Math.max(0, s.signature - 0.2) / Math.max(1, weak.length));
+      if (weak.length) { do { const f = weak.shift(); k.wait += pace; s.emit('mark', { foe: f, kind: 'petal', seconds: 0.1 }); s.hurt(f, f.hp + 1, { source: 'signature' }); } while (k.wait <= 0 && weak.length); k.wait = Math.max(0, k.wait); return; }
+      k.wait = 0.22;
       // Personne à faucher : la lame entame les plus solides.
       const f = aimFoe(s, null, 40); if (f) strike(s, f, 40 * signaturePower(s), { source: 'signature' });
     } },

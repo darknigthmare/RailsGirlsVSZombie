@@ -18,8 +18,9 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 ```
 
 - **Réticule** : anneau de chaleur autour, munitions dessous.
+- **Tempo**, pour Luna et les règles qui comptent les temps : au-dessus du réticule, deux traits glissent l'un vers l'autre et se rejoignent sur le temps. Tant qu'ils touchent le repère central, le tir compte ; une ligne dessous montre le bonus acquis. Rien ne clignote, avec ou sans « réduire les flashs ».
 - **Générateurs** : une pastille par générateur, dans leur ordre réel de gauche à droite.
-- **Alertes** : flèche sur le bord, forme propre à chaque type.
+- **Alertes** : flèche sur le bord, forme propre à chaque type. Aucune étiquette ne recouvre un message ni une autre étiquette : elle s'écarte, ou se cache et laisse sa flèche. Un danger reste toujours visible.
 - Trois densités : complète, réduite, minimale.
 
 ## Les écrans de la slice
@@ -39,7 +40,32 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 | Résultat | Savoir pourquoi, rejouer |
 | Dressing | Essayer sans charger |
 
-Au complet : 60 écrans. Démarrage 5, missions 8, combat 6, héroïnes 8, garage 6, économie 6, QG 8, collections 6, système 7.
+**Construction** : choisir un générateur, puis un emplacement libre. Le plan montre l'emprise à l'échelle, la portée et la façade ; la fiche dit pourquoi un emplacement est refusé. `R` ou « Tourner » fait pivoter, « Valider » ou un second clic construit ([D90](17-decisions.md)).
+
+### Inventaire
+
+Le jeu compte 55 écrans distincts, et une quarantaine d'onglets à l'intérieur. Le chiffre de 60 de la V0.8 est abandonné ([D94](17-decisions.md)).
+
+| Groupe | Nombre | Identifiants |
+|---|---:|---|
+| Démarrage et système | 7 | `first`, `adult`, `title`, `menu`, `save`, `options`, `pause` |
+| Missions | 8 | `campaign`, `briefing`, `dialogue`, `ending`, `modes`, `loadout`, `result`, `coop` |
+| Partie | 5 | combat (interface de tir), `report`, `card`, `shop`, `deck` |
+| Collections et style | 9 | `codex`, `garage`, `showcase`, `records`, `market`, `wardrobe`, `creator`, `photo`, `keepsake` |
+| Elysium | 26 | la visite, et 25 panneaux : chambres, rencontres, albums, boutiques, services, dossiers, mini-jeux |
+
+### La vitrine des objets spéciaux
+
+Trois onglets : armes alternatives, skins d'armes, tenues Legends. Tout se regarde en entier avant d'être gagné ([D160](17-decisions.md)).
+
+- **La fiche** dit comment obtenir l'objet, dans les mots du catalogue, avec le compte quand il y en a un (affinité, niveau, maîtrise, défis gagnés). Si aucune condition n'est fixée, elle le dit.
+- **Arme alternative** : l'héroïne à qui elle appartient, ses trois évolutions, et l'arme d'origine sur les trois mêmes barres, avec l'écart écrit ([D161](17-decisions.md)). Un bouton montre l'arme d'origine à la place.
+- **Skin d'arme** : aperçu sur la tourelle, qui tourne seule, avec l'arme de son choix. Il prend la place de la peinture.
+- **Tenue Legends** : l'héroïne tourne sur elle-même. Une version unique, couverte, quel que soit le style choisi.
+- **Filtres** : tout, à gagner, gagnés. Le garage et le dressing ont aussi « Spécial » et « À gagner » ([D162](17-decisions.md)).
+- **Annonce** : une ligne au résultat du siège, ou un message bref au menu, une seule fois. La fiche garde la marque « Nouveau » jusqu'à ce qu'on l'ouvre ([D163](17-decisions.md)).
+
+Tant qu'une héroïne n'est pas cousue, l'écran montre une silhouette et « Préparation de… » : jamais une autre héroïne à sa place ([D164](17-decisions.md)).
 
 ### La boutique
 
@@ -51,11 +77,18 @@ Cette ligne se met à jour au survol de chaque générateur. Elle évite au joue
 
 ## Tutoriel
 
-Pas de mode à part : le jour 1 enseigne tout, en contexte et sans pause. Viser (premier Walker), recharger (premier chargeur vide), glisser (un Walker hors d'angle), réparer (premier bilan), construire (la phrase de charge apparaît). Chaque aide ne s'affiche qu'une fois et disparaît quand l'action est faite.
+Pas de mode à part : le jour 1 enseigne tout, en contexte et sans pause. Viser (premier Walker), recharger (premier chargeur vide), glisser (un Walker hors d'angle), réparer (premier bilan), construire (la phrase de charge apparaît). Chaque aide ne s'affiche qu'une fois et disparaît quand l'action est faite. Les deux dernières se donnent à la boutique. Couper puis rallumer les aides les remontre toutes.
 
 ## Thèmes d'interface
 
 Pink Apocalypse (par défaut), Military Tactical, Gothic Nightmare, Cyber Infection. Seules les couleurs et les ornements changent.
+
+| Thème | Ornements |
+|---|---|
+| Pink Apocalypse | Rail rose sous les titres, boutons au coin coupé |
+| Military Tactical | Équerres d'angle, hachures de pochoir, boutons à bande pleine |
+| Gothic Nightmare | Cartes en ogive, losanges, filet central |
+| Cyber Infection | Panneaux biseautés, trame de points, segments |
 
 ## Accessibilité
 
@@ -63,11 +96,11 @@ Pink Apocalypse (par défaut), Military Tactical, Gothic Nightmare, Cyber Infect
 |---|---|
 | Vue | Texte 100–200 %, contraste élevé, contours d'ennemis colorables, réticule personnalisable |
 | Couleurs | Formes et symboles partout, trois palettes |
-| Ouïe | Sous-titres avec nom et direction, radar visuel des sons |
+| Ouïe | Sous-titres avec nom et direction, légendes des 80 cris d'infectés, des 30 boss, du réseau et de la météo, radar visuel des sons, son mono, mode nuit ([D119](17-decisions.md)) |
 | Motricité | Remappage total, maintien ou bascule, tir automatique, assistance de visée 0–100 %, jeu à une main |
 | Mouvement | Secousses 0–100 %, champ de vision 40–80°, mouvements réduits, flou coupé |
 | Photosensibilité | Flashs réduits, avertissement au démarrage |
-| Cognition | Vitesse de jeu 70–100 % en solo, objectifs rappelés en pause |
+| Cognition | Vitesse de jeu 70–100 % en solo, objectifs et charge rappelés en pause |
 | Contenu | Gore et tenue séparés, phobies : insectes et rats remplacés par des formes simplifiées |
 
 ### Contenu adulte
@@ -84,7 +117,7 @@ Aucun réglage de confort ne réduit les récompenses. La vitesse réduite et l'
 
 ## Écrans tactiles
 
-Concerne la version web sur mobile et, plus tard, la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat.
+Concerne la version web sur mobile et, plus tard, la Switch 2 en mode portable. Zones de pouce de 52 px au minimum, réglables. Tir automatique par défaut. En portrait, le jeu demande de tourner l'appareil. Aucun panneau ne recouvre le champ de tir pendant le combat. « Arme » et « Esquive » n'apparaissent que si l'équipement les donne : plateforme, arme achetée ou carte ([D188](17-decisions.md)).
 
 Intégré dans une autre page, le jeu peut se voir refuser les téléchargements. La photo s'affiche alors en grand, à enregistrer par appui long ou clic droit, et la sauvegarde s'exporte et s'importe aussi en texte.
 

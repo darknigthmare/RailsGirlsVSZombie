@@ -3,7 +3,10 @@ import { bible } from '../../sim/core.js';
 import { away } from '../../meta/campaign.js';
 import { missionForEvent } from '../../meta/missions.js';
 import { CAST, NAMES, DUOS, EPILOGUES, sceneOf, RESIDENTS, ROOMS, giftById, room, walk } from '../../data/elysium/index.js';
+import { TRAINS } from '../../data/elysium/trains.js';
 import { AMBIENT } from '../../data/elysium/ambiance.js';
+import { helpRule } from '../../meta/refuge.js';
+import { PATHS, STAGES } from '../../data/elysium/chemins.js';
 import { L } from '../text.js';
 
 export const HOURS = ['18 h', '20 h', '22 h', 'La nuit'], GAIN = { talk: 2, activity: 4, gift: 5, small: 2, hurt: -6 };
@@ -118,7 +121,7 @@ export function activity(p, name) { if (!canAct(p, name) || !p.spendMoment()) re
 // Une séance (atelier, recherche, infirmerie) coûte un moment, puis reste ouverte jusqu'au moment suivant.
 export const working = (p, kind) => book(p).day.work === `${kind}:${p.data.evening.moments}`;
 export function work(p, kind) { if (working(p, kind)) return true; if (!p.spendMoment()) return false; book(p).day.work = `${kind}:${p.data.evening.moments}`; p.save(); return true; }
-export function train(p, name) { if (!p.data.heroes[name]?.unlocked || !p.spendMoment()) return null; const xp = 90 + 6 * p.data.heroes[name].level; return { xp, up: p.addHeroXp(name, xp), ...(p.save(), {}) }; }
+export function train(p, name) { if (!p.data.heroes[name]?.unlocked || !p.spendMoment()) return null; const xp = Math.round((90 + 6 * p.data.heroes[name].level) * (1 + helpRule(p, 'training'))); return { xp, up: p.addHeroXp(name, xp), ...(p.save(), {}) }; }
 
 // --- Conversations surprises -----------------------------------------------------------------------------------------
 export const duosReady = p => DUOS.filter(d => d.pair.every(n => p.data.heroes[n]?.unlocked && gone(p) !== n && p.affinityLevel(n) >= d.level) && d.steps.every(s => !CAST[s.who] || p.data.heroes[s.who]?.unlocked));
@@ -130,6 +133,14 @@ export const hasDecor = (p, id) => book(p).decor.includes(id);
 export function buyDecor(p, id) { const o = CAST[id.split('-')[0]]?.decor.find(x => x.id === id); if (!o || hasDecor(p, id) || !p.pay(o.cost)) return false; book(p).decor.push(id); p.save(); return true; }
 // Aurora meuble une pièce vide : un objet par événement vécu, selon le choix fait.
 export const objectsOf = (p, name) => Object.entries(CAST[name].objects ?? {}).flatMap(([id, by]) => { const o = by[p.data.heroes[name].events[id]?.choice]; return o ? [{ id, name: o[0], text: o[1] }] : []; });
+
+// Où elle en est de ce qu'elle veut : 0 au début, 1 à mi-chemin, 2 quand ses dix événements sont vécus.
+export const stage = (p, name) => { const n = CAST[name].events.filter(e => p.data.heroes[name].events[e.id]).length; return STAGES.filter(s => n >= s).length - 1; };
+export const path = (p, name) => PATHS[name].slice(0, stage(p, name) + 1);
+
+// --- Le matin ------------------------------------------------------------------------------------------------------------
+// Marcus lit les trains au micro, même ceux qui ne passent plus : trois par matin, sans hasard, et un convoi de la veille s'il y en a eu un.
+export function trains(p) { const e = p.data.evening.count, n = TRAINS.length, a = [0, 1, 2].map(i => TRAINS[(e * 3 + i) % n]), done = p.data.history?.[0]; return { trains: a, last: done?.won ? bible.maps[done.map]?.name ?? null : null }; }
 
 export const nextNight = p => { const r = p.nextEvening(); book(p); p.save(); return r; };
 export const roomsReady = p => ROOMS.filter(r => isOpen(p, r.id)).length;

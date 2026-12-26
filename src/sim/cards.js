@@ -58,7 +58,7 @@ export const METRICS = [
   ['Coups pour un Walker', s => shotsToKill(s), v => `${v}`], ['Dégâts par tir', shotDamage, v => fix(v)], ['Critique', s => Math.min(0.75 + s.cap, s.sum('crit', walker(s))), percent], ['Cadence', s => 1 / s.interval, v => `${fix(v)}/s`],
   ['Chargeur', s => s.magazine, v => `${v}`], ['Recharge', s => (s.rank('U050') ? 0 : s.reloadTime), v => `${fix(v, 2)} s`], ['Chaleur par tir', s => s.heatPerShot, v => fix(v, 2)], ['Refroidissement', s => s.cooling, v => `${fix(v)}/s`], ['Vitesse', s => s.railSpeed, v => `${fix(v)} m/s`],
   ['Charge par jour', s => s.gens.reduce((n, g) => n + (g.hp > 0 ? s.genCharge(g) : 0), 0), v => fix(v, 2) + WRITING.percent], ['Dégâts reçus', s => Math.max(0.2 - s.cap, 1 + s.sum('pilotDamage')), percent], ['Dégâts aux générateurs', s => Math.max(0.2 - s.cap, 1 + s.sum('genDamage')), percent],
-  ['Crédits gagnés', s => 1 + s.sum('credits'), percent], ['Prix des étals', s => 1 + Math.max(-0.4, s.sum('shopPrice')), percent], ['Prix des réparations', s => 1 + Math.max(-0.4, s.sum('repairPrice')), percent]
+  ['Crédits gagnés', s => 1 + s.sum('credits'), percent], ['Prix des étals', s => 1 + Math.max(-0.4 - s.cap, s.sum('shopPrice')), percent], ['Prix des réparations', s => 1 + Math.max(-0.4 - s.cap, s.sum('repairPrice')), percent]
 ];
 // Mesure sans toucher au hasard ni à la partie.
 export function measure(s) { const random = s.combatRandom; s.combatRandom = () => 1; try { return METRICS.map(([label, read, show]) => ({ label, value: read(s), text: show(read(s)) })); } finally { s.combatRandom = random; } }

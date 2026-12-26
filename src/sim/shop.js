@@ -3,27 +3,28 @@
 // config : shopLevel (1 à 10), favorite (famille de cartes), campaignDone, arsenal (armes autorisées, sinon toutes).
 import { bible, clamp, rng } from './core.js';
 import { weaponStats } from './weapons.js';
-import { setupSecondaries } from './secondaries.js';
+import { secondarySlots as mounts, setupSecondaries } from './secondaries.js';
 import { ARMORS, wearArmor } from './armors.js';
 import { DRONES, addDrone } from './drones.js';
 import { stow } from './arms.js';
+import { daily, mending } from './cards/tools.js';
 import { FUSIONS, RARITIES, cardById, compare, describe, fusionReady, legendaries, pickCard, rollRarity, shotDamage, shotsToKill, takeFusion, useful, MAX_LEGENDARY } from './cards.js';
 import { SUPPLIES, TECHS } from './cards/goods.js';
 
 export const STALLS = [3, 3, 4, 4, 4, 5, 5, 5, 6, 6];
 export const KINDS = { weapon: 'Arme principale', secondary: 'Arme secondaire', drone: 'Drone', defense: 'Défense personnelle', armor: 'Protection', tech: 'Technologie', supply: 'Ravitaillement', card: 'Carte supplémentaire', fusion: 'Fusion' };
 const CARD_PRICE = { commune: 100, 'peu commune': 220, rare: 420, épique: 750, légendaire: 1200 };
-const WEIGHT = { card: 3, supply: 2, weapon: 1.2, secondary: 1.2, drone: 1, defense: 1, armor: 1, tech: 1.2 }, LIGHT = ['T003', 'T004', 'T010', 'T012', 'T013', 'T016'];
+const WEIGHT = { card: 3, supply: 2, weapon: 1.2, secondary: 1.2, drone: 1, defense: 1, armor: 1, tech: 1.2 };
 export const shopLevel = s => clamp(Math.round(s.config.shopLevel ?? 1), 1, 10);
 export const stallCount = s => STALLS[shopLevel(s) - 1] + s.sum('stalls');
 export const lockLimit = s => 1 + s.rank('U169');
-export const secondarySlots = s => (LIGHT.includes(s.platform) ? 1 : s.platform === 'T018' ? 3 : 2);
+export const secondarySlots = s => mounts(s.platform);
 const round = v => Math.round(v / 10) * 10, tier = q => RARITIES[clamp(Math.floor(q * 5), 0, 4)];
-const priced = (s, base, kind) => Math.max(10, round(base * (1 + Math.max(-0.4, s.sum('shopPrice') + (kind === 'supply' ? s.sum('supplyPrice') : 0)))));
+const priced = (s, base, kind) => Math.max(10, round(base * (1 + Math.max(-0.4 - s.cap, s.sum('shopPrice') + (kind === 'supply' ? s.sum('supplyPrice') : 0)))));
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 // Valeur d'une arme entre 0 et 1, d'après ses trois indices.
 const worth = w => clamp((w.power * 0.6 + w.rate * 0.2 + w.control * 0.2 - 58) / 30, 0, 1);
-const arsenal = s => Object.values(bible.weapons).filter(w => w.id !== s.weapon && w.id !== s.stowed?.weapon && !s.secondaries.some(o => o.weapon === w.id) && (s.config.arsenal ? s.config.arsenal.includes(w.id) : true) && (s.config.campaignDone || !/Omega/.test(w.name)));
+const arsenal = s => Object.values(bible.weapons).filter(w => w.id !== s.weapon && w.id !== s.stowed?.weapon && !s.secondaries.some(o => o.weapon === w.id) && (s.config.arsenal ? s.config.arsenal.includes(w.id) : !w.alt) && (s.config.campaignDone || !/Omega/.test(w.name)));
 const dps = w => Math.round(w.damage / w.interval);
 
 const MAKE = {
@@ -32,7 +33,7 @@ const MAKE = {
     return { item: c.id, name: c.name, text: c.text, rarity: c.rarity, base: CARD_PRICE[c.rarity], useful: g => useful(g, cardById[c.id]), buy: g => g.addCard(c.id), preview: g => describe(c.id, g) };
   },
   weapon(s, random) {
-    const w = pick(random, arsenal(s)); if (!w) return null; const base = weaponStats(w.id);
+    const w = pick(random, arsenal(s)); if (!w) return null; const base = s.fit(weaponStats(w.id));
     return { item: w.id, name: w.name, text: `${w.text}. Se range dans le râtelier : échangez-la en combat.`, rarity: tier(worth(w)), base: 500 + 2000 * worth(w), useful: g => g.weapon !== w.id && g.stowed?.weapon !== w.id, buy: g => stow(g, w.id),
       preview: g => { const old = g.base, now = g.stowed?.base ?? g.base, set = b => { g.base = b; }; set(now); const m = compare(g, () => set(base), () => set(old)), shots = b => { g.base = b; const n = shotsToKill(g), d = shotDamage(g); g.base = old; return `${bible.weapons[b.id].name}, ${n} coup${n > 1 ? 's' : ''} par Walker, ${Math.round(d / b.interval)} dégâts/s`; }; return { before: shots(now), after: shots(base), lines: m.lines }; } };
   },
@@ -42,7 +43,7 @@ const MAKE = {
       preview: g => ({ before: `${g.secondaries.length} arme secondaire`, after: `${g.secondaries.length + 1}, soit ${power} dégâts/s de plus : un Walker toutes les ${Math.max(0.1, 100 / power).toFixed(1).replace('.', ',')} s`, lines: [] }) };
   },
   drone(s, random) {
-    const base = { harvest: 300, medical: 400, repair: 700, gun: 900 }, kind = pick(random, Object.keys(base)), own = g => g.drones.find(d => d.kind === kind && !d.card && !d.temporary), had = own(s), power = had?.power ?? 0; if (power >= 2) return null;
+    const base = { ...(daily(s) && { harvest: 300 }), medical: 400, ...(mending(s) && { repair: 700 }), gun: 900 }, kind = pick(random, Object.keys(base)), own = g => g.drones.find(d => d.kind === kind && !d.card && !d.temporary), had = own(s), power = had?.power ?? 0; if (power >= 2) return null;
     return { item: kind, name: had ? `${DRONES[kind].name}, version II` : DRONES[kind].name, text: DRONES[kind].text, rarity: kind === 'gun' || had ? 'rare' : 'peu commune', base: base[kind] + (had ? 600 : 0), useful: g => (own(g)?.power ?? 0) < 2, buy: g => { const d = own(g); if (d) d.power++; else addDrone(g, kind); },
       preview: g => { const n = own(g)?.power ?? 0; return { before: n ? `Puissance ${n}` : 'Aucun', after: `Puissance ${n + 1} : ${DRONES[kind].text.toLowerCase()}`, lines: [] }; } };
   },
@@ -57,8 +58,8 @@ const MAKE = {
     return { item: a.id, name: a.name, text: `${a.text}. Invisible : la tenue ne change pas.`, rarity: tier((a.resist - 0.1) / 0.45), base: 150 + 650 * (a.resist - 0.1) / 0.4, useful: g => better(g, a), buy: g => wearArmor(g, a.id), preview: g => ({ before: show(ARMORS[g.armor] ?? now), after: show(a), lines: [] }) };
   },
   tech(s, random) {
-    const t = pick(random, TECHS.filter(o => !s.techs?.includes(o.id))); if (!t) return null; const list = ids => ids.map(id => TECHS.find(o => o.id === id));
-    return { item: t.id, name: t.name, text: t.text, rarity: t.rarity, base: t.price, useful: g => !g.techs?.includes(t.id), buy: g => { g.techs = [...(g.techs ?? []), t.id]; g.fx.set('tech', list(g.techs)); }, preview: g => { const m = compare(g, () => g.fx.set('tech', [...list(g.techs ?? []), t]), () => g.fx.set('tech', list(g.techs ?? []))); return { ...m, before: m.before || 'Non installée', after: m.after || t.text }; } };
+    const t = pick(random, TECHS.filter(o => !s.techs?.includes(o.id) && (o.useful?.(s) ?? true))); if (!t) return null; const list = ids => ids.map(id => TECHS.find(o => o.id === id));
+    return { item: t.id, name: t.name, text: t.text, rarity: t.rarity, base: t.price, useful: g => !g.techs?.includes(t.id) && (t.useful?.(g) ?? true), buy: g => { g.techs = [...(g.techs ?? []), t.id]; g.fx.set('tech', list(g.techs)); }, preview: g => { const m = compare(g, () => g.fx.set('tech', [...list(g.techs ?? []), t]), () => g.fx.set('tech', list(g.techs ?? []))); return { ...m, before: m.before || 'Non installée', after: m.after || t.text }; } };
   },
   supply(s, random) {
     const o = pick(random, SUPPLIES.filter(i => i.useful(s) && !s.supplies?.includes(i.id))); if (!o) return null;

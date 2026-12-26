@@ -3,6 +3,7 @@ import { Model, M, P, Q, mirror, seeded } from './build.js';
 import { trunk, arm, leg, foot } from './anatomy.js';
 import { skinPoint } from './relief.js';
 const SCALP = new WeakMap();
+import { WORN } from './worn.js';
 import { shirt, trousers, tears, trims, shoe } from './clothes.js';
 
 const DARK = 0x1d0706, TOOTH = 0xb9a878, BONE = 0xc9bc98;
@@ -58,7 +59,9 @@ export function faceParts(m, f, o) {
   const nx = f.nx ?? 0; parts.push(P('chest', S, [nx, f.ay - 0.02, f.cz - 0.01], H(0, -0.1, -0.035), 0.05 + fat * 0.02, r(0.042 + fat * 0.02), 0.03), P('head', S, H(0, -0.12, -0.035), H(0, -0.05, -0.03), r(0.041 + fat * 0.02), r(0.044), 0.03), mirror(s => P('head', S, H(s * 0.052, -0.062, -0.018), [nx + s * 0.018, f.ay + 0.012, f.cz + 0.05], 0.0095, 0.0078, 0.014)), P('head', S, H(0, -0.1, 0.004), [nx, f.ay + 0.02, f.cz + 0.036], r(0.0115), 0.0095, 0.012), Q('head', S, H(0, -0.115, 0.006), r(0.0125), 0.008));
   for (const e of o.headParts ?? []) parts.push(e(f, H, r));
   m.flesh(0.0094 * Math.max(1, q), parts, { soft: 85, noise: o.rough ? (x, y, z) => { const a = Math.sin(x * 61 + y * 37 + 2), b = Math.sin(y * 71 - z * 43 + a * 1.7), c = Math.sin(z * 83 + x * 29 + b * 1.4); return o.rough * 0.42 * (a * b + 0.6 * b * c) * (0.55 + 0.45 * Math.sin(y * 23 + x * 17 + 1)); } : undefined }); SCALP.set(f, m.patches.at(-1).parts);
-  if (!blind) for (const s of list) { m.hard('head', 'ball', s === side ? 0x7d745c : 0x958a6c, H(s * 0.034, -0.0065, 0.0685), 0, r(0.0148), M.WET); m.hard('head', 'bead', eye, H(s * 0.0345, -0.0062, 0.0792), 0, [r(0.0066), r(0.0066), r(0.0052)], M.GLOW); }
+  if (!blind) for (const s of list) { m.hard('head', 'ball', s === side ? 0x7d745c : 0x958a6c, H(s * 0.034, -0.0065, 0.0685), 0, r(0.0148), M.WET); m.hard('head', 'bead', eye, H(s * 0.0345, -0.0062, 0.0792), 0, [r(0.0066), r(0.0066), r(0.0052)], M.GLOW, 'eye'); }
+  // De loin seulement : une rangée de dents pâles, pour que la bouche se lise encore.
+  if (jaw !== 'torn' && jaw !== 'split') { m.hard('head', [0.046, 0.013, 0.02, 0], TOOTH, H(0, -0.07, 0.083), 0, q, M.BONE, 'far'); m.hard('jaw', [0.04, 0.011, 0.02, 0], 0x8a7440, H(0, jy + 0.02, jz + 0.03), 0, q, M.BONE, 'far'); }
   if (open > 0.04) m.hard('head', 'bead', 0x2a0708, H(0, -0.085, 0.02), 0, [r(0.032), r(0.045), r(0.03)], M.WET);
   if (jaw === 'hang' || jaw === 'scream') m.tube('jaw', 0x7a2c34, [H(0, jy + 0.02, 0.02), H(0.002, jy + 0.026, 0.05), H(0.006, jy + 0.016, jz + 0.034)], u => r(0.0125 * (1 - u * 0.45)), { sides: 6 });
   const teeth = (bone, y, z, dir, n, big) => { for (let i = 0; i < n; i++) { const lost = R() < 0.14, a = (i - (n - 1) / 2) / n * 2.5, l = big * (0.7 + R() * 0.6); if (lost && !fangs) continue; m.hard(bone, 'tooth', R() > 0.7 ? 0x8a7440 : TOOTH, H(Math.sin(a) * 0.029, y - dir * l * 0.4, z - (1 - Math.cos(a)) * 0.03), [dir > 0 ? Math.PI : 0, a, (R() - 0.5) * 0.4], [r(0.0054), r(l), r(0.005)], M.BONE, true); } };
@@ -93,6 +96,9 @@ export function headAt(m, { bone = 'head', jaw = 'jaw', parent = 'chest', at, ya
   const f = { H, head: at, ay: n[1], cz: n[2], nx: n[0] }; faceParts(proxy, f, { skin, face, headScale: scale, headParts, rough }); return { f, m: Object.assign(proxy, { J: m.J, bone: (...a) => m.bone(...a) }) };
 }
 
+// Au loin, les petites pièces d'une fiche d'usure ne comptent plus : seuls les grands pans de tissu et de métal restent.
+function spare(raw, from) { for (const r of raw.slice(from)) { if (r.fine) continue; const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < r.pos.length; i++) { const c = i % 3; if (r.pos[i] < lo[c]) lo[c] = r.pos[i]; if (r.pos[i] > hi[c]) hi[c] = r.pos[i]; } if (Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) < 0.075) r.fine = true; } }
+
 // Corps complet. Voir les fiches de roster*.js pour les options.
 export function human(o) {
   const m = new Model(1.78), f = frame(o), { skin, top, legs, girth: g = 1, belly = 0, muscle: mu = 0, sleeve = 1, shoes = 0x17130f, bare = false, rags = 0, thin = 0, ribs = false, hump = 0 } = o; m.f = f; m.o = o; skeleton(m, f, o); o.setup?.(m, f);
@@ -103,9 +109,11 @@ export function human(o) {
   for (const p of (o.parts ?? []).map(e => (typeof e === 'function' ? e(f, m) : e)).flat(3)) { const fabric = p.m?.[1] > 0.5; if (!fabric || p.cut) body.push(p); if (cloth.length && (fabric || p.cut || p.paint)) cloth.push(p.cut ? { ...p, ra: p.ra * 1.16, rb: (p.rb ?? p.ra) * 1.16, color: 0x2a0c0a } : p); }
   const C = cloth.flat(4), B = body.flat(4), N = o.rough ?? 0.004, cell = o.cell ?? 0.0205; if (C.length) C.push(...tears(m, f, o, C, R, o.tears ?? 3 + Math.floor(R() * 3)));
   const all = [...C, ...B]; m.skinAt = (from, dir, bones = ['hips', 'spine', 'chest']) => skinPoint(all, from, dir, bones);
+  // Plaies et teintes de sa fiche d'usure, placées sur la surface exacte ; un creux perce aussi le vêtement, une tache de tissu ne va qu'au tissu.
+  const w = WORN[o.worn]; for (const p of (w?.wounds?.(m, f, o.v) ?? []).flat(3)) { const fabric = p.m?.[1] > 0.5; if (!(fabric && C.length)) B.push(p); if (C.length && p.cut) C.push({ ...p, ra: p.ra * 1.16, rb: p.rb * 1.16, color: 0x2a0c0a }); else if (C.length && p.paint && !p.gore && p.m !== M.SKIN) C.push(p); }
   m.flesh(cell, B, { soft: 42, under: C, noise: (x, y, zz) => N * Math.sin(x * 21 + 1.3) * Math.sin(y * 27 + x * 9) * Math.sin(zz * 23 + 0.7) }); if (C.length) { m.flesh(cell, C, { soft: 42 }); trims(m, f, o, C); }
   if (!o.noFace) faceParts(m, f, o); hands(m, f, o);
-  o.dress?.(m, f, o); return m;
+  o.dress?.(m, f, o); if (w?.dress) { const n = m.raw.length; w.dress(m, f, o.v); spare(m.raw, n); } return m;
 }
 
 // Cheveux : mèches sales qui pendent, ou calotte rase. Une mèche = trois brins effilés, de longueurs inégales.

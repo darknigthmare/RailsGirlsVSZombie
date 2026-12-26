@@ -87,6 +87,7 @@ export default class Underground extends Place {
         } this.steps.position.set(0, (t * 0.32 % 0.4) * 0.5, -(t * 0.32 % 0.4) * 0.866);
     });
   }
+  get basin() { return this.pond; }
   splash(x, z, force, kind) { if (x > 15.5 && z < -8 && z > -31) this.pond.splash(x, z, force, kind); }
   dispose() { this.pond.dispose(); super.dispose(); }
 

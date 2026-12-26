@@ -1,10 +1,11 @@
 // Reactor Meltdown (M011) : hall circulaire éventré, piscine Tcherenkov sous les passerelles, pont polaire, tours de refroidissement.
+import { gravel } from './street.js';
 import { Water } from '../water.js';
 import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
 import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock, cable,
   hose, bundle, suitcase } from './partsB.js';
-import { pbr } from '../env.js';
+import { pbr } from './aged.js';
 import { Paint, litter, placed, rag, shroud, windy } from './story.js';
 
 const RAD = Math.PI / 180, WALLR = 44;
@@ -54,6 +55,7 @@ export default class Reactor extends Place {
     for (let j = 0; j < 12; j++) if (R() < 0.62) { const e = -2.6 + (j % 4) * 1.3; k.box(M.glass, 1.2, h * 0.31, 0.04, p.x + c * e, low + h * [0.17, 0.51, 0.85][j / 4 | 0], p.z - d * e,
       0, ry, 0, 0); }
   }
+  get basin() { return this.pool; }
   splash(x, z, force, kind) { const r = Math.hypot(x, z); if (r > POOL.inner && r < POOL.outer) this.pool.splash(x, z, force, kind); }
   dispose() { this.pool.dispose(); super.dispose(); }
   constructor(ctx) {
@@ -224,8 +226,8 @@ export default class Reactor extends Place {
       valves: (g, h) => { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.05, m = [M.red, M.silver, M.silver, M.yellow][i]; g.rod(m, 0.2, 5.6, x, 4.4, 0.45, 0, 0, 0, 0.2, 14); for (const y of [2.1, 3.1, 4.7]) g.rod(M.dark, 0.29, 0.12, x, y, 0.45, 0, 0, 0, 0.29, 14); const y = 2.6 + (i % 2) * 1.3; g.box(M.dark, 0.5, 0.5, 0.5, x, y, 0.5, 0, 0, 0, 0.1); g.rod(M.steel, 0.05, 0.5, x, y, 0.9, Math.PI / 2, 0, 0, 0.05, 8); h.add(new T.TorusGeometry(0.34, 0.045, 7, 22), M.red, x, y, 1.12); for (let j = 0; j < 3; j++) h.box(M.red, 0.64, 0.05, 0.04, x, y, 1.12, 0, 0, j * 1.047, 0); h.rod(M.silver, 0.17, 0.07, x + 0.1, 3.95 - (i % 2) * 1.55, 0.7, Math.PI / 2, 0, 0, 0.17, 16); h.rod(lamp, 0.13, 0.02, x + 0.1, 3.95 - (i % 2) * 1.55, 0.745, Math.PI / 2, 0, 0, 0.13, 16); } },
       lab: (g, h) => { g.box(M.dark, 4.3, 2.5, 0.2, 0, 3.55, 0.02); g.box(pale, 4, 2.2, 0.03, 0, 3.55, 0.13, 0, 0, 0, 0); for (const x of [-2, -0.7, 0.7, 2]) g.box(M.steel, 0.12, 2.4, 0.2, x, 3.55, 0.22, 0, 0, 0, 0.02); for (const y of [2.42, 4.68]) g.box(M.steel, 4.3, 0.14, 0.26, 0, y, 0.22, 0, 0, 0, 0.02); // meubles et patères à contre-jour
         for (const [x, w, y, t] of [[-1.5, 0.7, 2.95, 0.9], [-0.2, 0.9, 2.75, 0.5], [0.35, 0.16, 3.2, 1.2], [1.4, 0.5, 3.1, 1.2]]) g.box(M.dark, w, t, 0.03, x, y, 0.16, 0, 0, 0, 0); g.box(M.dark, 0.7, 0.9, 0.04, -0.35, 4, 0.17, 0, 0, 0.3, 0); g.box(M.wood, 1.7, 0.28, 0.05, 1.35, 3.8, 0.36, 0, 0, 0.32, 0); g.box(M.wood, 1.7, 0.28, 0.05, 1.35, 3.2, 0.36, 0, 0, -0.24, 0); },
-      breach: (g, h) => { const n = 13, v = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, q = 0.8 + R() * 0.5; return [Math.cos(a) * 1.75 * q, 3.7 + Math.sin(a) * 1.35 * q]; }), sh = new T.Shape(); v.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); g.add(new T.ShapeGeometry(sh), pit, 0, 0, 0.05); v.forEach(([x, y], i) => { g.add(new T.DodecahedronGeometry(0.34 + R() * 0.2, 0), M.concrete, x, y, 0.06, R() * 6, R() * 6, 0, 1, 1, 0.55); if (i % 2) h.tube(M.rust, [[x * 0.98, y, 0.1], [x * 0.7, 3.7 + (y - 3.7) * 0.7, 0.35 + R() * 0.3], [x * 0.5, 3.7 + (y - 3.7) * 0.45 - 0.2, 0.7 + R() * 0.4]], 0.025, 8); });
-        g.box(ember, 0.9, 0.05, 0.02, -0.2, 3.1, 0.08, 0, 0, 0.3, 0); g.box(ember, 0.5, 0.04, 0.02, 0.5, 3.4, 0.08, 0, 0, -0.5, 0); for (let i = 0; i < 16; i++) g.add(new T.DodecahedronGeometry(0.16 + R() * 0.42, 0), M.concrete, (R() - 0.5) * 3.6, 0.14, 1.9 + R() * 1.6, R() * 6, R() * 6, 0, 1, 0.8, 1); },
+      breach: (g, h) => { const n = 13, v = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, q = 0.8 + R() * 0.5; return [Math.cos(a) * 1.75 * q, 3.7 + Math.sin(a) * 1.35 * q]; }), sh = new T.Shape(); v.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); g.add(new T.ShapeGeometry(sh), pit, 0, 0, 0.05); v.forEach(([x, y], i) => { g.add(gravel(R, 0.34 + R() * 0.2), M.concrete, x, y, 0.06, R() * 6, R() * 6, 0, 1, 1, 0.55); if (i % 2) h.tube(M.rust, [[x * 0.98, y, 0.1], [x * 0.7, 3.7 + (y - 3.7) * 0.7, 0.35 + R() * 0.3], [x * 0.5, 3.7 + (y - 3.7) * 0.45 - 0.2, 0.7 + R() * 0.4]], 0.025, 8); });
+        g.box(ember, 0.9, 0.05, 0.02, -0.2, 3.1, 0.08, 0, 0, 0.3, 0); g.box(ember, 0.5, 0.04, 0.02, 0.5, 3.4, 0.08, 0, 0, -0.5, 0); for (let i = 0; i < 16; i++) g.add(gravel(R, 0.16 + R() * 0.42), M.concrete, (R() - 0.5) * 3.6, 0.14, 1.9 + R() * 1.6, R() * 6, R() * 6, 0, 1, 0.8, 1); },
       lockers: (g, h) => { g.box(M.dark, 4.3, 0.12, 0.7, 0, 1.85, 0.35); for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.6, open = i === 2 || i === 5; g.box(M.clinic, 0.56, 2.2, 0.55, x, 3.02, 0.3, 0, 0, 0, 0.02); if (open) { g.box(M.dark, 0.46, 2, 0.02, x, 3.02, 0.585, 0, 0, 0, 0); h.box(M.clinic, 0.54, 2.1, 0.03, x + 0.42, 3.02, 0.78, 0, -1.1, 0, 0); } else for (let j = 0; j < 3; j++) h.box(M.dark, 0.3, 0.025, 0.02, x, 3.75 - j * 0.09, 0.585, 0, 0, 0, 0); } // deux tenues de radioprotection, vides, à leur cintre
         for (const x of [-1.05, 0.72]) { h.rod(M.steel, 0.02, 0.6, x, 4.55, 0.95, 0, 0, Math.PI / 2, 0.02, 5); g.box(M.yellow, 0.54, 0.9, 0.18, x, 4, 0.95, 0, 0, 0.04, 0.08); for (const e of [-1, 1]) { g.box(M.yellow, 0.17, 0.85, 0.15, x + e * 0.36, 3.95, 0.95, 0, 0, e * 0.12, 0.06); g.box(M.yellow, 0.22, 0.95, 0.16, x + e * 0.14, 3.15, 0.95, 0, 0, e * 0.05, 0.06); } } },
       cables: (g, h) => { for (const y of [2.3, 3.3, 4.3]) { h.box(M.steel, 4.8, 0.05, 0.5, 0, y, 0.3, 0, 0, 0, 0); for (let i = 0; i < 6; i++) h.tube(i % 3 ? M.rubber : M.red, [[-2.4, y + 0.07, 0.12 + i * 0.07], [0, y + 0.09 + R() * 0.05, 0.14 + i * 0.065], [2.4, y + 0.07, 0.12 + i * 0.07]], 0.04, 6); } g.box(M.plate, 1.1, 2.2, 0.4, 1.2, 3.4, 0.6, 0, 0, 0, 0.03); g.box(alarm, 0.12, 0.12, 0.04, 1.5, 4.2, 0.82, 0, 0, 0, 0); g.box(blue, 0.3, 0.05, 0.03, 1.05, 4.2, 0.82, 0, 0, 0, 0); for (let i = 0; i < 5; i++) h.tube(M.rubber, [[-1.6 + i * 0.2, 4.3, 0.55], [-1.7 + i * 0.3, 3, 0.8 + R() * 0.3], [-1.9 + i * 0.36, 1.9 + R() * 0.5, 0.7]], 0.035, 10); }

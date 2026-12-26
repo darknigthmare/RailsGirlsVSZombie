@@ -13,7 +13,7 @@ export default {
   tracks, links: [...link(0, -8, 1, -8), ...link(0, 8, 1, 8)],
   slots: [[-9.5, -10.5], [-3.4, -11.5], [3.4, -11.5], [9.5, -10.5], [0, -16], [-7.5, -16.5], [7.5, -16.5]].map(([x, z]) => ({ x, z })),
   bounds: { x: 15, near: -7, far: -40 },
-  obstacles: [[-6.6, -21.5, 0.7], [6.6, -21.5, 0.7], [-6.6, -30.5, 0.7], [6.6, -30.5, 0.7], [-12.3, -19, 1.6]].map(([x, z, r]) => ({ x, z, r })),
+  obstacles: [[-6.6, -21.5, 0.7], [6.6, -21.5, 0.7], [-6.6, -30.5, 0.7], [6.6, -30.5, 0.7], [-12.3, -19, 1.6]].map(([x, z, r]) => ({ x, z, r, ...(r < 1 && { tall: [0.5, 9] }) })),
   effects: [{ id: 'M002', stats: { foeSpeed: s => (s.decor?.dark > 0 ? 0.12 : 0) } }],
   // Couloir central, sas des ambulances à gauche, aile des soins à droite.
   mouth(random, day) { const i = day < 2 ? 0 : [0, 0, 1, 2][Math.floor(random() * 4)], d = DOORS[i]; return { x: d.x + (i ? 0 : (random() - 0.5) * 5), z: d.z + (random() - 0.5) * (i ? 4 : 2) }; },

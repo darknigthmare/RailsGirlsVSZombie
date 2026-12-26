@@ -5,7 +5,7 @@
 // new Water({ parent, root, renderer, quality, kind, y, size, x, z, depth, bed, flow, share }) puis update(t, dt), reflect(camera, hidden), splash(x, z, force, kind), wade(corps), float(objet, options), height(x, z), level, dispose(). Règles pures : water-rules.js.
 import * as T from 'three';
 import { G, FOG } from './env.js';
-import { NOISE } from './glsl.js';
+import { NOISE, CAUSTIC } from './glsl.js';
 import { LENS, due } from './stream/layers.js';
 import { KEEP, WAKE, coverFor, heightAt, openAt, rainDrops, shoreDistance, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
 
@@ -19,8 +19,7 @@ export const KINDS = {
   ice: { waves: [], deep: [0.012, 0.055, 0.075], bed: [0, 0, 0], absorb: [0.9, 0.4, 0.3], foam: 0, rough: 0.012, flow: [0, 0], shore: 0, tiles: [6, 1.7], wind: 0.5, spread: 1, chop: 0.6 }
 };
 const STAINS = 8, PLATES = 6, ARCS = 4, HOLES = 5, HITS = 8, BODIES = 12;
-export const CAUSTIC = /* glsl */`
-float caustic(vec2 p,float t){p=mod(p*1.15,6.28318)-250.;vec2 i=p;float c=1.,k=.0055;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+2));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x/(sin(i.x+s)/k),p.y/(cos(i.y+s)/k)));}c=1.17-pow(c/4.,1.4);return min(pow(abs(c),8.),4.);}`;
+export { CAUSTIC };
 
 const f = v => Number(v).toFixed(4), vec = a => `vec3(${a.map(f).join(',')})`;
 function waveCode(waves) {
@@ -280,6 +279,7 @@ export class Water {
     for (const d of rainDrops(t, e.x - 9, e.z - 11, e.x + 9, e.z + 7, n, [2.6, 1.9, 1.4][this.quality], slot, this.drops)) if (d.k * slot < dt && (this.inside?.(d.x, d.z) ?? true)) { this.hits.length < HITS && this.hits.push([d.x, d.z, 0.16, 0.12]); for (let i = 0; i < 3; i++) this.drop(d.x, this.height(d.x, d.z) + 0.02, d.z, (Math.random() - 0.5) * 0.7, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.7, { life: 0.26, size: 0.022, a: 0.6 }); }
   }
   update(t, dt = 0) {
+    this.shine();
     const u = this.u, m = this.mesh; this.shoreAge += dt; if (Math.abs(this.level - this.shoreLevel) > 0.03 && this.shoreAge > 0.25) this.mapShore(); m.position.y = u.uLevel.value = this.level; this.high = Math.max(this.level + 0.04, this.high - dt * 0.035); u.uHigh.value = this.high;
     const look = waterLook(this.cover ?? coverFor(this.weather), G.uSunDir.value.y); u.uGlint.value += (look.glint - u.uGlint.value) * Math.min(1, dt || 1); u.uReflect.value = look.reflect;
     u.uAdvect.value.addScaledVector(u.uFlow.value, dt); u.uSwell.value = this.swell; u.uShot.value.multiplyScalar(Math.exp(-dt * 11));
@@ -293,14 +293,14 @@ export class Water {
   // Matière d'un mur touché par l'eau : à passer dans le second argument de pbr().
   wet(detail = {}, { algae = 0.8, caustics = 1 } = {}) {
     return {
-      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;uniform sampler2D tShore;uniform vec4 uBox;${CAUSTIC}${detail.pars ?? ''}`,
+      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;uniform sampler2D tShore;uniform vec4 uBox;${CAUSTIC}${detail.pars ?? ''}`, caustics: false,
       color: `${detail.color ?? ''}{float dn=fbm2(vec2(vW.x+vW.z,vW.y*.6)*1.4)*.4,run=n2(vec2((vW.x+vW.z)*5.,vW.y*.5))*.55*step(uLevel+.1,uHigh);float dp=smoothstep(uHigh+.22+run*.4,uHigh-.02,vW.y-dn*.35);gWet=max(gWet,dp*.98);
         // Sols en pente douce : vase claire sous l'eau, et bande sombre laissée par la dernière vague.
         vec2 bx=(vW.xz-uBox.xy)*uBox.zw;if(vWN.y>.6&&min(bx.x,bx.y)>0.&&max(bx.x,bx.y)<1.){float sd=texture2D(tShore,bx).g,un=uLevel-vW.y,reach=${f(Math.max(0.35, this.tall * 2.4))};
           float si=dot(diffuseColor.rgb,vec3(.35,.5,.15));diffuseColor.rgb=mix(diffuseColor.rgb,si*vec3(1.25,1.1,.82)+vec3(.012,.01,.005),.6*smoothstep(.04,.5,un));
           float sw=reach*(.55+.35*sin(uTime*.75+vW.x*.3)+.5*n2(vW.xz*.8));gWet=max(gWet,smoothstep(sw+.3,sw-.2,-sd)*step(uLevel-.05,vW.y)*smoothstep(reach,.0,vW.y-uLevel)*.95);}
         float al=smoothstep(1.5,.0,abs(vW.y-uLevel-.15)+dn)*${f(algae)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.075,.022)*(.5+gDetail),al*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.45,1.2)+.02,smoothstep(.07,.0,abs(vW.y-dn*.2-uHigh-.12))*.5);}`,
-      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=caustic(cp*.55,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);totalEmissiveRadiance+=diffuseColor.rgb*cc*(uFogTint*2.2+uFogSun*.6+uShot*1.6)*uCaus*${f(caustics * 2.4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
+      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=causticNet(cp*.8,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);gLitBy+=(diffuseColor.rgb+.03)*cc*(uFogTint*4.+uFogSun*1.2+uShot*1.6)*uCaus*uCausK.z*${f(caustics * 4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
     };
   }
 
@@ -316,7 +316,10 @@ export class Water {
     const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, off = [...hidden, ...this.extra, this.mesh, this.spray], need = r.shadowMap.needsUpdate, vis = off.map(h => h.visible); off.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; c.layers.mask = LENS.mirror;
     r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; off.forEach((h, i) => { h.visible = vis[i]; });
   }
+  // Annonce à toutes les matières où se trouve l'eau : murs et plafonds proches en reçoivent le reflet mouvant. Une eau à la fois, la dernière mise à jour.
+  shine() { const b = this.u.uBox.value, k = G.uCausK.value; if (this.name === 'ice') return; G.uCausAt.value.set(b.x + 0.5 / b.z, b.y + 0.5 / b.w, 0.5 / b.z, 0.5 / b.w); k.set(this.level, this.u.uCaus.value, k.z); this.shining = true; }
   dispose() {
+    if (this.shining) G.uCausK.value.y = 0;
     for (const o of [this.mirror, this.chop, this.shoreTex, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material, this.spray.geometry, this.spray.material]) o?.dispose(); this.root.remove(this.mesh, this.spray);
   }
 }

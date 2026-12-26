@@ -1,5 +1,6 @@
 // Forgotten Village (M015) : une rue de bois et de lampions dans la brume. Au bout, l'arbre aux vœux éclaire la horde par derrière ; la cloche met les habitants à l'abri.
 import { HOMES, SHELTERS, BELL, LANTERNS } from '../../sim/maps/M015.js';
+import { NEEDLE, NEEDLE_UV, pine } from './partsC.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, barrel, rock, cable, bundle, windy } from './partsB.js';
 
 const TREE = { x: 0, z: -56 };
@@ -189,16 +190,13 @@ export default class ForgottenVillage extends Place {
 
   // Sapins et collines autour, lanternes de pierre, haies : trois plans de profondeur.
   woods(k, M, R) {
-    const N = windy(pbr({ color: 0x17231c, roughness: 0.95 }, { scale: 2, bump: 0.05, vary: 0.9, key: 'sapin nuit' }), 0.004), near = new Kit(); for (let i = 0; i < 10; i++) {
-      // Étages de branches tombantes : bord découpé, creux entre les rameaux, taille un peu irrégulière.
-      const k0 = 1 - i / 10.6, c = new T.ConeGeometry(2.15 * k0 ** 0.9 * (0.88 + R() * 0.24), 1.5 + k0 * 0.5, 18, 2, true), h = c.parameters.height, p = c.attributes.position;
-      for (let n = 0; n < p.count; n++) { const a = Math.atan2(p.getZ(n), p.getX(n)), l = 0.5 - p.getY(n) / h, w = 1 + Math.sin(a * 9 + i * 2) * 0.24 * l;
-        p.setXYZ(n, p.getX(n) * w, p.getY(n) - Math.abs(Math.sin(a * 4.5 + i)) * 0.35 * l, p.getZ(n) * w); } c.computeVertexNormals(); near.add(c, N, 0, 1.5 + i * 0.88, 0, 0, i * 1.3, 0);
-    } near.rod(N, 0.2, 2, 0, 0.6, 0, 0, 0, 0, 0.17, 7);
+    const N = windy(pbr({ color: 0x1b2f22, roughness: 0.92, side: T.DoubleSide }, { scale: 2, bump: 0.03, vary: 0.8, pars: NEEDLE_UV, color: NEEDLE, key: 'sapin nuit' }), 0.004), near = new Kit(), trunk = new T.CylinderGeometry(0.02, 0.24, 9.5, 7, 1).translate(0, 4.75, 0), tu = trunk.attributes.uv;
+    // Le tronc garde uv au milieu d'une branche : la même matière ne le ronge pas.
+    for (let i = 0; i < tu.count; i++) tu.setXY(i, 0.5, 0.35); near.add(pine(R, 9, 10).scale(9.5, 11.5, 9.5), N); near.add(trunk, N);
     const geo = near.build().children[0].geometry; const spot = (o, r) => { const a = (r() - 0.5) * 3.7, d = 40 + r() * r() * 60, x = Math.sin(a) * d, z = -Math.cos(a) * d * 0.95 - 10;
       o.position.set(Math.abs(x) < 26 && z > -72 ? Math.sign(x || 1) * (29 + r() * 14) : x, -0.4 + Math.max(0, d - 50) * 0.16, z); o.rotation.y = r() * 6; const v = 0.9 + r() * 1.3;
       o.scale.set(v, v * (0.9 + r() * 0.5), v); }; this.scatter(geo, N, this.quality ? 190 : 100, spot, { cast: false });
-    const hill = pbr({ color: 0x161d1e, roughness: 1 }, { scale: 0.1, bump: 0.02, grime: 0 });
+    const hill = pbr({ color: 0x1a2622, roughness: 1 }, { scale: 0.1, bump: 0.02, grime: 0, age: 0, key: 'colline boisée', color: `{vec2 h=vec2(atan(vW.x,-vW.z)*95.,vW.y*1.1);h.y+=n2(h*.3)*3.;float o=0.;for(int i=0;i<2;i++){vec2 q=h/(i==0?vec2(2.6,3.4):vec2(1.5,2.1))+float(i)*.4;q.x+=.5*mod(floor(q.y),2.);vec2 c=floor(q),f=fract(q);o=max(o,smoothstep(.0,.35,(1.-f.y)*.55-abs(f.x-.5+(h21(c)-.5)*.3))*(.4+.6*h21(c+7.)));}diffuseColor.rgb*=.35+1.5*o;gDetail=o;}` });
       for (const [x, z, w, h] of [[-70, -120, 90, 34], [60, -130, 110, 44], [0, -150, 160, 30], [-120, -60, 80, 40], [120, -60, 80, 36]]) k.add(new T.SphereGeometry(1, 28, 12, 0, 6.3, 0,
       1.57), hill, x, -2, z, 0, R() * 3, 0, w * 0.6, h, w * 0.5);
     for (const [x, z] of [[-4.6, -42.5], [4.6, -42.5], [-9.6, -31.6], [9.8, -31.6]]) { k.rod(M.stone, 0.34, 0.3, x, 0.15, z, 0, 0, 0, 0.28, 8);

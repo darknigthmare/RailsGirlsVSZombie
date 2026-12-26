@@ -1,6 +1,6 @@
 # 19 — Rendu next-gen : lumière, ciel, météo, eau, effets
 
-**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. L'essentiel tourne dans la version web 0.80 (tableau ci-dessous), au statut `prototype` ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
+**L'ambition : un AAA moderne, ultra détaillé, qui tient la comparaison avec les sorties de sa génération.** Cette page dit ce que cela veut dire à l'écran, avec quoi on le fait, et comment on vérifie. L'essentiel tourne dans la version web 0.83 (tableau ci-dessous), au statut `prototype` ; le reste est au statut `specified`. Les chiffres sont des cibles, sauf ceux qui citent une source.
 
 ## Ce que « AAA » veut dire ici
 
@@ -12,18 +12,18 @@
 
 ## Ce qui tourne sur le web
 
-| Besoin | Dans le navigateur, version 0.80 | Pas encore | Avec Unreal, plus tard |
+| Besoin | Dans le navigateur, version 0.83 | Pas encore | Avec Unreal, plus tard |
 |---|---|---|---|
 | Lumière indirecte | Rebonds de lumière dans tout le décor, reflets d'ambiance, occlusion | Rebonds précis sur les petits objets | Lumen |
 | Lumières | Tirs, néons, générateurs et explosions éclairent la scène ; ombres du soleil et des lampes proches | Des centaines de lampes à ombres | MegaLights |
 | Ciel et nuages | Nuages en volume, ombres au sol, étoiles, lune, éclairs dans la masse, trou de Judgment, cycle du jour | Nuages fins en qualité basse | Volumetric Cloud |
 | Brume | Nappes, rayons, volumes éclairés par les tirs | | Brouillard volumétrique |
-| Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques | Simulation complète de fluide | Water |
-| Matières | Matières gravées par le code : usure, saleté, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
+| Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques ; flaques et bassins répondent aux balles, aux corps, aux pas, à l'électricité, au froid, au feu et au sang ; rigoles sous la pluie | Simulation complète de fluide | Water |
+| Matières | Matières gravées par le code : usure, enduit tombé, coulures, relief des sols, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
 | Personnages | Peau, cheveux et tissus réalistes ou stylisés, visages animés, vêtements au vent | Modèles sculptés | Groom, Chaos Cloth |
-| Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes | Destruction libre | Niagara, Chaos |
+| Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes ; souffle visible dans la pluie, poussière de dix secondes, lampes qui éclatent, traces dans la neige, haleine, racines Genesis | Destruction libre | Niagara, Chaos |
 | Image finale | HDR, reconstruction temporelle, flou réglable, étalonnage | | TSR |
-| Fluidité | Qualité choisie au premier lancement puis adaptée, détail selon la distance, préparation en tâche de fond | Mesure sur de vraies cartes graphiques | |
+| Fluidité | Quatre qualités, choisie au premier lancement puis adaptée, détail selon la distance, préparation en tâche de fond | Mesure sur de vraies cartes graphiques | |
 
 ## Lumière
 
@@ -32,6 +32,29 @@
 - **Le générateur est un phare.** Menthe quand il va bien, ambre à 50 %, rouge haché sous 25 %. Quand il meurt, son coin de rue s'éteint vraiment. L'état du réseau se lit sans interface.
 - **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
 - **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
+
+### Les douze techniques demandées
+
+État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre chaque effet en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
+
+| Technique | Ce qui existe | Qualités | Preuve |
+|---|---|---|---|
+| Relief (normal maps) | Pentes cuites dans chaque matière, plus une ondulation de pose lisible à quinze mètres | Toutes | A |
+| Occlusion ambiante | Creux cuits partout ; occlusion à l'écran à partir de la Moyenne | Toutes | B |
+| Bruit procédural | Grain, usure, coulures et auréoles calculés, sans image externe | Toutes | C |
+| Autres motifs (rugosité, creux, hauteur) | Cuits au chargement avec le relief ; l'eau de pluie suit les creux | Toutes | A et C |
+| Ombres directionnelles douces | Basse : neuf points pesés. Ensuite : pénombre qui s'élargit avec la distance | Toutes | D |
+| Diffusion sous la surface | Peau des infectés et feuillage ; morceau commun prêt pour les héroïnes, **pas encore branché** | Toutes | E |
+| Réflexion plane | Sol mouillé et eau, avec flou selon la rugosité | Toutes | F |
+| Caustiques | Fond de l'eau, murs, piliers et plafonds proches | Toutes | G |
+| Brume volumétrique | Basse : couches analytiques et cônes de lumière. Ensuite : volume éclairé | Toutes, volume dès la Moyenne | H |
+| Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
+| Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
+| Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+
+Lisibilité constatée à distance de jeu : nette pour A, F, G, H, I, J et K ; discrète pour B, C, D et E, qui se lisent surtout de près. À renforcer si l'œil ne les cherche pas.
+
+Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
 ## Ciel et nuages volumétriques
 
@@ -53,15 +76,15 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 | MET01 | Ciel clair | Ombres nettes, poussière dans les rayons | Aucun. Active Solar Reserve | 3 |
 | MET02 | Couvert | Plafond bas, lumière douce | Aucun | 1,5 |
 | MET03 | Crachin | Bitume luisant, halos autour des néons | Aucun | 1 |
-| MET04 | Pluie | Rideaux, ruissellement, flaques qui grandissent | Celui d'EVH05 : électricité +25 %, feu −25 % | 1 |
+| MET04 | Pluie | Rideaux, ruissellement, flaques qui grandissent | Électricité +25 %, feu −25 % | 1 |
 | MET05 | Orage | Pluie, rafales, éclairs dans les nuages | Pluie, plus un impact de foudre annoncé 2 s avant, dégâts à tous | 0,5 |
-| MET06 | Brouillard | Nappes volumétriques trouées par les tirs | Celui d'EVH01 : visibilité à 20 m, silhouettes en contre-jour | 0,5 |
+| MET06 | Brouillard | Nappes volumétriques trouées par les tirs | Visibilité à 20 m, silhouettes en contre-jour | 0,5 |
 | MET07 | Neige | Accumulation, traces, souffle visible | Froid +15 %, refroidissement des armes +10 % | 1 |
 | MET08 | Blizzard | Blanc latéral, givre sur l'écran | Neige, plus visibilité à 25 m et rail à dégeler | 0,5 |
 | MET09 | Tempête de sable | Mur ocre visible une minute avant | Visibilité à 25 m, armes +10 % de chaleur | 0,5 |
 | MET10 | Cendres et braises | Flocons gris, ciel orange | Feu +15 %, refroidissement −10 % | 0,5 |
 
-- **Transitions** : 20 à 40 s, jamais instantanées. On voit le front arriver, le son le précède.
+- **Transitions** : 20 à 40 s, jamais instantanées ; une minute pour la tempête de sable (MET09), dont le mur doit se voir venir de loin. On voit le front arriver, le son le précède.
 - **Mémoire** : l'eau, la neige et la cendre s'accumulent puis s'en vont. Les flaques du jour 5 sont encore là au jour 6.
 - **Un seul chef d'orchestre** : un seul réglage de météo pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
 - **Un état à la fois.** EVH01 et EVH05 *imposent* MET06 et MET04 ; leurs effets ne s'additionnent pas.
@@ -123,7 +146,7 @@ Chaque effet a trois temps : **annonce, impact, trace**. Un effet sans trace est
 | Explosion | Éclair, onde visible dans la pluie et la fumée, débris, poussière qui retombe pendant 10 s |
 | Destruction | Façades, vitres, voitures, mobilier : trois états, transitions physiques |
 | Judgment | Une seconde de silence, trou dans les nuages, colonne de lumière, sol vitrifié, cendres |
-| Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique |
+| Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique. Sous le bitume : à chaque mutation, et en permanence à partir du jour 7 |
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 
@@ -134,11 +157,20 @@ La priorité d'affichage et les limites de flash de la [page 12](12-direction-ar
 - **Tissus** : simulation sur jupes, manteaux, rubans et sangles ; les douze matières de la [page 10](10-costumes-glamour.md) ont chacune leur réponse à la lumière, à la pluie et à la poussière.
 - **Visages** : 24 expressions, 15 visèmes, micro-mouvements, regard qui suit la menace.
 - **Infectés** : vêtements en couches, peau translucide, plaies en relief, variantes de corps, de visage et de tenue. Jamais deux jumeaux dans le même plan proche.
-- **Foule lointaine** : au-delà de la zone de jeu, jusqu'à 2 000 silhouettes animées sur GPU. C'est du décor, hors de portée, et elles ne remplacent jamais un infecté actif.
+- **Foule lointaine** : au-delà de la zone de jeu, jusqu'à 2 000 silhouettes animées sur GPU. Sur le web, elle grossit avec la qualité ; Dead Downtown (M001) atteint 2 000 au niveau le plus haut, et les cartes en intérieur ou à foule modelée en gardent moins. C'est du décor, hors de portée, et elles ne remplacent jamais un infecté actif.
 
 ## Son next-gen
 
 Son spatial 3D, réverbération calculée selon la géométrie, occlusion par les murs, pluie qui change de timbre selon la surface touchée, tonnerre retardé par la distance. Règle inchangée : l'alerte perce tout.
+
+Dans la version web, au statut `prototype` et sans aucune écoute humaine :
+
+- **Distance** : plus loin veut dire plus faible, plus sourd, et davantage entendu par la salle.
+- **Hauteur** : un volant s'éclaircit au-dessus de la pilote, la plaine du Grand Siège perd ses aigus en contrebas.
+- **Obstacle** : un mur retient le son selon sa hauteur ; du haut d'un rempart, le bord cache ce qui est collé au pied.
+- **Casque** : une tête modélisée rend le haut, le bas et l'arrière, pour douze voix au plus. Sur haut-parleurs, panoramique ([D196](17-decisions.md)).
+- **Réverbération** : calculée sur la forme du lieu (dehors, cour, hall, tunnel), ses matières et ses ouvertures. L'écho glisse quand le rail change d'espace ([D197](17-decisions.md)).
+- Pluie et impacts selon la surface, tonnerre retardé puis étouffé, front du lendemain audible quarante secondes avant la nuit.
 
 ## Budgets de la version Unreal
 
@@ -173,7 +205,7 @@ Quand le budget déborde, on réduit dans cet ordre : foule lointaine, nuages, e
 
 ## Confort
 
-« Effets météo réduits » allège pluie, neige et brume à l'écran sans changer la règle de jeu, et un contour d'ennemi reste disponible par tous les temps. Éclairs soumis à « flashs réduits ». Gouttes et givre sur l'écran désactivables. Aucun de ces réglages ne baisse les récompenses.
+« Effets météo réduits » allège pluie, neige et brume à l'écran sans changer la règle de jeu, et un contour d'ennemi reste disponible par tous les temps. Éclairs soumis à « flashs réduits ». Gouttes et givre sur l'écran désactivables à part ([D202](17-decisions.md)). Aucun de ces réglages ne baisse les récompenses.
 
 ## La preuve : une rue, une minute
 

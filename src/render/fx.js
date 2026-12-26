@@ -59,7 +59,7 @@ export class Fx {
   decal(kind, x, y, z, size, color, alpha) { this.decals.add(kind, x, y, z, size, color, alpha); }
   // Trace d'impact, seulement si le point touche le sol.
   mark(p, kind, size, color, alpha = 0.85) { const f = this.floor(p.x, p.z, p.y); if (Math.abs(p.y - f) < 0.12) this.decals.add(kind, p.x, f, p.z, size, color, alpha); }
-  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
+  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { if (!this.level && color[0] > color[1] * 3) return; this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
 
   // Chair. Au niveau réduit, une poussière claire remplace le sang ; aux niveaux 2 et 3, il y en a davantage et il reste plus longtemps.
   drip(p) { if (this.level) this.add('blood', p.x, p.y, p.z, { g: 9, life: 0.8, s0: 0.1, s1: 0.06, r: 0.13, gr: 0.004, b: 0.006, pr: 3, y0: this.floor(p.x, p.z, p.y), stain: q => Math.random() < 0.4 && this.stain(q.x, q.z, 0.3 + Math.random() * 0.4) }); }
@@ -72,8 +72,10 @@ export class Fx {
 
   // Tir complet : bouche, trajet, impact. o : { end, hit, foe, prop, launched, power, form, eject, key }.
   shoot(at, end, weapon, o = {}) {
-    const st = weaponStyle(weapon, o.kind, o.element, o.form), color = o.tint ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
-    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
+    const st = weaponStyle(weapon, o.kind, o.element, o.form), skin = o.tint ? null : this.skins?.[weapon], color = o.tint ?? skin?.tracer ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
+    // Skin d'arme : la gerbe de bouche et la douille suivent sa couleur.
+    if (skin && o.eject && Math.random() < 0.6) this.burstOf(skin.spark, at.x, at.y, at.z, 2, 1.5, skin.tracer, { life: 0.5, s0: 0.13, s1: 0.05, vx: d.x * 5, vy: 0.4, vz: d.z * 5 });
+    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, skin && st.shell !== 'cell' ? skin.casing : st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
     if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
   }
   muzzle(at, end, weapon, signature) { return this.shoot(at, end, weapon, { tint: signature ? [4.2, 1, 2.4] : undefined }); }
@@ -93,7 +95,7 @@ export class Fx {
   fly(lists, dt) {
     for (const v of this.flying.values()) v.seen = false; for (const list of lists) for (const p of list ?? []) {
       if (p.dead || p.x === undefined) continue; let v = this.flying.get(p); if (!v) { const kind = flyingKind(p), def = FLYING[kind], pool = this.models[kind] ??= [], group = pool.pop() ?? def.make(); this.scene.add(group); v = { kind, def, group, px: p.x, py: p.y, pz: p.z, wait: 0, t: Math.random() * 6 }; this.flying.set(p, v); }
-      v.seen = true; v.t += dt; const { group, def } = v, dx = p.x - v.px, dy = p.y - v.py, dz = p.z - v.pz, l = Math.hypot(dx, dy, dz); group.position.set(p.x, p.y, p.z); if (l > 1e-4) group.lookAt(p.x - dx, p.y - dy, p.z - dz); if (l > 1e-4) group.rotateY(0); if (def.tumble) group.children[0].rotation.x = v.t * def.tumble; if (def.spin) group.rotateZ(v.t * def.spin); const s = (p.size && !def.foe ? Math.min(2.2, 0.6 + p.size) : 1) * (1 + (def.pulse ?? 0) * Math.sin(v.t * 18)); group.scale.setScalar(s);
+      v.seen = true; v.t += dt; const { group, def } = v, dx = p.x - v.px, dy = p.y - v.py, dz = p.z - v.pz, l = Math.hypot(dx, dy, dz); group.position.set(p.x, p.y, p.z); if (l > 1e-4) group.lookAt(p.x - dx, p.y - dy, p.z - dz); if (l > 1e-4) group.rotateY(0); if (def.tumble) group.children[0].rotation.x = v.t * def.tumble; if (def.spin) group.rotateZ(v.t * def.spin); const s = (def.size ?? 1) * (p.size && !def.foe ? Math.min(2.2, 0.6 + p.size) : 1) * (1 + (def.pulse ?? 0) * Math.sin(v.t * 18)); group.scale.setScalar(s);
       const c = p.color?.length ? p.color : elementOf(p.element).color; if (def.light) this.light(p.x, p.y, p.z, Array.isArray(def.light) ? def.light : c, 45, 9, 0.1); if (dt && (v.wait -= dt) < 0) { v.wait = 0.028; const inv = dt > 0 ? 1 / dt : 0; def.trail?.(this, p, { x: dx * inv, y: dy * inv, z: dz * inv }, c); if (def.foe || p.hostile || list === lists.foe) { this.add('halo', p.x, p.y, p.z, { life: 0.07, s0: 0.85, s1: 0.7, r: 2.2, gr: 0.7, b: 0.2, pr: 0 }); this.lines.add({ kind: 'trail', a: { x: p.x - dx * 6, y: p.y - dy * 6, z: p.z - dz * 6 }, b: { x: p.x, y: p.y, z: p.z }, color: [1.6, 0.5, 0.15], w: 0.1, life: 0.16 }); } } v.px = p.x; v.py = p.y; v.pz = p.z;
     }
     for (const [p, v] of this.flying) if (!v.seen) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); }
