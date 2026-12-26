@@ -11,7 +11,7 @@ export function works() { try { localStorage.setItem('dead-siege-essai', '1'); l
 
 // Une partie en cours se rejoue ordre par ordre : seuls les ordres connus du jeu passent.
 export function runOk(r, version, orders) {
-  return plain(r) && r.v === version && plain(r.config) && typeof r.print === 'string' && Array.isArray(r.parts) && r.parts.every(p => typeof p === 'string' ? /^[A-Za-z0-9+/]*={0,2}$/.test(p) : Array.isArray(p) && p.length <= 8 && orders.includes(p[0]));
+  return plain(r) && r.v === version && plain(r.config) && typeof r.print === 'string' && Array.isArray(r.parts) && r.parts.every(p => typeof p === 'string' ? /^~?[A-Za-z0-9+/]*={0,2}$/.test(p) : Array.isArray(p) && p.length <= 8 && orders.includes(p[0]));
 }
 export function bundle({ profile, options = null, run = get(KEYS.run), at = null }) { return JSON.stringify({ format: FORMAT, schema: SCHEMA, at, profile: profile.data, run: parse(run ?? 'null'), options }); }
 // Lit un fichier. Rend { profile, run, options, at } ou { why } : 'big', 'broken', 'other', 'newer'.

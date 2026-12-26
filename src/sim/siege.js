@@ -62,12 +62,14 @@ export class Siege {
     if (hero) this.hero = hero; if (weapon) { this.weapon = weapon; this.evolution = more.evolution ?? null; }
     for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
-    this.base = weaponStats(this.weapon, this.evolution); if (this.grand) this.base = this.grand.tune(this.base); this.kit = HEROES[this.hero];
+    this.base = this.fit(weaponStats(this.weapon, this.evolution)); this.kit = HEROES[this.hero];
     this.fx.set('hero', this.kit.effects); this.fx.set('tuning', heroTuning(this.hero)); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
     this.active = { cooldown: 0, left: 0 }; this.signature = 0;
   }
+  // Une arme montée : à l'échelle du terrain, puis de la plateforme.
+  fit(base) { if (this.grand) base = this.grand.tune(base); return PLATFORMS[this.platform]?.fit?.(base) ?? base; }
   // Effet temporaire, nommé : le relancer prolonge sa durée au lieu de l'empiler.
   buff(id, seconds, effect) { const old = this.timed.find(b => b.id === id); if (old) old.left = Math.max(old.left, seconds); else this.timed.push({ id, left: seconds, effect }); this.fx.set('timed', this.timed.map(b => b.effect)); }
 

@@ -241,7 +241,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T007 | Hellhound | 65/75/70/30 | 5,5 | Laisse un rail enflammé | Refroidit 15 % moins vite |
 | T008 | Thunder | 75/55/90/65 | 6,5 | Rouler charge une décharge | Vide à l'arrêt |
 | T009 | Frostbite | 60/70/85/65 | 5 | Aura ralentissante de 4 m | Portée courte |
-| T010 | Longshot | 50/65/80/25 | 4 | Portée et zoom +50 % | Un secondaire, champ étroit |
+| T010 | Longshot | 50/65/80/25 | 4 | Portée, vitesse des tirs et zoom +50 %, dispersion −35 %, +15 % de dégâts au-delà de 20 m | Un secondaire, champ étroit |
 | T011 | Avalanche | 35/85/80/30 | 3 | Appui au sol : cadence des lanceurs +40 % | Immobile une fois ancrée |
 | T012 | Valkyrie | 95/45/90/50 | 8 | Saute une coupure de rail | Un secondaire |
 | T013 | Medic Rail | 80/55/75/100 | 6,5 | Répare le générateur voisin de 1 PV/s | Un secondaire |
@@ -251,7 +251,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T017 | Fortress | 20/100/85/75 | 2 | Protège 8 m de rail | Presque fixe |
 | T018 | Cerberus | 45/80/90/40 | 4 | Trois secondaires | Pas de support |
 | T019 | Leviathan | 30/100/95/55 | 3 | Roule sous l'eau, insensible aux zones | Très lente |
-| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées | Fin de campagne, normalisée en défi |
+| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées, au choix en boutique ou à tour de rôle : Assaut, Rempart, Vitesse, Soutien | Fin de campagne, normalisée en défi |
 
 **Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
 

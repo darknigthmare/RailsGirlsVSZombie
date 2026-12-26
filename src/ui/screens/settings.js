@@ -58,7 +58,7 @@ export const pause = {
     return h`<div class="column"><h1>${t('pause.title')}</h1><p class="lead">${bible.modes[g.mode.id]?.name}, ${bible.maps[g.map.id]?.name}. ${t('crisis.is', { name: crisisName(g.crisis) })}</p>
       <nav class="row">${button('resume', t('pause.resume'), { cls: 'go', focus: true })}${button('go', t('menu.options'), { arg: 'options' })}${deckButton(g)}${!app.remote && button('restart', t('pause.restart'))}${g.second && button('go', t(app.remote ? 'coop.now' : 'coop.invite'), { arg: 'coop' })}${button('quit', t('pause.quit'))}</nav>
       <section class="panel"><h2>${t('pause.goal')}</h2><p>${text || t(g.phase === 'boss' ? 'pause.boss' : 'pause.charge')}</p>${goal?.list && goalList(goal.list)}${g.rules.chargeTarget < 1e6 && g.rules.gens.length > 0 && g.phase !== 'boss' && h`${meter(g.charge / g.rules.chargeTarget, t('charge'), 'rose')}<p class="note">${t('hud.charge', { n: Math.floor(g.charge / g.rules.chargeTarget * 100) })}</p>`}</section>
-      ${c.device !== 'touch' && !(app.touch && c.device === 'mouse') && h`<section class="panel"><h2>${t('keys.title')}</h2><div class="keys small">${keys.map(k => h`<div class="key"><span>${t('act.' + k)}</span><kbd>${c.key(k)}</kbd></div>`)}</div></section>`}${app.tooLong && h`<p class="note">${t('resume.long')}</p>`}</div>`;
+      ${c.device !== 'touch' && !(app.touch && c.device === 'mouse') && h`<section class="panel"><h2>${t('keys.title')}</h2><div class="keys small">${keys.map(k => h`<div class="key"><span>${t('act.' + k)}</span><kbd>${c.key(k)}</kbd></div>`)}</div></section>`}${app.tooLong && h`<p class="note">${t('resume.long')}</p>`}${!app.tooLong && app.journal?.near && h`<p class="note">${t('resume.near')}</p>`}</div>`;
   },
   on: {
     resume: ui => ui.app.pause(false),

@@ -5,7 +5,7 @@ import { ARMORS } from '../sim/armors.js';
 import { ORDERS, SUPPORTS, energyBudget } from '../sim/secondaries.js';
 import { EVOLUTIONS } from '../sim/weapons.js';
 import { validStep } from './frames.js';
-import { VERSION } from '../ui/journal.js';
+import { VERSION, bytesOfPart } from '../ui/journal.js';
 
 const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), pick = (o, k, base) => (has(o, k) ? k : base);
 export const SHOP = 5, MODE = 'MODE011'; // boutique de niveau 5 pour les deux, sans bonus de progression : la partie est la même quel que soit le profil
@@ -23,6 +23,6 @@ export const MAX_JOURNAL = 6_000_000, MAX_STEPS = 60 * 60 * 180;
 export function cleanJournal(text) {
   if (typeof text !== 'string' || text.length > MAX_JOURNAL) return null; let d; try { d = JSON.parse(text); } catch { return null; }
   if (!plain(d) || d.v !== VERSION || !Array.isArray(d.parts) || d.parts.length > 20000 || typeof d.print !== 'string' || d.print.length > 2000) return null; const config = cleanConfig(d.config); if (JSON.stringify(config) !== JSON.stringify(d.config)) return null; let steps = 0;
-  for (const p of d.parts) { if (Array.isArray(p)) { if (!validStep(p)) return null; continue; } if (typeof p !== 'string' || p.length > 30000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(p)) return null; let b; try { b = atob(p); } catch { return null; } if (b.length % 16) return null; for (let i = 0; i < b.length; i += 16) { const n = b.charCodeAt(i + 3); if (!n) return null; if ((steps += n) > MAX_STEPS) return null; } }
+  for (const p of d.parts) { if (Array.isArray(p)) { if (!validStep(p)) return null; continue; } if (typeof p !== 'string' || p.length > 30000 || !/^~?[A-Za-z0-9+/]*={0,2}$/.test(p)) return null; let b; try { b = bytesOfPart(p); } catch { return null; } if (b.length % 16) return null; for (let i = 0; i < b.length; i += 16) { const n = b[i + 3]; if (!n) return null; if ((steps += n) > MAX_STEPS) return null; } }
   return { text: JSON.stringify({ v: d.v, config, parts: d.parts, print: d.print }), config, steps };
 }
