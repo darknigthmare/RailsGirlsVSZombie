@@ -2,7 +2,8 @@
 import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { MAPS } from '../../sim/maps/index.js';
-import { G, FOG, pbr, glow as bulb } from '../env.js';
+import { G, FOG, glow as bulb } from '../env.js';
+import { pbr } from './aged.js';
 import { DARK, dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';

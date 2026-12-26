@@ -1,6 +1,7 @@
 // Matières et objets que tous les décors partagent : façades, voitures, enseignes, palette de matières.
 import * as T from 'three';
-import { pbr, glow } from '../env.js';
+import { glow } from '../env.js';
+import { pbr } from './aged.js';
 import { dims } from '../soil.js';
 import { Kit } from '../kit.js';
 import { Textures } from '../stream/textures.js';

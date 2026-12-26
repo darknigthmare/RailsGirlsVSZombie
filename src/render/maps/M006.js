@@ -2,7 +2,8 @@
 // Zones : quai et rails, tarmac, avion, aérogare (derrière), hangars à gauche, tour et piste à droite.
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
-import { G, glow, pbr } from '../env.js';
+import { G, glow } from '../env.js';
+import { pbr } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { carKit } from './stuff.js';

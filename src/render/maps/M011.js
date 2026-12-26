@@ -4,7 +4,7 @@ import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
 import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock, cable,
   hose, bundle, suitcase } from './partsB.js';
-import { pbr } from '../env.js';
+import { pbr } from './aged.js';
 import { Paint, litter, placed, rag, shroud, windy } from './story.js';
 
 const RAD = Math.PI / 180, WALLR = 44;

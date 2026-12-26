@@ -1,7 +1,8 @@
 // Mercy Hospital : grand hall des urgences. Repère : la croix de néon blanc au-dessus du couloir central ; sa grande baie du fond découpe la horde à chaque éclair.
 // Zones : hall des rails, galerie des chambres à droite, baies vitrées à gauche, accueil, sas des ambulances, aile des soins, couloir central.
 import * as T from 'three';
-import { G, glow, pbr } from '../env.js';
+import { G, glow } from '../env.js';
+import { pbr } from './aged.js';
 import { Decor, crowd } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane } from './skins.js';

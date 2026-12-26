@@ -2,7 +2,8 @@
 // Zones : rails et mirador, cour nord, grille d'entrée, quartier ouest, quartier est, quartier sud.
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
-import { glow, pbr } from '../env.js';
+import { glow } from '../env.js';
+import { pbr } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, ribbed } from './skins.js';

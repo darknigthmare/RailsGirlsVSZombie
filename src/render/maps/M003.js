@@ -2,7 +2,8 @@
 // Zones : kiosque et rails, anneau des escaliers, boutiques nord, est, sud et ouest, mezzanine, verrière.
 import { touch } from './touches.js';
 import * as T from 'three';
-import { glow, pbr } from '../env.js';
+import { glow } from '../env.js';
+import { pbr } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane, shelves } from './skins.js';

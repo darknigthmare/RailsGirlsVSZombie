@@ -1,6 +1,6 @@
 // Revêtements calculés : carrelage, plaques de plafond, parpaings, dalles de béton, bardage. Joints, carreaux cassés et bande peinte sont dans la matière, sans texture.
 import * as T from 'three';
-import { pbr } from '../env.js';
+import { pbr } from './aged.js';
 
 const f = v => Number(v).toFixed(4), v3 = c => { const k = new T.Color(c); return `vec3(${f(k.r)},${f(k.g)},${f(k.b)})`; };
 // a × b : taille d'un carreau en mètres. seam : largeur du joint, line : sa couleur, offset : décalage d'un rang sur l'autre, vary : écart de teinte.

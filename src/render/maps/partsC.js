@@ -1,6 +1,7 @@
 // Outils des décors C : base commune, matières, foules d'objets, brume, halos, particules d'ambiance, arbres, pierres, conteneurs.
 import * as T from 'three';
-import { G, FOG, pbr, glow } from '../env.js';
+import { G, FOG, glow } from '../env.js';
+import { pbr } from './aged.js';
 import { dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
@@ -22,6 +23,11 @@ const RIBS = `{${UV}float s=an.y>.6?.5:abs(fract(u.x*2.9)-.5)*2.;float aa=smooth
 const PLANK = `{${UV}float p=fract(u.x/.24),e=smoothstep(.44,.5,abs(p-.5)),r=h11(floor(u.x/.24)+3.),aa=smoothstep(.5,.12,max(fwidth(u.x),fwidth(u.y))*4.2);e*=aa;diffuseColor.rgb*=(.6+.7*r)*(1.-.75*e);gDetail=gDetail*.5+n2(vec2(u.x*40.,u.y*1.5))*.6-e*1.4;}`;
 export const GLSL = { UV, BRICK, BLOCKS, MOSS, BARK, RIBS, PLANK };
 
+// Aiguilles : le bord de chaque branche est rongé en rameaux, plus clair au bout qu'au cœur, où il fait nuit.
+const NEEDLE = `{vec2 q=vec2(abs(vUvM.x-.5)*2.,vUvM.y);float e=1.-abs(q.y-.5)*2.,rib=q.y*13.+q.x*4.5,tw=abs(fract(rib)-.5)*2.,id=h11(floor(rib)+floor(vO.y*9.)),far=smoothstep(.25,.9,fwidth(rib));float edge=q.x-e*(1.15-mix(tw*(.35+.4*id),.3,far));if(edge>0.)discard;
+  float h=mix(1.-tw,.5,far);diffuseColor.rgb*=(.4+.75*q.y+.45*q.x)*(.62+.7*h);gDetail=gDetail*.4+h*.7;}`;
+export const NEEDLE_UV = '#if MQ==0\nvarying vec2 vUvM;\n#endif';
+export { NEEDLE };
 const RECIPES = {
   stone: () => pbr({ color: 0x6f6d6a, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.6 }),
   blocks: () => pbr({ color: 0x73706b, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.5, color: BLOCKS }),
@@ -38,6 +44,8 @@ const RECIPES = {
   planks: () => pbr({ color: 0x6b4c32, roughness: 0.9 }, { scale: 2, bump: 0.02, vary: 0.6, color: PLANK }),
   bark: () => pbr({ color: 0x4a3a2e, roughness: 0.97 }, { space: 'object', scale: 2.2, bump: 0.05, color: BARK, key: 'bark' }),
   leaf: () => pbr({ color: 0x1e3a24, roughness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.9, grime: 0.2 }),
+  needle: () => pbr({ color: 0x24442b, roughness: 0.88, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.7, grime: 0.1, color: NEEDLE, pars: NEEDLE_UV, key: 'aiguilles' }),
+  frosted: () => pbr({ color: 0x20382c, roughness: 0.9, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.15, grime: 0, pars: NEEDLE_UV, color: `${NEEDLE}{float sn=smoothstep(.42,.62,n3(vO*vec3(9.,5.,9.))*.55+(1.-abs(vUvM.x-.5)*2.)*.32+.12);if(gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.69,.79),sn);gDetail=mix(gDetail,.7,sn);}`, key: 'aiguilles givre' }),
   dead: () => pbr({ color: 0x3a3029, roughness: 0.98 }, { space: 'object', scale: 3, bump: 0.03, vary: 0.8 }),
   cloth: () => pbr({ color: 0x6a6048, roughness: 1, side: T.DoubleSide }, { scale: 6, bump: 0.02 }),
   bone: () => pbr({ color: 0xb9ad92, roughness: 0.8 }, { scale: 4, bump: 0.01, grime: 0.7 }),
@@ -52,9 +60,9 @@ const RECIPES = {
   red: () => pbr({ color: 0x7a1a16, roughness: 0.5, metalness: 0.4 }, { grime: 0.7, vary: 0.5 }),
   yellow: () => pbr({ color: 0xb97b14, roughness: 0.5, metalness: 0.2 }, { grime: 0.8, vary: 0.5 }),
   white: () => pbr({ color: 0xb6b8b6, roughness: 0.55, metalness: 0.2 }, { grime: 0.6, vary: 0.35, bump: 0.01 }),
-  snow: () => pbr({ color: 0xcfdbe8, roughness: 0.82 }, { scale: 0.7, bump: 0.05, vary: 0.12, grime: 0 }),
-  ice: () => pbr({ color: 0x7fb4c8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86 }, { scale: 1.6, bump: 0.03, vary: 0.5, grime: 0, color: 'diffuseColor.rgb+=.25*smoothstep(.06,.0,abs(fbm3(vW*1.7)-.5));', key: 'glace' }),
-  sand: () => pbr({ color: 0xb98a52, roughness: 0.96 }, { scale: 0.6, bump: 0.05, vary: 0.25, grime: 0.15 }),
+  snow: () => pbr({ color: 0xcfdbe8, roughness: 0.82 }, { age: 0, scale: 0.7, bump: 0.05, vary: 0.12, grime: 0 }),
+  ice: () => pbr({ color: 0x7fb4c8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86 }, { age: 0, scale: 1.6, bump: 0.03, vary: 0.5, grime: 0, color: 'diffuseColor.rgb+=.25*smoothstep(.06,.0,abs(fbm3(vW*1.7)-.5));', key: 'glace' }),
+  sand: () => pbr({ color: 0xb98a52, roughness: 0.96 }, { age: 0, scale: 0.6, bump: 0.05, vary: 0.25, grime: 0.15 }),
   sandstone: () => pbr({ color: 0xa87a4c, roughness: 0.95 }, { scale: 0.9, bump: 0.045, grime: 0.3, color: '{float s=n2(vec2(vW.y*3.2+n2(vW.xz*.4)*1.6,.5));diffuseColor.rgb*=.65+.6*s;gDetail=gDetail*.6+s*.7;}' }),
   warm: () => dims(glow(0xffb469, 7)), cold: () => dims(glow(0xbfd8ff, 6)), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
 };
@@ -196,10 +204,20 @@ export function tree(kit, material, x, y, z, { R, h = 9, r = 0.3, lean = 0.1, le
   };
   limb(new T.Vector3(x, y, z), new T.Vector3((R() - 0.5) * lean * 2, 1, (R() - 0.5) * lean * 2).normalize(), h, r, 0); return tips;
 }
-// Sapin : cônes déchiquetés, pour l'instanciation.
-export function pine(R, tiers = 6, sides = 9) {
-  const pos = [], h = 1; for (let i = 0; i < tiers; i++) { const k = i / tiers, y0 = 0.12 + k * 0.82, r = 0.26 * (1 - k) ** 0.85 + 0.02, top = y0 + 0.3 * (1 - k * 0.55); for (let j = 0; j < sides; j++) { const a = (j + R() * 0.3 + i * 0.5) / sides * TAU, b = a + TAU / sides, m = (a + b) / 2, rr = r * (0.75 + R() * 0.45), q = (an, ra, y) => [Math.cos(an) * ra, y * h, Math.sin(an) * ra]; pos.push(...q(a, r * 0.42, y0 + 0.05), ...q(0, 0, Math.min(1, top)), ...q(m, rr, y0 - 0.045 - R() * 0.02), ...q(m, rr, y0 - 0.045), ...q(0, 0, Math.min(1, top)), ...q(b, r * 0.42, y0 + 0.05)); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+// Sapin, pour l'instanciation : des branches tombantes en étages inégaux, pliées sur leur nervure. uv : u en travers, v de la base à la pointe ; avec M.needle, les bords se découpent en aiguilles.
+export function pine(R, tiers = 7, sides = 8) {
+  const pos = [], uv = [], nor = [], tri = (...q) => { for (const [p, t, n] of q) { pos.push(...p); uv.push(...t); nor.push(...n); } }, rows = tiers + 2;
+  for (let i = 0; i < rows; i++) {
+    const k = i / (rows - 1), y0 = 0.1 + k * 0.84, n = Math.max(3, Math.round(sides * (1 - k * 0.55))), reach = 0.27 * (1 - k) ** 0.8 + 0.025;
+    for (let j = 0; j < n; j++) {
+      const an = (j + (R() - 0.5) * 0.6 + i * 0.5) / n * TAU, l = reach * (0.68 + R() * 0.5), w = TAU * reach / n * (0.62 + R() * 0.25), y = y0 + (R() - 0.5) * 0.03, dy = l * (0.34 + R() * 0.3), c = Math.cos(an), s = Math.sin(an);
+      // Quatre points : attache, deux ailes qui pendent, pointe qui se relève à peine.
+      const at = (d, e, h) => [c * d - s * e, y + h, s * d + c * e], up = (d, e) => { const v = [c * 0.55 - s * e, 0.75, s * 0.55 + c * e], q = Math.hypot(...v); return v.map(x => x / q); };
+      const root = [at(0.004, 0, 0.055 * (1 - k * 0.5)), [0.5, 0], up(0, 0)], mid = [at(l * 0.55, 0, -dy * 0.32), [0.5, 0.55], up(0, 0)], tip = [at(l, 0, -dy), [0.5, 1], up(0, 0)], L = [at(l * 0.5, -w / 2, -dy * 0.8), [0, 0.5], up(0, -0.6)], Q = [at(l * 0.5, w / 2, -dy * 0.8), [1, 0.5], up(0, 0.6)];
+      tri(root, mid, L); tri(root, Q, mid); tri(mid, tip, L); tri(mid, Q, tip);
+    }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g;
 }
 // Touffe d'herbe ou de roseaux : lames croisées.
 export function tuft(R, blades = 9, h = 0.5, w = 0.035, spread = 0.18) { const p = []; for (let i = 0; i < blades; i++) { const a = R() * TAU, x = (R() - 0.5) * spread * 2, z = (R() - 0.5) * spread * 2, l = h * (0.5 + R() * 0.6), bx = Math.cos(a) * l * 0.45, bz = Math.sin(a) * l * 0.45, sx = -Math.sin(a) * w, sz = Math.cos(a) * w; p.push(x - sx, 0, z - sz, x + sx, 0, z + sz, x + bx * 0.4 + sx * 0.6, l * 0.62, z + bz * 0.4 + sz * 0.6, x - sx, 0, z - sz, x + bx * 0.4 + sx * 0.6, l * 0.62, z + bz * 0.4 + sz * 0.6, x + bx * 0.4 - sx * 0.6, l * 0.62, z + bz * 0.4 - sz * 0.6, x + bx * 0.4 - sx * 0.6, l * 0.62, z + bz * 0.4 - sz * 0.6, x + bx * 0.4 + sx * 0.6, l * 0.62, z + bz * 0.4 + sz * 0.6, x + bx, l, z + bz); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; }

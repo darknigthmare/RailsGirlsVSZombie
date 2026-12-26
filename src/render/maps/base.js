@@ -4,7 +4,8 @@
 // Pour le streaming, finish() range les pièces par zone (this.zoneOf) dans des groupes marqués userData.chunk = true ; userData.zone donne leur nom.
 import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
-import { G, FOG, lightCone, pbr } from '../env.js';
+import { G, FOG, lightCone } from '../env.js';
+import { pbr } from './aged.js';
 import { NOISE } from '../glsl.js';
 import { Ground } from '../ground.js';
 import { Kit, seeded } from '../kit.js';
