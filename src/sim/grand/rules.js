@@ -19,7 +19,7 @@ export const TUNING = {
   pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
   gate: { from: 2, hp: 1100, step: 110, share: 0.2, delay: 4, warn: 0.4 },
-  wings: day => 3 + Math.floor(day / 4), // volants réels en même temps
+  wings: day => Math.min(5, 3 + Math.floor(day / 4)), // volants réels en même temps
   spit: 40
 };
 // Nage, dort ou guette sur place : ces espèces n'ont pas de sens en plaine sous un mur.
@@ -31,9 +31,11 @@ export function tune(w) {
   return o;
 }
 // 0 jusqu'à la Crise I, puis 0,25, 0,5 et 1 : les allègements du Grand Siège s'effacent à mesure que la crise monte.
-const harder = s => Math.max(0, s.rules.crisis - 1);
+// Sans fin : après le jour 10, tout durcit de 20 % par jour, sinon la partie ne finirait jamais.
+export const weary = s => (s.lastDay > 100 ? 1.2 ** Math.max(0, s.day - 10) - 1 : 0);
+const harder = s => Math.max(0, s.rules.crisis - 1) + weary(s);
 export const EFFECT = { id: 'grand', stats: {
-  railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66) + harder(s) * 0.25, genDamage: (s, c) => (c?.from?.over ? -0.7 : -0.78) + harder(s) * 0.4, charge: s => 0.22 - harder(s) * 0.3, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
+  railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66) + harder(s) * 0.25, genDamage: (s, c) => (c?.from?.over ? -0.7 : -0.78) + harder(s) * 0.4, charge: s => 0.22 + (SHEETS[s.config.map]?.charge ?? 0) - harder(s) * 0.3, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
 } };
 // Le Grand Siège n'est ouvert qu'aux modes essayés, jamais à la campagne ni aux missions.
