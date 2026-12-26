@@ -111,6 +111,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D127 | Expressions | 24 en jeu, 60 au studio, sans liste | 24 expressions de jeu, plus 36 nuances réservées au studio | Les nuances ne se lisent pas de loin | À confirmer |
 | D128 | Tenue à la tourelle | Bras tendus, jambes droites | Elle fléchit et s'appuie, coudes pliés ; la tête précède le canon de 0,1 s | Le poids de l'arme se voit, les mains restent sur les poignées | À confirmer |
 | D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. L'écran les montre par niveaux : simple, détaillé, expert. Une recrue remplace une héroïne à l'image seulement. La peau garde une carnation humaine | Chaque curseur retenu change quelque chose de visible | À confirmer |
+| D135 | Forme d'un skin d'arme | Peintures seules | Un skin change la matière, ajoute des pièces et assortit traceurs, étincelles et douilles ; il prend la place de la peinture | Un exploit doit se voir de loin | À confirmer |
+| D136 | Armes compatibles | Non dit | Toutes, sauf W060 et les quatre secrètes | Ces cinq-là ont déjà leur costume | À confirmer |
+| D137 | Métal des armes | Canons noirs | Canon tourné avec colliers et bandes dans les couleurs de l'arme, métaux distincts, usure dans la teinte | Le canon occupe la moitié de l'écran de tir | À confirmer |
+| D138 | Tir des alternatives | Non dit | Une nature de tir par arme, jamais partagée avec les soixante autres | On reconnaît l'arme au tir seul | À confirmer |
+| D139 | Suites des alternatives | Non dit | La simulation nomme la suite, l'image la dessine ; une suite inconnue ne montre rien | Règles et image avancent séparément | À confirmer |
 
 ## Ce que cette édition a inventé
 

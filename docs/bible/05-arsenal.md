@@ -119,7 +119,11 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 
 ## Apparence des armes
 
-340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. Chaque évolution a sa propre silhouette : 56 pièces rapportées, combinées en 180 assemblages, sans violet, réservé à Genesis (D100). Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. Chaque évolution a sa propre silhouette : 56 pièces rapportées, combinées en 240 assemblages (180 pour les soixante armes, 60 pour les vingt alternatives), sans violet, réservé à Genesis (D100). Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+
+Un skin d'arme va plus loin qu'une peinture : il change la matière de toute l'arme, y pose une bouche, un canon, un dos et deux flancs, et assortit traceurs, étincelles et douilles. Quarante skins, dix familles de quatre formes : Dragon, Vitrail, Glace, Corail, Orfèvre, Manga, Rouille vivante, Néon, Os, Astrolabe. Il se pose sur les 79 armes du catalogue, évoluées ou non ; W060, qui change de forme chaque jour, et les quatre armes secrètes gardent la leur. Il occupe la place de la peinture, ne donne aucun bonus et ne touche ni la silhouette du tir ni les couleurs de danger (D135, D136).
+
+Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139).
 
 ---
 
@@ -163,6 +167,8 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | 60 armes, 4 secrètes | fait | planches de l'arsenal, `tests/arsenal-apparence` |
 | 180 évolutions visibles | fait | `machines/evolve.js`, trois formes différentes par arme |
 | 340 peintures, motif et finition | fait | `machines/mats.js`, chaque peinture testée |
+| 40 skins, dix matières animées, pièces, traceurs et douilles | fait | `meta/skins.js`, `machines/skins.js`, `machines/skinmats.js` ; pose testée sur les 79 armes |
+| 20 alternatives : silhouettes, 60 évolutions, tirs, projectiles, suites | fait | `machines/alternates.js`, `fx/alternates.js`, testés |
 | 11 livrées et leurs ornements | fait | `machines/liveries.js`, Warden Black comprise |
 | 20 plateformes, modules en quatre états | fait | fumée du moteur, étincelles de l'alimentation, tôles qui tombent |
 | Modules de support (D64) | fait | `machines/supports.js`, ils bougent quand ils travaillent |
