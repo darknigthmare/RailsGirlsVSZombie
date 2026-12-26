@@ -52,7 +52,7 @@ export class Remote {
   }
   panel() {
     const s = this.session, g = s.game, other = s.host ? g?.second : g?.lead, wait = s.stalled > 0.4 ? t('coop.waiting') : s.state === 'sync' ? t('coop.sync') : '', ready = g && !running(g) && !this.over ? s.ready : [null, null], me = ready[s.seat], them = ready[1 - s.seat], note = wait || (me && !them ? t('coop.ready.me') : them && !me ? t(them === 'judge' ? 'coop.judge.them' : 'coop.ready.them', { name: other?.hero }) : me && them ? t('coop.ready.split') : '');
-    this.overlay.update(other, { link: s.rtt === null ? '' : t('coop.link', { ms: Math.round(s.rtt), n: s.lock?.delay ?? '–' }), note, visible: ['fight', 'shop'].includes(this.app.mode) });
+    this.overlay.update(other, { link: s.rtt === null ? '' : t('coop.link', { ms: Math.round(s.rtt), n: s.lock?.delay ?? '–' }), note, visible: ['fight', 'shop'].includes(this.app.mode) && this.app.ui.now?.id !== 'coop' });
   }
 
   // --- Ce que la séance annonce ------------------------------------------------------------------

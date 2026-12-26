@@ -9,7 +9,7 @@ import { DELAY } from '../../net/lockstep.js';
 
 const STEP = 1000 / 60, load = () => import('../../net/remote.js');
 const area = (p, k, label) => h`<textarea data-code="${k}" aria-label="${label}" spellcheck="false" autocomplete="off">${p[k] ?? ''}</textarea>`, keep = (ui, p) => { for (const n of ui.menu.querySelectorAll('[data-code]')) p[n.dataset.code] = n.value; const v = ui.menu.querySelector('[data-helper]'); if (v) p.helper = v.value; };
-const given = (p, title) => h`<section class="panel"><h2>${title}</h2>${p.code ? h`<textarea readonly data-mine aria-label="${t('coop.code')}">${p.code}</textarea><div class="row">${button('copy', t('coop.copy'), { cls: 'go', focus: true })}</div>` : h`<p class="note">${t(p.err ? 'coop.err.' + p.err : 'coop.making')}</p>`}</section>`;
+const given = (p, title) => h`<section class="panel"><h2>${title}</h2>${p.code ? h`<textarea readonly data-mine aria-label="${t('coop.code')}">${p.code}</textarea><div class="row">${button('copy', t('coop.copy'), { cls: 'go', focus: true })}</div>` : !p.err && h`<p class="note">${t('coop.making')}</p>`}</section>`;
 const status = p => h`<p id="coop-now" role="status" class="${p.err ? 'warn' : 'note'}">${p.err ? t('coop.err.' + p.err) : p.now ? t(p.now, p.with) : ''}</p>`;
 const delay = r => { const s = r?.session, v = s?.auto !== false ? 'auto' : String(s.lag); return h`<label class="field"><span class="name">${t('coop.delay')}<small>${t('coop.delay.x')}</small></span><select data-in="delay"><option value="auto">${t('coop.auto')}</option>${[2, 3, 4, 5, 6, 8, 10, 12, 15, DELAY.max].map(n => h`<option value="${n}" ${v === String(n) ? raw('selected') : ''}>${t('coop.steps', { n, ms: Math.round(n * STEP) })}</option>`)}</select></label>`; };
 export const coop = {
