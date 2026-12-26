@@ -147,7 +147,7 @@ Douze commerces : arsenal Vincent, garage Bruno, atelier Elena, pharmacie Alice,
 
 ## Festivals
 
-Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
+Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), change la musique de ces lieux, du cinéma et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
 
 ## État
 
@@ -160,5 +160,5 @@ Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Cha
 | Marcus lit les trains chaque matin | Fait : trois par matin, huit matins pour la grille | `src/data/elysium/trains.js` |
 | Rescapés qui améliorent les services | Fait | `src/meta/refuge.js` |
 | Décor des quatre festivals | Fait dans trois salles ; guirlandes dans huit | `src/ui/elysium/fetes.js` |
-| Musique propre à chaque festival | Absent | Voir [page 12](12-direction-artistique-audio.md) |
+| Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
 | Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

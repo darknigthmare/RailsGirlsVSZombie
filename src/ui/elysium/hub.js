@@ -16,6 +16,7 @@ import { L } from '../text.js';
 import { murmur } from '../said.js';
 
 export const hubs = { now: null };
+const FETED = new Set(['Q01', 'Q15', 'Q17', 'Q35']);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export class Hub {
   constructor(app, onExit) { this.app = app; this.p = app.profile; this.onExit = onExit; this.stack = []; this.cards = { ...VIEWS, ...SERVICES }; this.held = {}; }
@@ -52,7 +53,8 @@ export class Hub {
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
   voice(name, text) { murmur(this.app, name, text); }
-  sound(id) { this.place = id ?? null; this.app.sound?.scene?.(id ?? 'hub'); }
+  // Festival en cours : sa musique remplace celle des pièces décorées et de la vue d'ensemble ; les autres salles gardent la leur.
+  sound(id) { this.place = id ?? null; const fete = life.book(this.p).festival; this.app.sound?.scene?.(fete && (!id || FETED.has(id)) ? fete : id ?? 'hub'); }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 
   // --- Vues -------------------------------------------------------------------------------------------------------
@@ -69,7 +71,7 @@ export class Hub {
   async scene(kind, ...args) { if (this.busy) return; this.busy = true; try { const r = await SCENES[kind](this, new Play(this), ...args); this.busy = false; this.refresh(); if (this.stack.length) this.draw(true); else this.map(); return r; } finally { this.busy = false; } }
 
   // Décor de festival : guirlandes et lampions dans les salles communes.
-  party() { this.refresh(); this.depot.festival(FESTIVALS.find(f => f.id === life.book(this.p).festival)?.decor.colors ?? null); }
+  party() { this.refresh(); this.depot.festival(FESTIVALS.find(f => f.id === life.book(this.p).festival)?.decor.colors ?? null); this.sound(this.place); }
 
   // --- Entrées --------------------------------------------------------------------------------------------------------
   bind() {
