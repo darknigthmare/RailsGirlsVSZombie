@@ -219,7 +219,7 @@ Le profil de protection est invisible et indépendant du costume. On peut porter
 
 Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation : 2 crédits par point.
 
-**Usure visuelle** : cinq états, de la poussière à la plaque fendue. Désactivable, remise à neuf gratuite hors mission. Elle ne découvre jamais le corps.
+**Usure visuelle** : cinq états, de la poussière à la plaque fendue, selon les coups reçus et l'état de l'armure. Désactivable, remise à neuf gratuite hors mission. C'est une peinture : elle ne découvre jamais le corps, ne retire aucune pièce et ne dépend pas du niveau de tenue ([D201](17-decisions.md)).
 
 ## Dressing et studio photo
 

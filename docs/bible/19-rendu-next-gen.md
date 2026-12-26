@@ -198,7 +198,7 @@ Quand le budget déborde, on réduit dans cet ordre : foule lointaine, nuages, e
 
 ## Confort
 
-« Effets météo réduits » allège pluie, neige et brume à l'écran sans changer la règle de jeu, et un contour d'ennemi reste disponible par tous les temps. Éclairs soumis à « flashs réduits ». Gouttes et givre sur l'écran désactivables. Aucun de ces réglages ne baisse les récompenses.
+« Effets météo réduits » allège pluie, neige et brume à l'écran sans changer la règle de jeu, et un contour d'ennemi reste disponible par tous les temps. Éclairs soumis à « flashs réduits ». Gouttes et givre sur l'écran désactivables à part ([D202](17-decisions.md)). Aucun de ces réglages ne baisse les récompenses.
 
 ## La preuve : une rue, une minute
 

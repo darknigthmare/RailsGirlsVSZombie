@@ -255,7 +255,9 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 
 **Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
 
-**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
+**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours. Un module abîmé s'affiche pendant le combat, un module intact non.
+
+**Secondaires** : une sur les plateformes légères (T003, T004, T010, T012, T013, T016), trois sur T018, deux sur toutes les autres, T006 comprise ([D192](17-decisions.md)).
 
 **Dix postes de pilotage** : selle, harnais, accoudoirs, marchepied, cerceau, pupitre, périscope, cuirasse, exo-bras, holographique. Chaque plateforme a le sien ; il tourne avec la tourelle et se règle à la taille de la pilote. Elle reste debout : la selle est un appui assis-debout (D101). Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
 
