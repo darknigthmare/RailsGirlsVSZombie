@@ -3,7 +3,7 @@
 import { bible } from '../../sim/core.js';
 import { RECIPES } from '../../data/costumes.js';
 import { MATURE, MATURE_ONLY } from '../../data/mature.js';
-import { CLOTH, COVERAGE } from './couverture.js';
+import { CLOTH, COVERAGE, HEART } from './couverture.js';
 
 // Les 24 emplacements du chapitre 10, dans son ordre. L'ordre fait partie des codes déjà partagés : ne rien déplacer.
 export const SLOTS = 'tete cheveux lunettes masque oreilles collier sousHaut haut veste torse epauleG epauleD brasG brasD gants ceinture sousBas bas jupe cuisses jambes chaussures dos deco'.split(' ');
@@ -46,9 +46,13 @@ export const refusals = () => Object.fromEntries([...new Set(ZONES.flatMap(z => 
 // --- Ce qui est couvert ----------------------------------------------------------------------------------
 // Six zones de douze points du corps : buste, ventre, dos, bassin, cuisses, jambes. La table dit, pour chaque coupe et chaque niveau, quels points sont sous l'étoffe ; elle vient des vrais patrons (tools/data/couverture.mjs).
 export const COVERING = ['sousHaut', 'haut', 'veste', 'torse', 'sousBas', 'bas', 'jupe']; // l'étoffe qui habille : c'est elle qui dit si une tenue composée relève du contenu adulte
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', table = new Map(COVERAGE.trim().split('\n').filter(l => l).map(l => { const [cut, ...m] = l.split('|'), v = m.map(s => Array.from({ length: 6 }, (_, z) => B64.indexOf(s[z * 2]) * 64 + B64.indexOf(s[z * 2 + 1]))); return [cut, [v[0], v[1] ?? v[0], v[2] ?? v[1] ?? v[0]]]; }));
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', table = new Map(COVERAGE.trim().split('\n').filter(l => l).map(l => { const [cut, ...m] = l.split('#')[0].split('|'), v = m.map(s => Array.from({ length: 6 }, (_, z) => B64.indexOf(s[z * 2]) * 64 + B64.indexOf(s[z * 2 + 1]))); return [cut, [v[0], v[1] ?? v[0], v[2] ?? v[1] ?? v[0]]]; }));
 const bits = n => { let c = 0; while (n) { n &= n - 1; c++; } return c; };
 export function coverage(pieces, level) { const m = [0, 0, 0, 0, 0, 0]; for (const a of pieces) { const v = a.on.includes(String(level)) && !a.text.includes('resille') && table.get(a.cut)?.[level - 1]; if (v) for (let z = 0; z < 6; z++) m[z] |= v[z]; } return m.map(bits); }
+// Pointe du buste et entrejambe : une étoffe assemblée couvre au moins tous les points que chacune des tenues existantes couvre à ce niveau. Sans body ni soutien-gorge choisi, la sous-couche ajoutée d'office s'en charge.
+const hearts = HEART.trim().split('\n').map(s => Array.from(s, c => B64.indexOf(c))), tight = new Map(COVERAGE.trim().split('\n').filter(l => l.includes('#')).map(l => { const [a, b] = l.split('#'), k = b.split(','); return [a.split('|')[0], [0, 1, 2].map(i => hearts[Number(k[Math.min(i, k.length - 1)]) - 1])]; })), HELD = ['body', 'soutif'];
+const heart = (pieces, level) => { const on = pieces.filter(a => a.on.includes(String(level))); if (!on.some(a => HELD.includes(a.kind))) return null; const m = hearts[0].map(() => 0); for (const a of on) tight.get(a.cut)?.[level - 1]?.forEach((n, i) => { m[i] |= n; }); return m; }; let cores;
+const coreOf = level => (cores ??= [1, 2, 3].map(l => IDS.map(id => heart(SOURCES[id].pieces, l)).filter(m => m).reduce((a, m) => a.map((n, i) => n & m[i]), hearts[0].map(() => 63))))[level - 1];
 export const adult = id => MATURE.includes(bible.costumes[id]?.collection) || MATURE_ONLY.includes(id);
 const less = (a, b) => a.every((n, i) => n <= b[i]); let floors; // les tenues existantes les moins couvrantes, à chaque niveau, ordinaires puis adultes
 export const floorsOf = (mature, level) => (floors ??= [false, true].map(m => [1, 2, 3].map(l => { const all = IDS.filter(id => m || !adult(id)).map(id => coverage(SOURCES[id].pieces, l)); return all.filter((a, i) => !all.some((b, j) => less(b, a) && (!less(a, b) || j < i))); })))[mature ? 1 : 0][level - 1];
@@ -91,6 +95,7 @@ export function check(c) {
   for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) if (all[i].from !== all[j].from && together(all[i], all[j]) && !goes(all[i].kind, all[j].kind)) return { why: 'clash', a: all[j].kind, b: all[i].kind };
   // Hors contenu adulte, un vrai vêtement en bas à tous les niveaux et un vrai haut au niveau Glamour : des collants sous un haut court ne font pas une tenue (même lecture que tests/ui-adulte.test.mjs).
   if (!grown(c)) for (const l of [1, 2, 3]) { const on = all.filter(x => x.on.includes(String(l))); if (!on.some(x => LEGS.has(x.kind))) return { why: 'bare', zone: 3, level: l }; if (l === 1 && !on.some(x => TORSO.has(x.kind) || x.kind === 'top' && !strip(x.text))) return { why: 'bare', zone: 0, level: l }; }
+  for (const l of [1, 2, 3]) { const h = heart(all, l); if (h && coreOf(l).some((n, i) => n & ~h[i])) return { why: 'bare', zone: 0, level: l }; }
   // Jamais moins couvrante, zone par zone, qu'une au moins des tenues existantes de même classe, au même niveau.
   const m = grown(c); for (const l of [1, 2, 3]) { const v = coverage(all, l), f = floorsOf(m, l); if (f.some(e => less(e, v))) continue; const gap = e => e.reduce((n, x, z) => n + Math.max(0, x - v[z]), 0), near = f.reduce((a, b) => (gap(b) < gap(a) ? b : a)).map((n, z) => n - v[z]); return { why: 'bare', zone: near.indexOf(Math.max(...near)), level: l }; }
   return null;

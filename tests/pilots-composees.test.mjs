@@ -8,7 +8,7 @@ import { PIECES } from '../src/render/pilots/pieces.js';
 import { baseBody } from '../src/render/pilots/body.js';
 import { HEROES } from '../src/render/pilots/heroes.js';
 
-const ids = Object.keys(SOURCES), heroes = Object.keys(HEROES); let seed = 7; const roll = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
+const ids = Object.keys(SOURCES), heroes = Object.keys(HEROES); let seed = Number(process.env.GRAINE ?? 7); const roll = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
 const distinct = Object.fromEntries(SLOTS.map(s => { const m = new Map(); for (const id of ids) { const l = piecesAt(id, s); if (l.length) { const k = l.map(a => a.cut + a.on).join() + adult(id); if (!m.has(k)) m.set(k, id); } } return [s, [...m.values()]]; }));
 const whole = Object.fromEntries([false, true].map(m => [m, [1, 2, 3].map(l => ids.filter(id => m || !adult(id)).map(id => coverage(SOURCES[id].pieces, l)))]));
 // Relecture indépendante de check() : une tenue existante, de même classe, est au plus aussi couvrante sur les six zones ; aucune paire interdite ; pièces entières.
@@ -45,11 +45,15 @@ test('compositions longues : 3 000 suites de poses au hasard, matières comprise
   } assert.ok(lengths.size > 8);
 });
 
-test('sur les vrais patrons : 40 tenues composées, quatre niveaux, buste et entrejambe toujours sous une étoffe opaque', () => {
+test('sur les vrais patrons : 40 tenues composées (TENUES=200 et GRAINE=n pour un essai plus long), quatre niveaux, buste et entrejambe toujours sous une étoffe opaque', () => {
   const trunk = baseBody()[0], N = trunk.pos.length / 3, zones = [], torso = []; let apex = [0, 0, -1]; for (let v = 0; v < N; v++) { const [x, y, z] = trunk.pos.slice(v * 3, v * 3 + 3); if (x > 0.03 && x < 0.11 && y > 1.18 && y < 1.29 && z > apex[2]) apex = [x, y, z]; }
   for (let v = 0; v < N; v++) { const [x, y, z] = trunk.pos.slice(v * 3, v * 3 + 3), ax = Math.abs(x); if (z > 0 && Math.hypot(ax - apex[0], y - apex[1]) < 0.026 || ax < (z > -0.04 ? 0.022 : 0.009) && y > 0.797 && y < 0.872) zones.push(v); if (ax < 0.12 && y > 0.86 && y < 1.33) torso.push(v); }
-  for (let i = 0; i < 40; i++) { let c = open(ids[roll(300)]); for (let k = 0; k < 10; k++) { const s = SLOTS[roll(24)], r = swap(c, s, distinct[s][roll(distinct[s].length)]); if (!r.no) c = r.c; } const id = idOf(c); if (!isComposed(id)) continue;
+  const total = Number(process.env.TENUES ?? 40); for (let i = 0; i < total; i++) { let c = open(ids[roll(300)]); for (let k = 0; k < 10; k++) { const s = SLOTS[roll(24)], r = swap(c, s, distinct[s][roll(distinct[s].length)]); if (!r.no) c = r.c; } const id = idOf(c); if (!isComposed(id)) continue;
     for (let level = 0; level < 4; level++) { const t = tailorFor(id, level, heroes[i % 20]), cover = new Uint8Array(N); assert.equal(t.shells.filter(s => s.mat === 0 && s.layer > 0).length, 0, id); for (const s of t.shells) if (s.i === 0 && s.m.length === N) for (let v = 0; v < N; v++) if (s.m[v] < 0) cover[v] = 1; for (const v of zones) assert.ok(cover[v], `${id} niveau ${level}`); if (level === 0) assert.ok(torso.filter(v => !cover[v]).length < torso.length * 0.02, `${id} : Tactical découvre le buste`); } }
+});
+
+test('encolure plongeante sans la veste qui la complétait : refusée, le buste resterait moins couvert que sur toute tenue d’origine', () => {
+  const id = 'T1.AO4IBQCPBwAmCgA6DABKDQBKEAAmEf__EwAf'; assert.deepEqual(check(open(id)), { why: 'bare', zone: 0, level: 1 }); assert.equal(composed(id), null); for (const s of ids) assert.equal(check({ base: s, swaps: { gants: ids.find(o => o !== s && piecesAt(o, 'gants').length) }, mats: {} })?.why === 'bare', false, s);
 });
 
 test('refus : une identité trafiquée, coupée en deux ou trop découverte n’habille personne', () => {
