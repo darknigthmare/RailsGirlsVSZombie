@@ -44,14 +44,14 @@ L'écran appartient à la horde. L'interface se tient sur les bords, et tout ce 
 
 ### Inventaire
 
-Le jeu compte 52 écrans distincts, et une quarantaine d'onglets à l'intérieur. Le chiffre de 60 de la V0.8 est abandonné ([D94](17-decisions.md)).
+Le jeu compte 54 écrans distincts, et une quarantaine d'onglets à l'intérieur. Le chiffre de 60 de la V0.8 est abandonné ([D94](17-decisions.md)).
 
 | Groupe | Nombre | Identifiants |
 |---|---:|---|
 | Démarrage et système | 7 | `first`, `adult`, `title`, `menu`, `save`, `options`, `pause` |
-| Missions | 7 | `campaign`, `briefing`, `dialogue`, `ending`, `modes`, `loadout`, `result` |
+| Missions | 8 | `campaign`, `briefing`, `dialogue`, `ending`, `modes`, `loadout`, `result`, `coop` |
 | Partie | 5 | combat (interface de tir), `report`, `card`, `shop`, `deck` |
-| Collections et style | 7 | `codex`, `garage`, `records`, `market`, `wardrobe`, `photo`, `keepsake` |
+| Collections et style | 8 | `codex`, `garage`, `records`, `market`, `wardrobe`, `creator`, `photo`, `keepsake` |
 | Elysium | 26 | la visite, et 25 panneaux : chambres, rencontres, albums, boutiques, services, dossiers, mini-jeux |
 
 ### La boutique

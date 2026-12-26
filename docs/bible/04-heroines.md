@@ -322,7 +322,13 @@ Aeternum l'a construite pour parler au Collectif. Elle s'est réveillée dans le
 
 Huit gabarits adultes sans effet en jeu : MOR01 athlétique (Morgan, Carmen, Yuki), MOR02 élancée (Akira, Jillian, Bianca), MOR03 pulpeuse (Elena, Rebecca, Scarlet), MOR04 musclée (Raven, Sasha, Roxanne), MOR05 petite adulte (Luna, Mei), MOR06 grande (Victoria, Freya), MOR07 équilibrée (Ashley, Nyx, Iris), MOR08 synthétique (Aurora).
 
-Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 56 curseurs et 10 couleurs ([D129](17-decisions.md)) : proportions 5, silhouette 7, visage 9, nez 5, bouche 7, yeux 13, sourcils 6, maquillage 2, cheveux 2. Ils sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 25 ans. Le moteur est fait (`src/render/pilots/creator.js`), l'écran reste à faire.
+Le créateur propose trois modes : héroïne d'origine, héroïne retouchée, nouvelle recrue. 56 curseurs et 10 couleurs ([D129](17-decisions.md)) : proportions 5, silhouette 7, visage 9, nez 5, bouche 7, yeux 13, sourcils 6, maquillage 2, cheveux 2. Ils sont bornés pour qu'aucune combinaison ne produise une apparence mineure ; l'âge d'une recrue commence à 25 ans. Le modèle est dans `src/render/pilots/creator.js`, l'écran dans `src/ui/screens/creator.js`.
+
+- **D'origine** : l'héroïne telle quelle. Les réglages sont gardés à côté, pour comparer.
+- **Retouchée** : la même, avec ses curseurs et ses couleurs.
+- **Nouvelle recrue** : une autre combattante prend sa place, avec un nom et un âge de 25 à 60 ans. Elle garde l'équipement, les répliques et l'histoire de l'héroïne : une recrue n'est pas une vingt et unième pilote.
+
+Trois niveaux de détail montrent 18, 47 ou 66 réglages. L'écran garde vingt apparences et les échange par un code court. Un code incomplet, modifié ou forgé est refusé en entier. L'apparence se voit au dressing, au studio photo, à Elysium et en jeu. Aucune règle ne la lit.
 
 ## Progression
 
@@ -353,5 +359,5 @@ Hors combat, une réplique s'affiche toujours en toutes lettres : présentation 
 | 270 répliques par pilote, en français et en anglais | Écrites et jouées en texte | `src/data/voices`, `tests/voix.test.mjs` |
 | Voix enregistrées | Impossible sans comédiennes | Un murmure synthétique tient la place ; la voix du navigateur est une option, coupée par défaut |
 | Variantes, plafond de +10 %, prestige | Fait | `tests/meta-*.test.mjs` |
-| Créateur : trois modes, 173 paramètres, recrue de 21 ans et plus | Absent | Suivi avec les modèles des pilotes |
+| Créateur : trois modes, 66 réglages, recrue de 25 ans et plus | Fait | `tests/ui-createur.test.mjs` ; les 173 paramètres sont abandonnés ([D129](17-decisions.md)) |
 | Poids égal des kits à ±5 points | À mesurer avec de vrais joueurs | La simulation seule ne suffit pas |
