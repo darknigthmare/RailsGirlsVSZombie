@@ -31,6 +31,9 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Répliques | 270 par héroïne et par langue, en texte avec un murmure synthétique. Aucune voix enregistrée | prototype |
 | Options et accessibilité | Français et anglais, commandes à redéfinir, trois palettes de couleurs, gore, tenue, mouvement, texte | prototype |
 | Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |
+| Équipement au combat | Modules, charges d'esquive, arme rangée, réserve du GEN10, boutons tactiles selon l'équipement. Décisions D188 à D192 à confirmer | prototype |
+| Usure de la tenue | Cinq états, de la poussière à la plaque fendue, sans jamais découvrir la peau | prototype |
+| Boss à deux | Une cible de plus par équipière ; essayé seulement par des robots | prototype |
 
 ### Équilibre des héroïnes
 
