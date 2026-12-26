@@ -63,20 +63,20 @@ export function send(s, aim, w, shot, more = {}) {
     shot, aimed: to, onHit: crash, onEnd: detonate, ...more, ...tip });
   return { end: { x: to.x, y: to.y, z: to.z }, hit: false, launched: true, projectile: p };
 }
-function lob(s, aim, w, shot, more = {}) {
+export function lob(s, aim, w, shot, more = {}) {
   const from = muzzle(s, shot), g = w.g ?? 22; let to = more.to ?? aimPoint(s, aim, 45); const tip = fused(s, w, to, more.step), high = s.phase === 'boss' && to.foe?.y > 1 ? to.y : 0.1; const T = s.grand ? Math.min(2.4, 0.5 + Math.hypot(to.x - from.x, to.z - from.z) / 48) : Math.min(w.flight ?? 1.1, 0.35 + Math.hypot(to.x - from.x, to.z - from.z) / 24); to = lead(s, to, T);
   const p = s.launch({ x: from.x, y: from.y + 0.3, z: from.z - 0.4, vx: (to.x - from.x) / T, vy: (high - from.y) / T + g * T / 2, vz: (to.z - from.z + 0.4) / T, g, r: w.size ?? 0.2, blast: w.radius,
     damage: w.damage * (shot.power ?? 1) * (w.share ?? 1), element: w.element, source: src(shot), weapon: w, kind: w.visual.shape, life: T + 1, splash: 1, shot, onHit: (s, p, f,
     h) => (p.vy < 0 ? crash(s, p, f, h) : (p.struck.pop(), true)), onEnd: detonate, ...more, ...tip });
-  s.emit('lob', { x: to.x, z: to.z, r: w.radius, seconds: T, element: w.element, projectile: p }); for (const run of w.departure ?? []) run(s, { x: to.x, z: to.z, T, w, p });
+  if (!w.hush) s.emit('lob', { x: to.x, z: to.z, r: w.radius, seconds: T, element: w.element, projectile: p }); for (const run of w.departure ?? []) run(s, { x: to.x, z: to.z, T, w, p });
   return { end: { x: to.x, y: 0.05, z: to.z }, hit: false, launched: true, projectile: p };
 }
 
 // --- Formes continues ---------------------------------------------------------------------------
 // Tous les corps dans un cône partant de la plateforme.
-function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0 } = {}) {
+export function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0 } = {}) {
   const own = reach; if (s.phase === 'boss') reach = Math.max(reach, ARENA);
-  const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot), aimed = w.kind === 'cone' && !aside && src(shot) === 'main' ? shown(s, aim) : null; let count = 0;
+  const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot), aimed = (w.kind === 'cone' || w.seeks) && !aside && src(shot) === 'main' ? shown(s, aim) : null; let count = 0;
   for (const f of [...s.foes]) {
     if (f.hp <= 0 || f.untouchable) continue; const dx = f.x - from.x, dz = f.z - from.z, l = Math.hypot(dx, dz); if (l > reach + f.r) continue;
     const cos = (dx * d.x + dz * d.z) / (l * flat || 1), open = angle + Math.atan2(f.r, l); if (cos < Math.cos(open)) continue; const y = from.y + d.y / flat * l;
@@ -90,7 +90,7 @@ function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside 
   return { end: along(from, d, reach), hit: count > 0, reach, angle, targets: count, dir: d };
 }
 // Faisceau : rayon précis au centre, tube large autour. sweep : écart en radians.
-function ray(s, aim, w, shot, k = 1, sweep = 0) {
+export function ray(s, aim, w, shot, k = 1, sweep = 0) {
   const a = sweep ? { o: aim.o, d: turn(aim.d, sweep) } : aim, power = k * ramp(s, w, shot), r = s.hitscan(a, w, opt(w, shot, power)); if (!w.width) return { ...r, width: 0.08 };
   const main = s.trace(a.o, a.d)?.foe, L = Math.hypot(r.end.x - a.o.x, r.end.z - a.o.z) + (w.pierce ? 20 : 1.5), flat = Math.hypot(a.d.x, a.d.z) || 1, ux = a.d.x / flat, uz = a.d.z / flat; let hit = r.hit;
   for (const f of [...s.foes]) { if (f === main || f.hp <= 0 || f.untouchable) continue; const dx = f.x - a.o.x, dz = f.z - a.o.z, t = dx * ux + dz * uz;
@@ -98,7 +98,7 @@ function ray(s, aim, w, shot, k = 1, sweep = 0) {
   return { ...r, hit, width: w.width };
 }
 // Pendant l'assaut, une arme qui cherche seule sa cible frappe la pièce que l'on vise vraiment : pied, racine, émetteur.
-const shown = (s, aim) => { const h = s.phase === 'boss' ? s.trace(aim.o, aim.d) : null; return h && (h.zone === 'prop' ? !h.foe.wall : h.foe.boss || h.foe.annexe) ? h : null; };
+export const shown = (s, aim) => { const h = s.phase === 'boss' ? s.trace(aim.o, aim.d) : null; return h && (h.zone === 'prop' ? !h.foe.wall : h.foe.boss || h.foe.annexe) ? h : null; };
 // Verrouillage souple : la cible la plus proche du réticule, en angle.
 function lock(s, { o, d }, reach, open) {
   let best = null, score = Math.cos(open); for (const f of s.foes) { if (f.hp <= 0 || f.untouchable) continue; const m = middle(f), l = Math.hypot(m.x - o.x, m.y - o.y, m.z - o.z);
@@ -175,7 +175,7 @@ export const FIRE = {
       return { end: middle(f), hit: true, arcs, ends: arcs.map(a => a.b) };
   },
   // Lance : le premier appel charge, l'effet ARSENAL relâche (releaseLance). Une secondaire tire toujours à pleine charge.
-  lance(s, aim, w, shot) { if (src(shot) !== 'main') return pierceAll(s, aim, w, shot, { most: 8 }); const g = s.gun; if (!g.lance) { g.lance = { t: 0, power: shot.power ?? 1 };
+  lance(s, aim, w, shot) { if (src(shot) !== 'main') return pierceAll(s, aim, w, shot, { most: w.most ?? 8 }); const g = s.gun; if (!g.lance) { g.lance = { t: 0, power: shot.power ?? 1 };
     s.emit('chargeStart', { weapon: w.id }); } return { end: aimPoint(s, aim), hit: false, charging: Math.min(1, g.lance.t / w.full) }; },
   rail(s, aim, w, shot) { const r = pierceAll(s, aim, w, shot, { most: 16, through: w.through }); r.width = 0.12; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s, shot) }); return r; },
   // Maillet géant : tombe du ciel sur le réticule.
@@ -205,6 +205,6 @@ function hop(s, p, f, h) {
 export function releaseLance(s, aim) {
   const g = s.gun, w = s.base, q = g.lance.t / w.full, shot = { power: g.lance.power * (w.over && g.lance.t >= 2 ? w.over : q >= (w.snap ?? 1) ? 1 : Math.max(0.25, q)) },
     full = g.lance.t >= 2 && w.over; g.lance = null;
-  const r = pierceAll(s, aim, w, shot, { most: 14 }); r.width = full ? 0.35 : 0.14; if (r.hit) s.stats.hits++; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s) });
+  const r = pierceAll(s, aim, w, shot, { most: w.most ?? 14 }); r.width = full ? 0.35 : 0.14; if (r.hit) s.stats.hits++; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s) });
     s.emit('fire', { ...r, weapon: s.weapon, kind: w.kind, released: Math.min(1, q), power: shot.power });
 }

@@ -137,10 +137,10 @@ Vingt armes de plus, une par héroïne ([D140](17-decisions.md)). Chacune descen
 | W112 | Blood Rose | 78/42/90 | Des épines marquent ; tirer sur une marque les fait toutes éclore | Full Bloom : éclosion +50 % | Briar : une marque ralentit | Nectar : mort par éclosion = balle rendue |
 | W113 | Rail Layer | 76/32/70 | Quatre mines en ligne, déclenchées dans l'ordre | Long Track : six mines | Derailment : étourdit | Recall Notice : ligne intacte = tir rendu |
 | W114 | Valkyrie Spear | 72/38/85 | Lance de glace qui revient et frappe deux fois | Ragnarok : retour +60 % | Rime Trail : laisse une traînée de givre | Ever Hand : lance rattrapée = −12 de chaleur |
-| W115 | Sandstorm | 62/48/60 | Nuage de grenaille qui ralentit et repousse | Glass Storm : deux morsures de plus | Dust Devil : aveugle et pousse plus fort | Mirage : avale les tirs ennemis |
+| W115 | Sandstorm | 62/48/60 | Nuage de grenaille qui ralentit et repousse | Glass Storm : une morsure de plus | Dust Devil : aveugle et pousse plus fort | Mirage : avale les tirs ennemis |
 | W116 | Sample Collector | 60/62/85 | Seringues : chaque piqûre ajoute 3 % de dégâts contre l'espèce, 30 % au plus | Full Spectrum : jusqu'à 55 % | Sedative : endort le pas | Field Notes : élite tuée = échantillon |
 | W117 | Air Strike | 84/20/75 | Désigne une ligne ; un passage l'arrose | Second Pass : un passage de retour | Low Flight : le souffle étourdit et repousse | Supply Drop : 4 morts en un passage = 30 crédits |
-| W118 | Thousand Blades | 76/45/88 | Cinq lames en éventail qui pivotent dans l'air vers le réticule | Thousand Cuts : deux lames de plus | Mirror Step : chaque lame choisit sa cible | Silk Thread : volée perdue = tir rendu |
+| W118 | Thousand Blades | 76/45/88 | Cinq lames en éventail qui pivotent dans l'air vers le réticule | Thousand Cuts : deux lames de plus | Mirror Step : chaque lame choisit sa cible | Silk Thread : 5 lames perdues = tir rendu |
 | W119 | Wall of Sound | 72/33/60 | Mur de son qui avance, traverse tout et repousse | Distortion : plaques ×2,5 | Feedback : le mur revient | Noise Gate : arrête les projectiles |
 | W120 | Prism | 74/60/90 | Rayon qui pose des cristaux et se sépare sur chacun | Rainbow : cinq cristaux | Refraction : les éclats ralentissent | Solar Cell : chaque cristal refroidit l'arme |
 

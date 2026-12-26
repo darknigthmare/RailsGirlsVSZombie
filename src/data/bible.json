@@ -2931,7 +2931,7 @@
     {
      "id": "W115-E01",
      "name": "Glass Storm",
-     "text": "deux morsures de plus"
+     "text": "une morsure de plus"
     },
     {
      "id": "W115-E02",
@@ -3034,7 +3034,7 @@
     {
      "id": "W118-E03",
      "name": "Silk Thread",
-     "text": "volée perdue = tir rendu"
+     "text": "5 lames perdues = tir rendu"
     }
    ],
    "base": "W022",

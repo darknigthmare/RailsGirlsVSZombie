@@ -4,6 +4,7 @@
 //   touch (à l'impact), after (après l'explosion), shot (après le tir), frozen (au gel). area : arme de zone ou de contrôle, −20 % de dégâts nominaux.
 //   effect : effet permanent de l'arme en main (l'identité qui n'est pas dans le tir lui-même).
 import { ELEMENT_COLORS } from '../elements.js';
+import { ALTERNATES } from './alternates.js';
 import { blast, burn, chain, closest, distract, interceptAt, isArmored, isMutant, later, lay, lift, middle, mine, near, stagger, suppress } from './tools.js';
 
 const v = (shape, color, more = {}) => ({ shape, color, ...more });
@@ -100,6 +101,7 @@ export const TABLE = {
   W059: { kind: 'rail', style: 'rail', reach: 160, visual: v('rail', 0x9fd0ff, { width: 0.12 }), effect: { stats: { plateDamage: 1 } } },
   W060: { kind: 'bullet', style: 'balle', visual: v('tracer', 0xffffff) }
 };
+Object.assign(TABLE, ALTERNATES);
 // Project Omega : une forme par jour. Chacune garde les 400 DPS nominaux de l'arme et son propre rythme.
 export const OMEGA_FORMS = [
   { form: 'Essaim', rate: 80, kind: 'bullet', style: 'balle', push: 0.03, visual: v('tracer', 0xffffff, { width: 0.05, length: 4 }) },

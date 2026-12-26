@@ -97,10 +97,10 @@ W111|Three waves in a fan, +30% on the beat|+60% on the beat~on the beat, pushes
 W112|Thorns mark; shooting a mark makes them all bloom|bloom +50%~a mark slows~kill by bloom = round back
 W113|Four mines in a row, set off in order|six mines~stuns~untouched row = shot back
 W114|An ice spear that returns and strikes twice|return +60%~leaves a trail of frost~spear caught = −12 heat
-W115|A cloud of shot that slows and pushes back|two more bites~blinds and pushes harder~swallows enemy shots
+W115|A cloud of shot that slows and pushes back|one more bite~blinds and pushes harder~swallows enemy shots
 W116|Syringes: each dose adds 3% damage against that species, 30% at most|up to 55%~drowsy steps~elite killed = sample
 W117|Marks a line; a flyby rakes it|a return pass~the blast stuns and pushes back~4 kills in one pass = 30 credits
-W118|Five blades in a fan that turn in mid-air towards the reticle|two more blades~each blade picks its own target~wasted volley = shot back
+W118|Five blades in a fan that turn in mid-air towards the reticle|two more blades~each blade picks its own target~5 blades lost = shot back
 W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
 W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
 `;

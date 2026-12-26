@@ -40,7 +40,7 @@ export class Siege {
     if (c.scale) this.grand = new Grand(this);
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
     this.modules = { power: 0, cooling: 0 }; this.cards = {}; this.offers = []; this.stalls = []; this.rerolls = 0;
-    this.foes = []; this.allies = []; this.props = []; this.shotsInFlight = []; this.projectiles = []; this.zones = []; this.telegraphs = []; this.drones = []; this.invaders = []; this.timed = []; this.found = []; this.events = []; this.waves = []; this.queue = [];
+    this.foes = []; this.allies = []; this.props = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.drones = []; this.invaders = []; this.timed = []; this.found = []; this.events = []; this.waves = []; this.queue = [];
     this.stats = { shots: 0, hits: 0, heads: 0, kills: 0, limbs: 0, damage: 0, elites: 0, reactions: 0, bestCombo: 0, killsBy: {} };
     this.combo = 0; this.comboTime = 0; this.streak = 0; this.energy = 0; this.duo = 0; this.duoUsed = false; this.duoLeft = 0; this.superCharge = 0; this.super = null; this.signature = 0; this.active = { cooldown: 0, left: 0 };
     this.pilot = { track: 0, u: 0, v: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100, max: 100, still: 0, travelled: 0 };
@@ -109,7 +109,7 @@ export class Siege {
     this.emit('day', { day: this.day, weather: this.weather, event: this.dayEvent });
     this.grand?.start(); this.map.start?.(this); DAY_EVENTS[this.dayEvent]?.start?.(this); this.fx.run('dayStart');
   }
-  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
+  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
   endDay() {
     // L'impulsion abat les survivants ; ils ne rapportent rien.
     this.emit('pulse'); this.clearField(); DAY_EVENTS[this.dayEvent]?.end?.(this); this.map.end?.(this);
