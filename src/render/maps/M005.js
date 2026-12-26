@@ -29,7 +29,7 @@ const FLOOR = /* glsl */`
 `;
 
 // Cour : crevasses d'émeute, dalles soulevées devant la grille, traces du fourgon.
-const YARD = crevices({ f: 0.15, w: 0.014 }) + shards('smoothstep(4.4,3.,length((vW.xz-vec2(4.8,-15.))*vec2(1.,1.4))+n2(vW.xz*1.1)*1.4)', { size: 0.85, gap: 0.09, vary: 0.4, tilt: 0.14 }) + ruts('vW.x+4.6-sin(vW.z*.11)*2.4', { gauge: 0.92, w: 0.2, dark: [0.35, 0.33, 0.3], deep: 0.01, mask: 'step(vW.z,-6.5)' });
+const YARD = 'diffuseColor.rgb*=1.55;' + crevices({ f: 0.15, w: 0.014 }) + shards('smoothstep(4.4,3.,length((vW.xz-vec2(4.8,-15.))*vec2(1.,1.4))+n2(vW.xz*1.1)*1.4)', { size: 0.85, gap: 0.09, vary: 0.4, tilt: 0.14 }) + ruts('vW.x+4.6-sin(vW.z*.11)*2.4', { gauge: 0.92, w: 0.2, dark: [0.35, 0.33, 0.3], deep: 0.01, mask: 'step(vW.z,-6.5)' });
 
 function tower(k, M, wall, h, light) {
   // Mirador : fût octogonal, cabine vitrée en porte-à-faux, coursive, toit, antenne.
@@ -47,8 +47,8 @@ function block(k, s, M, wall, bars, inside, L, doors, R) {
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 7219, ground: { surface: FLOOR + YARD + floorRelief('M005'), color: 0xffffff, crack: 0.6, key: 'prison', size: 200 } });
-    const { M, R, k, s, states: [neat, worn, ruin] } = this, wall = tiled(0x7c786c, 0.8, 0.4, { offset: 0.5, seam: 0.016, line: 0x3a3833, bands: [[0, 1.5, 0x4c4a3c]], vary: 0.1, lost: 0.05, roughness: 0.9 }), big = tiled(0x6f6c62, 3, 2.2, { seam: 0.04, line: 0x2c2a26, vary: 0.14, lost: 0.04, roughness: 0.92 }, { emissive: washers([1.5, 0.95, 0.42], { step: 7.6, y0: 7.6, reach: 7, k: 1.25 }), color: WALLS }), gate = pbr({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.7 }, { grime: 0.5 }), roof = ribbed(0x3b3d3c, 0.4);
+    super(ctx, { seed: 7219, ground: { surface: FLOOR + YARD + floorRelief('M005'), color: 0xffffff, crack: 0.6, puddles: 0.4, key: 'prison', size: 200 } });
+    const { M, R, k, s, states: [neat, worn, ruin] } = this, wall = tiled(0x7c786c, 0.8, 0.4, { offset: 0.5, seam: 0.016, line: 0x3a3833, bands: [[0, 1.5, 0x4c4a3c]], vary: 0.1, lost: 0.05, roughness: 0.9 }), big = tiled(0x6f6c62, 3, 2.2, { seam: 0.04, line: 0x2c2a26, vary: 0.14, lost: 0.04, roughness: 0.92 }, { emissive: washers([1.5, 0.95, 0.42], { step: 7.6, y0: 7.6, reach: 8, k: 5.5, all: true }), color: WALLS }), gate = pbr({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.7 }, { grime: 0.5 }), roof = ribbed(0x3b3d3c, 0.4);
     this.beam = glow(0xffd877, 11); this.beamC = this.beam.color.clone(); this.lampM = glow(0xffc65c, 7); const red = glow(0xff2a18, 6), inside = [new T.MeshBasicMaterial({ color: 0x050505 }), glow(0xffb45c, 0.16)];
     this.sky = { cityColor: [0.32, 0.24, 0.1], city: 0.5, fog: 1.05, light: 0.85, fogSun: 0.8, look: { shadow: [0.92, 0.98, 1.08], light: [1.1, 1.02, 0.86], sat: 1.04 }, shadow: 34 }; this.view = { shop: { pos: [4.8, 2.3, -4.2], look: [0, 1.3, 0.4] } };
     MAPS.M005.tracks.forEach(t => railKit(s, t, { rail: M.steel, rust: M.rust, wood: M.wood, hazard: M.hazard }, { random: R }));
@@ -77,6 +77,7 @@ export default class extends Decor {
     // Ce que les détenus et la troupe ont peint, pendu et tendu sur l'enceinte.
     { const paint = new Paint(1024), z = -42.24; paint.put('SECTOR 2', 9, 2, -18, 5.4, z, 0, { color: '#d9c48a' }); paint.put(['NO ONE', 'GETS OUT'], 5.6, 3.2, 18.8, 5.2, z, 0, { color: '#b9281c', drip: true });
       for (const [x, text, back] of [[-13.4, ['CURFEW', '21:00'], '#b9a878'], [-15, ['WANTED'], '#a39a84'], [13.3, ['RATIONS', 'BLOCK B'], '#b9a878']]) paint.put(text, 1.15, 1.6, x, 1.9, z, 0, { back, color: '#2a1a14', rz: (x % 1) * 0.12 }); paint.done(this);
+      for (const x of [-26.6, -19, -11.4, 11.4, 19, 26.6]) { k.box(M.dark, 0.9, 0.16, 0.7, x, 7.95, -41.95, 0.2, 0, 0, 0.02); k.box(this.lampM, 0.7, 0.05, 0.5, x, 7.84, -41.9, 0.2, 0, 0, 0); this.glowAt(0xffc65c, 4, 5, x, 7.6, -41.5); }
       for (const [a, b, sag] of [[[-33, 15, -41], [-8.4, 13.6, -42], 3.2], [[33, 15, -41], [8.4, 13.6, -42], 3.2], [[-33, 14.6, -41], [-8.4, 12.8, -42], 4.4], [[-8.4, 13.8, -41], [8.4, 13.8, -41], 1.1]]) k.tube(M.rubber, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; }), 0.05, 16, 4); }
 
     // --- Cour : panneaux de basket, gradins, bancs de musculation, postes de garde, bus cellulaire --------------
