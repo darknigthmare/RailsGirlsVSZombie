@@ -45,7 +45,7 @@ function dangers(app, g, fx, step, t) {
   if (b?.state === 'drag' && step) fx.sparks(b.x - 1, 0.1, b.z - 0.6, 4, 5);
   const l = g.gun?.landing; if (l && app.mode === 'fight') fx.areas.put(l.x, fx.floor(l.x, l.z) + 0.06, l.z, l.r, l.r, t * 0.3, 14, [0.9, 1.5, 1.9], 0.55, 0, 0, 0, 9);
 }
-function flying(app, g, fx, step) { const all = [g.projectiles, g.shotsInFlight]; all.foe = g.shotsInFlight; fx.fly(all, step); }
+function flying(app, g, fx, step) { const all = [g.projectiles, g.shotsInFlight, g.planted]; all.foe = g.shotsInFlight; fx.fly(all, step); }
 
 // États des infectés : une image discrète par état, budget partagé.
 const STATE = {
