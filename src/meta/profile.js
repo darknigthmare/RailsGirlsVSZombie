@@ -9,6 +9,7 @@ import { dueFeats } from './feats.js';
 import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
 import { cleanForm, cleanLooks } from './form.js';
+import { cleanShelf } from './specials.js';
 
 const KEY = 'dead-siege-profile';
 export const VERSION = 2;
@@ -49,7 +50,7 @@ export function repair(d) {
   for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] || (id !== 'W060' && bible.skins[w.paint] && d.skins.includes(w.paint)) ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
-  if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks);
+  if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks); if (d.showcase !== undefined) d.showcase = cleanShelf(d.showcase);
   d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;

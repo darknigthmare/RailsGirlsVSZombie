@@ -55,6 +55,9 @@ import { DATES_EN, ANSWERS_EN, THEME_EN } from '../../../data/elysium/en/monde.j
 import { TRAINS } from '../../../data/elysium/trains.js';
 import { TRAINS_EN } from '../../../data/elysium/en/trains.js';
 import { TRADES } from '../../../meta/refuge.js';
+import { SKINS, SKIN_FAMILIES } from '../../../meta/skins.js';
+import { LEGENDS } from '../../../data/legends.js';
+import { LEGENDS_EN, SKINS_EN, SKIN_FAMILIES_EN } from './specials.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -110,6 +113,10 @@ table('minigames', B.MINIGAMES, bible.minigames, ['text', 'content']);
 table('resources', B.RESOURCES, bible.resources, ['name', 'text']);
 table('affinity', B.AFFINITY, by(bible.affinity, 'level'), ['name', 'opens']);
 
+table('skinLooks', SKINS_EN, by(SKINS), ['text']);
+for (const s of SKINS) put('skinLooks', s.id, 'name', s, 'name', PAIRS.find(p => p.box === bible.skins[s.id] && p.key === 'name')?.en);
+table('skinFamilies', SKIN_FAMILIES_EN, SKIN_FAMILIES, ['name', 'text']);
+table('legends', LEGENDS_EN, LEGENDS, ['text']);
 table('beauty', M.BEAUTY, by(BEAUTY), ['name', 'text']);
 table('craft', M.CRAFT, Object.fromEntries(CRAFT_STEPS.map((o, i) => [i, o])), ['text']);
 table('festivals', M.FESTIVALS, by(FESTIVALS), ['season', 'text']);
