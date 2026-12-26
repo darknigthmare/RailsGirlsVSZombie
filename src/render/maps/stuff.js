@@ -1,4 +1,5 @@
 // Matières et objets que tous les décors partagent : façades, voitures, enseignes, palette de matières.
+import { car } from './vehicles.js';
 import * as T from 'three';
 import { glow } from '../env.js';
 import { pbr } from './aged.js';
@@ -74,20 +75,7 @@ export function neon(text, color, w, h, { font = 'italic 900 150px Georgia,serif
   mesh.material = m; mesh.userData.power = m.color.clone(); return mesh;
 }
 
-export function carKit(k, M, x, z, ry, paint, { roll = 0, burnt = false } = {}) {
-  const g = new Kit(), body = burnt ? M.burnt : paint, dark = M.rubber;
-  const side = new T.Shape(); side.moveTo(-2.15, 0.32); side.lineTo(-2.2, 0.72); side.quadraticCurveTo(-2.1, 0.9, -1.55, 0.95); side.lineTo(-0.95, 1.0); side.quadraticCurveTo(-0.55, 1.42, -0.2, 1.46); side.lineTo(0.75, 1.45); side.quadraticCurveTo(1.25, 1.36, 1.55, 1.03); side.lineTo(2.1, 0.96); side.quadraticCurveTo(2.25, 0.8, 2.2, 0.34); side.lineTo(1.78, 0.3); side.absarc(1.38, 0.32, 0.4, 0, Math.PI, false); side.lineTo(-0.98, 0.28); side.absarc(-1.38, 0.32, 0.4, 0, Math.PI, false); side.closePath();
-  g.add(new T.ExtrudeGeometry(side, { depth: 1.58, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.09, bevelSegments: 3, curveSegments: 10 }), body, 0, 0, -0.79);
-  const glass = new T.Shape(); glass.moveTo(-0.86, 1.03); glass.quadraticCurveTo(-0.5, 1.37, -0.2, 1.4); glass.lineTo(0.72, 1.39); glass.quadraticCurveTo(1.15, 1.31, 1.42, 1.04); glass.closePath();
-  g.add(new T.ExtrudeGeometry(glass, { depth: 1.74, bevelEnabled: false }), M.glass, 0, 0, -0.87);
-  g.box(M.glass, 0.5, 0.02, 1.36, -0.77, 1.235, 0, 0, 0, 0.78); g.box(M.glass, 0.52, 0.02, 1.36, 1.27, 1.25, 0, 0, 0, -0.68);
-  for (const [wx, wz] of [[-1.38, 0.8], [1.38, 0.8], [-1.38, -0.8], [1.38, -0.8]]) { g.add(new T.TorusGeometry(0.24, 0.1, 8, 20), dark, wx, 0.32, wz); g.rod(M.steel, 0.17, 0.1, wx, 0.32, wz, Math.PI / 2); }
-  g.box(M.steel, 0.1, 0.16, 1.66, -2.26, 0.45, 0); g.box(M.steel, 0.1, 0.16, 1.66, 2.26, 0.45, 0);
-  for (const s of [-0.6, 0.6]) { g.box(burnt ? dark : M.lampOff, 0.06, 0.13, 0.3, -2.21, 0.72, s); g.box(burnt ? dark : M.tail, 0.06, 0.12, 0.34, 2.23, 0.76, s); }
-  for (const s of [-1, 1]) { g.box(dark, 0.02, 0.58, 0.012, 0.12, 0.72, s * 0.885); g.box(M.steel, 0.16, 0.03, 0.03, 0.42, 0.88, s * 0.89); g.box(body, 0.1, 0.12, 0.2, -0.62, 1.05, s * 0.98); }
-  const at = new T.Matrix4().compose(new T.Vector3(x, roll ? 0.75 : 0, z), new T.Quaternion().setFromEuler(new T.Euler(roll, ry, 0, 'YXZ')), new T.Vector3(1, 1, 1));
-  for (const [m, list] of g.sets) { for (const geo of list) geo.applyMatrix4(at); k.sets.set(m, [...(k.sets.get(m) ?? []), ...list]); }
-}
+export const carKit = car;
 
 const metric = m => { m.userData.metres = true; return m; };
 // Palette commune. En Basse, les matières simples de pbr() ; au-dessus, celles du catalogue, aux mêmes teintes.
