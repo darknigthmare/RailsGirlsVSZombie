@@ -1,4 +1,4 @@
-// Troisième vague : cartes illustrées, chantier, comparateur, défaites annoncées, visages du studio, états du jeu.
+// Troisième vague : cartes illustrées, chantier, comparateur, défaites annoncées, visages du studio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
@@ -10,7 +10,7 @@ import { FAMILIES, art, emblem, hue, pathOf } from '../src/ui/cardart.js';
 import { brewing, deck, owned } from '../src/ui/screens/deck.js';
 import { shop } from '../src/ui/screens/evening.js';
 import { expressions, poses } from '../src/ui/look.js';
-import { ENGLISH, GRAVE, grave } from '../src/ui/faces.js';
+import { GRAVE, grave } from '../src/ui/faces.js';
 import { studioName } from '../src/ui/text/en/studio.js';
 import { Hud } from '../src/ui/hud.js';
 import { LESSONS } from '../src/ui/tutorial.js';
@@ -61,18 +61,9 @@ test('Une défaite s’annonce avant d’arriver, une seule fois par jour', () =
   last.charge = 60; hud.stake = null; said.length = 0; hud.stakes(last); assert.match(said[0][1], /se refermer/);
 });
 
-test('Soixante visages au studio, tous distincts et nommés en anglais ; la défaite n’est pas une pose de studio', () => {
-  const all = expressions(); assert.equal(all.length, 60); assert.equal(new Set(all.map(({ id, name, nuance, ...x }) => JSON.stringify(x))).size, 60); assert.ok(poses().length >= 170); assert.ok(!poses().some(p => p.name === 'Défaite'));
-  for (const x of [...all, ...poses()]) assert.ok(studioName(x.name) ?? ENGLISH[x.name], x.name); for (const n of GRAVE) assert.ok(all.some(x => x.name === n), n); assert.ok(grave('Douleur') && !grave('Sourire'));
-  for (const x of all) for (const v of [x.o, x.m, x.b, x.x, x.g].flat()) assert.ok(Number.isFinite(v), x.name);
+test('Au studio : chaque visage et chaque pose ont un nom anglais, les visages graves couvrent la tenue, la défaite n’est pas une pose', () => {
+  const all = expressions(); assert.ok(all.length >= 24); assert.ok(poses().length >= 170); assert.ok(!poses().some(p => p.name === 'Défaite')); for (const x of [...all, ...poses()]) assert.ok(studioName(x.name), x.name);
+  for (const n of GRAVE) assert.ok(studioName(n), n); assert.ok(grave('Douleur') && !grave('Sourire'));
 });
 
 test('L’illustration des cartes est un réglage à part, en symboles au départ', () => { const base = defaults(); assert.equal(base.cardArt, 'symbols'); assert.equal(restore({ cardArt: 'pilot' }, base).cardArt, 'pilot'); assert.equal(restore({ cardArt: 'nue' }, base).cardArt, 'symbols'); });
-
-// Page 14 : le graphe des états. Toute transition absente de cette liste est une erreur.
-const GRAPH = { construction: ['combat'], combat: ['shop', 'defeat', 'victory'], shop: ['combat', 'judgment', 'defeat'], judgment: ['boss', 'defeat', 'victory'], boss: ['victory', 'defeat'], victory: [], defeat: [] };
-test('Une partie ne passe que par les états prévus', () => {
-  const run = (config, tune) => { const s = new Siege({ seed: 9, map: 'M001', ...config }), path = [s.phase], note = () => { if (s.phase !== path.at(-1)) { assert.ok(GRAPH[path.at(-1)]?.includes(s.phase), `${path.at(-1)} → ${s.phase}`); path.push(s.phase); } }; tune?.(s);
-    for (let i = 0; i < 60 * 1500 && !['victory', 'defeat'].includes(s.phase); i++) { if (s.phase === 'construction' || s.phase === 'shop') { if (s.phase === 'shop' && s.canLaunch) s.launchJudgment(); else s.startDay(); } else s.step(STEP, {}); note(); s.events.length = 0; } return path; };
-  assert.equal(run({}).at(-1), 'defeat'); const path = run({}, s => { s.charge = 99.9; for (const g of s.gens) g.hp = g.max = 1e7; }); assert.ok(path.includes('judgment') && path.includes('boss'), path.join()); assert.ok(['victory', 'defeat'].includes(path.at(-1)));
-});

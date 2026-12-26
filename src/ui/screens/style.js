@@ -2,7 +2,7 @@
 import { h, raw, button, tabs, choice, download, embedded } from '../dom.js';
 import { t, tr, lang, num, dec, say } from '../text.js';
 import { studioName } from '../text/en/studio.js';
-import { ENGLISH, grave } from '../faces.js';
+import { grave } from '../faces.js';
 import { icon } from '../icons.js';
 import { head, purse, has, buyBox, buy, beside } from './common.js';
 import { bible } from '../../sim/core.js';
@@ -111,7 +111,7 @@ const SPOTS = [[[0, 0, 0]], [[-0.42, 0, 0.12], [0.42, 0, -0.12]], [[-0.8, 0, 0.1
 const place = p => p.list.forEach((e, i) => { const [x, z, turn] = SPOTS[p.list.length - 1][i]; Object.assign(e, { x: e.dx ?? x, z: e.dz ?? z, turn: e.dt ?? turn }); });
 const DEG = 180 / Math.PI, VIEW = [['yaw', -180, 180, 1], ['pitch', -34, 68, 1], ['dist', 0.55, 7, 0.05], ['y', 0.95, 2.4, 0.01], ['x', -2, 2, 0.02], ['fov', 15, 75, 1]];
 const slide = (id, label, a, b, s, v, unit = '') => h`<label class="field"><span class="name">${label}</span><span class="slide"><input type="range" min="${a}" max="${b}" step="${s}" value="${v}" data-in="${id}" data-unit="${unit}"><output>${dec(v)}${unit}</output></span></label>`;
-const name = x => (typeof x.name === 'string' && lang() === 'en' ? studioName(x.name) ?? ENGLISH[x.name] ?? say(x.name) : x.name?.[lang()] ?? x.name);
+const name = x => (typeof x.name === 'string' && lang() === 'en' ? studioName(x.name) ?? say(x.name) : x.name?.[lang()] ?? x.name);
 const grid = (all, act, value, more = '') => h`<div class="grid tight">${more}${all.map(x => h`<button class="tile" data-act="${act}" data-arg="${x.id}" aria-pressed="${String(x.id === value)}"><b>${name(x)}</b>${x.kind && h`<small>${x.kind}</small>`}</button>`)}</div>`;
 const radios = (label, act, all, value) => h`<div class="seg wide" role="radiogroup" aria-label="${label}">${all.map(([v, n]) => h`<button role="radio" aria-checked="${String(v === value)}" data-act="${act}" data-arg="${v}">${n}</button>`)}</div>`;
 export const photo = {

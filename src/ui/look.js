@@ -2,11 +2,10 @@
 import * as P from '../render/pilot.js';
 import { bible, heroByName } from '../sim/core.js';
 import { LEVELS, OPEN_LEVELS } from './settings.js';
-import './faces.js'; // complète les expressions du modèle
 
 const pick = name => P[name];
 // La pose de défaite n'est pas proposée au studio : elle appartient au combat perdu, jamais à une image de tenue.
-export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')).filter(p => p.name !== 'Défaite'), expressions = () => list(pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
+export const costumes = () => pick('COSTUMES') ?? bible.costumes, poses = () => list(pick('POSES')).filter(p => p.name !== 'Défaite'), expressions = () => list(pick('MIMICS') ?? pick('EXPRESSIONS')), hairs = () => pick('HAIR') ?? bible.hair;
 // Accepte un tableau ou un dictionnaire, et rend toujours [{ id, name, ... }].
 export const list = v => (!v ? [] : Array.isArray(v) ? v.map((o, i) => (typeof o === 'string' ? { id: o, name: o } : { id: o.id ?? String(i), ...o, name: o.name ?? o.id ?? String(i) })) : Object.entries(v).map(([id, o]) => ({ id, ...(typeof o === 'object' ? o : {}), name: o?.name ?? id })));
 export const standard = hero => { const name = heroByName(hero)?.outfits[0]; return Object.values(bible.costumes).find(c => c.name === name)?.id ?? 'C001'; };
