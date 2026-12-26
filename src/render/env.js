@@ -80,7 +80,7 @@ reflectedLight.indirectSpecular+=(mix(uFogTint,airColor(rd),uAirMix)*1.3+uFogSun
 
 // opts : paramètres de MeshStandardMaterial. detail : { space, scale, bump, vary, grime, wet, pars, color, rough, metal, emissive, uniforms, patch, key }.
 // cover (0 à 1) : ce que la surface garde de neige, de cendre et de sable. crack (0 à 1) : fissures et éclats qui viennent avec uDamage.
-// micro : motif de grain fin ajouté au-dessus de Basse (false pour l'éviter) ; wear : arêtes éclaircies ou mises à nu (0 à 1), si la géométrie porte aWear.
+// micro : motif de grain fin, à toutes les qualités (false pour l'éviter) ; wear : arêtes éclaircies ou mises à nu (0 à 1), si la géométrie porte aWear.
 // Tous les nombres passent par des uniformes : deux matières qui ne diffèrent que par eux partagent le même programme.
 // Une matière du catalogue (matter/surface.js) passe ses paramètres par `matter` ; lobes et relief n'activent que ce dont elle se sert.
 export function pbr(opts = {}, detail = {}) {
