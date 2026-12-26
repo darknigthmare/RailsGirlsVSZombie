@@ -181,6 +181,8 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D217 | Profil d'Omega | À tour de rôle, sans choix en partie | Quatre profils et « à tour de rôle » en boutique, appliqués au départ du jour | C'est l'intérêt de la plateforme | À confirmer |
 | D218 | Longshot et fiches des héroïnes | Portée jamais allongée ; bonus réels tus | Portée réelle +50 % ; les fiches du chapitre 4 disent tous les effets chiffrés | Le texte et l'effet se valent | À confirmer |
 | D219 | Reprise des parties longues | Journal plein après 52 minutes de combat, reprise effacée | Le journal se compresse au fil de l'eau, sans perte : 6 h 45 à 10 h 50 de combat dans la même place. La pause prévient à 85 %. Les anciennes parties se relisent | Le Sans fin et les longues soirées doivent survivre à une fermeture | À confirmer |
+| D230 | Vêtements des habitants vus de près | Un corps lisse et des pièces plates posées dessus | Quinze coupes selon le métier (tunique, tailleur, manteau, blouse, chemise, blouson, tablier, tenue de soin, gilet, sweat à capuche, robe longue, bure, robe, service, porte-plaques), cousues en épaisseurs qui suivent le buste : cols, revers, boutonnières, poches, plis. Épaules plus étroites et tombantes, cou modelé, cheveux en larges mèches. Même budget | On lit un métier au vêtement, et la scène à deux ne coûte pas plus cher | À confirmer |
+| D231 | Fête : musique et budget | Musique au quai, à la cantine, au salon, au cinéma ; jusqu'à 64 000 triangles au quai | Musique dans les onze salles décorées et la vue d'ensemble ; chaque salle en fête sous 45 000 triangles | Le décor et le son disent la même chose, et la fête reste légère | À confirmer |
 
 ## Ce que cette édition a inventé
 
