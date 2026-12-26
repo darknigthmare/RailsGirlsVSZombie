@@ -17,7 +17,7 @@ export default {
   tracks: [ring(R0), ring(R1, -Math.PI, Math.PI, { y: FLOOR2 })],
   links: [-135, -45, 45, 135].flatMap(d => { const a = d * Math.PI / 180; return link(0, a * R0, 1, a * R1); }),
   slots: [...[0, 60, 120, 180, 240, 300].map(a => at(a, 15.5)), ...[30, 150, 270].map(a => at(a, 16.5))],
-  bounds: { x: 32, near: 32, far: -32 }, obstacles: COLUMNS.map(a => ({ ...at(a, EDGE), r: 0.7 })),
+  bounds: { x: 32, near: 32, far: -32 }, obstacles: COLUMNS.map(a => ({ ...at(a, EDGE), r: 0.7, tall: [0.44, 14] })),
   // La menace fait le tour du kiosque : un secteur, puis deux, puis tous. À partir du jour 3, une part saute de l'étage.
   mouth(random, day) {
     const open = day < 3 ? [0] : day < 5 ? [0, 1, 4] : [0, 1, 2, 3, 4], a = GALLERIES[open[Math.floor(random() * open.length)]], up = day >= 3 && random() < 0.2 + day * 0.03;

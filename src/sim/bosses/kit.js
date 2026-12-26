@@ -123,9 +123,11 @@ export const calm = (s, b) => { s.telegraphs = s.telegraphs.filter(t => t.owner 
 
 // --- Annexes et objets ------------------------------------------------------------------------
 const hidden = (o, k, value) => Object.defineProperty(o, k, { value, enumerable: false, configurable: true, writable: true });
+// Vitesse vraie d'un boss ou d'une annexe, lue par l'aide au tir des projectiles lents : il se déplace souvent de travers. Un saut n'est pas une vitesse.
+export const motion = (f, x, y, z, dt) => { const v = { x: (f.x - x) / dt, y: ((f.y ?? 0) - y) / dt, z: (f.z - z) / dt }; return dt > 0 && Math.hypot(v.x, v.y, v.z) < 12 ? v : { x: 0, y: 0, z: 0 }; };
 for (const [key, a] of Object.entries(ANNEXES)) {
   hidden(INFECTED, 'X_' + key, { id: 'X_' + key, name: a.name, family: 'Annexes', tags: ['annexe'], hp: 500, speed: 2, cost: 0, dps: 0, range: 1.3 });
-  hidden(BEHAVIOURS, 'X_' + key, { step(s, f, dt) { f.act?.(s, f, dt); return true; }, hit: (s, f, c) => f.onHit?.(s, f, c), death: (s, f, c) => f.onDeath?.(s, f, c) });
+  hidden(BEHAVIOURS, 'X_' + key, { step(s, f, dt) { const { x, y = 0, z } = f; f.act?.(s, f, dt); f.drift = motion(f, x, y, z, dt); return true; }, hit: (s, f, c) => f.onHit?.(s, f, c), death: (s, f, c) => f.onDeath?.(s, f, c) });
 }
 export function annexe(s, b, key, at, more = {}) {
   const { x, z, ...set } = { ...at, ...more }, f = s.spawn('X_' + key, x, z, { annexe: key, free: true, cost: 0, owner: b.uid, noStun: true, heavy: true, y: ANNEXES[key].fly ?? 0,

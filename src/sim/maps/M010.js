@@ -11,7 +11,7 @@ const valve = (s, i) => ({ id: 'valve' + i, kind: 'valve', index: i, x: LEAKS[i]
 export default {
   tracks: [straight(14), straight(9, 0, 5.2, 3.4), line([15.4, -1.2], [19.4, -14.5])],
   links: [...both(0, -8, 1, -8), ...both(0, 8, 1, 8), ...both(0, 13.4, 2, -6)],
-  obstacles: [{ x: -7.5, z: -25, r: 2.1 }, { x: 7, z: -29, r: 2.1 }, { x: 13.6, z: -27, r: 2.4 }],
+  obstacles: [{ x: -7.5, z: -25, r: 2.1, tall: [1.75, 4.6] }, { x: 7, z: -29, r: 2.1, tall: [1.75, 4.6] }, { x: 13.6, z: -27, r: 2.4 }],
   effects: [{ id: 'M010', stats: { elementDamage: (s, c) => (c?.element === 'Feu' ? 0.1 : 0) } }],
   props(s) { s.site = { fires: LEAKS.map(l => ({ x: l.x, z: l.z, r: 0, gas: false, wait: Infinity })), safe: 1 }; return LEAKS.map((_, i) => valve(s, i)); },
   start(s) {

@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
 import { Siege, STEP } from '../src/sim/siege.js';
-import { placement, GENERATORS } from '../src/sim/generators.js';
-import { COMMANDS, turnStep } from '../src/ui/commands.js';
+import { footprint, placement, GENERATORS } from '../src/sim/generators.js';
+import { COMMANDS } from '../src/ui/commands.js';
 import { Journal, replay } from '../src/ui/journal.js';
 import { FAMILIES, art, emblem, hue, pathOf } from '../src/ui/cardart.js';
 import { brewing, deck, owned } from '../src/ui/screens/deck.js';
@@ -27,10 +27,10 @@ test('Chaque carte a son illustration, et aucune paire de symboles ne sert deux 
   for (const f of FAMILIES) { const [r, g, b] = [1, 3, 5].map(i => parseInt(hue(f).slice(i, i + 2), 16)); assert.ok(!(b > g + 40 && r > g + 40), `${f} : ${hue(f)}`); }
 });
 
-test('Poser, tourner, valider : le quart de tour ne change pas l’emprise et se rejoue à l’identique', async () => {
-  for (const id of Object.keys(GENERATORS)) { const [w, d] = GENERATORS[id].cells.split('×'); assert.equal(turnStep(id), w === d ? 1 : 2, id); }
+test('Poser, tourner, valider : le quart de tour couche une emprise 3×2 et se rejoue à l’identique', async () => {
+  for (const id of Object.keys(GENERATORS)) { const [w, d] = footprint(id); assert.deepEqual(footprint(id, 1), [d, w], id); assert.deepEqual(footprint(id, 2), [w, d], id); }
   const make = c => { const s = new Siege(c); s.credits = 9999; return s; }, config = { seed: 5, map: 'M001' }, s = make(config), j = new Journal(config), act = (...a) => { const ok = COMMANDS.buildTurned(s, ...a); if (ok) j.act('buildTurned', ...a); return ok; };
-  assert.equal(act('GEN04', 5, 1), true); assert.equal(s.gens.at(-1).yaw, Math.PI / 2); assert.equal(act('GEN02', 6, 1), true); assert.equal(s.gens.at(-1).yaw, undefined, 'une emprise 3×2 refuse le quart de tour'); assert.equal(act('GEN01', 5, 0), false, 'emplacement tenu');
+  assert.equal(act('GEN04', 5, 1), true); assert.equal(s.gens.at(-1).yaw, Math.PI / 2); assert.equal(act('GEN02', 6, 1), true); assert.equal(s.gens.at(-1).yaw, Math.PI / 2, 'une emprise 3×2 tourne aussi'); assert.equal(act('GEN01', 5, 0), false, 'emplacement tenu');
   const { game } = await replay(j.text(s), make, STEP, undefined, undefined, COMMANDS); assert.deepEqual(game.gens.map(g => [g.id, g.slot, g.yaw]), s.gens.map(g => [g.id, g.slot, g.yaw]));
   assert.equal(placement(s, 'GEN01', 5).reason, 'Emplacement occupé');
 });
