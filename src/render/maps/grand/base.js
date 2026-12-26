@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { glow, pbr } from '../../env.js';
 import { Decor, placed } from '../base.js';
+import { Kit } from '../../kit.js';
 import { railKit } from '../rail.js';
 import { Crowd } from './crowd.js';
 import { FUELS, GUARDS, LEDGES, WALLS, formOf, row, turn } from './forms.js';
@@ -24,6 +25,14 @@ export class GrandDecor extends Decor {
     super(ctx, { seed, ground: { size: 860, puddles: 0.7, ...ground } }); const m = this.m = grandMap(id); this.H = m.H; this.B = m.B; this.id = id; this.form = formOf(id);
     this.sky = { fog: 0.34, fogTop: 30, shadow: 54, eaves: [], ...sky }; this.view = { shop: { pos: [-7.5, 5.4, 7.5], look: [5, -1.5, -15], sway: 1.4 } };
     this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.form.flank?.(this); this.vista = new Vista(this); this.moving(); this.crowd = new Crowd(this.root); this.contact = null; this.finish();
+  }
+  // Pièces répétées, version de loin : hors du garde-corps et des consoles, tout se voit à plus de quinze mètres. Ni arêtes usées ni chanfreins ; trois copies ou moins se fondent dans leur zone au lieu de coûter un appel chacune.
+  many(fill, places, o) {
+    if (!places.length || !places.every(([x, y, z]) => y < this.H - 4 || this.m.depth(x, z) > this.m.foot)) return super.many(fill, places, o);
+    const plain = q => { q.box = (m, w, h, d, x, y, z, rx, ry, rz, b = 0.02) => (b > 0.12 ? Kit.prototype.box.call(q, m, w, h, d, x, y, z, rx, ry, rz, b) : q.add(new T.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz)); q.rod = (m, r, l, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, seg = 12) => q.add(new T.CylinderGeometry(r2, r, l, r < 0.3 ? Math.min(seg, 6) : seg), m, x, y, z, rx, ry, rz); fill(q); };
+    // À cette distance, les petites matières se fondent aussi : une seule matière teintée, un seul appel.
+    if (places.length > 3 || places.some(p => p[5] || p[6]) || o?.cast === false) { const M = this.M; this.small = this.fades ??= new Set([M.steel, M.dark, M.rust, M.red, M.blue, M.yellow, M.cream, M.olive, M.burnt, M.plastic, M.rubber, M.lampOff, M.wood].filter(Boolean)); const out = super.many(plain, places, o); this.small = null; return out; }
+    const k = new Kit(); plain(k); for (const [x, y, z, ry = 0, s = 1] of places) for (const [m, list] of k.sets) for (const g of list) this.k.add(g.clone(), m, x, y, z, 0, ry, 0, s, s, s); return [];
   }
   // Une enseigne tournée vers l'ennemi reçoit un panneau plein dans le dos : depuis le mur, on ne la lit jamais à l'envers.
   sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { if (Math.cos(ry) < -0.3 && z < 6) this.k.box(this.M.dark, w + 0.5, h + 0.4, 0.2, x - Math.sin(ry) * 0.2, y, z - Math.cos(ry) * 0.2, 0, ry, 0, 0); return super.sign(text, color, w, h, x, y, z, ry, opt); }
