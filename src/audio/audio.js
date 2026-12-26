@@ -47,6 +47,7 @@ export class Sound {
     const p = this.game?.pilot; if (o.z === undefined || !p) return { pan: near(-0.9, 0.9, x / 14), dist: o.dist ?? 0 }; const dx = x - (p.x ?? 0), dz = o.z - (p.z ?? 0), yaw = p.yaw ?? 0, side = dx * Math.cos(yaw) - dz * Math.sin(yaw), dist = Math.hypot(dx, dz, (o.y ?? 0) - (p.y ?? 0)); const back = dist > 3 ? near(0, 1, (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / dist) : 0; return { pan: near(-0.92, 0.92, side / Math.max(4, dist) * 1.1), dist, back };
   }
   sound(key, x = 0, o = {}) {
+    if (!this.c) return null; // son pas encore ouvert par un geste du joueur
     const t = this.c.currentTime, name = o.name ?? key, gap = o.gap ?? 0.028; if (t - (this.last.get(name) ?? -9) < gap) return null; this.last.set(name, t); const at = { key, ...this.spot(x, o), ...o }, g = this.game; if (!at.alert && this.fighting) { if (o.z !== undefined && g?.pilot && at.bus !== 'ui' && at.bus !== 'voice') at.wall ??= Math.min(1, occlusion(g.grand ? null : g.map?.obstacles, g.pilot.x ?? 0, g.pilot.z ?? 0, x, o.z) + at.back * 0.3); if (this.placed === 'M016' && (at.bus === 'foes' || at.bus === 'ambience')) this.blur(at); } if (at.bus === 'foes' && t < (this.bent ?? 0) && !at.loop) at.bend = true;
     if (at.alert) this.alarm(at.seconds ?? 0.9); const ready = this.bank.get(key); if (ready) return this.emit(ready, at);
     // Pas encore cuit : une alerte ou un tir ne peut pas attendre. On joue tout de suite un son de secours déjà prêt, et la vraie prise arrive pour la fois suivante.

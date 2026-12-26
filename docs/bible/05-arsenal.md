@@ -179,7 +179,7 @@ Quelques armes ne se jouent pas comme une mitrailleuse. Leur fiche le dit en une
 | Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer | W023, W059 |
 | Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible | W053, W106 |
 
-**Portée de siège** ([D144](17-decisions.md)) : contre la horde, hors Grand Siège, une arme principale à flammes, à ondes, à nuage ou à arc dont la portée est inférieure à 25 m porte jusqu'à 25 m. Au-delà de sa portée, elle garde la moitié de sa force et ne repousse plus. Sans cela, un Cracheur restait hors d'atteinte de tout le rail. Une arme secondaire garde sa portée propre.
+**Portée de siège** ([D144](17-decisions.md)) : contre la horde, hors Grand Siège, une arme principale à flammes, à ondes, à nuage ou à arc dont la portée est inférieure à 25 m porte jusqu'à 25 m. Au-delà de sa portée, elle garde la moitié de sa force et ne repousse plus. Les fusils à pompe y gardent au moins 80 % de leur force, avec une gerbe presque deux fois plus serrée. Sans cela, un Cracheur restait hors d'atteinte de tout le rail. Une arme secondaire garde sa portée propre.
 
 ## Skins d'arme — *gagnés, jamais vendus*
 

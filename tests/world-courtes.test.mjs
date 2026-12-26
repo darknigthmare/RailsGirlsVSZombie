@@ -25,7 +25,7 @@ test('au-delà de 25 m, rien ; Grand Siège, assaut et secondaires gardent leurs
   const t = new Siege({ seed: 1, weapon: 'W001', secondaries: ['W041'] }); t.startDay(); t.queue = []; const f = t.spawn('Z022', 0, -20, { hp: 1e6, free: true }); for (let i = 0; i < 120; i++) { f.stun = 1; t.step(STEP, { aim: aimAt(t, f) }); } assert.equal(f.hp, f.max);
 });
 test('Classic Siege : les armes courtes les plus faibles gagnent, tireur ordinaire ou tireur qui se place', { timeout: 600000 }, () => {
-  for (const weapon of ['W041', 'W108']) assert.equal(play({ seed: 1, weapon, crisis: '0' }).phase, 'victory', weapon);
+  for (const weapon of ['W041', 'W108', 'W029']) assert.equal(play({ seed: 1, weapon, crisis: '0' }).phase, 'victory', weapon);
   const s = new Siege({ seed: 1, weapon: 'W110', crisis: '0' }), r = new AdaptedRobot(s); for (let t = 0; t < 3000 && !['victory', 'defeat'].includes(s.phase); t += STEP) { if (['construction', 'shop'].includes(s.phase)) { r.spend(); if (s.phase !== 'judgment') s.startDay(); } s.step(STEP, r.input()); s.drain(); } assert.equal(s.phase, 'victory');
 });
 test('W103 : gâchette relâchée, aucun drone ne pique Patient Zero déguisé ni un survivant', () => {

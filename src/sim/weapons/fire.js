@@ -12,13 +12,14 @@ const ramp = (s, w, shot) => (w.ramp && src(shot) === 'main' ? 1 + Math.min(w.ra
 // Assaut contre un boss (D69) : l'arène tient le boss entre 15 et 30 m. Une arme courte y porte jusqu'au bout, à 85 % de sa force au-delà de sa portée ; les plombs y gardent au moins 90 % et une gerbe plus serrée ; une explosion y pèse un quart de plus, faute de foule.
 const ARENA = 30, LONG = 0.85, GRAPE = 0.9, CHOKE = 0.55, LONE = 1.25;
 // Siège contre la horde (D144) : un Cracheur vise les générateurs du fond depuis 23,5 m. Une arme courte y porte aussi, à la moitié de sa force au-delà de sa portée, et n'y repousse rien. Le Grand Siège a ses propres portées ; une secondaire garde la sienne.
-const FIELD = 25, TAIL = 0.5;
+// Même règle pour les plombs : gerbe resserrée, et au moins 80 % de leur force au loin.
+const FIELD = 25, TAIL = 0.5, SHOT = 0.8, TIGHT = 0.55;
 export const carry = (s, range) => (s.phase === 'combat' && !s.grand && range < FIELD ? FIELD : range);
 export const fade = (s, range, l) => (s.phase === 'combat' && l > range ? TAIL : 1);
 // Effets d'une arme sur la cible touchée, lus dans sa fiche. Appelé par le crochet 'hit' pour tout tir qui porte son arme.
 export function contact(s, c) {
   const w = c.weapon, f = c.foe; if (!w || f.immune?.includes(w.element)) return;
-  if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
+  if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : s.phase === 'combat' && !s.grand && c.source === 'main' ? Math.max(SHOT, w.falloff[2]) : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
   if (s.phase === 'boss' && w.radius && w.area && c.area && (f.boss || f.annexe)) c.value *= LONE;
   if (w.duel && s.phase === 'boss' && (f.boss || f.annexe || (w.duel > 1 && f.minion))) c.value *= w.duel;
   if (w.shieldBreak && f.shield > 0) f.shield = Math.max(0.01, f.shield - c.value * w.shieldBreak);
@@ -132,7 +133,7 @@ export const FIRE = {
   // Gerbe de plombs. Chaque plomb est une vraie balle.
   pellets(s, aim, w, shot) {
     const ends = [], seen = s.gun; let hit = false; seen.blastSet = new Set();
-    for (let i = 0; i < w.pellets; i++) { const r = s.hitscan({ o: aim.o, d: s.scatter(aim.d, w.pattern * (s.phase === 'boss' ? CHOKE : 1)) }, w, opt(w, shot, 1 / w.pellets)); hit ||= r.hit; ends.push(r.end); }
+    for (let i = 0; i < w.pellets; i++) { const r = s.hitscan({ o: aim.o, d: s.scatter(aim.d, w.pattern * (s.phase === 'boss' ? CHOKE : s.phase === 'combat' && !s.grand && src(shot) === 'main' ? TIGHT : 1)) }, w, opt(w, shot, 1 / w.pellets)); hit ||= r.hit; ends.push(r.end); }
     const r = { end: ends[0], ends, hit, targets: seen.blastSet.size }; seen.blastSet = null; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s, shot) }); return r;
   },
   shell(s, aim, w, shot) { return send(s, aim, w, shot); },
