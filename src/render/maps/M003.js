@@ -22,7 +22,7 @@ const FLOOR = /* glsl */`
 `;
 // Morceau d'anneau : dalle, bandeau ou plafond, de a0 à a1 degrés.
 function sector(r0, r1, h, a0 = 0, a1 = 360, seg = 72) { const s = new T.Shape(), p = rad(a0) - Math.PI / 2, q = rad(a1) - Math.PI / 2, full = a1 - a0 >= 360; if (full) { s.absarc(0, 0, r1, 0, TAU, false); const o = new T.Path(); o.absarc(0, 0, r0, 0, TAU, true); s.holes.push(o); } else { s.absarc(0, 0, r1, p, q, false); s.absarc(0, 0, r0, q, p, true); } return new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: seg }).rotateX(Math.PI / 2); }
-const tube = (r, y, a0 = 0, a1 = 360, t = 0.05, seg = 120) => { const g = new T.TorusGeometry(r, t, 6, Math.max(6, Math.round(seg * (a1 - a0) / 360)), rad(a1 - a0)); return g.rotateX(Math.PI / 2).rotateY(Math.PI / 2 - rad(a1)).translate(0, y, 0); };
+const tube = (r, y, a0 = 0, a1 = 360, t = 0.05, seg = 120, side = 6) => { const g = new T.TorusGeometry(r, t, side, Math.max(6, Math.round(seg * (a1 - a0) / 360)), rad(a1 - a0)); return g.rotateX(Math.PI / 2).rotateY(Math.PI / 2 - rad(a1)).translate(0, y, 0); };
 
 function mannequin(k, m, pose) {
   k.add(new T.SphereGeometry(0.1, 12, 10), m, 0, 1.7, 0, 0, 0, 0, 0.85, 1.15, 0.95); k.rod(m, 0.04, 0.12, 0, 1.56, 0); k.add(new T.CapsuleGeometry(0.15, 0.32, 4, 12), m, 0, 1.28, 0, 0, 0, 0, 1.1, 1, 0.7); k.add(new T.CapsuleGeometry(0.15, 0.1, 4, 12), m, 0, 0.96, 0, 0, 0, 0, 1.05, 1, 0.75);
@@ -37,7 +37,7 @@ function escalator(k, M, lamp) {
 
 // Néon posé par tronçons : tube fin dans sa gouttière, culots sombres aux joints, attaches, quelques tronçons morts. n : tronçons, dead : lesquels sont éteints.
 function strip(k, r, y, n, { on, off, socket, clip, side = 1, dead = () => false, second = null }) {
-  const step = 360 / n; for (let i = 0; i < n; i++) { const a = i * step, m = dead(i) ? off : on; k.add(tube(r, y, a + 0.9, a + step - 0.9, 0.034, 160), m); if (second) k.add(tube(r - side * 0.05, y + 0.13, a + 0.9, a + step - 0.9, 0.018, 120), dead(i + 3) ? off : second);
+  const step = 360 / n; for (let i = 0; i < n; i++) { const a = i * step, m = dead(i) ? off : on; k.add(tube(r, y, a + 0.9, a + step - 0.9, 0.034, 160, 10), m); if (second) k.add(tube(r - side * 0.05, y + 0.13, a + 0.9, a + step - 0.9, 0.018, 120), dead(i + 3) ? off : second);
     const [x, , z] = spot(a, r); k.box(socket, 0.16 + r * 0.006, 0.12, 0.12, x, y, z, 0, face(a), 0, 0.02); for (const f of [0.33, 0.66]) { const [cx, , cz] = spot(a + step * f, r - side * 0.03); k.box(clip, 0.035, 0.15, 0.09, cx, y, cz, 0, face(a + step * f), 0, 0); } }
   k.add(new T.CylinderGeometry(r - side * 0.09, r - side * 0.09, 0.3, Math.max(60, n * 3), 1, true), socket, 0, y + 0.03, 0);
 }
@@ -46,7 +46,9 @@ export default class extends Decor {
   constructor(ctx) {
     super(ctx, { seed: 5501, ground: { surface: FLOOR, color: 0xffffff, roughness: 0.3, polish: 0.85, puddles: 0.8, key: 'mall', size: 90 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, stone = tiled(0x8d8176, 1.6, 1.2, { seam: 0.018, line: 0x3b342f, ring: WALL, roughness: 0.4, vary: 0.1 }), plaster = pbr({ color: 0x8a7c74, roughness: 0.8 }, { grime: 0.7, crack: 1 }), brass = pbr({ color: 0x9a6f2c, roughness: 0.32, metalness: 0.9 }, { scale: 4, bump: 0.004, grime: 0.6 }), roseM = pbr({ color: 0x7a3f48, roughness: 0.6 }, { grime: 0.6 }), glass = pane(0xffd9e4, 0.12), dummy = pbr({ color: 0xb9ada3, roughness: 0.35 }, { space: 'object', grime: 0.6 }), leaf = [pbr({ color: 0x3b4a26, roughness: 0.8, side: T.DoubleSide }, { grime: 0.4 }), M.wood], dry = [pbr({ color: 0x54412a, roughness: 0.95, side: T.DoubleSide }, { grime: 0.6 }), M.wood];
-    this.pink = glow(0xff4f9e, 6); this.pink.onBeforeCompile = f => { f.fragmentShader = f.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=mix(.16,1.,smoothstep(3.,17.,1./gl_FragCoord.w));\n#include <opaque_fragment>'); }; /* le bandeau ne brûle pas l’image quand le rail passe dessous */ this.gold = glow(0xffc36a, 5); this.pinkC = this.pink.color.clone(); this.goldC = this.gold.color.clone(); this.step = glow(0xff8fb8, 2.4);
+    this.pink = glow(0xff4f9e, 6); this.pink.onBeforeCompile = f => {
+      f.vertexShader = f.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;').replace('#include <project_vertex>', '#include <project_vertex>\nvTube=mvPosition.xyz;'); f.fragmentShader = f.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;')
+        .replace('#include <opaque_fragment>', 'float near=1.-smoothstep(3.,17.,1./gl_FragCoord.w),core=abs(dot(normalize(cross(dFdx(vTube),dFdy(vTube))),normalize(vTube)));outgoingLight*=mix(1.,.1+.3*pow(core,3.),near);outgoingLight+=vec3(.5,.3,.38)*near*pow(core,14.);\n#include <opaque_fragment>'); }; /* le bandeau ne brûle pas l’image quand le rail passe dessous */ this.gold = glow(0xffc36a, 5); this.pinkC = this.pink.color.clone(); this.goldC = this.gold.color.clone(); this.step = glow(0xff8fb8, 2.4);
     this.sky = { indoor: true, room: { up: [0.05, 0.042, 0.062], side: [0.038, 0.024, 0.032], close: 0.3 }, sun: [-0.4, 0.82, -0.42], light: 1.35, fill: 0.4, fillColor: [0.95, 0.7, 0.75], ambient: 0.55, env: 0.75, fog: 0.5, fogTop: 15, fogColor: [0.062, 0.04, 0.054], fogMix: 0.6, rays: 0.6, dust: 0.5, floor: [0.025, 0.018, 0.02], shadow: 30, frontFrom: [0, -1], look: { shadow: [0.98, 0.93, 1.1], light: [1.08, 0.99, 0.93], sat: 1.14, exposure: 1.18 } };
     this.view = { shop: { pos: [3.5, 2, -4.7], look: [0.2, 1.35, 0.8] } }; // le toit du kiosque gêne l'orbite par défaut
     MAPS.M003.tracks.forEach(t => railKit(s, t, { rail: M.steel, rust: M.rust, wood: M.dark, hazard: M.hazard }, { random: R, sleeper: 0.75 }));

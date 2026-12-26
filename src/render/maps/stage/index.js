@@ -11,7 +11,7 @@ import { PLACES } from './places.js';
 
 const NOMINAL = { mode: 1.7, arena: 1.6, clue: 1, days: 0.75, stakes: 0.4 };
 // Tourné vers le point du rail le plus proche.
-const facing = (map, x, z) => { let best = [0, 0], d = 1e9; for (const t of map.tracks) for (let u = t.min; u <= t.max; u += 0.5) { const p = t.at(u), l = Math.hypot(p.x - x, (p.z ?? 0) - z); if (l < d) { d = l; best = [p.x, p.z ?? 0]; } } if (!map.tracks[0].loop) best = [best[0] * 0.5, 0]; return Math.atan2(best[0] - x, best[1] - z); };
+const facing = (map, x, z) => { let best = [0, 0], d = 1e9; for (const t of map.tracks) for (let u = t.min; u <= t.max; u += 0.5) { const p = t.at(u), l = Math.hypot(p.x - x, (p.z ?? 0) - z); if (l < d) { d = l; best = [p.x, p.z ?? 0]; } } if (!map.tracks[0].loop) best = [best[0] * 0.5, 0]; return [Math.atan2(best[0] - x, best[1] - z), d]; };
 
 // Boss annoncé : la veille et le jour même, là où le mode en promet un. false : rien à préparer ; null : quelqu'un vient, sans dire qui.
 const FINAL = new Set(['MODE001', 'MODE002', 'MODE004', 'MODE007', 'MODE009', 'MODE010', 'MODE011', 'MODE023']);
@@ -19,7 +19,8 @@ const announced = g => { const mode = g.config?.mode ?? 'MODE001', d = g.day; if
 
 export class Stage {
   constructor(id, root) { this.id = id; this.map = MAPS[id]; this.places = PLACES[id]; this.arena = ARENAS[id]; this.root = new T.Group(); this.root.name = 'étape'; root.add(this.root); this.M = mats(); this.mode = null; this.day = -1; }
-  spot(ink, kind, i = 0) { const p = this.places[kind][i]; if (!p) return false; ink.at(p[0], p[2], p[1], facing(this.map, p[0], p[1]), Math.min(1, p[3] / NOMINAL[kind])); return true; }
+  spot(ink, kind, i = 0) { const p = this.places[kind][i]; if (!p) return false; const [yaw, far] = facing(this.map, p[0], p[1]), low = far < 10 && (kind === 'mode' || kind === 'arena') ? 0.5 : 1; ink.at(p[0], p[2], p[1], yaw, Math.min(low, p[3] / NOMINAL[kind])); return true; // Sur les cartes étroites, la pièce est devant les générateurs : à demi-taille, le regard passe au-dessus.
+  }
   add(ink, name) { const g = ink.done(name); this.root.add(g); g.traverse(o => { o.matrixAutoUpdate = false; }); return ink; }
   drop(ink) { if (!ink) return; this.root.remove(ink.group); ink.group.traverse(o => o.geometry?.dispose()); }
   // L'indice est là dans tous les modes ; l'objet du mode suit la partie. Le siège classique n'a pas d'objet : c'est la carte elle-même.
