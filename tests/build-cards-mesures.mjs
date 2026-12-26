@@ -4,10 +4,12 @@ import { CARDS, cardById } from '../src/sim/cards.js';
 import { arc, freeze, ignite, interrupt } from '../src/sim/cards/tools.js';
 import { harvestBonus } from '../src/sim/drones.js';
 import { powerLoad } from '../src/sim/cards/base.js';
-import { Siege, STEP, aim, ctx, endDay, field, finite, give, hit, near, ranksOf, run, still } from './build-kit.mjs';
+import { Siege, STEP, aim, ctx, endDay, field, finite, give, hit, near, ranksOf, run, setting, still } from './build-kit.mjs';
 
 const R = ranksOf, stat = (key, value, more, setup) => id => { const s = field({}, id); setup?.(s); return near(s.sum(key, ctx(s, more)), value * R(id), 1e-9); };
 const big = (s, x = 0, z = -14, more = {}) => still(s, 'Z021', x, z, { hp: 5000, ...more });
+// En coopération, les tourelles alliées tirent aussi sur la cible : la carte ne peut plus être lue qu'au moins.
+const dealt = (f, want, e) => near(f.max - f.hp, want, e) || (setting.mode === 'MODE011' && f.max - f.hp >= want - e);
 const elite = { foe: { id: 'Z071', hp: 50, max: 700, tags: ['Élites'], marks: {}, x: 0, z: -14 } };
 const from = (key, id, value) => c => { const s = field({}, c), g = s.gens[0]; return near(s.sum('pilotDamage', { from: { id } }), value * R(c), 1e-9) && near(s.sum('genDamage', { gen: g, from: { id } }), value * R(c), 1e-9) && s.sum('pilotDamage', { from: { id: 'Z001' } }) === 0; };
 const shot = (s, more = {}) => s.fx.run('shot', { ammo: 1, heat: 1, last: false, extra: 0, power: 1, ...more });
@@ -54,9 +56,9 @@ export const CHECKS = {
   U056: id => { const s = field({}, id), f = big(s); freeze(s, f, 2); return near(s.sum('damage', ctx(s, { foe: f })), 0.3 * R(id)); },
   U057: id => { const s = luck(field({}, id), 0.01), a = big(s), b = big(s, 3); hit(s, a); return b.hp < b.max; },
   U058: id => { const s = field({}, id), f = [0, 3, 6, 9].map(x => big(s, x)); return arc(s, f[0], { damage: 5 }).length === 1 + R(id); },
-  U059: id => { const s = field({}, id), f = big(s); const e = run(s, 10.2); return near(f.max - f.hp, 250 * R(id), 2.5 * R(id)) && e.some(i => i.type === 'lightning'); },
+  U059: id => { const s = field({}, id), f = big(s); const e = run(s, 10.2); return dealt(f, 250 * R(id), 2.5 * R(id)) && e.some(i => i.type === 'lightning'); },
   U060: id => { const s = luck(field({}, id), 0.01), f = big(s); f.plate = 500; hit(s, f); return f.plate <= 500 - 60 * R(id) && f.plate > 500 - 60 * R(id) - 34; },
-  U061: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20)); const f = big(s, 0, -20); run(s, 3); return near(f.max - f.hp, 36 * R(id), 6 * R(id)); },
+  U061: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20)); const f = big(s, 0, -20); run(s, 3); return dealt(f, 36 * R(id), 6 * R(id)); },
   U062: id => { const s = field({}, id), f = Array.from({ length: 8 }, (_, i) => big(s, i * 2 - 8)); const e = run(s, 8), v = f[0].max - f[0].hp; run(s, 10); return e.some(i => i.type === 'rain') && v > 80 && near(v, f[0].max - f[0].hp); },
   U063: id => { const s = field({}, id), f = big(s, 0, -14, {}); hit(s, f, { element: 'Plasma', damage: 1 }); const before = f.hp; f.resist = { Plasma: 0.9 }; run(s, 3.2); return near(before - f.hp, 45 * R(id), 4); },
   U064: id => { const s = field({}, id), a = big(s), b = big(s, 1.5); s.buff('t', 9, { id: 't', stats: { crit: 1 } }); luck(s, 0.5); hit(s, a); return b.hp < b.max; },
@@ -71,7 +73,7 @@ export const CHECKS = {
   U076: id => near(field({}, id).pilot.max, 100 * (1 + 0.12 * R(id)), 1e-6), U077: stat('pilotDamage', -0.06),
   U078: id => { const s = field({}, id); s.pilot.hp = 20; run(s, STEP); const a = s.pilot.shield; s.hurtPilot(10); return near(a, 40 * R(id)) && s.pilot.hp === 20; },
   U079: id => { const s = field({}, id), f = still(s, 'Z001', 0, -2, { hp: 500 }); s.hurtPilot(5); return f.z < -4; }, U080: id => { const s = field({}, id); s.pilot.hp = 50; run(s, 2); return near(s.pilot.hp, 50 + R(id), 0.05); },
-  U081: id => { const s = field({}, id); s.gens[2].hp = 40; run(s, 12); const a = s.gens[2].hp; run(s, 3); return s.drones[0].kind === 'repair' && near(s.gens[2].hp - a, 3 * R(id), 0.4 * R(id)); }, U082: id => { const s = field({}, id); s.pilot.hp = 50; s.armorHp = 40; run(s, 2); const h = s.pilot.hp; endDay(s); return near(h, 50 + 2 * R(id), 0.1) && near(s.armorHp, 40 + 10 * R(id)); },
+  U081: id => { const s = field({}, id); s.gens[2].hp = 40; run(s, 3); const a = s.gens[2].hp; run(s, 3); return s.drones[0].kind === 'repair' && near(s.gens[2].hp - a, 3 * R(id), 0.4 * R(id)); }, U082: id => { const s = field({}, id); s.pilot.hp = 50; s.armorHp = 40; run(s, 2); const h = s.pilot.hp; endDay(s); return near(h, 50 + 2 * R(id), 0.1) && near(s.armorHp, 40 + 10 * R(id)); },
   U083: id => { const s = field({}, id); s.gens.slice(1).forEach(g => { g.hp = 0; }); return near(s.sum('damage', ctx(s)), 0.3); }, U084: id => { const s = field({}, id); s.hurtGen(s.gens[0], 999); const a = s.gens[0].hp; s.hurtGen(s.gens[0], 999); return a === 50 && s.gens[0].hp === 0; },
   U085: id => { const s = field({}, id); return near(s.fx.run('genHit', { gen: s.gens[0], value: 10, from: { charging: true } }).value, 10 * (1 - 0.2 * R(id))); },
   U086: from('', 'Z041', -0.15), U087: from('', 'Z042', -0.15), U088: stat('outage', -0.25), U089: from('', 'Z022', -0.15), U090: id => { const s = field({}, id); run(s, 1.2); const v = s.sum('pilotDamage'); run(s, 0.3, { move: 1 }); return near(v, -0.15 * R(id)) && s.sum('pilotDamage') === 0; },

@@ -20,7 +20,7 @@ export const TWISTS = [
 const intact = s => s.gens.filter(g => g.hp >= g.max * 0.75).length;
 export const OBJECTIVES = [
   { id: 'kills', text: 'Éliminer 600 infectés', goal: 600, value: s => s.stats.kills }, { id: 'heads', text: '250 tirs à la tête', goal: 250, value: s => s.stats.heads }, { id: 'combo', text: 'Un combo de 60', goal: 60, value: s => s.stats.bestCombo }, { id: 'limbs', text: 'Arracher 80 membres', goal: 80, value: s => s.stats.limbs },
-  { id: 'network', text: 'Finir avec cinq générateurs aux trois quarts', goal: 5, value: intact, final: true }, { id: 'early', text: 'Gagner avant le jour 10', goal: 1, value: s => +(s.phase === 'victory' && s.day < 10), final: true, lost: s => s.day >= 10 }, { id: 'accuracy', text: '60 % de précision', goal: 60, value: s => Math.floor(s.stats.hits / Math.max(1, s.stats.shots) * 100), final: true },
+  { id: 'network', text: 'Finir avec cinq générateurs aux trois quarts', goal: 5, value: intact, final: true }, { id: 'early', text: 'Gagner avant le jour 10', goal: 1, value: s => +(s.phase === 'victory' && s.day < 10), final: true, lost: s => s.day >= 10 }, { id: 'accuracy', text: '60 % de précision', goal: 60, unit: '%', value: s => Math.floor(s.stats.hits / Math.max(1, s.stats.shots) * 100), final: true },
   { id: 'boss', text: 'Abattre le boss en 120 s', goal: 1, value: s => +(s.phase === 'victory' && s.bossTime <= 120), final: true, lost: s => s.phase === 'boss' && s.bossTime > 120 }, { id: 'thrift', text: 'Garder 800 crédits à la fin', goal: 800, value: s => s.credits, final: true }, { id: 'lossless', text: 'Ne perdre aucun générateur avant l’assaut', goal: 1, value: s => +!(s.weekly?.lost > 0), final: true, lost: s => s.weekly?.lost > 0 }
 ];
 // Tout ce qu'une joueuse apporterait d'à elle : la boutique (niveau, famille favorite, armes Omega), l'arsenal, les réglages d'équipement. Le même départ pour toutes, boutique au milieu de l'échelle.
@@ -32,7 +32,7 @@ const arrange = (c, seed, salt) => { const r = rng(seed ^ salt); Object.assign(c
 const stage = (c, seed, grand) => { if (dayNumber(c.date) === null) return; const r = rng(seed ^ 0x3a9b), maps = Object.keys(bible.maps); c.map = pick(maps, r()); if (r() < grand) c.scale = 'grand'; else delete c.scale; };
 const over = s => s.phase === 'victory' || s.phase === 'defeat';
 // Où en est chaque objectif : 'fait', 'tient' (acquis si la partie finissait maintenant), 'cours' ou 'perdu'.
-const stand = s => s.weekly.list.map(o => { const v = o.value(s), ok = v >= o.goal, end = over(s); return { id: o.id, text: o.text, value: Math.min(o.goal, v), goal: o.goal, done: ok && (!o.final || end), state: ok ? (o.final && !end ? 'tient' : 'fait') : end || o.lost?.(s) ? 'perdu' : 'cours' }; });
+const stand = s => s.weekly.list.map(o => { const v = o.value(s), ok = v >= o.goal, end = over(s); return { id: o.id, text: o.text, value: Math.min(o.goal, v), goal: o.goal, ...(o.unit && { unit: o.unit }), done: ok && (!o.final || end), state: ok ? (o.final && !end ? 'tient' : 'fait') : end || o.lost?.(s) ? 'perdu' : 'cours' }; });
 // Ce que la fiche du mode annonce avant de jouer.
 export const briefing = c => ({ map: c.map, scale: c.scale ?? null, hero: c.hero, partner: c.partner, weapon: c.weapon, platform: c.platform, twists: TWISTS.filter(t => c.twists?.includes(t.id)), objectives: OBJECTIVES.filter(o => c.objectives?.includes(o.id)) });
 const twistRules = list => Object.assign({}, ...list.map(t => t.rules)), apply = (s, list) => s.fx.set('twists', list.filter(t => t.effect).map(t => ({ id: t.id, ...t.effect })));

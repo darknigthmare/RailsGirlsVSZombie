@@ -1,6 +1,6 @@
 // Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
 import { h, $, $$, clamp } from './dom.js';
-import { say, t, num, tr, lang, dec } from './text.js';
+import { say, t, num, tr, lang, dec, colon } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
 import { duoOf } from '../sim/duos.js';
@@ -11,7 +11,7 @@ import { meta } from './meta.js';
 import { tempoOf } from '../audio/space.js';
 import { spread } from './spread.js';
 import { captionFor } from '../audio/captions.js';
-import { goalList, goalKey } from './goals.js';
+import { goalList, goalKey, aim } from './goals.js';
 import { drawScan } from './scan.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
@@ -85,7 +85,7 @@ export class Hud {
       case 'propIn': if (e.prop.kind === 'chest') this.alert({ kind: 'chest', label: e.prop.label ?? '', x: e.prop.x, y: e.prop.y, z: e.prop.z, seconds: 3, level: 'good' }); break;
       case 'loot': this.app.ui.toast(t('hud.loot'), 'good'); break;
       case 'objective': this.say(e.line, '', 1.6); break;
-      case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name} : ${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)} : ${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
+      case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name}${colon()}${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)}${colon()}${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
       case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
       case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: say(e.text), x: e.x, z: e.z ?? 0 }); break;
       case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
@@ -107,7 +107,7 @@ export class Hud {
     c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
     if (list) { el['h-goal'].hidden = false; this.html('h-goal', goalKey(list) + lang(), () => goalList(list)); return; }
-    const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+    const text = goal ? (typeof goal === 'string' ? aim(goal) : `${aim(goal)}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? `${colon()}${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + say(goal.unit) : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
   }
   // Les défaites s'annoncent avant d'arriver : dernier générateur debout, dernier jour sans assez de charge. L'enrage du boss a déjà son annonce, trente secondes avant.
   stakes(s) {
