@@ -2,6 +2,10 @@
 // et l'échange sur place des textes déclarés dans src/sim (voir tables.js).
 const list = text => Object.fromEntries(text.trim().split('\n').map(l => l.split(' = ')));
 export const WORDS = list(`
+Un bras sort de terre = An arm breaks the ground
+Que l’une l’abatte pendant que l’autre tient le boss. = One of you kills it while the other holds the boss.
+Mission gagnée ensemble = Mission won together
+Affinité A3 des deux pilotes = Affinity A3 with both pilots
 La porte = The gate
 Au pied du mur : tenez-la, ou ils prendront l’escalier. = At the foot of the wall: hold it, or they take the stairs.
 Une marée se lève = A tide is rising

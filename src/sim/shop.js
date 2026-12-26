@@ -3,7 +3,7 @@
 // config : shopLevel (1 à 10), favorite (famille de cartes), campaignDone, arsenal (armes autorisées, sinon toutes).
 import { bible, clamp, rng } from './core.js';
 import { weaponStats } from './weapons.js';
-import { setupSecondaries } from './secondaries.js';
+import { secondarySlots as mounts, setupSecondaries } from './secondaries.js';
 import { ARMORS, wearArmor } from './armors.js';
 import { DRONES, addDrone } from './drones.js';
 import { stow } from './arms.js';
@@ -13,11 +13,11 @@ import { SUPPLIES, TECHS } from './cards/goods.js';
 export const STALLS = [3, 3, 4, 4, 4, 5, 5, 5, 6, 6];
 export const KINDS = { weapon: 'Arme principale', secondary: 'Arme secondaire', drone: 'Drone', defense: 'Défense personnelle', armor: 'Protection', tech: 'Technologie', supply: 'Ravitaillement', card: 'Carte supplémentaire', fusion: 'Fusion' };
 const CARD_PRICE = { commune: 100, 'peu commune': 220, rare: 420, épique: 750, légendaire: 1200 };
-const WEIGHT = { card: 3, supply: 2, weapon: 1.2, secondary: 1.2, drone: 1, defense: 1, armor: 1, tech: 1.2 }, LIGHT = ['T003', 'T004', 'T010', 'T012', 'T013', 'T016'];
+const WEIGHT = { card: 3, supply: 2, weapon: 1.2, secondary: 1.2, drone: 1, defense: 1, armor: 1, tech: 1.2 };
 export const shopLevel = s => clamp(Math.round(s.config.shopLevel ?? 1), 1, 10);
 export const stallCount = s => STALLS[shopLevel(s) - 1] + s.sum('stalls');
 export const lockLimit = s => 1 + s.rank('U169');
-export const secondarySlots = s => (LIGHT.includes(s.platform) ? 1 : s.platform === 'T018' ? 3 : 2);
+export const secondarySlots = s => mounts(s.platform);
 const round = v => Math.round(v / 10) * 10, tier = q => RARITIES[clamp(Math.floor(q * 5), 0, 4)];
 const priced = (s, base, kind) => Math.max(10, round(base * (1 + Math.max(-0.4, s.sum('shopPrice') + (kind === 'supply' ? s.sum('supplyPrice') : 0)))));
 const pick = (random, list) => list[Math.floor(random() * list.length)];
