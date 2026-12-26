@@ -104,6 +104,23 @@ W118|Five blades in a fan that turn in mid-air towards the reticle|two more blad
 W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
 W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
 `;
+// Conseil de jeu.
+export const TIPS = `
+W023|One shot at a time: look for infected in line, mind the heat before you fire
+W041|Short-range weapon, full force up close: let them come, slide to face the threat
+W042|Short-range weapon, full force up close: let them come, slide to face the threat
+W043|Short-range weapon, full force up close: let them come, slide to face the threat
+W044|Short-range weapon, full force up close: let them come, slide to face the threat
+W046|Short-range weapon, full force up close: let them come, slide to face the threat
+W053|One shot at a time: look for infected in line, hold the charge while changing targets
+W055|Short-range weapon, full force up close: let them come, slide to face the threat
+W059|One shot at a time: look for infected in line, mind the heat before you fire
+W106|One shot at a time: look for infected in line, hold the charge while changing targets
+W108|Short-range weapon, full force up close: let them come, slide to face the threat
+W110|Short-range weapon, full force up close: let them come, slide to face the threat
+W111|Short-range weapon, full force up close: let them come, slide to face the threat
+W115|Short-range weapon, full force up close: let them come, slide to face the threat
+`;
 // Skins d’arme : nom, exploit demandé.
 export const SKINS = `
 SK01|Ember Dragon|Defeat 5 different bosses
@@ -649,7 +666,7 @@ EVH04|Elite reinforcement|One elite, bounty ×2|Save your ammo
 EVH05|Rain|Electricity +25%, fire −25%|Change element
 EVH06|Blackout|Night, glowing eyes|Aim for the eyes
 EVH07|Supply drop|A crate to guard for 20 s|+200 credits
-EVH08|Mutation|A quarter of the infected mutate|See page 06
+EVH08|Mutation|A quarter of the infected mutate|Drop the mutants first
 EVH09|Blocked rail|Half the rail cut for 25 s|Shoot the wreck
 EVH10|Lull|−30% threat, −30% income|Build
 `;
