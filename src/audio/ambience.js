@@ -53,8 +53,12 @@ export function bedSpec(name, detail = 'street') {
 }
 export const eventSpec = (place, i) => ({ layers: PLACES[place]?.on[i]?.[0] ?? PLACES.M001.on[0][0], db: -30 });
 // Réverbération : premiers échos des murs, puis traîne qui perd ses aigus.
+// Grand Siège : on tire dans le vide depuis une hauteur. Le premier écho revient de loin, la traîne garde un peu du lieu. Même format que room.
+const HEIGHT = { viaduc: [3.2, 0.26, 3800, [0.47, 0.71], 0.3], toit: [2.4, 0.3, 3400, [0.52], 0.24], rempart: [3.6, 0.34, 3200, [0.62, 0.95], 0.32], barrage: [4.4, 0.28, 3000, [0.55, 0.88, 1.25], 0.4], navire: [2.8, 0.4, 3600, [0.8], 0.26], crete: [1.6, 0.42, 2400, [0.9], 0.16] };
+// Nom d'un lieu vu d'en haut : « M005@rempart ».
+export function roomOf(name) { const [id, kind] = String(name).split('@'), own = (PLACES[id] ?? PLACES.M001).room, up = HEIGHT[kind]; return up ? [(own[0] + up[0]) / 2, up[1], Math.min(own[2], up[2]), up[3], (own[4] + up[4]) / 2] : own; }
 export function impulse(place, rate = SR, short = false) {
-  const [time, pre, bright, echoes] = (PLACES[place] ?? PLACES.M001).room, len = Math.ceil(Math.min(time, short ? 1.2 : 4.5) * rate), R = rng(hash('salle' + place)), out = [new Float32Array(len), new Float32Array(len)];
+  const [time, pre, bright, echoes] = roomOf(place), len = Math.ceil(Math.min(time, short ? 1.2 : 4.5) * rate), R = rng(hash('salle' + place)), out = [new Float32Array(len), new Float32Array(len)];
   out.forEach((d, ch) => {
     let z = 0; const slow = 6.9 / time / rate; for (let i = 0; i < len; i++) { const t = i / rate, k = 1 - Math.exp(-6.283 * Math.max(300, bright * Math.exp(-t * 1.6 / time * 1.5)) / rate); z += (R() * 2 - 1 - z) * k; d[i] = i < pre * rate * 0.5 ? 0 : z * Math.exp(-i * slow) * 0.55; }
     [pre, ...echoes].forEach((e, n) => { const from = Math.floor((e + ch * 0.007 * (n + 1)) * rate); for (let i = 0; i < 0.006 * rate && from + i < len; i++) d[from + i] += (R() * 2 - 1) * 0.8 * 0.6 ** n; });
