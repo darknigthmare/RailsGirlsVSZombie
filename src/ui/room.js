@@ -10,7 +10,7 @@ export function merge(labels, gap = 6) {
 export function lowBox(width, height, top, obstacles, { want = 640, margin = 12, gap = 8, need = 44 } = {}) {
   let best = null; const mid = width / 2;
   for (const bottom of [height - margin, ...obstacles.map(o => o.y - gap)]) {
-    if (bottom - top < need) continue; const band = { x: 0, y: top, w: width, h: bottom - top }; let a = margin, b = width - margin;
+    if (bottom > height - margin || bottom - top < need) continue; const band = { x: 0, y: top, w: width, h: bottom - top }; let a = margin, b = width - margin;
     for (const o of obstacles) if (touching(band, o, 0)) { if (o.x + o.w / 2 <= mid) a = Math.max(a, o.x + o.w + gap); else b = Math.min(b, o.x - gap); }
     const w = Math.min(want, b - a); if (w < 120) continue; const x = Math.min(b - w, Math.max(a, mid - w / 2)), score = w * Math.min(bottom - top, 150) - Math.abs(x + w / 2 - mid) * 60; if (!best || score > best.score) best = { x, w, top, bottom, score };
   }
