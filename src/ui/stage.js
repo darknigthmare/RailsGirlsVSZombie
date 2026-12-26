@@ -8,6 +8,8 @@ import { SHAPES } from '../sim/shapes.js';
 import { bible } from '../sim/core.js';
 import { buildSet } from './sets.js';
 import { wear } from './look.js';
+import { grave } from './faces.js';
+import { LEVELS } from './settings.js';
 import { clamp } from './dom.js';
 
 // Butée basse : l'objectif ne descend jamais sous le genou (0,5 m), et il vise toujours au-dessus de la taille.
@@ -44,7 +46,7 @@ export class Stage {
   only(kind) { for (const e of this.pilots) e.holder.visible = kind === 'pilots'; if (this.mount) this.mount.visible = kind === 'turret'; if (this.genBox) this.genBox.visible = kind === 'gen'; if (kind !== 'foe' && this.last) { this.foe.clear(); this.last = null; } this.kindNow = kind; }
   crew(n) { while (this.pilots.length < n) { const holder = new T.Group(); this.models.add(holder); this.pilots.push({ holder, pilot: new Pilot(holder) }); } }
   // list : [{ hero, look, pose, expression, x, z, turn, aim }]
-  showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.holder.visible = !!w; if (!w) return; e.want = w; wear(e.pilot, w.hero, w.look, this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
+  showPilots({ list }) { this.crew(list.length); this.only('pilots'); this.pilots.forEach((e, i) => { const w = list[i]; e.holder.visible = !!w; if (!w) return; e.want = w; wear(e.pilot, w.hero, w.look, grave(w.expression) ? { ...this.app.options, level: LEVELS[0] } : this.app.options); e.pilot.pose?.(w.pose ?? null); e.pilot.expression?.(w.expression ?? null); e.holder.position.set(w.x ?? 0, 0, w.z ?? 0); e.holder.rotation.y = Math.PI + (w.turn ?? 0); }); }
   showTurret({ platform, weapon, evolution, paint, livery, secondaries = [], support = null }) {
     if (!this.mount) { this.mount = new T.Group(); this.scene.add(this.mount); this.machine = new Turret(this.mount); } this.only('turret'); this.machine.platform?.(platform, livery); this.machine.weapon(weapon, { evolution, paint }); this.machine.secondaries?.(secondaries); this.machine.support?.(support);
   }

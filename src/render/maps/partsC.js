@@ -1,6 +1,7 @@
 // Outils des décors C : base commune, matières, foules d'objets, brume, halos, particules d'ambiance, arbres, pierres, conteneurs.
 import * as T from 'three';
 import { G, FOG, pbr, glow } from '../env.js';
+import { dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -55,7 +56,7 @@ const RECIPES = {
   ice: () => pbr({ color: 0x7fb4c8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86 }, { scale: 1.6, bump: 0.03, vary: 0.5, grime: 0, color: 'diffuseColor.rgb+=.25*smoothstep(.06,.0,abs(fbm3(vW*1.7)-.5));', key: 'glace' }),
   sand: () => pbr({ color: 0xb98a52, roughness: 0.96 }, { scale: 0.6, bump: 0.05, vary: 0.25, grime: 0.15 }),
   sandstone: () => pbr({ color: 0xa87a4c, roughness: 0.95 }, { scale: 0.9, bump: 0.045, grime: 0.3, color: '{float s=n2(vec2(vW.y*3.2+n2(vW.xz*.4)*1.6,.5));diffuseColor.rgb*=.65+.6*s;gDetail=gDetail*.6+s*.7;}' }),
-  warm: () => glow(0xffb469, 7), cold: () => glow(0xbfd8ff, 6), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
+  warm: () => dims(glow(0xffb469, 7)), cold: () => dims(glow(0xbfd8ff, 6)), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
 };
 
 function quarters(kit) {
@@ -210,8 +211,9 @@ export function container(kit, M, material, x, y, z, ry = 0, { l = 6.06, open = 
 }
 // Silhouettes au loin : bande de cimes ou de crêtes découpée sur le ciel, tout autour. cut : GLSL qui donne la hauteur (0 à 1) selon a, l'angle en radians.
 export function skyline(d, { r = 80, h = 20, y = 0, color = 0x05070a, cut = '.5+.3*n2(vec2(a*9.,1.))' } = {}) {
-  const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 64, 1, true).translate(0, h / 2 + y, 0), new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...G, uC: { value: new T.Color(color) } }, vertexShader: 'varying vec3 w;varying vec2 q;void main(){q=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;varying vec2 q;uniform vec3 uC;${NOISE}${FOG}void main(){float a=atan(w.x,-w.z);float top=${cut};if(q.y>top)discard;gl_FragColor=vec4(airFog(uC*(1.+uFlashLight),w,cameraPosition),1.);}` }));
-  m.frustumCulled = false; d.root.add(m); return m;
+  // userData.lit : lueur qui filtre entre les fûts, au ras du sol (incendie derrière la lisière). Les cimes restent noires.
+  const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 64, 1, true).translate(0, h / 2 + y, 0), new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...G, uC: { value: new T.Color(color) }, uL: { value: new T.Color(0) } }, vertexShader: 'varying vec3 w;varying vec2 q;void main(){q=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;varying vec2 q;uniform vec3 uC,uL;uniform float uTime;${NOISE}${FOG}void main(){float a=atan(w.x,-w.z);float top=${cut};if(q.y>top)discard;float low=pow(max(0.,1.-q.y/top),3.),gap=smoothstep(.42,.75,n2(vec2(a*230.,q.y*5.)))*(.5+.8*n2(vec2(a*22.,uTime*1.3)));gl_FragColor=vec4(airFog(uC*(1.+uFlashLight),w,cameraPosition)+uL*low*gap*smoothstep(.75,.2,abs(a)),1.);}` }));
+  m.frustumCulled = false; m.userData.lit = m.material.uniforms.uL.value; d.root.add(m); return m;
 }
 export const chain = (kit, m, a, b, sag = 0.4, r = 0.03) => kit.tube(m, [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2], b], r, 14);
 export const wall = (kit, m, a, b, h, d, y = 0) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.box(m, l, h, d, (a[0] + b[0]) / 2, y + h / 2, (a[1] + b[1]) / 2, 0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0, 0.02); };

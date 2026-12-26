@@ -9885,7 +9885,7 @@
   "MODE011": {
    "id": "MODE011",
    "name": "Cooperative Siege",
-   "text": "2 à 4, un seul réseau",
+   "text": "2 à 4 tourelles, un seul réseau, deux joueuses au plus (D43, D120)",
    "goal": "Boss collectif"
   },
   "MODE012": {

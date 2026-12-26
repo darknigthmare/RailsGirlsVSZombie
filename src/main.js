@@ -2,6 +2,7 @@
 import { prepareConfig } from './sim/modes/index.js';
 import { gi } from './render/gi/index.js'; // en premier : branche la lumière globale sur toutes les matières
 import * as T from 'three';
+import { Smooth } from './game/smooth.js';
 import { Siege, STEP, HEROES, data } from './sim/siege.js';
 import { bible } from './sim/core.js';
 import { ORDERS } from './sim/secondaries.js';
@@ -186,11 +187,13 @@ class App {
     if (this.paused) return; const g = this.game, dt = this.mode === 'fight' ? real * options.speed / 100 : real; this.dt = dt; if (this.later && (this.later.t -= dt) <= 0) { const run = this.later.run; this.later = null; run(); }
     if (this.mode === 'fight') {
       const input = this.input(); this.firingNow = !!input.fire && g.gun.ammo > 0 && !g.gun.locked && g.gun.reload <= 0 && ['combat', 'boss'].includes(g.phase); if (options.hitstop < 100) this.stop = Math.min(this.stop, 0.06 * options.hitstop / 100); this.stop -= dt;
-      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
+      if (this.stop <= 0) { this.acc = Math.min(this.acc + dt, STEP * 4); while (this.acc >= STEP) { this.acc -= STEP; Object.assign(input, this.pending); this.pending = {}; (this.smooth ??= new Smooth()).before(g); g.step(STEP, this.journal ? this.journal.step(input) : input); for (const k of ['reload', 'skill', 'ultimate', 'defend', 'super', 'duo', 'swap', 'dash', 'climb']) input[k] = false; } } this.consume();
     } else this.firingNow = false; this.time += dt;
   }
 
-  draw(dt) {
+  // Dessin entre deux pas de simulation : voir src/game/smooth.js.
+  draw(dt) { const s = this.smooth; if (this.mode === 'fight') s?.enter(this.game, this.acc / STEP); try { this.paint(dt); } finally { s?.leave(); } }
+  paint(dt) {
     const g = this.game, time = this.time, { fx } = this; if (this.stage?.on) { this.time += this.paused ? dt : 0; this.stage.draw(dt, this.time); this.hum(g); return; } const step = this.paused ? 0 : dt, p = g.pilot; stepAtmosphere(this, dt, step); drawSpectacle(this, step);
     // Tout ce qui roule vit dans carrier : la voie peut tourner, monter ou changer d'étage.
     const c = this.carrier; c.position.set(p.x, p.y, p.z); c.rotation.y = p.yaw; c.updateMatrixWorld(true); this.title = this.mode === 'title' || (this.mode === 'end' && g.phase === 'victory');

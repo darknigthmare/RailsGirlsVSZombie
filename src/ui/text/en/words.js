@@ -229,7 +229,7 @@ Crédits +25 %, menace +10 % = Credits +25%, threat +10%
 Tête +40 %, corps −10 % = Head +40%, body −10%
 Rail graissé = Greased rail
 Rail plus rapide, freinage plus long = Faster rail, longer braking
-Version locale : deux à quatre tourelles sur la même machine, la deuxième au clavier ou à la manette, ou confiée à une IA. Pas de partie en ligne. = Local version: two to four turrets on one machine, the second on keyboard or controller, or handed to an AI. No online play.
+Deux à quatre tourelles, un seul réseau. Les équipières sont pilotées par une IA, ou par une deuxième joueuse : à la manette sur la même machine (local), ou à distance par un code à échanger, sans serveur. = Two to four turrets, one grid. Partners are run by an AI, or by a second player: on a gamepad on the same machine (local), or remotely with a code to exchange, no server.
 Équipière = Partner
 Tourelles = Turrets
 Nombre de boss = Number of bosses
@@ -368,6 +368,12 @@ Section de la Brotherhood = Brotherhood section
 Veilleurs du village = Village watchers
 Colis : à ouvrir d’un tir = Parcel: shoot it open
 Ne tirez pas encore = Hold your fire
+Emplacement inconnu = Unknown slot
+Réservé à la campagne terminée = For a finished campaign only
+Emplacement occupé = Slot already taken
+Pas assez de place à côté = Not enough room beside it
+Le rail doit rester libre = The rail must stay clear
+La horde n’aurait plus aucun chemin = The horde would have no path left
 Il se cache parmi les survivants. Attendez qu’il se découvre = It is hiding among the survivors. Wait until it shows itself
 `);
 // Phrases composées : [modèle français, anglais].

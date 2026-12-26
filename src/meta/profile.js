@@ -5,8 +5,11 @@ import { startReputation, factionGain, factionRule } from './factions.js';
 import { settleResearch, researchGain, researchXp, researchById } from './research.js';
 import { prestigePaint, paintById, LIVERIES } from './paints.js';
 import { TROPHIES } from './trophies.js';
+import { copy, keep, looksRight, open } from './vault.js';
+import { rulesVersion } from './rules.js';
 
-const KEY = 'dead-siege-profile', VERSION = 2;
+const KEY = 'dead-siege-profile';
+export const VERSION = 2;
 const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null });
 const gun = () => ({ level: 1, xp: 0, upgrade: 0, paint: null });
 export const blank = () => ({
@@ -79,12 +82,19 @@ function epitaph(g, rank) {
 
 export class Profile {
   constructor(data) { this.data = repair(merge(blank(), migrate(structuredClone(data ?? {})))); this.settled = new WeakMap(); }
-  // Une sauvegarde illisible est mise de côté, jamais écrasée sans copie.
-  static load() { const text = storage.get(); try { return new Profile(JSON.parse(text ?? '{}')); } catch { if (text) storage.set(text, KEY + '-illisible'); const p = new Profile(); p.notice = 'La sauvegarde était illisible. Une copie a été gardée, une nouvelle partie commence.'; return p; } }
+  // À chaque ouverture, la dernière sauvegarde saine est copiée à part. Une sauvegarde illisible, ou écrite par un jeu plus récent, est mise de côté avant toute écriture ;
+  // la dernière copie saine prend alors le relais. notice : clé de texte à montrer au titre.
+  static load() {
+    const text = storage.get(); if (!text) return new Profile(); let d = null; try { d = JSON.parse(text); } catch { /* illisible */ }
+    if (plain(d) && !(d.version > VERSION)) { try { const p = new Profile(d); if (looksRight(d)) keep('precedente', text); return p; } catch { /* abîmée */ } }
+    const newer = plain(d) && d.version > VERSION, old = open(copy('precedente') ?? '', { version: VERSION }); keep(newer ? 'recente' : 'illisible', text);
+    let p = null; if (!old.why) try { p = new Profile(old.profile); } catch { /* copie abîmée elle aussi */ } const back = !!p; p ??= new Profile(); p.notice = newer ? (back ? 'save.notice.newer.back' : 'save.notice.newer') : back ? 'save.notice.damaged.back' : 'save.notice.damaged'; return p;
+  }
   save() { storage.set(JSON.stringify(this.data)); }
   export() { return JSON.stringify(this.data); }
-  import(text) { let d; try { d = JSON.parse(text); } catch { throw new Error('Sauvegarde illisible'); } if (!plain(d) || !plain(d.heroes) || !plain(d.resources)) throw new Error('Sauvegarde illisible'); if (d.version > VERSION) throw new Error('Sauvegarde d’une version plus récente du jeu'); this.data = repair(merge(blank(), migrate(d))); this.save(); }
-  reset() { this.data = blank(); this.save(); }
+  // Remplace la progression. Tout est lu et réparé avant de toucher à l'ancienne, qui reste en copie. Erreur avec .why : big, broken, other ou newer.
+  import(text) { const o = open(text, { version: VERSION }); let data; if (!o.why) try { data = repair(merge(blank(), migrate(o.profile))); } catch { o.why = 'broken'; } if (o.why) throw Object.assign(new Error(o.why === 'newer' ? 'Sauvegarde d’une version plus récente du jeu' : 'Sauvegarde illisible'), { why: o.why }); keep('avant', this.export()); this.data = data; this.notice = null; this.save(); return o; }
+  reset() { keep('avant', this.export()); this.data = blank(); this.notice = null; this.save(); }
 
   // --- Possessions ------------------------------------------------------------------------------------------
   // kind : heroes, weapons, platforms, supers, costumes, hair, armors, paints, liveries, beauty, furniture, secrets.
@@ -172,7 +182,8 @@ export class Profile {
   newRecords(g, score, rank) {
     const big = g.config.scale === 'grand' ? ':grand' : '', size = big && ', Grand Siège', r = this.data.records, out = [], won = g.phase === 'victory', key = g.config.mission ? `MISSION:${g.config.mission.id}` : g.config.chapter ? `CHAPITRE:${g.config.chapter}:${g.crisis}` : `${g.config.mode}:${g.crisis}${big}`, title = g.config.mission?.name ?? (g.config.chapter ? `Chapitre ${g.config.chapter}` : bible.modes[g.config.mode]?.name ?? 'Siège') + `, crise ${CRISIS_NAMES[g.crisis] ?? g.crisis}${size}`;
     // Une foule dix fois plus dense fausserait les records communs : le Grand Siège a ses propres lignes.
-    const better = (id, label, value, low, more = {}) => { const old = r[id]?.value; if (!(value > 0) || (old !== undefined && (low ? value >= old : value <= old))) return; r[id] = { value, hero: g.hero, weapon: g.weapon, ...more }; out.push({ id, label, value, previous: old ?? null }); };
+    // Vitesse réduite ou forte assistance : classement à part (« :aide »). Un record fait sous d'autres chiffres n'est pas à battre : il reste à côté, dans former, et un nouveau classement commence.
+    const rules = rulesVersion(), better = (base, label, value, low, more = {}) => { const id = g.assisted ? base + ':aide' : base, was = r[id], other = !!was?.rules && was.rules !== rules, old = other ? undefined : was?.value; if (!(value > 0) || (old !== undefined && (low ? value >= old : value <= old))) return; const { former, ...plainWas } = was ?? {}; r[id] = { value, hero: g.hero, weapon: g.weapon, rules, ...more, ...(other ? { former: plainWas } : former ? { former } : {}) }; out.push({ id, label, value, previous: old ?? null }); };
     better(key, `Score : ${title}`, score, false, { score, rank }); better(key + ':jours', `Jours tenus : ${title}`, heldDays(g)); if (won) better(key + ':temps', `Temps : ${title}`, Math.round(g.time), true);
     better('combo' + big, 'Meilleur combo' + size, g.stats.bestCombo); better('eliminations' + big, 'Éliminations en un siège' + size, g.stats.kills); if (g.stats.shots >= 50) better('precision' + big, 'Précision' + size, Math.round(1000 * Math.min(1, g.stats.hits / g.stats.shots)) / 10);
     if (won && g.boss) better('boss:' + g.boss.id + big, `Temps contre ${g.boss.name}${size}`, Math.round(g.bossTime * 10) / 10, true); if (g.boss && !big) { const t = r['lent:' + g.boss.id]; if (!t || g.bossTime > t.value) r['lent:' + g.boss.id] = { value: Math.round(g.bossTime) }; }

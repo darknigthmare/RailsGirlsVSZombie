@@ -174,6 +174,8 @@ Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, La
 
 # Les 20 cartes
 
+**État des décors.** Les vingt cartes ont leur repère, leur interaction et leur météo. S'y ajoutent, hors des voies de tir, un indice caché tiré de « Ce qu'on découvre » ([D110](17-decisions.md)), une trace nouvelle aux jours 2, 3, 4, 6, 7 et 9 ([D111](17-decisions.md)) et l'arène du boss ([D112](17-decisions.md)). Code : `src/render/maps/stage/` ; vérifié par `tests/maps-stage.test.mjs`.
+
 Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours. Ciel, météo et eau de chaque carte : [page 19](19-rendu-next-gen.md#météo-par-carte).
 
 | ID | Carte | Tracé | Gén. | Lumière et couleur | Ce que la carte fait au joueur | Interaction |

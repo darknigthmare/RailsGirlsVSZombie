@@ -1,4 +1,5 @@
 // Collections : garage, codex, records et dialogues.
+import { rulesVersion } from '../../meta/rules.js';
 import { h, raw, button, tabs, meter } from '../dom.js';
 import { say, t, tr, num, dec } from '../text.js';
 import { icon } from '../icons.js';
@@ -9,6 +10,8 @@ import { meta } from '../meta.js';
 import { portrait, WIDE } from '../stage.js';
 import { lookOf } from '../look.js';
 import { phobia } from '../phobia.js';
+import { CARDS, FUSIONS, cardById, textAt } from '../../sim/cards.js';
+import { art, fusionArt } from '../cardart.js';
 import { saying } from '../said.js';
 import { DATES, ANSWERS, THEME } from '../../data/elysium/monde.js';
 
@@ -56,7 +59,7 @@ const archives = () => { const m = meta('archives'), l = m.ARCHIVES ?? m.archive
 const met = (d, id) => !!(d.codex.bosses[id] || d.codex.lost[id]);
 // Mission confiée par une faction alliée, ou ce qui l'ouvrira.
 const envoy = (ui, id) => { const m = meta('campaign').factionMission?.(ui.app.profile, id); return !m ? '' : m.state === 'locked' ? h`<p class="note">${m.why === 'palier' ? t('codex.envoy.tier') : t('codex.envoy.chapter', { n: m.chapter })}</p>` : h`<button class="item" data-act="mission" data-arg="${m.id}"><span><b>${m.name}</b><small>${m.goal}</small></span>${m.state === 'done' ? icon('check', 'ok') : price(m.reward)}</button>`; };
-const PAGES = ['infected', 'bosses', 'weapons', 'heroes', 'factions', 'archives', 'reactions', 'world'];
+const PAGES = ['infected', 'bosses', 'weapons', 'heroes', 'factions', 'archives', 'reactions', 'cards', 'world'];
 export const codex = {
   id: 'codex', title: 'menu.codex', cls: 'sides',
   stage(ui, p) {
@@ -75,6 +78,7 @@ export const codex = {
     if (tab === 'weapons') return group(armsOf(ui), 'family', x => tile(x.id, x.name, x.text, !has(ui, 'weapons', x.id)));
     if (tab === 'heroes') return h`<div class="grid tight">${Object.values(bible.heroes).map(x => tile(x.name, x.name, x.job, !has(ui, 'heroes', x.name)))}</div>`;
     if (tab === 'factions') return h`<div class="grid tight">${Object.values(bible.factions).map(x => tile(x.id, x.name, x.leader))}</div>`;
+    if (tab === 'cards') return h`${group(CARDS, 'family', x => h`<button class="tile pic" data-act="see" data-arg="${x.id}" aria-pressed="${String(p.id?.cards === x.id)}">${art(x, 'small')}<span><b>${x.name}</b><small>${say(x.rarity)}</small></span></button>`)}<h3>${t('deck.fusions')}</h3><div class="grid tight">${Object.values(FUSIONS).map(x => tile(x.id, x.name, x.needs.map(n => bible.cards[n].name).join(' + ')))}</div>`;
     if (tab === 'reactions') return h`<div class="grid tight">${bible.synergies ? Object.values(bible.synergies).map(x => tile(x.id, x.name, x.pair.join(' + '))) : ''}</div>`;
     if (tab === 'world') return h`<div class="grid tight">${['story', 'why', 'theme'].map(k => tile(k, t('codex.w.' + k), ''))}</div>`;
     const all = archives(); if (!all.length) return h`<p class="note">${t('codex.noarchives')}</p>`; const map = x => x.map ?? `M${String(Math.ceil((all.indexOf(x) + 1) / 6)).padStart(3, '0')}`; return Object.values(bible.maps).map(m => { const l = all.filter(x => map(x) === m.id); return l.length > 0 && h`<h3>${m.name}</h3><div class="grid tight">${l.map(x => { const own = d.campaign.archives.includes(x.id); return tile(x.id, own ? x.title ?? x.name : t('codex.missing'), x.kind ?? x.type ?? '', !own); })}</div>`; });
@@ -93,6 +97,10 @@ export const codex = {
   },
   factions(ui, id) { const x = bible.factions[id ?? 'F01'], f = meta('factions').factions?.(ui.app.profile).find(o => o.id === x.id), D = meta('factions').DONATION, points = f?.points ?? ui.app.profile.data.factions[x.id] ?? 0; return h`<h2>${x.name}</h2><p class="note">${x.leader === '—' ? '' : x.leader}</p><p>${t('codex.wants', { text: x.wants.toLowerCase() })}</p>${envoy(ui, x.id)}<h3>${f?.tier.name ?? say(x.stance)}, ${points > 0 ? '+' : ''}${points}</h3><div class="rep" role="img" aria-label="${points}"><i style="left:${(points + 100) / 2}%"></i></div>${f?.effect && h`<p>${f.effect.text}</p>`}${f?.next && h`<p class="note">${t('codex.next', { name: f.next.name, n: f.next.from })}</p>`}${D && h`${button('donate', h`${t('codex.donate', { n: D.points })} ${price(D.cost)}`, { arg: x.id, cls: 'go small', off: points >= 100 || !ui.app.profile.canPay(D.cost) })}`}`; },
   reactions(ui, id) { const x = Object.values(bible.synergies).find(o => o.id === id) ?? Object.values(bible.synergies)[0]; return h`<h2>${x.name}</h2><p class="pair">${x.pair.map(e => h`<span>${icon(e)} ${say(e)}</span>`)}</p><p>${x.text}.</p><p class="note">${t('codex.reaction')}</p>`; },
+  cards(ui, id) {
+    const f = FUSIONS[id]; if (f) return h`<h2>${f.name}</h2>${fusionArt(f.needs, bible.cards)}<p>${f.text}</p><h3>${t('codex.needs')}</h3><ul class="plain">${f.needs.map(n => h`<li><b>${bible.cards[n].name}</b>, ${t('codex.ranks', { n: bible.cards[n].ranks })}</li>`)}</ul>`;
+    const x = cardById[id ?? 'U001'], into = Object.values(FUSIONS).filter(o => o.needs.includes(x.id)); return h`<h2>${x.name}</h2>${art(x)}<p class="note">${tr('fam.' + x.family) ?? x.family}, ${say(x.rarity).toLowerCase()}</p><ol class="plain ranks">${Array.from({ length: x.ranks }, (_, i) => h`<li><small>${t('card.rank', { n: i + 1, max: x.ranks })}</small> ${textAt(x, i + 1)}</li>`)}</ol>${into.length > 0 && h`<h3>${t('deck.fusions')}</h3><ul class="plain">${into.map(o => h`<li><b>${o.name}</b>, ${o.text}</li>`)}</ul>`}`;
+  },
   archives(ui, id) { const x = archives().find(o => o.id === id), own = ui.app.profile.data.campaign.archives.includes(id); return !x ? h`<h2>${t('codex.archives')}</h2><p>${t('codex.archives.x')}</p>` : !own ? h`<h2>${t('codex.missing')}</h2><p>${t('codex.where', { map: bible.maps[x.map]?.name ?? '' })}</p>` : h`<h2>${x.title ?? x.name}</h2><p class="note">${[x.kind ?? x.type, x.author ?? x.from, x.date].filter(Boolean).join(', ')}</p><div class="read">${String(x.text ?? '').split('\n').map(l => h`<p>${l}</p>`)}</div>`; },
   on: {
     tab(ui, k, el, p) { p.tab = k; refresh(ui, p, codex); }, mission: (ui, id) => ui.go('briefing', { mission: id }), see(ui, id, el, p) { (p.id ??= {})[p.tab] = id; refresh(ui, p, codex); showDetail(); },
@@ -106,7 +114,7 @@ export const records = {
   id: 'records', title: 'menu.records',
   view(ui, p) {
     const d = ui.app.profile.data, tab = p.tab ??= 'modes', T = meta('trophies').TROPHIES ?? [], crises = Object.keys(data.crisis), r = d.records;
-    return h`${head(ui, t('menu.records'))}${tabs(t('menu.records'), [['modes', t('records.modes')], ['trophies', t('records.trophies'), `${d.trophies.length} / ${T.length}`], ['history', t('records.history'), d.history.length]], tab)}<div class="body" data-scroll="rec">${tab === 'modes' ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th>${crises.map(c => h`<th>${crisisName(c)}</th>`)}</tr></thead><tbody>${[...Object.values(bible.modes).map(m => [m.name, m.id, '']), ...TUNING.modes.map(id => [`${bible.modes[id].name}, ${t('scale.grand')}`, id, ':grand'])].map(([name, id, big]) => h`<tr><th scope="row">${name}</th>${crises.map(c => { const x = r[`${id}:${c}${big}`]; return h`<td>${x ? h`<b>${dec(x.value)}</b> <small>${x.rank ?? ''} ${x.hero ?? ''}${x.assisted ? ` ${t('records.assisted')}` : ''}</small>` : '–'}</td>`; })}</tr>`)}</tbody></table>
+    return h`${head(ui, t('menu.records'))}${tabs(t('menu.records'), [['modes', t('records.modes')], ['trophies', t('records.trophies'), `${d.trophies.length} / ${T.length}`], ['history', t('records.history'), d.history.length]], tab)}<div class="body" data-scroll="rec">${tab === 'modes' ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th>${crises.map(c => h`<th>${crisisName(c)}</th>`)}</tr></thead><tbody>${[...Object.values(bible.modes).map(m => [m.name, m.id, '']), ...TUNING.modes.map(id => [`${bible.modes[id].name}, ${t('scale.grand')}`, id, ':grand'])].map(([name, id, big]) => h`<tr><th scope="row">${name}</th>${crises.map(c => { const show = (x, helped) => h`<b>${dec(x.value)}</b> <small>${x.rank ?? ''} ${x.hero ?? ''}${helped ? ` ${t('records.assisted')}` : ''}${x.rules && x.rules !== rulesVersion() ? `, ${t('mode.former')}` : ''}</small>`, own = r[`${id}:${c}${big}`], aid = r[`${id}:${c}${big}:aide`]; return h`<td>${own ? show(own) : aid ? '' : '–'}${own && aid ? h`<br>` : ''}${aid ? show(aid, true) : ''}</td>`; })}</tr>`)}</tbody></table>
         <dl class="facts">${['combo', 'eliminations', 'precision'].map(k => h`<div><dt>${t('records.' + k)}</dt><dd>${r[k] ? num(r[k].value) : '–'}</dd></div>`)}</dl>` : tab === 'trophies' ? (T.length ? h`<div class="grid trophies">${T.map(x => { const own = d.trophies.includes(x.id); return h`<div class="tile ${own ? 'own' : 'locked'}">${icon('star')}<b>${x.name}</b><small>${x.text}</small></div>`; })}</div>` : h`<p class="note">${t('records.none')}</p>`) : d.history.length ? h`<table class="scores"><thead><tr><th>${t('menu.modes')}</th><th>${t('map')}</th><th>${t('load.hero')}</th><th>${t('load.weapon')}</th><th>${t('result.day')}</th><th>${t('result.rank')}</th></tr></thead><tbody>${d.history.map(x => h`<tr class="${x.won ? 'ok' : ''}"><th scope="row">${bible.modes[x.mode]?.name ?? x.mode}</th><td>${bible.maps[x.map]?.name ?? ''}${x.scale === 'grand' ? `, ${t('scale.grand')}` : ''}</td><td>${x.hero}</td><td>${ARMS[x.weapon]?.name ?? ''}</td><td>${x.day}</td><td>${x.rank}, ${dec(x.score)}</td></tr>`)}</tbody></table>` : h`<p class="note">${t('records.empty')}</p>`}</div>`;
   },
   on: { tab(ui, k, el, p) { p.tab = k; ui.draw(); } }

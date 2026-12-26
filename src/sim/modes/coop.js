@@ -1,8 +1,10 @@
-// MODE011 Cooperative Siege. Aucun serveur : version locale, deux à quatre tourelles sur la même machine, un seul réseau.
+// MODE011 Cooperative Siege. Aucun serveur : deux à quatre tourelles, un seul réseau. À deux humaines (config.second), sur la même machine ou à distance : voir seats.js et src/net.
 // config.partner : prénom, { hero, weapon } ou liste (trois au plus). La deuxième tourelle lit input.input2 { move, fire, aim, reload } ; sans lui, une IA la pilote.
 import { data, bible, clamp, norm } from '../core.js';
 import { FIRE, weaponStats } from '../weapons.js';
 import { WORLD } from './sieges.js';
+import { stepSecondaries } from '../secondaries.js';
+import { seats } from './seats.js';
 
 const DEFAULT_WEAPON = ['W009', 'W017', 'W001'];
 const crew = c => [].concat(c.partner ?? (c.hero === 'Raven' ? 'Ashley' : 'Raven')).slice(0, 3).map((p, i) => ({ weapon: DEFAULT_WEAPON[i], ...(typeof p === 'string' ? { hero: p } : p) }));
@@ -30,15 +32,15 @@ function drive(s, w, dt, input) {
   const aim = { o: input.aim.o, d: s.scatter(input.aim.d, b.spread ?? 0) }, r = FIRE[b.kind]?.(s, aim, b, { power: 1, extra: 0, ammo: 1, heat: b.heat, aim }) ?? s.hitscan(aim, b, { damage: b.damage }); if (r?.hit) w.stats.hits++;
   s.emit('wingFire', { ...r, wing: w, weapon: w.weapon, kind: b.kind });
 }
-export function stepWings(s, dt, input) { for (const w of s.wings) { const own = w.index === 0 && input.input2; w.ai = !own; drive(s, w, dt, own || think(s, w, dt)); } }
+export function stepWings(s, dt, input) { for (const w of s.wings) { if (w === s.second) { const two = input.input2; w.ai = !two; w.turn(dt, two ? { ...two } : w.down > 0 ? {} : { ...think(s, w, dt), skill: s.foes.length > 2, ultimate: true, defend: w.own.invaders.some(i => i.t > 0.5) }); continue; } const own = w.index === 0 && input.input2; w.ai = !own; drive(s, w, dt, own || think(s, w, dt)); } }
 
 export const MODE011 = {
-  note: 'Version locale : deux à quatre tourelles sur la même machine, la deuxième au clavier ou à la manette, ou confiée à une IA. Pas de partie en ligne.',
+  note: 'Deux à quatre tourelles, un seul réseau. Les équipières sont pilotées par une IA, ou par une deuxième joueuse : à la manette sur la même machine (local), ou à distance par un code à échanger, sans serveur.',
   options: [{ key: 'partner', label: 'Équipière', type: 'hero', value: 'Raven' }, { key: 'crew', label: 'Tourelles', type: 'choice', values: [2, 3, 4], value: 2 }],
-  prepare(c) { if (c.team) return; let list = crew(c); const names = Object.values(bible.heroes).map(h => h.name); while (list.length < clamp(+c.crew || 0, 2, 4) - 1) list.push({ hero: names.find(n => n !== c.hero && !list.some(p => p.hero === n)), weapon: DEFAULT_WEAPON[list.length] }); c.crew = list.length + 1; c.team = list; c.partner = list[0].hero; },
+  prepare(c) { if (c.second) { c.coop = true; c.team = [{ hero: c.second.hero, weapon: c.second.weapon }]; c.crew = 2; c.partner = null; return; } if (c.team) return; let list = crew(c); const names = Object.values(bible.heroes).map(h => h.name); while (list.length < clamp(+c.crew || 0, 2, 4) - 1) list.push({ hero: names.find(n => n !== c.hero && !list.some(p => p.hero === n)), weapon: DEFAULT_WEAPON[list.length] }); c.crew = list.length + 1; c.team = list; c.partner = list[0].hero; },
   // Le boss gagne 40 % de points de vie par équipière, la horde un peu plus d'un tiers.
   rules: c => ({ ...WORLD, threat: data.threat.map(t => Math.round(t * (1 + 0.38 * (c.crew - 1)))), bossHp: data.boss.hp * (1 + 0.4 * (c.crew - 1)) }),
-  setup(s) { s.wings = []; s.config.team.forEach((p, i, a) => s.wings.push(makeWing(s, p, i, a.length))); }, step: stepWings,
-  dayStart(s) { for (const w of s.wings) Object.assign(w.gun, { ammo: w.base.magazine, heat: 0, reload: 0, locked: false }); },
+  setup(s) { s.wings = []; if (s.config.second) { s.wings.push(seats(s, s.config.second, stepSecondaries)); return; } s.config.team.forEach((p, i, a) => s.wings.push(makeWing(s, p, i, a.length))); }, step: stepWings,
+  dayStart(s) { for (const w of s.wings) if (w === s.second) { s.lead.down = 0; w.rest(); } else Object.assign(w.gun, { ammo: w.base.magazine, heat: 0, reload: 0, locked: false }); },
   scoring: s => ({ accuracy: [s.stats, ...s.wings.map(w => w.stats)].reduce((n, a) => n + a.hits, 0) / Math.max(1, [s.stats, ...s.wings.map(w => w.stats)].reduce((n, a) => n + a.shots, 0)) / 0.8 })
 };

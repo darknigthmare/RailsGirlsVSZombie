@@ -18,12 +18,12 @@
 | Lumières | Tirs, néons, générateurs et explosions éclairent la scène ; ombres du soleil et des lampes proches | Des centaines de lampes à ombres | MegaLights |
 | Ciel et nuages | Nuages en volume, ombres au sol, étoiles, lune, éclairs dans la masse, trou de Judgment, cycle du jour | Nuages fins en qualité basse | Volumetric Cloud |
 | Brume | Nappes, rayons, volumes éclairés par les tirs | | Brouillard volumétrique |
-| Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques | Simulation complète de fluide | Water |
+| Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques ; flaques et bassins répondent aux balles, aux corps, aux pas, à l'électricité, au froid, au feu et au sang ; rigoles sous la pluie | Simulation complète de fluide | Water |
 | Matières | Matières gravées par le code : usure, saleté, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
 | Personnages | Peau, cheveux et tissus réalistes ou stylisés, visages animés, vêtements au vent | Modèles sculptés | Groom, Chaos Cloth |
-| Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes | Destruction libre | Niagara, Chaos |
+| Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes ; souffle visible dans la pluie, poussière de dix secondes, lampes qui éclatent, traces dans la neige, haleine, racines Genesis | Destruction libre | Niagara, Chaos |
 | Image finale | HDR, reconstruction temporelle, flou réglable, étalonnage | | TSR |
-| Fluidité | Qualité choisie au premier lancement puis adaptée, détail selon la distance, préparation en tâche de fond | Mesure sur de vraies cartes graphiques | |
+| Fluidité | Quatre qualités, choisie au premier lancement puis adaptée, détail selon la distance, préparation en tâche de fond | Mesure sur de vraies cartes graphiques | |
 
 ## Lumière
 
@@ -61,7 +61,7 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 | MET09 | Tempête de sable | Mur ocre visible une minute avant | Visibilité à 25 m, armes +10 % de chaleur | 0,5 |
 | MET10 | Cendres et braises | Flocons gris, ciel orange | Feu +15 %, refroidissement −10 % | 0,5 |
 
-- **Transitions** : 20 à 40 s, jamais instantanées. On voit le front arriver, le son le précède.
+- **Transitions** : 20 à 40 s, jamais instantanées ; une minute pour la tempête de sable (MET09), dont le mur doit se voir venir de loin. On voit le front arriver, le son le précède.
 - **Mémoire** : l'eau, la neige et la cendre s'accumulent puis s'en vont. Les flaques du jour 5 sont encore là au jour 6.
 - **Un seul chef d'orchestre** : un seul réglage de météo pilote ciel, vent, humidité, particules, son et règles depuis une fiche de données. Aucun effet ne lit la météo ailleurs.
 - **Un état à la fois.** EVH01 et EVH05 *imposent* MET06 et MET04 ; leurs effets ne s'additionnent pas.
@@ -123,7 +123,7 @@ Chaque effet a trois temps : **annonce, impact, trace**. Un effet sans trace est
 | Explosion | Éclair, onde visible dans la pluie et la fumée, débris, poussière qui retombe pendant 10 s |
 | Destruction | Façades, vitres, voitures, mobilier : trois états, transitions physiques |
 | Judgment | Une seconde de silence, trou dans les nuages, colonne de lumière, sol vitrifié, cendres |
-| Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique |
+| Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique. Sous le bitume : à chaque mutation, et en permanence à partir du jour 7 |
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 
@@ -134,7 +134,7 @@ La priorité d'affichage et les limites de flash de la [page 12](12-direction-ar
 - **Tissus** : simulation sur jupes, manteaux, rubans et sangles ; les douze matières de la [page 10](10-costumes-glamour.md) ont chacune leur réponse à la lumière, à la pluie et à la poussière.
 - **Visages** : 24 expressions, 15 visèmes, micro-mouvements, regard qui suit la menace.
 - **Infectés** : vêtements en couches, peau translucide, plaies en relief, variantes de corps, de visage et de tenue. Jamais deux jumeaux dans le même plan proche.
-- **Foule lointaine** : au-delà de la zone de jeu, jusqu'à 2 000 silhouettes animées sur GPU. C'est du décor, hors de portée, et elles ne remplacent jamais un infecté actif.
+- **Foule lointaine** : au-delà de la zone de jeu, jusqu'à 2 000 silhouettes animées sur GPU. Sur le web, elle grossit avec la qualité ; Dead Downtown (M001) atteint 2 000 au niveau le plus haut, et les cartes en intérieur ou à foule modelée en gardent moins. C'est du décor, hors de portée, et elles ne remplacent jamais un infecté actif.
 
 ## Son next-gen
 

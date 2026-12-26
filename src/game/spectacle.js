@@ -8,20 +8,25 @@ import { Drones } from '../render/machines.js';
 import { elementOf } from '../render/fx/styles.js';
 import { attachScreen, drawScreen } from '../render/fx/screen.js';
 import { superScene } from './events.js';
+import { wings } from './wings.js';
+import { earth } from './earth.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a, often = (dt, n) => dt > 0 && Math.random() < dt * n;
 const LEFT = { judgment: 4 };
-const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces];
+const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces, wings, earth];
 export function drawSpectacle(app, step) {
   if (app.staged !== app.scene) { app.staged = app.scene; app.cast = new Cast(app.scene, app.fx); app.drones = new Drones(app.scene, app.fx); app.turret.fx = app.fx; attachScreen(app.post.grade); }
-  if (app.played !== app.game) { app.played = app.game; app.cast.clear(); app.duoId = null; app.mood = null; }
+  if (app.played !== app.game) { app.played = app.game; app.cast.clear(); app.duoId = null; app.mood = null; app.pierced = 0; }
   const { fx, game: g, options } = app; fx.calm = !!options.calm; fx.map = app.mapId ?? 'M001'; app.mood = null; app.holeGoal = 0; for (const job of JOB) try { job(app, g, fx, step, app.time); } catch (error) { if (!(app.broken ??= new Set()).has(job.name)) { app.broken.add(job.name); console.error(`spectacle « ${job.name} »`, error); } }
+  // Le ciel percé par l'arme du Judgment le reste, à peine refermé, tant que dure le boss.
+  if (g.phase === 'judgment') app.pierced = Math.max(app.pierced ?? 0, app.holeGoal); else if (g.phase !== 'boss') app.pierced = 0; else if (app.pierced) app.holeGoal = Math.max(app.holeGoal, app.pierced * 0.72);
   app.hole += (app.holeGoal - app.hole) * Math.min(1, step * 1.6); if (app.sky?.uniforms.uHole) app.sky.uniforms.uHole.value = app.hole; drawScreen(app.post.grade, app.camera, fx.heats, app.mood, options.motion, step || 1 / 60);
 }
 
 // Arme, plateforme, tourelles annexes et état des modules : suit la simulation, même après un échange en plein combat.
 function syncMachine(app, g) {
-  if (app.mode !== 'fight') return; const { turret } = app, own = app.profile?.data ?? {}, s = app.shown ??= {}, livery = g.config?.livery ?? own.platforms?.[g.platform]?.livery, paint = own.weapons?.[g.weapon]?.paint;
+  if (app.mode !== 'fight') return; const { turret } = app, own = app.profile?.data ?? {}, s = app.shown ??= {}, livery = g.config?.livery ?? own.platforms?.[g.platform]?.livery ?? own.livery, paint = own.weapons?.[g.weapon]?.paint;
+  turret.tall = app.pilot?.fit?.S ?? 1;
   if (s.w !== g.weapon || s.e !== g.evolution || s.p !== paint) { s.w = g.weapon; s.e = g.evolution; s.p = paint; turret.weapon(g.weapon, { evolution: g.evolution ?? undefined, paint }); } if (g.platform && (s.t !== g.platform || s.l !== livery)) { s.t = g.platform; s.l = livery; turret.platform(g.platform, { livery }); }
   const list = (g.secondaries ?? []).map(o => o.weapon ?? o.id).join(); if (s.s !== list) { s.s = list; turret.secondaries((g.secondaries ?? []).map(o => ({ ...o, weapon: o.weapon ?? o.id }))); } if (g.hull) turret.damage(g.hull); app.gens.focus = g.pilot;
 }

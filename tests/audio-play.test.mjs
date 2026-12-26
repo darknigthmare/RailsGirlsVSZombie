@@ -77,3 +77,11 @@ test('le HUD légende les sons utiles : une à la fois, sans se répéter, le da
   hud.heard('flesh', 1); hud.heard('foe:Z007:signal', 3); hud.heard('foe:Z012:signal', 3); hud.heard('critical', 0); hud.heard('critical', 0); assert.deepEqual(said, ['[ongles sur le métal]', '[sirène du réseau]']); assert.equal(hud.sounds.length, 2); hud.captionAt = 0; hud.heard('roar', 0); assert.match(said[2], /locomotive : rugissement/); hud.captionAt = 0; hud.app.options.soundCaptions = false; hud.heard('genDown', 0); assert.equal(said.length, 3);
   for (const k of ['night', 'mono', 'speech']) { assert.equal(defaults()[k], false); assert.ok(PAGES.hearing.some(f => f.k === k)); }
 });
+test('quatre festivals, quatre morceaux fidèles à leur décor, joués dans les pièces décorées', async () => {
+  const { FESTIVALS } = await import('../src/meta/economy.js'), { FETES } = await import('../src/audio/tracks.js'), { rateOf } = await import('../src/audio/compose.js'), { Hub } = await import('../src/ui/elysium/hub.js'), { Profile } = await import('../src/meta/profile.js'), life = await import('../src/ui/elysium/life.js');
+  const want = { FEST01: ['clean', 'upright'], FEST02: ['organ'], FEST03: ['choir', 'bell'], FEST04: ['piano', 'strings'] }, ids = FESTIVALS.map(f => trackFor(f.id)); assert.equal(new Set(ids).size, 4);
+  for (const f of FESTIVALS) { const tr = FETES[trackFor(f.id)], notes = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => bar(tr, i)); for (const inst of want[f.id]) assert.ok(notes.some(n => n.inst === inst), f.id + inst); assert.ok(notes.every(n => Number.isFinite(rateOf(n)))); assert.equal(/valse/.test(f.decor.music), tr.groove === 'valse' && tr.bpm < 90 && !tr.sour, f.id); }
+  const off = bar(FETES.P02, 0).filter(n => n.inst === 'organ'); assert.ok(off.some(n => n.cents > 0) && off.some(n => n.cents < 0)); assert.ok(bar(TRACKS.B03, 0).every(n => n.cents === undefined));
+  const heard = [], p = new Profile(), hub = Object.assign(Object.create(Hub.prototype), { p, app: { sound: { scene: id => heard.push(id) } } }); life.book(p).festival = 'FEST03'; for (const id of [null, 'Q17', 'Q29']) hub.sound(id); life.book(p).festival = null; hub.sound('Q17'); assert.deepEqual(heard, ['FEST03', 'FEST03', 'Q29', 'Q17']);
+  const { s, c } = boot(); s.scene('FEST04'); run(s, c, null, 200, { mode: 'hub' }); assert.equal(s.stats().music, 'P04'); s.dispose();
+});

@@ -88,6 +88,7 @@ Cinq couches qui s'empilent selon la pression : pouls, basse, batterie, guitare,
 | Rythme et karaoké | 30 |
 | Menus | 5 |
 | Fins de campagne, une chacune ([D118](17-decisions.md)) | 5 |
+| Festivals d'Elysium : guitare claire, orgue désaccordé, chœur et clochettes, valse lente | 4 |
 
 **Slice** : un thème de carte à cinq couches, un thème de boss, une ambiance de menu, une de victoire.
 
