@@ -41,14 +41,14 @@ export const creator = {
   change(ui, p, make) { p.past.push(JSON.stringify([p.hero, p.form])); if (p.past.length > 30) p.past.shift(); p.typing = false; make(); this.show(ui, p); ui.draw(); },
   view(ui, p) {
     const f = p.form, all = Object.values(bible.heroes);
-    return h`${head(ui, t('menu.creator'))}<div class="left"><div class="row tight"><select data-in="hero" aria-label="${t('load.hero')}">${all.map(x => h`<option ${x.name === p.hero ? raw('selected') : ''}>${x.name}</option>`)}</select></div>${radios(t('creator.who'), 'mode', ['origin', 'retouched', 'recruit'], mode(f))}
+    return h`${head(ui, t('menu.creator'))}<div class="left"><div class="casting"><select data-in="hero" aria-label="${t('load.hero')}">${all.map(x => h`<option ${x.name === p.hero ? raw('selected') : ''}>${x.name}</option>`)}</select>${radios(t('creator.who'), 'mode', ['origin', 'retouched', 'recruit'], mode(f))}</div>
       ${tabs(t('menu.creator'), Object.keys(TABS).map(k => [k, t('creator.' + k), k === 'mine' ? looks(ui).length || null : null]), p.tab)}<div class="picks" data-scroll="${'cr' + p.tab}">${p.tab === 'mine' ? this.mine(ui, p) : f.off && !f.recruit ? h`<p class="note">${t('creator.origin.x', { name: p.hero })}</p>` : this.settings(ui, p)}</div></div>
       <aside class="right"><div class="panel">${this.sheet(ui, p)}</div></aside>`;
   },
   settings(ui, p) {
     const f = p.form, rows = TABS[p.tab].map(g => [g, SLIDERS.filter(s => s.group === g && within(s.id, p.detail))]), tints = p.tab === 'colors' ? Object.keys(TINTS).filter(id => within(id, p.detail)) : [], shown = SLIDERS.filter(s => within(s.id, p.detail)).length + Object.keys(TINTS).filter(id => within(id, p.detail)).length;
     const zero = (id, label, off) => button('zero', h`<span aria-hidden="true">↺</span><span class="sr">${t('creator.zero', { name: label })}</span>`, { arg: id, cls: 'ghost small nil', off });
-    return h`${radios(t('creator.detail'), 'detail', DETAILS, p.detail)}<p class="note">${t(shown === count ? 'creator.all' : 'creator.shown', { n: shown, all: count })}</p>
+    return h`${radios(t('creator.detail'), 'detail', DETAILS, p.detail)}<p class="note dialnote">${t(shown === count ? 'creator.all' : 'creator.shown', { n: shown, all: count })}</p>
       ${tints.length > 0 && h`<h3>${t('creator.colors')}</h3><p class="note">${t('creator.colors.x')}</p>${tints.map(id => h`<div class="field dial"><label><span class="name">${shade(id)}</span><input type="color" data-in="${'c:' + id}" value="${hex(f.colors[id] ?? tint(p.hero, id))}"></label>${zero('c:' + id, shade(id), f.colors[id] === undefined)}</div>`)}`}
       ${rows.filter(r => r[1].length).map(([g, list]) => h`<h3>${group(g)}</h3>${list.map(s => { const v = f.sliders[s.id] ?? 0; return h`<div class="field dial"><label><span class="name">${name(s)}</span><span class="slide"><input type="range" min="-100" max="100" step="${p.detail === 'expert' ? 1 : 5}" value="${Math.round(v * 100)}" data-in="${'s:' + s.id}" aria-valuetext="${v ? percent(v) : t('creator.neutral')}"><output>${percent(v)}</output></span></label>${zero('s:' + s.id, name(s), !v)}</div>`; })}`)}`;
   },
