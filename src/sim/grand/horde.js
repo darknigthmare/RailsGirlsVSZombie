@@ -12,7 +12,7 @@ const draw = (random, list) => { let roll = random() * list.reduce((n, z) => n +
 // → [{ id, at (arrivée devant le mur), lane (emplacement visé), x, z, wave }], le même format que le directeur commun.
 export function tide(s) {
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, i = Math.min(day, rules.days.length) - 1, length = rules.days[i], threat = rules.threat[Math.min(i, rules.threat.length - 1)];
-  const raw = TUNING.bodies(threat) * rules.density * rules.crisis, total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
+  const raw = TUNING.bodies(threat) * rules.density * rules.crisis * (s.map.grand.share ?? 1), total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
   const waves = Math.min(7, 2 + Math.ceil(day * 0.5)), out = []; let elites = day < 7 ? 0 : day < 9 ? 1 : 2, last = -1;
   for (let w = 0; w < waves; w++) {
     // Une vague vise un bastion à la fois ; les suivantes changent de bastion. La troisième moitié du jour pousse le plus fort.

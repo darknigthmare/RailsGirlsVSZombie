@@ -38,7 +38,7 @@ export class GrandDecor extends Decor {
   sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { if (Math.cos(ry) < -0.3 && z < 6) this.k.box(this.M.dark, w + 0.5, h + 0.4, 0.2, x - Math.sin(ry) * 0.2, y, z - Math.cos(ry) * 0.2, 0, ry, 0, 0); return super.sign(text, color, w, h, x, y, z, ry, opt); }
   // Le nom du lieu, sur un portique de la plaine, face au rempart : c'est la joueuse qui le lit.
   board(text, color, { w = 15, h = 2.8, side = 1, deep = 58, y = 12, opt = {} } = {}) {
-    const { m, k, M } = this, roads = m.grand.roads; let x = side * m.grand.width * 0.42; for (let i = 0; i < 9 && roads.some(r => Math.abs(r - x) < w / 2 + 5); i++) x += side * 2.5; const z = m.line(x) - m.foot - deep, ry = -Math.atan2(x, -z) * 0.8, q = placed(k, x, 0, z, ry);
+    const { m, k, M } = this, roads = m.grand.roads; let x = side * m.grand.width * (this.sky.indoor ? 0.3 : 0.42); for (let i = 0; i < 9 && roads.some(r => Math.abs(r - x) < w / 2 + 5); i++) x += side * 2.5; const z = m.line(x) - m.foot - deep, ry = -Math.atan2(x, -z) * 0.8, q = placed(k, x, 0, z, ry);
     for (const e of [-1, 1]) { q.box(M.steel, 0.5, y + h / 2, 0.5, e * w * 0.42, (y + h / 2) / 2, -0.5, 0, 0, 0, 0.03); q.box(M.steel, 0.24, 7, 0.24, e * w * 0.42, 3, -2.2, 0.5); } q.box(M.dark, w + 1, h + 0.9, 0.4, 0, y, -0.3, 0, 0, 0, 0.05); q.box(M.rust, w + 1.4, 0.22, 0.7, 0, y - h / 2 - 0.5, -0.1);
     return super.sign(text, color, w, h, x + Math.sin(ry) * 0.05, y, z + 0.06, ry, { font: '900 170px Arial', power: 4, frame: false, rate: 0.12, ...opt });
   }
