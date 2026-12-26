@@ -7,11 +7,12 @@ import { say, t, tr, num, lang } from '../text.js';
 import { icon } from '../icons.js';
 import { amount, crisisName, ARMS } from './common.js';
 import { bible, data } from '../../sim/core.js';
-import { GENERATORS, CELL, footprint, placement, reach } from '../../sim/generators.js';
+import { GENERATORS, CELL, footprint, onSale, placement, reach } from '../../sim/generators.js';
 import { art } from '../cardart.js';
 import { brewing, deckButton, pips, recipe } from './deck.js';
 import { lookOf } from '../look.js';
 import { goalList } from '../goals.js';
+import { recordKind, recordName } from '../records.js';
 import { LINES, lineOf, toTell } from '../../meta/specials.js';
 import { dual } from '../../sim/cards/energy.js';
 import * as Cards from '../../sim/cards.js';
@@ -87,7 +88,7 @@ const seen = (g, o) => { const a = ARMORS[o.item]; return lang() !== 'en' || !a 
 export const shop = {
   id: 'shop', title: 'shop.title', cls: 'veil shop',
   view(ui, p) {
-    const g = ui.app.game, first = g.phase === 'construction', c = calls(g), gen = p.gen && g.gens.find(o => o.uid === p.gen && o.hp > 0), cost = g.repairCost, last = g.day >= g.lastDay && !first, builds = Object.values(GENERATORS).filter(x => g.genPrice(x.id) && (x.id !== 'GEN12' || g.config.campaignDone));
+    const g = ui.app.game, first = g.phase === 'construction', c = calls(g), gen = p.gen && g.gens.find(o => o.uid === p.gen && o.hp > 0), cost = g.repairCost, last = g.day >= g.lastDay && !first, builds = Object.values(GENERATORS).filter(x => onSale(g, x.id));
     return h`<header class="head">${first ? h`<h1>${t(coming(g) ? 'shop.rush' : 'shop.first')}</h1>` : steps('shop', g)}<div class="grow"></div>${deckButton(g)}<span class="purse"><span class="cr" id="s-cr">${num(g.credits)}</span></span></header>
       ${c.charge && h`<div class="forecast">${chargeBar(g)}<p id="s-fc" role="status">${forecast(g)}</p></div>`}${this.lesson(ui, g)}
       <div class="stage3"><section class="ground"><h2>${t('shop.network')}</h2>${plan(g, p)}${p.id && p.at != null && this.site(g, p)}
@@ -165,7 +166,7 @@ const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = 
 const again = ui => { const { seed, basis, ...c } = ui.app.config; return c; };
 // L'épitaphe vient du profil, en français. En anglais on la redit à partir des mêmes conditions.
 const told = (g, x, rank) => { const down = g.gens.filter(o => o.hp <= 0).length; return lang() === 'fr' || g.phase !== 'victory' ? (lang() === 'fr' && x.epitaph) || t('result.x') : t('told.' + (rank.startsWith('S') ? 'best' : !down && g.gens.length ? 'whole' : down >= 4 ? 'dark' : 'home'), { hero: g.hero }); };
-const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`, mark = (o, v) => (/^Points/.test(o.label ?? '') ? num(v) : /^Temps/.test(o.label ?? '') ? clock(v) : comma(v));
+const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`, mark = (o, v) => ({ points: num, temps: clock, boss: clock }[recordKind(o.id)] ?? comma)(v);
 const drill = ui => { const g = ui.app.game; return g.phase === 'defeat' && g.boss?.hp > 0 && !g.config.training && !!meta('practice').canPractice?.(ui.app.profile, g.boss.id); };
 export const result = {
   id: 'result', title: 'result.title', cls: 'veil',
@@ -180,7 +181,7 @@ export const result = {
         ${p.won?.length > 0 && h`<h3>${t('menu.showcase')}</h3><ul class="plain">${p.won.map(id => ({ id, kind: lineOf(id) })).map(o => LINES[o.kind]().find(q => q.id === o.id)).map(o => h`<li><b>${o.name}</b>${o.hero ? `, ${o.hero}` : ''} <small class="special">${t('show.' + o.kind)}</small> ${button('shelf', t('show.see'), { arg: o.id, cls: 'ghost small' })}</li>`)}</ul>`}${x.loot?.length > 0 && h`<h3>${t('result.loot')}</h3><ul class="plain">${x.loot.map(l => h`<li><b>${l.name ?? t('result.coupons', { n: l.amount })}</b>${l.collection ? `, ${l.collection}` : ''} ${l.id && coverTag(ui, l.id)}${!next && l.id && bible.costumes[l.id] && button('try', t('result.try'), { arg: l.id, cls: 'ghost small' })}</li>`)}</ul>`}${more.length > 0 && h`<h3>${t('result.unlocks')}</h3><ul class="plain">${more.slice(0, 6).map(u => h`<li><b>${u.name}</b>${u.reason ? `, ${say(u.reason)}` : ''}</li>`)}${more.length > 6 && h`<li>${t('result.more', { n: more.length - 6 })}</li>`}</ul>`}
         ${c?.recruits.length > 0 && h`<h3>${t('campaign.recruit')}</h3><p>${c.recruits.join(', ')}</p>`}${m?.won && h`<h3>${m.mission.name}</h3><div class="purse">${Object.entries(m.reward).filter(([, n]) => n > 0).map(([id, n]) => amount(id, n))}</div>`}
         ${c?.civilians && h`<p>${t('campaign.civil', { saved: num(c.civilians.saved), total: num(c.civilians.total) })}</p>`}${x.archives?.length > 0 && h`<h3>${t('codex.archives')}</h3><ul class="plain">${x.archives.map(a => h`<li>${a.title}</li>`)}</ul>`}${fact.length > 0 && h`<h3>${t('codex.factions')}</h3><ul class="plain">${fact.map(f => h`<li>${f.name} <b>${f.points > 0 ? '+' : ''}${f.points}</b>${f.tier ? `, ${f.tier}` : ''}</li>`)}</ul>`}
-        ${x.records?.length > 0 && h`<h3>${t('result.records')}</h3><ul class="plain">${x.records.map(o => h`<li>${o.label ?? o.id} <b>${mark(o, o.value)}</b>${o.previous != null ? ` (${t('result.before', { v: mark(o, o.previous) })})` : ''}</li>`)}</ul>`}${x.ranked === false || ui.app.assisted ? h`<p class="note">${t('set.assisted')}</p>` : ''}</section></div>
+        ${x.records?.length > 0 && h`<h3>${t('result.records')}</h3><ul class="plain">${x.records.map(o => h`<li>${recordName(o.id)} <b>${mark(o, o.value)}</b>${o.previous != null ? ` (${t('result.before', { v: mark(o, o.previous) })})` : ''}</li>`)}</ul>`}${x.ranked === false || ui.app.assisted ? h`<p class="note">${t('set.assisted')}</p>` : ''}</section></div>
       <div class="foot">${next ? button('story', t('result.story'), { cls: 'go', focus: true }) : button('again', t('result.again'), { cls: 'go', focus: true })}${next && button('again', t('result.again'))}${button('change', t('result.change'))}${drill(ui) && button('train', t('train.retry', { n: Math.min(g.boss.stage ?? 0, 8) + 1 }))}${g.lab && Modes.exportLab && button('measures', t('lab.export'))}${won && button('photo', t('menu.photo'))}${button('home', t('menu.title'))}</div></div>`;
   },
   on: {

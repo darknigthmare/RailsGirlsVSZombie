@@ -175,6 +175,9 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D217 | Profil d'Omega | À tour de rôle, sans choix en partie | Quatre profils et « à tour de rôle » en boutique, appliqués au départ du jour | C'est l'intérêt de la plateforme | À confirmer |
 | D218 | Longshot et fiches des héroïnes | Portée jamais allongée ; bonus réels tus | Portée réelle +50 % ; les fiches du chapitre 4 disent tous les effets chiffrés | Le texte et l'effet se valent | À confirmer |
 | D219 | Reprise des parties longues | Journal plein après 52 minutes de combat, reprise effacée | Le journal se compresse au fil de l'eau, sans perte : 6 h 45 à 10 h 50 de combat dans la même place. La pause prévient à 85 %. Les anciennes parties se relisent | Le Sans fin et les longues soirées doivent survivre à une fermeture | À confirmer |
+| D223 | Enregistrement plein | La sauvegarde s'effaçait, quitter terminait la partie | La dernière sauvegarde reste. La pause dit que la partie reprendra là, et pas à l'instant où l'on quitte | Perdre six heures de jeu pour une place pleine est la pire des fins | À confirmer |
+| D224 | Défis à armes égales | Carte, pilote et arme fixées. Boutique, partenaire et appui venaient de la joueuse | Boutique de niveau 5 sans famille favorite, arsenal courant sans armes Omega, partenaire tirée de la date parmi les duos de la pilote, ni appui ni variante. Vaut pour MODE009 et MODE010 | Un classement ne compare que des parties semblables | À confirmer |
+| D225 | Repair Nexus en Hardcore | Vendu, sans effet | Ni montré ni vendu là où la réparation est interdite | On ne vend pas ce qui ne sert à rien | À confirmer |
 
 ## Ce que cette édition a inventé
 

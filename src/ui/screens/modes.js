@@ -53,7 +53,7 @@ const sizeOption = map => ({ key: 'scale', type: 'choice', value: 'normale', val
 
 // Ce que la date impose à tout le monde : carte, taille, pilote, arme, contraintes et objectifs.
 const imposed = id => briefing(prepareConfig({ mode: id, date: today() }));
-const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name} : ${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
+const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.partner'), b.partner ?? t('none')], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name} : ${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
 
 export const modes = {
   id: 'modes', title: 'menu.modes',

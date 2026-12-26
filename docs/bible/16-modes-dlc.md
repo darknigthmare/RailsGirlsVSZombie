@@ -33,6 +33,8 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 | MODE023 | Random Arsenal | Une arme différente chaque jour | Boss | P2 |
 | MODE024 | Apocalypse Marathon | 30 jours, trois boss | Dernier boss | P2 |
 
+Les deux défis datés se jouent à armes égales (D211, D224) : la date fixe la carte, la taille, la pilote, sa partenaire, l'arme, la plateforme et les contraintes. La boutique est au niveau 5 pour toutes, sans famille favorite, et le profil n'apporte rien. En Hardcore, Repair Nexus n'est pas en vente (D225).
+
 ### Grand Siège, une taille et non un mode
 
 Sur la fiche de carte, « Taille » vaut Normale ou Grand Siège. Le Grand Siège n'a pas d'identifiant : c'est une autre version de la même carte, avec les règles du mode choisi. La tourelle roule en hauteur (rempart, viaduc, barrage, toit, falaise) et tire vers le bas sur une foule bien plus nombreuse, visible de loin. La taille normale reste celle par défaut et aucun de ses chiffres ne change. Les records sont tenus à part. Le choix existe en Classic Siege, en Endless Survival et en Night Siege ; en Daily Challenge, c'est la date qui la fixe (D211). La campagne et les missions gardent leur propre terrain.

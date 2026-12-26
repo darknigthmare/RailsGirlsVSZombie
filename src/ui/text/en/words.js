@@ -378,6 +378,7 @@ Emplacement inconnu = Unknown slot
 Réservé à la campagne terminée = For a finished campaign only
 Emplacement occupé = Slot already taken
 Pas assez de place à côté = Not enough room beside it
+Réparation interdite : il ne servirait à rien = Repairs are forbidden: it would be useless
 Le rail doit rester libre = The rail must stay clear
 La horde n’aurait plus aucun chemin = The horde would have no path left
 Il se cache parmi les survivants. Attendez qu’il se découvre = It is hiding among the survivors. Wait until it shows itself

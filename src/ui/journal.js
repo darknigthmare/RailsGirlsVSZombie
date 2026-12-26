@@ -46,17 +46,20 @@ export class Journal {
   get near() { return this.size > LIMIT * 0.85; } // la pause prévient avant
   text(game, extra = {}) { this.close(); return JSON.stringify({ v: VERSION, config: this.config, parts: this.parts, print: print(game), day: game.day, phase: game.phase, ...extra }); }
 }
-// Rejoue un journal par tranches ; progress(0..1) laisse l'écran respirer. Lève une erreur claire si l'état obtenu diffère.
+// Pas de jeu contenus dans une tranche.
+const stepsOf = part => { const b = bytesOfPart(part), v = new DataView(b.buffer); let n = 0; for (let at = 0; at < b.length; at += v.getUint16(at) & TWO ? 32 : 16) n += v.getUint8(at + 3); return n; };
+const clock = () => globalThis.performance?.now() ?? 0;
+// Rejoue un journal ; progress(part du temps de jeu déjà rejoué, { day, days }) laisse l'écran respirer dix fois par seconde. Lève une erreur claire si l'état obtenu diffère.
 // resolve(partie, valeur) redonne l'objet derrière un identifiant noté.
 export async function replay(text, create, dt, progress = () => {}, resolve = (g, v) => v, commands = {}) {
-  const d = JSON.parse(text); if (d.v !== VERSION) throw new Error('version'); const game = create(d.config), journal = new Journal(d.config); let done = 0;
+  const d = JSON.parse(text); if (d.v !== VERSION) throw new Error('version'); const game = create(d.config), journal = new Journal(d.config), total = Math.max(1, d.parts.reduce((n, p) => n + (Array.isArray(p) ? 0 : stepsOf(p)), 0)); let done = 0, last = -Infinity;
   for (const part of d.parts) {
     if (Array.isArray(part)) { const [name, ...args] = part; const run = commands[name] ?? (typeof game[name] === 'function' ? (g, ...a) => g[name](...a) : null); if (!run) throw new Error('version'); run(game, ...args.map(v => resolve(game, v))); journal.act(name, ...args); }
     else {
       const bytes = bytesOfPart(part), v = new DataView(bytes.buffer); journal.close(); journal.push(part[0] === '~' ? part : part64(squeeze(bytes)));
-      for (let at = 0; at < bytes.length; at += v.getUint16(at) & TWO ? 32 : 16) { for (let n = v.getUint8(at + 3); n--;) game.step(dt, decode(v, at)); game.events.length = 0; if (at % 8192 < 32) await progress((done + at / bytes.length) / d.parts.length); }
+      for (let at = 0; at < bytes.length; at += v.getUint16(at) & TWO ? 32 : 16) { for (let n = v.getUint8(at + 3); n--; done++) game.step(dt, decode(v, at)); game.events.length = 0; if (clock() - last > 100) { await progress(done / total, { day: game.day, days: d.day }); last = clock(); } }
     }
-    game.events.length = 0; done++;
+    game.events.length = 0;
   }
   if (print(game) !== d.print) throw new Error('version'); return { game, journal, extra: d };
 }
