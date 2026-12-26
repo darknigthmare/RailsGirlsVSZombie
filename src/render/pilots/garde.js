@@ -64,10 +64,10 @@ export class Guard {
     this.frame(rot, off); let moved = 0; const { rig, W, P } = this, [, sh, el, wr, push, u, f] = this.t, sleeve = this.pad?.at(-1) ?? 0;
     for (const n of ['R', 'L']) {
       const A = 'arm' + n, F = 'fore' + n, H = 'hand' + n; if (P[H].distanceTo(P.chest) > 0.62 && P[H].distanceTo(P.hips) > 0.55) continue; let bent = 0;
-      for (let turn = 0; turn < 12; turn++) {
-        this.place(n); let deep = null, d = TOUCH; for (const p of this.probe[n]) { const e = this.lack(p, p.at, sleeve); if (e > d) { d = e; deep = p; } } if (!deep) break; moved = Math.max(moved, d);
+      for (let turn = 0; turn < 24; turn++) {
+        this.place(n); let deep = null, d = TOUCH; for (const p of this.probe[n]) { const e = this.lack(p, p.at, sleeve); if (e > d) { d = e; deep = p; } } if (!deep || turn > 11 && d < 0.003) break; moved = Math.max(moved, d);
         // Pente du champ : la sortie la plus courte.
-        const o = deep.at, c = this.lack(deep, o), h = 0.004; push.set(0, 0, 0); for (const k of ['x', 'y', 'z']) { const v = o[k]; o[k] = v + h; push[k] = c - this.lack(deep, o); o[k] = v; } if (push.lengthSq() < 1e-12 || turn > 6) push.set(n === 'L' ? 1 : -1, 0, 0.3).applyQuaternion(W.hips); /* pris au milieu du corps : sortie franche par le côté */ push.normalize().multiplyScalar(Math.min(0.05, d - TOUCH * 0.4));
+        const o = deep.at, c = this.lack(deep, o), h = 0.004; push.set(0, 0, 0); for (const k of ['x', 'y', 'z']) { const v = o[k]; o[k] = v + h; push[k] = c - this.lack(deep, o); o[k] = v; } if (push.lengthSq() < 1e-12 || turn % 10 > 6) push.set(n === 'L' ? 1 : -1, 0, 0.3).applyQuaternion(W.hips); /* pris au milieu du corps : sortie franche par le côté */ push.normalize().multiplyScalar(Math.min(0.05, d - TOUCH * 0.4));
         sh.copy(P[A]); el.copy(P[F]); wr.copy(P[H]); const w = deep.w, k = deep.h; let turnHand = 0; if (k > 0.3 && bent < 0.7) turnHand = 0.55 * k;
         if (turnHand) { u.subVectors(o, wr); f.copy(u).addScaledVector(push, turnHand); const an = u.angleTo(f); if (an > 1e-4) { bent += an; this.q[1].setFromUnitVectors(u.normalize(), f.normalize()); W[H].premultiply(this.q[1]); } }
         wr.addScaledVector(push, (1 - turnHand) * (w < 1 ? Math.max(0.25, w) / Math.max(0.25, w * w + (1 - w) ** 2) : 1)); if (w < 1) el.addScaledVector(push, (1 - w) / Math.max(0.25, w * w + (1 - w) ** 2)); else el.addScaledVector(push, 0.25);
