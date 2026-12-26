@@ -183,7 +183,7 @@ export function clothMaterial(colors, state) {
         else if(gM==6){vec3 wT=normalize(vec3(-wN.z,0.,wN.x)+1e-4),Hw=normalize((vec4(normalize(V+gSunDir),0.)*viewMatrix).xyz);float th=dot(wT,Hw),an=pow(max(0.,1.-th*th),26.)*smoothstep(-.1,.6,dot(wN,Hw));outgoingLight+=(diffuseColor.rgb*.75+.05)*sl*an*.50*gAo;}
         else if(gM==1||gM==9||gM==2)outgoingLight+=diffuseColor.rgb*sl*F*.55*gAo;}
         if(gM==14)outgoingLight+=diffuseColor.rgb*pow(1.-ndv,2.2)*.7*(sl+.2);
-        outgoingLight=mix(outgoingLight,diffuseColor.rgb*mix(1.1+uGlow,.85,uFold.x),gEmit);
+        outgoingLight=mix(outgoingLight,diffuseColor.rgb*mix(1.1+uGlow,.85,uFold.x),gEmit);if(uFold.x>0.){float l=dot(outgoingLight,vec3(.3,.59,.11)),x=max(0.,l-.10);outgoingLight*=mix(1.,(min(l,.10)+x/(1.+7.*x))/max(l,1e-3),uFold.x);}/* aucune plaque polie ne brille plus fort que les menaces */
         ${OUT}`)
       .replace('#include <fog_fragment>', '');
   };
