@@ -1,3 +1,4 @@
+@import "./coop.css";
 /* Dead Siege. Encre, prune, rose, menthe, ambre, sang. Tout est plat et d'équerre, sauf le wagon : la seule pièce qui glisse. */
 :root {
   --ink: #171820; --deep: #0f1016; --panel: #22222d; --plum: #403449; --line: #4c4657; --txt: #f6eff2; --dim: #b9afbb; --rose: #e8afd0; --on: #2a1522; --mint: #54a88a; --mint-t: #7fd1b2; --amber: #ffcc66; --blood: #8c202b; --red: #ff7a74;

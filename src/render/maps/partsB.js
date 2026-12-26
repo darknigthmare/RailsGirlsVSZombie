@@ -1,4 +1,5 @@
 // Boîte à outils des cartes M007 à M015 : classe de base, matières, feu, fumée, cônes de lumière, tuyaux, passerelles, foule lointaine.
+import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { MAPS } from '../../sim/maps/index.js';
 import { G, FOG, pbr, glow } from '../env.js';
@@ -86,7 +87,7 @@ export class Place {
   mesh(g, m, x = 0, y = 0, z = 0, shadow = false) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = shadow; return this.add(o); }
   // Un ensemble posé à la racine est découpé en zones (streaming) ; ses pièces lumineuses sont signalées à la lumière globale.
   build(k, parent = this.root, opts) {
-    this.luminous(k, parent); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
+    this.luminous(k, parent); if (this.plain) fuse(k, this.plain, this.tinted ??= tinted({ metalness: 0.25, roughness: 0.55 })); if (parent !== this.root) { const g = k.build(new T.Group(), opts); parent.add(g); return g; }
     const zones = new Map(), c = new T.Vector3(); for (const [m, list] of k.sets) for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c);
       const z = this.zone(c, g.boundingBox); if (!zones.has(z)) zones.set(z, new Kit()); const s = zones.get(z).sets; if (!s.has(m)) s.set(m, []); s.get(m).push(g); }
     for (const [name, kit] of zones) { if (!this.chunks.has(name)) { const g = new T.Group(); g.name = `${this.id} ${name}`; g.userData.chunk = true; this.chunks.set(name, this.add(g));

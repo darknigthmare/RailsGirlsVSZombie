@@ -8,10 +8,11 @@ import { Drones } from '../render/machines.js';
 import { elementOf } from '../render/fx/styles.js';
 import { attachScreen, drawScreen } from '../render/fx/screen.js';
 import { superScene } from './events.js';
+import { wings } from './wings.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a, often = (dt, n) => dt > 0 && Math.random() < dt * n;
 const LEFT = { judgment: 4 };
-const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces];
+const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces, wings];
 export function drawSpectacle(app, step) {
   if (app.staged !== app.scene) { app.staged = app.scene; app.cast = new Cast(app.scene, app.fx); app.drones = new Drones(app.scene, app.fx); app.turret.fx = app.fx; attachScreen(app.post.grade); }
   if (app.played !== app.game) { app.played = app.game; app.cast.clear(); app.duoId = null; app.mood = null; }
