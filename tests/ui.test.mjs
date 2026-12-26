@@ -63,8 +63,8 @@ test('studio : 30 décors, 25 filtres, objectif jamais sous le genou', () => {
   for (let yaw = -3; yaw < 3; yaw += 0.7) for (const pitch of [-3, -0.6, 0, 1, 3]) for (const dist of [-1, 0.5, 3, 40]) for (const y of [-2, 0, 1, 9]) { const v = boundView({ yaw, pitch, dist, y, x: 0, fov: 40 }, true); assert.ok(v.y + Math.sin(v.pitch) * v.dist >= 0.5 - 1e-6, JSON.stringify(v)); assert.ok(v.dist > 0.3); }
 });
 
-test('dressing : 300 tenues, filtres et favoris', () => {
-  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 300); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
+test('dressing : 300 tenues et la Legends de l’héroïne, filtres et favoris', () => {
+  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 301); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
   assert.ok(all({ q: 'pink' }).length > 0); assert.ok(all({ own: true }).length < 300); for (const c of Object.values(bible.collections)) assert.ok(all({ col: c.name }).length > 0, c.name); assert.equal(all({ fav: true }).length, 0);
 });
 

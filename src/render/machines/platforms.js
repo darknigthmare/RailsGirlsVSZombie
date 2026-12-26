@@ -18,7 +18,7 @@ function wheels(b, xs, { r = 0.25, rim = 'steel', hub = 'dark', spokes = 6 } = {
 }
 function deck(b, l = 2.5, w = 2, { role = 'paint', y = 0.62, grid = true, belly = true } = {}) {
   b.box(role, l, 0.2, w, 0, y, 0.15, 0, 0, 0, 0.05); if (belly) b.box('dark', l - 0.2, 0.22, 1.5, 0, 0.44, 0.1);
-  if (grid) { b.box('dark', Math.min(1.7, l - 0.6), 0.01, 1.1, 0, y + 0.1, 0.5, 0, 0, 0, 0); for (let i = 0; i < 9; i++) b.box('steel', Math.min(1.6, l - 0.7), 0.012, 0.022, 0, y + 0.107, 0.06 + i * 0.105, 0, 0, 0, 0); }
+  if (grid) { b.box('tread', Math.min(1.7, l - 0.6), 0.01, 1.1, 0, y + 0.1, 0.5, 0, 0, 0, 0); for (let i = 0; i < 9; i++) b.box('steel', Math.min(1.6, l - 0.7), 0.012, 0.022, 0, y + 0.107, 0.06 + i * 0.105, 0, 0, 0, 0); }
 }
 function pedestal(b, role = 'steel') { b.rod('dark', 0.24, 0.12, 0, 0.78, -0.12, 0, 0, 0, 0.21, 28); b.rod(role, 0.105, 0.72, 0, 1.13, -0.12, 0, 0, 0, 0.09, 20); around(8, 0.2, (x, z) => b.rod('steel', 0.016, 0.03, x, 0.85, -0.12 + z, 0, 0, 0, 0.016, 6)); b.tube('rubber', [[0.3, 0.74, 0.1], [0.42, 0.8, -0.1], [0.24, 1.1, -0.16], [0.11, 1.4, -0.1]], 0.022); b.tube('accent', [[-0.3, 0.74, 0.12], [-0.4, 0.79, -0.05], [-0.2, 1.05, -0.14], [-0.1, 1.38, -0.08]], 0.016); }
 // Moteur à gauche, alimentation à droite : toujours lisibles, ce sont les modules qui fument quand ils lâchent.
@@ -136,6 +136,6 @@ const plans = new Map();
 export function platformPlan(id, livery) {
   const def = PLATFORM_MODELS[id] ?? PLATFORM_MODELS.T001, l = liveryOf(livery), key = (PLATFORM_MODELS[id] ? id : 'T001') + '|' + (l?.add ? Object.keys(LIVERIES).find(k => LIVERIES[k].add === l.add) : '');
   if (!plans.has(key)) { const b = new Blueprint(); b.cast = 'big'; def.build(b); dress(b, id); const at = probe(b), rear = def.rear ?? seat(at); l?.add?.(b, at); plans.set(key, b.bake()); plans.get(key).rear = rear; }
-  return { plan: plans.get(key), def, paint: paintOf(def.paint, l?.paint) };
+  return { plan: plans.get(key), def, paint: { ...paintOf(def.paint, l?.paint), big: true } };
 }
 export function disposePlatforms() { for (const p of plans.values()) p.dispose(); plans.clear(); }

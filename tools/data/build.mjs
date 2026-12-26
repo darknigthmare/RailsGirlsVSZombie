@@ -34,6 +34,8 @@ for (const part of text['04'].split(/^## (?=H\d{3})/m).slice(1)) {
 const look = tables('10').find(t => t.head[1] === 'Standard'); for (const r of look.rows) heroes[r[0]].outfits = r.slice(1);
 
 const weapons = map(rows('05', 'W'), r => { const [power, rate, control] = r[2].split('/').map(Number); return { name: r[1], family: head(r.section), power, rate, control, text: r[3], evolutions: r.slice(4, 7).map((e, i) => ({ id: `${r[0]}-E0${i + 1}`, ...split(e) })) }; });
+// Armes alternatives : leur famille, leur arme parente et leur histoire viennent du second tableau de la section.
+for (const r of tables('05').find(t => t.head[2] === 'Descend de').rows) { const [mission] = r[4].split(' '); Object.assign(weapons[r[1]], { family: r[3], base: r[2], alt: true, hero: r[0], mission, affinity: Number(r[5].slice(1)) }); }
 const platforms = map(rows('05', 'T'), r => ({ name: r[1], stats: r[2].split('/').map(Number), speed: num(r[3]), text: r[4], drawback: r[5] }));
 const infected = map(rows('06', 'Z'), r => ({ name: r[1], family: r.section.split(' — ')[1], hp: num(r[2]), speed: num(r[3]), cost: num(r[4]), text: r[5], counter: r[6] }));
 const costumes = {}, events = {}, hair = {};
@@ -46,7 +48,7 @@ const fusions = tables('09').find(t => t.head[0] === 'Fusion').rows.map((r, i) =
 const generators = map(rows('02', 'GEN'), r => ({ name: r[1], hp: num(r[2]), charge: num(r[3]), price: num(r[4]), cells: r[5], text: r[6] })); generators.GEN09.charge = 1.5;
 const e11 = tables('11');
 const data = {
-  heroes, weapons, platforms, infected, cards, fusions, generators, costumes, events, hair, maps, chapters,
+  heroes, weapons, platforms, skins: map(rows('05', 'SK'), r => ({ name: r[1], family: r[2], feat: r[3] })), legends: map(rows('10', 'C').filter(r => /^C3\d\d$/.test(r[0]) && r[3]), r => ({ name: r[1], hero: r[2], boss: r[3].split(' ')[0] })), infected, cards, fusions, generators, costumes, events, hair, maps, chapters,
   mutations: map(rows('06', 'MUT'), r => ({ name: r[1], text: r[2], sign: r[3] })), formations: map(rows('06', 'HF'), r => ({ name: r[1], text: r[2], ask: r[3] })),
   bosses: { B001: { id: 'B001', name: 'Executioner', arena: 'M001', phases: ['La sentence', 'Les barreaux', 'La rage'], ask: 'Bouger, choisir, garder son sang-froid' }, ...map(rows('07', 'B'), r => ({ name: r[1], arena: r[2], phases: r.slice(3, 6), ask: r[6] })) },
   synergies: map(rows('03', 'SYN'), r => ({ pair: r[1].split(' + '), name: r[2], text: r[3] })), supers: map(rows('03', 'SW'), r => ({ name: r[1], seconds: num(r[2]), text: r[3], sign: r[4] })), duos: map(rows('03', 'DU'), r => ({ pair: r[1].split(' + '), name: r[2], text: r[3] })),

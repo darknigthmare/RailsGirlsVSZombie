@@ -1,4 +1,4 @@
-// Les 180 évolutions à l'écran. Chaque évolution est une liste de pièces choisies pour ce qu'elle fait : bouche qui perce, trépied qui stabilise, radiateur qui refroidit…
+// Les 240 évolutions à l'écran. Chaque évolution est une liste de pièces choisies pour ce qu'elle fait : bouche qui perce, trépied qui stabilise, radiateur qui refroidit…
 // Les pièces mesurent l'arme (probe) et se posent où il reste de la place : une évolution se reconnaît sans lire son nom.
 import * as T from 'three';
 import { around, circle } from './blueprint.js';
@@ -140,22 +140,48 @@ const L = {
   W057: ['b:couronne d:compteur orange', 'F:aimant c:anneaux foudre', 'b:etau F:bouclier vert'],
   W058: ['F:fioles b:trident rouge', 'd:mat F:hautparleur blanc', 'd:livret d:lunette vert'],
   W059: ['b:ogive F:bobine rouge', 'b:bobine F:reservoir glace', 'd:lunette f:gyro or'],
-  W060: ['b:piques F:grenades rouge', 'F:gyro d:radar foudre', 'F:reservoir d:coeur blanc']
+  W060: ['b:piques F:grenades rouge', 'F:gyro d:radar foudre', 'F:reservoir d:coeur blanc'],
+  // Alternatives W101 à W120.
+  W101: ['b:couronne d:etoile or', 'd:phare c:anneaux rose', 'F:bande c:chemise blanc'],
+  W102: ['b:trident c:lame blanc', 'F:crochets c:masses glace', 'F:cartouches d:crete or'],
+  W103: ['b:piques F:grenades rouge', 'd:radar F:prises foudre', 'd:mat F:radiateur glace'],
+  W104: ['d:etoile F:cartouches or', 'F:gyro d:livret blanc', 'c:ailettes F:tirelire vert'],
+  W105: ['c:ailettes d:compteur feu', 'F:crochets c:masses blanc', 'b:marteau F:outils orange'],
+  W106: ['b:long d:compteur rouge', 'b:silence F:gyro blanc', 'c:bipied F:cartouches or'],
+  W107: ['F:reservoir d:cheminees acide', 'c:ailettes F:bande orange', 'F:outils c:conduite vert'],
+  W108: ['F:reservoir d:cheminees feu', 'F:ventilo c:conduite blanc', 'F:radiateur d:phare glace'],
+  W109: ['F:pile d:compteur foudre', 'c:anneaux F:crochets rose', 'd:coeur F:fioles vert'],
+  W110: ['b:marteau d:compteur or', 'b:piques F:plaque blanc', 'd:coeur F:pile foudre'],
+  W111: ['b:pavillon d:livret or', 'F:hautparleur c:anneaux rose', 'd:etoile F:ventilo glace'],
+  W112: ['d:coeur c:chemise rose', 'F:crochets b:piques vert', 'F:fioles c:conduite or'],
+  W113: ['F:grenades d:compteur orange', 'c:masses F:plaque rouge', 'F:cartouches d:phare foudre'],
+  W114: ['c:ailerons b:piques blanc', 'F:reservoir d:losange glace', 'F:aimant c:lame or'],
+  W115: ['b:piques d:crete glace', 'F:ventilo c:ailettes orange', 'F:bouclier d:phare or'],
+  W116: ['d:lunette c:anneaux blanc', 'F:reservoir b:long vert', 'F:tirelire d:livret or'],
+  W117: ['d:radar F:cartouches rouge', 'd:mat F:grenades orange', 'F:tirelire d:phare or'],
+  W118: ['b:scie c:lame blanc', 'c:viseur F:gyro glace', 'F:aimant d:losange or'],
+  W119: ['c:masses F:hautparleur rouge', 'F:gyro d:compteur orange', 'F:bouclier d:mat foudre'],
+  W120: ['b:prisme d:losange blanc', 'b:lentille c:anneaux glace', 'F:radiateur d:dome or']
 };
 export const EVOLUTION_LOOKS = Object.fromEntries(Object.entries(L).flatMap(([w, list]) => list.map((t, i) => { const p = t.split(' '); return [`${w}-E0${i + 1}`, { glow: C[p.at(-1)], parts: p.slice(0, -1).map(q => q.split(':')) }]; })));
 
 // Pose les pièces d'une évolution sur une arme déjà construite.
 export function evolve(b, key) {
-  const look = EVOLUTION_LOOKS[key]; if (!look) return b; const at = probe(b), g = 'g:' + look.glow + ':2.4', body = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && !o.turned && o.points.every(p => p[0] > -1.1)).sort((p, q) => size(q) - size(p))[0], zs = body?.points.map(p => p[0]) ?? [-0.4, 0.3], z0 = Math.max(-0.62, Math.min(...zs)), z1 = Math.min(0.42, Math.max(...zs)), ys = body?.points.map(p => p[1]) ?? [-0.1, 0.14], mid = Math.max(-0.06, Math.min(0.12, (Math.min(...ys) + Math.max(...ys)) / 2));
+  const look = EVOLUTION_LOOKS[key]; if (!look) return b; const g = 'g:' + look.glow + ':2.4', set = { b: MUZZLE, c: BARREL, d: TOP, f: SIDE, F: SIDE };
+  return mount(b, look.parts.map(([kind, name]) => [kind, (...a) => set[kind][name](b, ...a, g)]));
+}
+// Cherche la place de chaque pièce [sorte, pose] : b bouche (m, r), c canon (x, y, z, l, r), d dos (z, y), f un flanc et F les deux (s, x, y, z).
+export function mount(b, parts) {
+  const at = probe(b), body = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && !o.turned && o.points.every(p => p[0] > -1.1)).sort((p, q) => size(q) - size(p))[0], zs = body?.points.map(p => p[0]) ?? [-0.4, 0.3], z0 = Math.max(-0.62, Math.min(...zs)), z1 = Math.min(0.42, Math.max(...zs)), ys = body?.points.map(p => p[1]) ?? [-0.1, 0.14], mid = Math.max(-0.06, Math.min(0.12, (Math.min(...ys) + Math.max(...ys)) / 2));
   const spots = n => Array.from({ length: n }, (_, i) => z0 + 0.12 + (z1 - z0 - 0.24) * i / (n - 1)), used = { t: [], l: [], r: [] };
   // Place libre : loin des pièces déjà posées d'abord, puis là où la carrosserie dépasse le moins.
   const free = (k, half, cost) => { let best = null; for (const z of spots(9)) { const near = used[k].reduce((n, q) => n + Math.max(0, half + q[1] - Math.abs(z - q[0])), 0), c = near * 6 + cost(z); if (!best || c < best[0]) best = [c, z]; } used[k].push([best[1], half]); return best[1]; };
   const barrel = m => { const back = z0 - 0.05, tip = m[2] + 0.3, l = Math.max(0.24, Math.min(0.5, (back - tip) * 0.6)), z = back - tip > 0.3 ? (back + tip) / 2 : tip + 0.1; return [z, l, Math.max(...[-0.45, 0, 0.45].map(e => at.radius(m[0], m[1], z + e * l)))]; };
-  let side = -1; for (const [kind, name] of look.parts) {
-    if (kind === 'b') for (const m of b.muzzles.length > 2 ? [[0, b.muzzles.reduce((n, q) => n + q[1], 0) / b.muzzles.length, b.muzzles[0][2]]] : b.muzzles) MUZZLE[name](b, [m[0], m[1], m[2] + 0.02], Math.min(0.3, at.radius(m[0], m[1], m[2] + 0.12)), g);
-    else if (kind === 'c') { const m = b.muzzles[0], [z, l, r] = barrel(m); BARREL[name](b, b.muzzles.length === 2 ? 0 : m[0], m[1], z, l, Math.min(0.3, b.muzzles.length === 2 ? r + Math.abs(m[0]) : r), g); }
-    else if (kind === 'd') { const z = free('t', 0.13, z => at.top(0, z, 9, 0.15) - Math.min(0.3, mid)); TOP[name](b, z, at.top(0, z, 9, 0.15) - 0.006, g); }
-    else for (const s of kind === 'F' ? [-1, 1] : [side = -side]) { const z = free(s < 0 ? 'l' : 'r', 0.16, z => Math.abs(at.side(s, mid, z, 0.12))); SIDE[name](b, s, at.side(s, mid, z, 0.12) - s * 0.012, mid, z, g); }
+  let side = -1; for (const [kind, put] of parts) {
+    if (kind === 'b') for (const m of b.muzzles.length > 2 ? [[0, b.muzzles.reduce((n, q) => n + q[1], 0) / b.muzzles.length, b.muzzles[0][2]]] : b.muzzles) put([m[0], m[1], m[2] + 0.02], Math.min(0.3, at.radius(m[0], m[1], m[2] + 0.12)));
+    else if (kind === 'c') { const m = b.muzzles[0], [z, l, r] = barrel(m); put(b.muzzles.length === 2 ? 0 : m[0], m[1], z, l, Math.min(0.3, b.muzzles.length === 2 ? r + Math.abs(m[0]) : r)); }
+    else if (kind === 'd') { const z = free('t', 0.13, z => at.top(0, z, 9, 0.15) - Math.min(0.3, mid)); put(z, at.top(0, z, 9, 0.15) - 0.006); }
+    else for (const s of kind === 'F' ? [-1, 1] : [side = -side]) { const z = free(s < 0 ? 'l' : 'r', 0.16, z => Math.abs(at.side(s, mid, z, 0.12))); put(s, at.side(s, mid, z, 0.12) - s * 0.012, mid, z); }
   }
   return b;
 }

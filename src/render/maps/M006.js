@@ -2,7 +2,8 @@
 // Zones : quai et rails, tarmac, avion, aérogare (derrière), hangars à gauche, tour et piste à droite.
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
-import { G, glow, pbr } from '../env.js';
+import { G, glow } from '../env.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { carKit } from './stuff.js';
@@ -57,7 +58,7 @@ function shuttle(k, M, P) {
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 8117, ground: { surface: FLOOR, color: 0xffffff, crack: 0.5, key: 'tarmac', size: 320 } });
+    super(ctx, { seed: 8117, ground: { surface: FLOOR + floorRelief('M006'), color: 0xffffff, crack: 0.5, key: 'tarmac', size: 320 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, P = { hull: pbr({ color: 0xb4b9bd, roughness: 0.3, metalness: 0.35 }, { space: 'world', scale: 1.1, grime: 0.55, vary: 0.2 }), stripe: pbr({ color: 0x1c3f63, roughness: 0.35, metalness: 0.3 }, { grime: 0.5 }), white: pbr({ color: 0xa7a9a4, roughness: 0.45 }, { grime: 0.8 }), tank: pbr({ color: 0x9c9a90, roughness: 0.3, metalness: 0.75 }, { grime: 0.8 }), lit: glow(0xffc98a, 2.4), red: glow(0xff2a1a, 8), green: glow(0x37ff9a, 6) };
     this.plain = new Set([M.red, M.blue, M.plastic, M.wood, M.cream, M.yellow, M.lampOff, M.burnt, M.rubber, P.stripe]); this.small = new Set([...this.plain, M.dark, M.steel, M.rust, P.white]);
     const clad = ribbed(0x59636b, 0.45), conc = tiled(0x7f8182, 3, 1.5, { seam: 0.03, line: 0x35373a, vary: 0.07, lost: 0.03, roughness: 0.88 }), amber = this.amber = glow(0xffa24a, 7), blue = glow(0x4a86ff, 6), white = glow(0xeaf3ff, 8); this.whiteC = white.color.clone(); this.approach = [0, 1, 2, 3].map(() => glow(0xeaf3ff, 7)); this.navRed = P.red; this.navC = P.red.color.clone();

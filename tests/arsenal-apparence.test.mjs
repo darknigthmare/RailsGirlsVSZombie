@@ -14,8 +14,8 @@ import { PAINTS, LIVERIES } from '../src/meta/paints.js';
 const triangles = plan => { let n = 0; const seen = new Set(), walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (o.isBufferGeometry) { n += (o.index?.count ?? o.attributes.position.count) / 3; for (const v of o.attributes.position.array) if (!Number.isFinite(v)) throw new Error('sommet invalide'); return; } if (ArrayBuffer.isView(o)) return; for (const v of o instanceof Map ? o.values() : Object.values(o)) walk(v); }; walk(plan); return n; };
 const violet = c => { const n = parseInt(c, 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return b > 140 && r > 90 && g < Math.min(r, b) * 0.75 && r < b * 1.05; };
 
-test('les 64 armes et leurs 180 évolutions se construisent, chacune avec sa silhouette', () => {
-  assert.equal(Object.keys(WEAPON_MODELS).length, 64); assert.equal(Object.keys(EVOLUTION_LOOKS).length, 180);
+test('les 84 armes et leurs 240 évolutions se construisent, chacune avec sa silhouette', () => {
+  assert.equal(Object.keys(WEAPON_MODELS).length, 84); assert.equal(Object.keys(EVOLUTION_LOOKS).length, 240);
   for (const id of Object.keys(WEAPON_MODELS)) {
     const bare = triangles(weaponPlan(id)); assert.ok(bare > 1500 && bare < 60000, `${id} : ${bare} triangles`);
     if (id[0] !== 'W') continue; const seen = new Set();

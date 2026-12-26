@@ -1,7 +1,8 @@
 // Dernières touches, carte par carte : ce que les gens ont écrit, pendu, recouvert ou laissé, et un repère de plus au loin.
 // touch(id, décor, kit, extra) se lance après le gros œuvre et avant l'assemblage des lots. Rien ici n'est posé sur un emplacement de générateur, une voie ou une bouche de horde.
 import * as T from 'three';
-import { glow, pbr } from '../env.js';
+import { glow } from '../env.js';
+import { pbr } from './aged.js';
 import { Kit, seeded } from '../kit.js';
 import { Paint, cooler, flock, litter, pallet, placed, rag, scaffold, shroud, smokes, tent, windy } from './story.js';
 

@@ -40,7 +40,7 @@ export class Siege {
     if (c.scale) this.grand = new Grand(this);
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
     this.modules = { power: 0, cooling: 0 }; this.cards = {}; this.offers = []; this.stalls = []; this.rerolls = 0;
-    this.foes = []; this.allies = []; this.props = []; this.shotsInFlight = []; this.projectiles = []; this.zones = []; this.telegraphs = []; this.drones = []; this.invaders = []; this.timed = []; this.found = []; this.events = []; this.waves = []; this.queue = [];
+    this.foes = []; this.allies = []; this.props = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.drones = []; this.invaders = []; this.timed = []; this.found = []; this.events = []; this.waves = []; this.queue = [];
     this.stats = { shots: 0, hits: 0, heads: 0, kills: 0, limbs: 0, damage: 0, elites: 0, reactions: 0, bestCombo: 0, killsBy: {} };
     this.combo = 0; this.comboTime = 0; this.streak = 0; this.energy = 0; this.duo = 0; this.duoUsed = false; this.duoLeft = 0; this.superCharge = 0; this.super = null; this.signature = 0; this.active = { cooldown: 0, left: 0 };
     this.pilot = { track: 0, u: 0, v: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100, max: 100, still: 0, travelled: 0 };
@@ -109,7 +109,7 @@ export class Siege {
     this.emit('day', { day: this.day, weather: this.weather, event: this.dayEvent });
     this.grand?.start(); this.map.start?.(this); DAY_EVENTS[this.dayEvent]?.start?.(this); this.fx.run('dayStart');
   }
-  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
+  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
   endDay() {
     // L'impulsion abat les survivants ; ils ne rapportent rien.
     this.emit('pulse'); this.clearField(); DAY_EVENTS[this.dayEvent]?.end?.(this); this.map.end?.(this);
@@ -394,7 +394,7 @@ export class Siege {
       const l = Math.hypot(p.x - x0, p.y - y0, p.z - z0) || 1, h = this.trace({ x: x0, y: y0, z: z0 }, { x: (p.x - x0) / l, y: (p.y - y0) / l, z: (p.z - z0) / l }, p.struck);
       const near = h && h.t <= l + p.r ? h : (() => { const f = this.foes.find(o => !p.struck.includes(o) && !o.untouchable && !o.parts && Math.hypot(o.x - p.x, o.z - p.z) < o.r + p.r && p.y > (o.y ?? 0) && p.y < (o.y ?? 0) + o.h); return f && { foe: f, zone: 'torso' }; })();
       const end = () => { p.dead = true; if (p.radius) this.explode({ x: p.x, y: Math.max(0.1, p.y), z: p.z, r: p.radius, damage: p.damage, element: p.element, source: p.source, kind: p.kind }); p.onEnd?.(this, p); this.emit('impact', { projectile: p }); };
-      if (near) { p.struck.push(near.foe); if (near.zone === 'prop') this.hitProp(near.foe, p.damage); else { if (p.onHit?.(this, p, near.foe, near)) continue; if (!p.radius) this.damage(near.foe, near.zone, 1, { x: p.x, y: p.y, z: p.z }, norm({ x: p.vx, y: p.vy, z: p.vz }), 12, { damage: p.damage, source: p.source, element: p.element, part: near.part }); } if (p.pierce > 0) p.pierce--; else { end(); continue; } }
+      if (near) { p.struck.push(near.foe); if (near.zone === 'prop') this.hitProp(near.foe, p.damage / (p.weapon?.whole ?? 1)); else { if (p.onHit?.(this, p, near.foe, near)) continue; if (!p.radius) this.damage(near.foe, near.zone, 1, { x: p.x, y: p.y, z: p.z }, norm({ x: p.vx, y: p.vy, z: p.vz }), 12, { damage: p.damage, source: p.source, element: p.element, part: near.part }); } if (p.pierce > 0) p.pierce--; else { end(); continue; } }
       if (p.y <= 0.05 + (this.grand && p.vy < 0 ? this.map.floor(p.x, p.z) : 0)) { if (p.bounce > 0) { p.bounce--; p.y = Math.max(0.06, p.y); p.vy = Math.abs(p.vy) * 0.6; } else { p.y = Math.max(0.05, p.y); end(); } } else if (p.t >= p.life) end();
     }
     this.projectiles = this.projectiles.filter(p => !p.dead);

@@ -70,6 +70,39 @@ Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)
 
 Les 300 noms figurent en [annexe](18-annexe-catalogues.md). **Aucune collection n'est réservée au QG** : Glamour Lingerie et Nightwear se portent au combat comme les autres.
 
+## Collection Legends : vingt tenues hors registre
+
+Une tenue spéciale par héroïne, C301 à C320, **en plus** des 300 du registre ([D145](17-decisions.md)). Elle change la silhouette par l'armure, la cape, la coiffe et la lumière.
+
+- **Apparence seule** : aucun bonus de combat, de crédits ou de score.
+- **Gagnée en jouant**, jamais contre de l'argent réel, jamais tirée d'un coffre au hasard.
+- **Réservée à son héroïne**, avec une seule version, couverte de la tête aux pieds : elle est identique quel que soit le niveau de tenue, et n'a donc pas de version glamour ([D146](17-decisions.md)).
+- **Matière animée sobre** : veines, étoiles, courant, braise ou nacre changent sur plusieurs secondes, sans clignotement ([D147](17-decisions.md)).
+- Les six couleurs restent modifiables. L'usure et la pluie s'y voient comme ailleurs.
+
+| ID | Héroïne | Nom | Ce qu'on voit |
+|---|---|---|---|
+| C301 | Ashley | Dawn Ace | Combinaison d'as en satin rose et kaki, voilure de chrome repliée dans le dos. |
+| C302 | Raven | Last Rampart | Acier noir en écailles, cape déchirée où couve une braise, couronne de lames. |
+| C303 | Akira | Ghost Signal | Réseau de lumière cyan qui court sur une coque sombre, anneau brisé derrière les épaules. |
+| C304 | Victoria | North Star Admiral | Grand manteau d'amirale bleu nuit, carte du ciel sous la cape, étoile d'or dans le dos. |
+| C305 | Elena | Grand Forge | Plaques de laiton rivetées, tablier de cuir incandescent, grand rouage au dos. |
+| C306 | Jillian | Crimson Silence | Long manteau noir fermé, col de lames, un seul fil rouge qui respire. |
+| C307 | Nyx | Toxic Regent | Armure d'insecte violette, éclats d'acide aux épaules, crête de verre. |
+| C308 | Morgan | Caldera | Roche sombre fendue de lave, cape de braises, coiffe en flammes de cuivre. |
+| C309 | Rebecca | White Vigil | Voile blanc et turquoise, deux grandes ailes de plumes, lumière douce au plastron. |
+| C310 | Sasha | Golden Bolt | Armure de sprinteuse jaune et bleue, ailerons d'éclairs, courant sur tout le corps. |
+| C311 | Luna | Starlight Finale | Robe de scène aux reflets de nacre, anneau de rampe et longue traîne étoilée. |
+| C312 | Scarlet | Scarlet Thorn | Robe d'escrimeuse bordeaux, tricorne noir, col de pétales, ronces d'or sur corselet noir. |
+| C313 | Mei | Clockwork Garden | Atelier en fleur : laiton, menthe et ailes de libellule en verre peint. |
+| C314 | Freya | Rimebound | Glace taillée sur acier clair, bois de givre et lourde cape de fourrure. |
+| C315 | Carmen | Sirocco | Voiles sable et terre cuite, soleil de bronze, turquoise au front. |
+| C316 | Iris | Astrolabe | Manteau d'archiviste blanc et vert, col de pages, sphères célestes en rotation figée. |
+| C317 | Bianca | Comet Run | Blanc de course et rouge aviation, longs ailerons, sillage lumineux sur les flancs. |
+| C318 | Yuki | Ink Moon | Soie indigo, croissant de lune, étole flottante semée d'étoiles. |
+| C319 | Roxanne | Chrome Thunder | Mur d'enceintes dans le dos, cuir noir et chrome, veines rouges au rythme lent. |
+| C320 | Aurora | Plasma Heart | Coque de nacre ouverte sur un cœur de plasma, halo segmenté, étincelles en orbite. |
+
 ## Trouver des tenues en combat
 
 Une horde a traversé des boutiques, des théâtres et des valises. On y retrouve des **coffres de garde-robe**.
@@ -87,6 +120,33 @@ Une horde a traversé des boutiques, des théâtres et des valises. On y retrouv
 - Au niveau Tactical, la version couverte s'affiche. Le contenu du coffre reste acquis.
 
 Chances non testées, à régler en jeu.
+
+## Gagner les tenues Legends
+
+Une tenue Legends récompense un exploit avec son héroïne : la porter au niveau 20 et battre, avec elle, le boss qui lui répond ([D143](17-decisions.md)). Jamais en boutique, jamais dans un coffre, jamais portée par une autre.
+
+| Tenue | Nom | Héroïne | Boss |
+|---|---|---|---|
+| C301 | Dawn Ace | Ashley | B001 Executioner |
+| C302 | Last Rampart | Raven | B002 Warden |
+| C303 | Ghost Signal | Akira | B028 Colossus |
+| C304 | North Star Admiral | Victoria | B004 General |
+| C305 | Grand Forge | Elena | B021 Iron Corpse |
+| C306 | Crimson Silence | Jillian | B022 Lazarus |
+| C307 | Toxic Regent | Nyx | B014 Crocodile Alpha |
+| C308 | Caldera | Morgan | B007 Hydra |
+| C309 | White Vigil | Rebecca | B005 Patient Zero |
+| C310 | Golden Bolt | Sasha | B020 Worm |
+| C311 | Starlight Finale | Luna | B018 Hive Heart |
+| C312 | Scarlet Thorn | Scarlet | B016 Mother |
+| C313 | Clockwork Garden | Mei | B024 War Machine |
+| C314 | Rimebound | Freya | B012 Plague Bear |
+| C315 | Sirocco | Carmen | B011 Cerberus |
+| C316 | Astrolabe | Iris | B009 Regenerator Prime |
+| C317 | Comet Run | Bianca | B013 Raven King |
+| C318 | Ink Moon | Yuki | B003 Butcher |
+| C319 | Chrome Thunder | Roxanne | B010 Flesh Titan |
+| C320 | Plasma Heart | Aurora | B030 Omega |
 
 ## Signatures de la slice
 
@@ -161,9 +221,9 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 
 ## Dressing et studio photo
 
-- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
+- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage. Le décor est une loge, glace et ampoules comprises ([D157](17-decisions.md)).
 - Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
-- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local. Chaque décor éclaire la scène à sa façon tant que la joueuse ne règle rien ([D155](17-decisions.md), [D157](17-decisions.md)).
 - La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
 - Une tenue gagnée s'essaie depuis l'écran de résultat.
 - La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.

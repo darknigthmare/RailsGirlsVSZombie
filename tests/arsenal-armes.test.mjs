@@ -10,7 +10,7 @@ const IDS = Object.keys(bible.weapons), ALL = [...IDS, ...Object.keys(SECRET_WEA
 function bench(weapon, seconds = 24, day = 1) {
   let warm = 0;
   const s = new Siege({ weapon, day }); s.day = day; s.startDay(); s.queue = []; s.left = 999; for (const g of s.gens) g.x += 60;
-  const z = ['pellets', 'cone'].includes(s.base.kind) ? -7 : -12, f = s.spawn('Z021', 0, z, { hp: 1e7, tags: ['Essai'], heavy: true, noStun: true });
+  const z = ['pellets', 'cone', 'backdraft', 'fist'].includes(s.base.kind) ? -7 : -12, f = s.spawn('Z021', 0, z, { hp: 1e7, tags: ['Essai'], heavy: true, noStun: true });
   for (let t = 0; t < seconds; t += STEP) {
     Object.assign(f, { x: 0, y: 0, z, heading: 0 }); if (weapon !== 'W029') s.gun.ammo = 99; s.gun.heat = 0; s.gun.locked = false;
     const o = { x: 0, y: 2.4, z: 3.8 }, l = Math.hypot(0.8, z - 3.8); s.step(STEP, { fire: true, aim: { o, d: { x: 0, y: -0.8 / l, z: (z - 3.8) / l } } }); s.drain(); if (t < 2) warm = s.stats.damage;
@@ -18,8 +18,8 @@ function bench(weapon, seconds = 24, day = 1) {
   }
   return (s.stats.damage - warm) / (seconds - 2);
 }
-test('60 fiches complètes, une nature de tir existante, un style et une image', () => {
-  assert.equal(IDS.length, 60); assert.equal(Object.keys(SECRET_WEAPONS).length, 4);
+test('80 fiches complètes, une nature de tir existante, un style et une image', () => {
+  assert.equal(IDS.length, 80); assert.equal(Object.keys(SECRET_WEAPONS).length, 4);
   for (const id of ALL) { const w = weaponStats(id); assert.ok(FIRE[w.kind], `${id} ${w.kind}`); assert.ok(TABLE[id] ?? SECRETS[id], id);
     assert.ok(w.style && w.visual.shape && Number.isInteger(w.color), id); for (const k of ['damage', 'interval', 'magazine', 'reload', 'heat', 'spread']) assert.ok(w[k] > 0, `${id}.${k}`); }
   assert.ok(new Set(ALL.map(id => weaponStats(id).kind)).size >= 18);
