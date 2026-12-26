@@ -207,7 +207,7 @@ class App {
   }
   // Champ de vision choisi, puis zoom 1,4× du tir précis. S'applique après la caméra de jeu pour rester valable quel que soit son point de vue.
   lens(dt) { const c = this.camera, on = this.mode === 'fight'; this.zoom += ((on && this.precise ? 1.4 : 1) - this.zoom) * (options.motion ? Math.min(1, dt * 12) : 1); const base = on ? c.fov + (this.readsFov ? 0 : options.fov - 55) : c.fov, fov = this.zoom > 1.001 ? 2 * Math.atan(Math.tan(base * Math.PI / 360) / this.zoom) * 180 / Math.PI : base; if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } }
-  hum(g) { const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: this.fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 || g.combo >= 25 ? 3 : near > 5 || g.combo >= 10 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g }); }
+  hum(g) { const near = g.foes?.length ?? 0; this.sound.update({ rain: this.air.rain * (options.clear ? 0.35 : 1), wind: this.fx.wind, foes: this.paused ? 0 : near, level: this.mode !== 'fight' ? 0 : g.phase === 'boss' ? 3 : near > 14 ? 3 : near > 5 ? 2 : 1, playing: !this.paused, mode: this.mode, map: this.mapId, boss: g.boss?.id, heat: g.gun.heat, game: g }); }
 }
 
 const app = new App(); if (['manual', 'debug', 'inspect'].some(k => query.has(k))) window.siege = app; // pilotage pas à pas par les tests

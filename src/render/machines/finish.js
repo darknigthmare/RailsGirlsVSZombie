@@ -20,10 +20,10 @@ const MODULE = {
   prise(k, x, s, z, y) { k.rod('steel', 0.026, 0.01, x + s * 0.003, y, z, 0, 0, R); k.rod('dark', 0.018, 0.026, x + s * 0.01, y, z, 0, 0, R); k.rod('copper', 0.013, 0.036, x + s * 0.014, y, z, 0, 0, R); k.tube('c:a8442e:0.6', [[x + s * 0.03, y, z], [x + s * 0.044, y - 0.004, z + 0.02], [x + s * 0.03, y - 0.006, z + 0.06], [x - s * 0.004, y - 0.004, z + 0.085]], 0.0075, 14); k.rod('steel', 0.012, 0.012, x, y - 0.004, z + 0.085, 0, 0, R); for (let i = 0; i < 4; i++) k.ball('dark', 0.004, x + s * 0.008, y + Math.sin(i * 1.571 + 0.785) * 0.021, z + Math.cos(i * 1.571 + 0.785) * 0.021, 1, 1, 1, 5); }
 }, KINDS = Object.keys(MODULE);
 
-export function finish(b, id) {
+export function finish(b, id, noir = false) {
   const r = seedOf(id), bodies = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && o.w >= 0.09 && !o.turned && area(o.points) > 0.03).sort((p, q) => area(q.points) - area(p.points)).slice(0, 2); let first = Math.floor(r() * KINDS.length);
   for (const [n, o] of bodies.entries()) {
-    const zs = o.points.map(p => p[0]), z0 = Math.min(...zs), z1 = Math.max(...zs), l = z1 - z0, inner = inset(o.points, 0.03), role = o.m === 'paint' && r() < 0.3 ? 'accent' : o.m, slots = Math.max(1, Math.min(4, Math.floor((l - 0.12) / 0.17)));
+    const zs = o.points.map(p => p[0]), z0 = Math.min(...zs), z1 = Math.max(...zs), l = z1 - z0, inner = inset(o.points, 0.03), role = o.m !== 'paint' ? o.m : (q => (noir ? (q < 0.4 ? 'accent' : 'metal') : q < 0.3 ? 'accent' : o.m))(r()), slots = Math.max(1, Math.min(4, Math.floor((l - 0.12) / 0.17)));
     // Joue rapportée : la même coulée, plus basse et un peu plus large, épouse le corps.
     const cheek = !n && castRows(inner, o.w + 0.014, { taper: 0.1, round: 0.03 }); if (cheek) b.add(hull(cheek, { square: 5 }), role, o.x, 0, 0);
     const body = castRows(o.points, o.w), put = (z, y, s, lift = 0) => { const d = Math.max(body ? skin(body, z, y) : o.w / 2, cheek ? skin(cheek, z, y) : 0); return d < o.w * 0.3 ? null : o.x + s * (d + lift); };

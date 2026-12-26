@@ -123,8 +123,16 @@ export function weaponSpec(id, part = 'shot', variant = 0) {
 // Manipulations communes, teintées par la famille : rechargement en trois temps, reprise, recharge parfaite, surchauffe.
 const HANDLE = { Mitrailleuses: ['chain', 900], Rotatives: ['tube', 700], Canons: ['anvil', 330], Précision: ['bar', 1200], 'Fusils à pompe': ['wood', 520], Lanceurs: ['tube', 260], Thermiques: ['plate', 640], Énergie: ['glass', 880], Expérimentales: ['bell', 587] };
 export function handleSpec(act, family = 'Mitrailleuses') {
-  const own = ALT_HANDLE[family]; if (own) { const base = gesture(act, own[0], own[1]); return act === 'overheat' || act === 'cooled' ? base : { ...base, layers: [...base.layers, ...own[2]] }; }
+  const own = ALT_HANDLE[family]; if (own) { const base = gesture(act, own[0], own[1]); return act === 'perfect' ? { ...base, layers: [...base.layers, ...own[2]] } : ownGesture(act, own); }
   const [kind, f] = HANDLE[family] ?? HANDLE.Mitrailleuses; return gesture(act, kind, f);
+}
+// Les quatre autres gestes d'une arme alternative partent de ce que sa main fait en plus : la matière l'annonce, le geste commun reste en dessous, pour qu'on reconnaisse encore une recharge d'une surchauffe.
+function ownGesture(act, [kind, f, extra]) {
+  const base = gesture(act, kind, f), under = k => base.layers.map(L => ({ ...L, v: (L.v ?? 0.5) * k })), voice = (k, at, slow = 1) => extra.map(L => ({ ...L, v: Math.min(1.6, (L.v ?? 0.5) * k), at: L.at + at, d: (L.d ?? 0.1) * slow }));
+  if (act === 'reload') return { ...base, layers: [...under(0.6), ...voice(1.7, 0), ...voice(1.2, 0.34)] };
+  if (act === 'reloaded') return { ...base, layers: [...base.layers, ...extra] };
+  if (act === 'cooled') return { ...base, layers: [...under(0.45), r(kind, 0.02, 0.35, 0.8, f * 1.5), ...voice(1.5, 0)] };
+  return { ...base, layers: [...under(0.45), r(kind, 0.02, 0.8, 0.9, f * 0.6), r(kind, 0.32, 0.6, 0.6, f * 0.5), ...voice(1.6, 0, 1.6), ...voice(1.1, 0.45, 2)] };
 }
 function gesture(act, kind, f) {
   if (act === 'reload') return { db: -25, layers: [n(0, 0.05, 0.5, { bp: 2400, q: 2 }), r(kind, 0.01, 0.16, 0.3, f), n(0.24, 0.09, 0.4, { bp: 1100, bp2: 2600, q: 1.5 }), r(kind, 0.4, 0.2, 0.34, f * 0.75), n(0.4, 0.05, 0.5, { bp: 1500, q: 1.5 })] };

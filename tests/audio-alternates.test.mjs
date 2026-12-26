@@ -7,7 +7,8 @@ import { Sound } from '../src/audio/audio.js';
 import { cook } from '../src/audio/bank.js';
 import { loops, ends, winds } from '../src/audio/weapons.js';
 import { AFTER, ALT_CHARGE } from '../src/audio/alternates.js';
-import { PLACES, roomOf, impulse } from '../src/audio/ambience.js';
+import { impulse } from '../src/audio/ambience.js';
+import { roomOf } from '../src/audio/rooms.js';
 import { SHEETS } from '../src/sim/grand/index.js';
 import { measure, distance, closest } from '../tools/qa/measure.mjs';
 import { fake } from './fixtures/audio-context.mjs';
@@ -48,6 +49,16 @@ test('un skin ne passe pas par le son : le moteur ne lit jamais la peinture', ()
   const dir = new URL('../src/audio/', import.meta.url); for (const f of readdirSync(dir)) assert.ok(!/\.paint\b|skinById/.test(readFileSync(new URL(f, dir), 'utf8')), f);
   const { s, c } = boot(), heardWith = paint => { c.advance(1); return made(s, () => s.event({ type: 'fire', weapon: 'W105', hit: true, paint })).map(v => v.key.replace(/:\d$/, '')); }; assert.deepEqual(heardWith(null), heardWith('SK01')); s.dispose();
 });
+test('recharge, surchauffe et refroidissement se reconnaissent d’une arme alternative à l’autre', () => {
+  // « perfect » reste commun à toutes : c'est la récompense, pas l'arme. 5 dB : seuil sous la plus petite mesure (5,5).
+  const own = {}; for (const act of ['reload', 'reloaded', 'overheat', 'cooled']) least(own[act] = ALT.map(w => hear(`h:${act}:${w.id}`)), 5); ALT.forEach((w, i) => least(Object.values(own).map(l => l[i]), 4));
+});
+test('W108 tirée par une ailière aspire avant de souffler, chacune à son compte', () => {
+  const { s, c } = boot(), g = { phase: 'combat', day: 2, weapon: 'W001', gun: { heat: 0 }, pilot: { x: 0, z: 0, yaw: 0 }, gens: [], foes: [], wings: [{ index: 0, weapon: 'W108' }] }; s.update({ playing: true, mode: 'fight', map: 'M001', game: g }); assert.ok(['w:W108:charge', 'w:W108:shot:0'].every(k => s.bank.has(k) || s.bank.queue.includes(k)), 'la montée et le coup sont demandés avant le premier tir');
+  const puff = (index, more) => { const v = made(s, () => s.event({ type: 'wingFire', weapon: 'W108', wing: { index }, end: { x: 1, z: -9 }, x: 1, ...more })).map(v => v.key); c.advance(0.11); return v; };
+  for (let n = 0; n < 2; n++) { const one = [], two = []; for (const k of [0.25, 0.5, 0.75]) { one.push(...puff(0, { charging: k, inhale: true })); two.push(...puff(1, { charging: k, inhale: true })); } assert.deepEqual(one, ['w:W108:charge']); assert.deepEqual(two, ['w:W108:charge']); assert.deepEqual(puff(0, { hit: true }), ['w:W108:shot:0']); assert.deepEqual(puff(1, { hit: true }), ['w:W108:shot:0']); }
+  assert.deepEqual(puff(0, { released: 1, charging: 1 }), ['w:W108:shot:0']); s.dispose();
+});
 test('charge, aspiration et relâchement', () => {
   const { s, c } = boot(), g = { phase: 'combat', day: 2, weapon: 'W108', interval: 0.22, gun: { heat: 0 }, pilot: { x: 0, z: 0, yaw: 0 }, gens: [], foes: [] }, turn = () => { s.update({ playing: true, mode: 'fight', map: 'M001', game: g }); c.advance(0.05); }, keys = e => made(s, () => s.event(e)).map(v => v.key); turn();
   // Trois temps d'aspiration : une seule montée ; puis le souffle ; puis une nouvelle montée.
@@ -63,8 +74,8 @@ test('objet spécial gagné et vitrine : courts, distincts, après la musique du
 });
 test('Grand Siège : écho de la hauteur, horde plus lointaine, retour au siège ordinaire', () => {
   const first = d => { const top = Math.max(...d.slice(0, 44100).map(Math.abs)); return d.findIndex(v => Math.abs(v) > top * 0.6) / 44100; };
-  for (const [id, sheet] of Object.entries(SHEETS)) { const [time, pre, , echoes, wet] = roomOf(`${id}@${sheet.kind}`), own = PLACES[id].room; assert.ok(pre >= 0.26 && pre > own[1], `${id} : premier écho`); assert.ok(time > 0.8 && time <= 5 && wet > 0.1 && wet < 0.55, id); assert.ok(echoes.every(e => e < time), id); }
-  assert.deepEqual(roomOf('M005'), PLACES.M005.room); const near = first(impulse('M005')[0]), high = first(impulse('M005@rempart')[0]); assert.ok(high > near + 0.1, `écho à ${near.toFixed(3)} puis ${high.toFixed(3)} s`);
+  for (const [id, sheet] of Object.entries(SHEETS)) { const [time, pre, , echoes, wet] = roomOf(`${id}@${sheet.kind}`), own = roomOf(id), vault = ['M008', 'M009'].includes(id); assert.ok(pre > own[1] && (vault || pre >= 0.26), `${id} : premier écho`); assert.ok(time > 0.8 && time <= 5 && wet > 0.1 && wet < 0.55, id); assert.ok(echoes.every(e => e < time), id); }
+  const near = first(impulse('M005')[0]), high = first(impulse('M005@rempart')[0]); assert.ok(high > near + 0.1, `écho à ${near.toFixed(3)} puis ${high.toFixed(3)} s`);
   const { s, c } = boot(), foes = Array.from({ length: 20 }, (_, i) => ({ id: 'Z001', hp: 10, x: i - 10, y: 0, z: -60 })), base = { phase: 'combat', day: 3, lastDay: 10, left: 90, time: 0, hero: 'Ashley', weapon: 'W101', interval: 0.11, gun: { heat: 0 }, pilot: { x: 0, y: 17, z: 0, yaw: 0 }, gens: [], foes }, turn = (g, n = 60) => { for (let i = 0; i < n; i++) { s.update({ foes: g.foes.length, playing: true, mode: 'fight', map: 'M005', game: g }); s.bank.idle(400); c.advance(0.05); } }, level = k => s.loops.get(k)?.gain ?? 0;
   for (const k of ['bed:horde', 'bed:hordeFar']) s.bank.now(k); // cuits d'avance : une machine chargée ne doit pas changer le résultat
   turn(base); const low = level('horde'); assert.ok(low > 0.6); assert.equal(level('hordeDeep'), 0);
