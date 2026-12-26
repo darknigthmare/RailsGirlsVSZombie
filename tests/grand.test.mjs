@@ -66,7 +66,7 @@ test('Tireurs et volants travaillent à la hauteur du rempart', () => {
 });
 
 test('Le boss est à la taille du mur, s’y agrippe par moments et ne le traverse pas', () => {
-  for (const id of ['B001', 'B002', 'B010', 'B026']) { const s = grand({ boss: id }); s.phase = 'shop'; const b = s.startBoss(id); let most = 0; assert.ok(b.h >= s.map.H || id === 'B026', `${id} : ${b.h} m`); run(s, 45, {}, s => { const o = s.boss; if (!o) return; s.pilot.hp = 100; const d = s.map.depth(o.x, o.z); most = Math.max(most, o.hold?.k ?? 0); assert.ok(d >= (o.grip?.k ? 1.7 + o.r * 0.9 : s.map.foot) - 0.01, `${id} à ${d.toFixed(1)} m`); if (!o.grip?.k) assert.ok(o.hold.k === 0); }); assert.ok(most > 0.98, `${id} : prise ${most}`); assert.ok(s.grand.crowd.length > 100); assert.ok(s.bossTime > 5); }
+  for (const id of ['B001', 'B002', 'B010', 'B026']) { const s = grand({ boss: id }); s.phase = 'shop'; const b = s.startBoss(id); let most = 0; assert.ok(b.h >= s.map.H || id === 'B026', `${id} : ${b.h} m`); run(s, 45, {}, s => { const o = s.boss; if (!o) return; s.pilot.hp = 100; const d = s.map.depth(o.x, o.z); most = Math.max(most, o.hold?.k ?? 0); assert.ok(d >= (o.grip?.k ? Math.min(1.7 + o.r, s.map.foot) : s.map.foot) - 0.01, `${id} à ${d.toFixed(1)} m`); if (!o.grip?.k) assert.ok(o.hold.k === 0); }); assert.ok(most > 0.98, `${id} : prise ${most}`); assert.ok(s.grand.crowd.length > 100); assert.ok(s.bossTime > 5); }
 });
 
 test('Chaque arme de base touche au pied du mur et au loin', () => {
@@ -89,4 +89,9 @@ test('un tir qui frôle un corps compte en grand, jamais en taille normale', () 
     const f = s.spawn('Z001', 0, -40, {}); f.y = 0; const x = f.r * 1.25 + f.r * 0.35 + 0.12, hit = s.trace({ x: f.x + x + 0.05, y: 0.9, z: 0 }, { x: 0, y: 0, z: -1 });
     assert.equal(hit?.foe ?? null, scale ? f : null, String(scale));
   }
+});
+
+test('le Grand Siège tient dans chacun de ses modes, et une super-arme ouvre la foule lointaine', () => {
+  for (const mode of TUNING.modes) { const s = grand({ mode }); assert.ok(s.grand, mode); s.startDay(); run(s, 12, { fire: true }); assert.ok(s.grand.crowd.length > 100 && s.time > 5, mode); }
+  const s = grand({ superweapon: 'SW01' }); s.startDay(); run(s, 2); const before = s.grand.crowd.length, f = s.grand.crowd.reduce((a, b) => (b.z > a.z ? b : a)); s.superCharge = 100; s.super = null; s.fireSuper(); assert.ok(s.super, 'tir'); s.beam.x = f.x; s.beam.z = f.z; run(s, 1.2); assert.ok(s.stats.kills > 0, `${before} → ${s.grand.crowd.length}`);
 });

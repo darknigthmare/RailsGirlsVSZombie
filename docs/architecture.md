@@ -135,7 +135,8 @@ Image dans `src/render/maps/grand/` : `forms.js` (structure de chaque lieu : mur
 5. Position : `d.at(x, q, y)` place un objet à `q` mètres devant le pied du mur. Laisser libres les voies et les alentours des citernes : `strew` et `cars` le font seuls.
 6. Regarder : `SCALE=grand node tools/qa/maps.mjs …`, de la tourelle et de loin, de jour et de nuit.
 7. Mesurer : `node tools/qa/budget.mjs --q 1 --scale grand --maps M0xx`. Les seuils sont les mêmes qu'en taille normale.
-8. `node --test tests/grand.test.mjs`.
+8. Boss, super-armes, drones, panne, pile et lampe en vrai jeu : `node tools/qa/grand-scenes.mjs <dossier> M0xx boss:B004,super:SW01,panne`.
+9. `node --test tests/grand.test.mjs`.
 
 ## Textes anglais et Elysium
 

@@ -179,7 +179,7 @@ export class Grand {
   grasp(b, dt) {
     const M = this.map, C = T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
     if (free) g.t += dt; const on = free && g.t % C.every > C.every - C.hold; if (on && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
-    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), want = M.line(b.x) - Math.max(CREST + b.r * 0.9, M.foot * 0.5);
+    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), front = Math.max(b.r, ...(b.parts ?? []).filter(p => !p.off).map(p => p.z + p.r)), want = M.line(b.x) - clamp(CREST + 1.2 + front * 1.15, M.foot * 0.55, M.foot + 2);
     g.z = Math.max(0, want - b.z) * e; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
     b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: e };
   }

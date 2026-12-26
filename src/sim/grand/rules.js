@@ -13,7 +13,7 @@ export const TUNING = {
   // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
   crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
   reserve: day => Math.min(780, 560 + day * 22), creep: { v: 0.45, far: 22 }, watch: 300, // foule visible dès l'aube ; la réserve avance à petits pas ; spectateurs du boss
-  boss: { over: 3, most: 9, every: 15, hold: 7, rise: 1.4, lift: 0.22 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
+  boss: { over: 3, most: 9, every: 15, hold: 7, rise: 1.4, lift: 0.16 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
   mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
   pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
@@ -29,7 +29,7 @@ export function tune(w) {
   return o;
 }
 export const EFFECT = { id: 'grand', stats: {
-  railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : -0.66), genDamage: -0.5, charge: 0.15, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
+  railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66), genDamage: -0.5, charge: 0.15, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
 } };
 // Le Grand Siège n'est ouvert qu'aux modes essayés, jamais à la campagne ni aux missions.
