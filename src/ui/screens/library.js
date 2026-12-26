@@ -13,7 +13,7 @@ import { SKINS, SKIN_FAMILIES, skinById, skinFits, isSkin, isSpecial, look as se
 import { phobia } from '../phobia.js';
 import { CARDS, FUSIONS, cardById, textAt } from '../../sim/cards.js';
 import { art, fusionArt } from '../cardart.js';
-import { saying } from '../said.js';
+import { saying, lend } from '../said.js';
 import { DATES, ANSWERS, THEME } from '../../data/elysium/monde.js';
 
 const side = () => ({ left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? 320 : innerWidth * 0.3 });
@@ -52,7 +52,7 @@ export const garage = {
   on: {
     tab(ui, k, el, p) { p.tab = k; refresh(ui, p, garage); }, see(ui, id, el, p) { (p.id ??= {})[p.tab] = id; if (p.tab === 'weapon') p.id.paint = null; seen(ui.app.profile, id); refresh(ui, p, garage); },
     input(ui, k, v, el, p) { (p.f ??= {})[k.slice(2)] = v; ui.draw(); }, buy(ui, arg) { buy(ui, arg); },
-    equip(ui, id, el, p) { if (p.tab === 'weapon' && ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose(p.tab, id); ui.toast(t('equipped.x', { name: (p.tab === 'weapon' ? ARMS : bible[KINDS[p.tab]])[id].name }), 'good'); refresh(ui, p, garage); },
+    equip(ui, id, el, p) { if (p.tab === 'weapon' && ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose(p.tab, id); ui.toast(t('equipped.x', { name: (p.tab === 'weapon' ? ARMS : bible[KINDS[p.tab]])[id].name }), 'good'); if (p.tab === 'weapon') lend(ui, id); refresh(ui, p, garage); },
     craft(ui, id, el, p) { const r = meta('economy').craft(ui.app.profile, id); if (r) { ui.app.sound.play('build'); ui.toast(r.text, 'good'); } refresh(ui, p, garage); },
     async sell(ui, id, el, p) { const kind = KINDS[p.tab]; if (!await ui.ask({ title: t('garage.sell'), text: t('garage.sell.x', { name: bible[kind][id].name }), yes: t('garage.sell'), danger: true })) return; meta('economy').sell(ui.app.profile, kind, id); refresh(ui, p, garage); },
     apply(ui, id, el, p) { const d = ui.app.profile.data; if (p.tab === 'paint') d.weapons[ui.app.options.weapon].paint = id || null; else d.livery = id; p.id = { ...p.id, [p.tab]: null }; ui.app.profile.save(); ui.app.arm(ui.app.options); refresh(ui, p, garage); }

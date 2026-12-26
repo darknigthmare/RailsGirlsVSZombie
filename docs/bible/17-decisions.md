@@ -137,6 +137,9 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D162 | Filtre « À gagner » du dressing | Rien de prévu | Tenues non possédées qui s'obtiennent en jouant ; boutique et coffre seuls n'y comptent pas | Montrer un but, pas un prix | À confirmer |
 | D163 | Annonce d'un objet spécial | Liste des déblocages du résultat | Une ligne à part au résultat, ou un message bref au menu, une seule fois ; marque « Nouveau » jusqu'à la visite de la fiche | Discret, et rien ne se perd | À confirmer |
 | D164 | Attente d'une héroïne au menu | L'ancienne restait à l'écran le temps de coudre la suivante | Silhouette et « Préparation de… » tant que la bonne héroïne n'est pas prête. Une même héroïne garde sa tenue pendant l'attente | Un nom ne doit jamais désigner une autre personne | À confirmer |
+| D170 | Vie des salles d'Elysium | Cinq attitudes pour tout le monde, mains vides | Chaque salle a ses activités : au garage on répare, à la cantine on mange, au salon on boit et on lit. L'objet de l'activité vient dans la main. Une ombre douce ancre chaque personne au sol | Des gens qui font quelque chose font vivre un lieu mieux que des meubles | À confirmer |
+| D171 | Lumière des salles d'Elysium | Lampes, halos en points, sol peint d'un reflet calculé | Air éclairé autour de chaque lampe, bord avant assombri, vrai reflet plan de la seule salle regardée dès la qualité Moyenne. La Basse garde l'ombre de contact et le bord assombri, sans air éclairé ni reflet | De la profondeur, et une image propre sur une machine modeste | À confirmer |
+| D172 | Présentation d'une arme alternative | Un message « équipée » | La pilote de l'arme la présente d'une phrase, toujours la même, quand on l'équipe dans l'équipement, le garage ou la vitrine, quelle que soit celle qui la porte | Une arme signée mérite la voix de celle qui l'a signée | À confirmer |
 
 ## Ce que cette édition a inventé
 

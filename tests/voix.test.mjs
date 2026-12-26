@@ -8,6 +8,8 @@ import { HOME, COLLECTIONS, remark, wearing } from '../src/data/voices/index.js'
 import { KINDS } from '../src/data/voices/home-fr.js';
 import { HOME_EN } from '../src/data/voices/home-en.js';
 import { LEGEND_SAID, LEGEND_SAID_EN } from '../src/data/voices/legendes.js';
+import { ARMS_SAID, ARMS_SAID_EN } from '../src/data/voices/armes.js';
+import { arming } from '../src/data/voices/index.js';
 import { legendOf } from '../src/data/legends.js';
 import { CAST, DUOS, EPILOGUES } from '../src/data/elysium/index.js';
 import { AMBIENT } from '../src/data/elysium/ambiance.js';
@@ -31,6 +33,11 @@ test('l’anglais suit ligne à ligne, et se dit aussi vite en combat', () => {
 test('une tenue appelle le mot de sa collection, sans se répéter aussitôt', () => {
   assert.deepEqual([...new Set(Object.values(bible.costumes).map(c => c.collection))].sort(), [...COLLECTIONS].sort());
   const c = Object.values(bible.costumes)[0], a = wearing('Freya', c.id), b = wearing('Freya', c.id); assert.equal(a, HOME.H014.wear[COLLECTIONS.indexOf(c.collection)]); assert.notEqual(a, b); const seen = new Set(Array.from({ length: 10 }, () => remark('Freya', 'hello'))); assert.equal(seen.size, 10); assert.equal(remark('Personne', 'hello'), '');
+});
+test('chaque arme alternative a le mot de sa pilote, en français et en anglais, et le dit quand on l’équipe', async () => {
+  const alts = Object.values(bible.weapons).filter(w => w.alt); assert.equal(alts.length, 20); assert.deepEqual(Object.keys(ARMS_SAID).sort(), alts.map(w => w.id).sort()); assert.equal(new Set(Object.values(ARMS_SAID).map(l => l[0])).size, 20);
+  for (const w of alts) { const a = arming(w.id); assert.equal(a.hero, w.hero); assert.ok(a.text.length < 90, a.text); assert.ok(ARMS_SAID_EN[w.id] && !/[«»’]| [?!:;]/.test(ARMS_SAID_EN[w.id]), w.id); }
+  const { lend } = await import('../src/ui/said.js'), said = [], ui = { toast: s => said.push(s), app: null }; assert.equal(lend(ui, 'W102'), true); assert.ok(said[0].includes('Raven') && said[0].includes(ARMS_SAID.W102[0])); assert.equal(lend(ui, 'W001'), false); assert.equal(said.length, 1);
 });
 test('la tenue Legends a son mot à elle, en français et en anglais', () => {
   const all = heroes.map(h => { const s = wearing(h.name, legendOf(h.name).id); assert.equal(s, LEGEND_SAID[h.id][0]); assert.ok(LEGEND_SAID_EN[h.id] && !/[«»’]| [?!:;]/.test(LEGEND_SAID_EN[h.id])); return s; }); assert.equal(new Set(all).size, heroes.length);

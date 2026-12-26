@@ -65,7 +65,7 @@ export const showcase = {
     tab(ui, k, el, p) { p.tab = k; p.origin = false; showcase.redo(ui, p); }, show(ui, k, el, p) { p.show = k; ui.draw(); }, buy(ui, arg) { buy(ui, arg); },
     see(ui, id, el, p) { p.id[p.tab] = id; p.origin = false; look(ui.app.profile, id); showcase.redo(ui, p); },
     origin(ui, a, el, p) { p.origin = !p.origin; showcase.redo(ui, p); },
-    equip(ui, id, el, p) { if (ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose('weapon', id); ui.toast(t('equipped.x', { name: GUNS()[id].name }), 'good'); showcase.redo(ui, p); },
+    equip(ui, id, el, p) { if (ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose('weapon', id); ui.toast(t('equipped.x', { name: GUNS()[id].name }), 'good'); lend(ui, id); showcase.redo(ui, p); },
     wear(ui, id, el, p) { const w = bearer(ui, p), gun = ui.app.profile.data.weapons[w]; if (!gun || (id && !has(ui, 'skins', id))) return; gun.paint = id || null; ui.app.profile.save(); ui.app.arm(ui.app.options); ui.toast(t(id ? 'show.put.ok' : 'show.strip.ok', { name: GUNS()[w].name }), 'good'); showcase.redo(ui, p); },
     dress(ui, id, el, p) { const hero = LEGENDS[id].hero, rec = ui.app.profile.data.heroes[hero]; if (!rec?.unlocked || !has(ui, 'legends', id)) return; Object.assign(rec, { costume: id, colors: null }); ui.app.profile.save(); ui.app.dress(); ui.toast(t('dress.taken', { name: hero }), 'good'); ui.draw(); },
     shoot(ui, a, el, p) { const o = picked(p); ui.go('photo', { hero: o.hero, look: showcase.stage(ui, p).list[0].look }); }, fit(ui, a, el, p) { const o = picked(p); ui.go('wardrobe', { hero: o.hero, look: showcase.stage(ui, p).list[0].look }); },
