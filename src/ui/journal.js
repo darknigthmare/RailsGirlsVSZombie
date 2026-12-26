@@ -1,6 +1,6 @@
 // Journal d'une partie : graine, configuration, actions de menu et commandes de chaque pas. Rejoué, il redonne exactement la même partie.
-// Chaque pas tient sur 16 octets. La simulation reçoit la valeur arrondie du journal, donc le direct et la reprise lisent les mêmes nombres.
-const BITS = ['fire', 'precise', 'reload', 'skill', 'ultimate', 'defend', 'guard', 'super', 'duo', 'swap', 'dash', 'brake'], UP = 1 << 12, DOWN = 1 << 13, AIM = 1 << 14, EDGE = 0b0111_1011_1100;
+// Chaque pas tient sur 16 octets, suivis de 16 autres quand une deuxième joueuse commande sa tourelle (input.input2). La simulation reçoit la valeur arrondie du journal, donc le direct et la reprise lisent les mêmes nombres.
+const BITS = ['fire', 'precise', 'reload', 'skill', 'ultimate', 'defend', 'guard', 'super', 'duo', 'swap', 'dash', 'brake'], UP = 1 << 12, DOWN = 1 << 13, AIM = 1 << 14, TWO = 1 << 15, EDGE = 0b0111_1011_1100;
 export const VERSION = 2, LIMIT = 4_000_000;
 const short = v => Math.max(-32768, Math.min(32767, Math.round(v)));
 export function encode(view, at, i) {
@@ -8,13 +8,13 @@ export function encode(view, at, i) {
   view.setUint16(at, flags); view.setInt8(at + 2, Math.round((i.move ?? 0) * 100)); view.setUint8(at + 3, 1); const { o, d } = i.aim ?? { o: { x: 0, y: 0, z: 0 }, d: { x: 0, y: 0, z: 0 } };
   [o.x * 100, o.y * 100, o.z * 100, d.x * 32000, d.y * 32000, d.z * 32000].forEach((v, n) => view.setInt16(at + 4 + n * 2, short(v)));
 }
-export function decode(view, at) {
+export function decode(view, at, two = true) {
   const flags = view.getUint16(at), i = { move: view.getInt8(at + 2) / 100, climb: flags & UP ? 1 : flags & DOWN ? -1 : 0 }; BITS.forEach((k, n) => { i[k] = !!(flags & 1 << n); });
   if (flags & AIM) {
     const g = n => view.getInt16(at + 4 + n * 2), o = { x: g(0) / 100, y: g(1) / 100, z: g(2) / 100 }, dx = g(3), dy = g(4), dz = g(5), l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, d = { x: dx / l, y: dy / l, z: dz / l };
     const t = Math.min(60, d.y < -0.001 ? -o.y / d.y : 60); i.aim = { o, d }; i.ground = { x: o.x + d.x * t, z: o.z + d.z * t };
   }
-  return i;
+  if (two && flags & TWO) i.input2 = decode(view, at + 16, false); return i;
 }
 const to64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -23,13 +23,14 @@ export const print = g => [g.phase, g.day, Math.round((g.time ?? 0) * 60), g.cre
 
 export class Journal {
   constructor(config) { this.config = JSON.parse(JSON.stringify(config)); this.parts = []; this.size = 0; this.open(); }
-  open() { this.bytes = new Uint8Array(16384); this.view = new DataView(this.bytes.buffer); this.at = 0; }
+  open() { this.pair = -1; this.bytes = new Uint8Array(16384); this.view = new DataView(this.bytes.buffer); this.at = 0; }
   close() { if (this.at) this.parts.push(this.bytes.subarray(0, this.at)); this.open(); }
   act(name, ...args) { this.close(); this.parts.push([name, ...args]); this.size += 40; }
   // Enregistre un pas et rend les commandes telles que la reprise les lira.
   step(input) {
-    if (this.at + 16 > this.bytes.length) this.close(); const { view: v, at } = this; encode(v, at, input);
-    if (at >= 16 && !(v.getUint16(at) & EDGE) && v.getUint8(at - 13) < 255 && v.getUint16(at) === v.getUint16(at - 16) && v.getInt8(at + 2) === v.getInt8(at - 14) && v.getUint32(at + 4) === v.getUint32(at - 12) && v.getUint32(at + 8) === v.getUint32(at - 8) && v.getUint32(at + 12) === v.getUint32(at - 4)) v.setUint8(at - 13, v.getUint8(at - 13) + 1);
+    if (this.at + 32 > this.bytes.length) this.close(); const { view: v, at } = this; encode(v, at, input);
+    if (input.input2) { v.setUint16(at, v.getUint16(at) | TWO); encode(v, at + 16, input.input2); this.at += 32; this.size += 43; this.pair = this.at; return decode(v, at); }
+    if (at >= 16 && this.pair !== at && !(v.getUint16(at) & EDGE) && v.getUint8(at - 13) < 255 && v.getUint16(at) === v.getUint16(at - 16) && v.getInt8(at + 2) === v.getInt8(at - 14) && v.getUint32(at + 4) === v.getUint32(at - 12) && v.getUint32(at + 8) === v.getUint32(at - 8) && v.getUint32(at + 12) === v.getUint32(at - 4)) v.setUint8(at - 13, v.getUint8(at - 13) + 1);
     else { this.at += 16; this.size += 22; }
     return decode(v, at);
   }
@@ -44,7 +45,7 @@ export async function replay(text, create, dt, progress = () => {}, resolve = (g
     if (Array.isArray(part)) { const [name, ...args] = part; const run = commands[name] ?? (typeof game[name] === 'function' ? (g, ...a) => g[name](...a) : null); if (!run) throw new Error('version'); run(game, ...args.map(v => resolve(game, v))); journal.act(name, ...args); }
     else {
       const bytes = from64(part), v = new DataView(bytes.buffer); journal.close(); journal.parts.push(bytes); journal.size += bytes.length * 4 / 3;
-      for (let at = 0; at < bytes.length; at += 16) { for (let n = v.getUint8(at + 3); n--;) game.step(dt, decode(v, at)); game.events.length = 0; if (at % 8192 === 0) await progress((done + at / bytes.length) / d.parts.length); }
+      for (let at = 0; at < bytes.length; at += v.getUint16(at) & TWO ? 32 : 16) { for (let n = v.getUint8(at + 3); n--;) game.step(dt, decode(v, at)); game.events.length = 0; if (at % 8192 < 32) await progress((done + at / bytes.length) / d.parts.length); }
     }
     game.events.length = 0; done++;
   }

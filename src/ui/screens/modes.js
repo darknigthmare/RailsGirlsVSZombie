@@ -1,9 +1,10 @@
 // Les 24 modes et leurs options, puis l'équipement.
 import { h, raw, button, choice, tabs, facts } from '../dom.js';
-import { t, tr, dec, say } from '../text.js';
+import { t, tr, dec, lang, say } from '../text.js';
 import { icon } from '../icons.js';
 import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
 import { bible, data } from '../../sim/core.js';
+import { rulesVersion } from '../../meta/rules.js';
 import { MODES } from '../../sim/modes/index.js';
 import { SHEETS } from '../../sim/grand/sheets.js';
 import { TUNING } from '../../sim/grand/rules.js';
@@ -40,6 +41,9 @@ export function readOption(o, v, old) {
 // Retrouve l'option désignée par « groupe.clé » et l'endroit où ranger sa valeur.
 export function place(mode, conf, id) { const [a, b] = id.split('.'), o = mode.options?.find(x => x.key === a); return b ? { o: o?.values.find(x => x.key === b), at: (conf[a] ??= {}), k: b } : { o, at: conf, k: a }; }
 
+// Défi du jour et de la semaine : la date en temps universel donne la graine, donc le même défi partout.
+export const today = (now = new Date()) => now.toISOString().slice(0, 10);
+const dated = id => { const d = new Date(today() + 'T00:00:00Z'); if (id === 'MODE010') d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return t(id === 'MODE010' ? 'mode.day.week' : 'mode.day.today', { d: d.toLocaleDateString(lang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }) }); };
 // Taille de la carte : normale, ou Grand Siège (src/sim/grand) dans les modes qui le permettent.
 const canGrow = (id, map) => TUNING.modes.includes(id) && !!SHEETS[map];
 const sizeOf = (id, conf, map) => (canGrow(id, map) && conf.scale === 'grand' ? 'grand' : 'normale');
@@ -50,16 +54,16 @@ export const modes = {
   view(ui, p) {
     const o = ui.app.options, id = p.id ??= bible.modes[o.mode] ? o.mode : 'MODE001', m = bible.modes[id], live = MODES[id], conf = (p.conf ??= {})[id] ??= {}, map = conf.map ?? o.map, size = sizeOf(id, conf, map), best = Object.entries(ui.app.profile.data.records).filter(([k]) => k.startsWith(id + ':') && (size === 'grand' ? /^[^:]+:[^:]+:grand$/.test(k) : k.split(':').length === 2));
     return h`${head(ui, t('menu.modes'))}<div class="body two wide-left"><div class="grid modes" data-scroll="modes">${Object.values(bible.modes).map(x => h`<button class="tile" data-act="pick" data-arg="${x.id}" aria-pressed="${String(x.id === id)}" ${x.id === id ? raw('data-focus') : ''}><b>${x.name}</b><small>${modeText(x)}</small></button>`)}</div>
-      <aside class="panel detail" data-scroll="mode"><h2>${m.name}</h2><p class="lead">${modeText(m)}.</p><dl class="facts"><div><dt>${t('mode.goal')}</dt><dd>${tr('goal.' + id) ?? m.goal}</dd></div>${best.map(([k, r]) => h`<div><dt>${t('mode.best')}, ${crisisName(k.split(':')[1])}</dt><dd>${r.value}</dd></div>`)}</dl>
+      <aside class="panel detail" data-scroll="mode"><h2>${m.name}</h2><p class="lead">${modeText(m)}.</p><dl class="facts"><div><dt>${t('mode.goal')}</dt><dd>${tr('goal.' + id) ?? m.goal}</dd></div>${best.map(([k, r]) => h`<div><dt>${t('mode.best')}, ${crisisName(k.split(':')[1])}</dt><dd>${r.value}${r.rules && r.rules !== rulesVersion() ? h` <small>${t('mode.former')}</small>` : ''}</dd></div>`)}</dl>
         ${live?.note && h`<p class="note">${live.note}</p>`}${PLAY_NOTHING.includes(id) && h`<p class="note">${t('mode.nothing')}</p>`}${!live && h`<p class="note">${t('mode.missing')}</p>`}
-        ${(live?.options ?? []).map(x => modeOption(ui, x, conf))}${live?.fixedMap ? '' : modeOption(ui, { key: 'map', label: t('map'), type: 'map', value: o.map }, conf)}${canGrow(id, map) && modeOption(ui, sizeOption(map), conf)}
-        <div class="foot">${button('ready', t('mode.go'), { cls: 'go', off: !live })}</div></aside></div>`;
+        ${live?.dated && h`<p class="note">${dated(id)}</p>`}${(live?.options ?? []).map(x => modeOption(ui, x, conf))}${live?.fixedMap ? '' : modeOption(ui, { key: 'map', label: t('map'), type: 'map', value: o.map }, conf)}${canGrow(id, map) && modeOption(ui, sizeOption(map), conf)}
+        <div class="foot">${button('ready', t('mode.go'), { cls: 'go', off: !live })}${id === 'MODE011' && button('go', t('coop.open'), { arg: 'coop' })}</div></aside></div>`;
   },
   on: {
     pick(ui, id, el, p) { p.id = id; ui.app.choose('mode', id); ui.draw(); }, opt(ui, arg, el, p) { const [k, v] = arg.split(':'); modes.on.input(ui, k, v, null, p); },
     input(ui, k, v, el, p) { const { o, at, k: key } = place(MODES[p.id], p.conf[p.id], k); at[key] = o ? readOption(o, v, at[key]) : v; if (k === 'map') ui.app.choose('map', v); if (el?.type === 'range') el.parentNode.querySelector('output').textContent = dec(v); else ui.draw(); },
     drop(ui, arg, el, p) { const [id, i] = arg.split(':'), { o, at, k } = place(MODES[p.id], p.conf[p.id], id); at[k] = valueOf(o, at).filter((x, n) => n !== Number(i)); ui.draw(); },
-    ready(ui, a, el, p) { const live = MODES[p.id], map = p.conf[p.id].map ?? ui.app.options.map, conf = Object.fromEntries((live.options ?? []).map(o => [o.key, o.type === 'group' ? { ...p.conf[p.id][o.key] } : valueOf(o, p.conf[p.id])])); ui.go('loadout', { config: { map, ...conf, ...(sizeOf(p.id, p.conf[p.id], map) === 'grand' && { scale: 'grand' }), mode: p.id }, title: bible.modes[p.id].name }); }
+    ready(ui, a, el, p) { const live = MODES[p.id], map = p.conf[p.id].map ?? ui.app.options.map, conf = Object.fromEntries((live.options ?? []).map(o => [o.key, o.type === 'group' ? { ...p.conf[p.id][o.key] } : valueOf(o, p.conf[p.id])])); ui.go('loadout', { config: { map, ...conf, ...(sizeOf(p.id, p.conf[p.id], map) === 'grand' && { scale: 'grand' }), mode: p.id, ...(live.dated ? { date: today() } : {}) }, title: bible.modes[p.id].name }); }
   }
 };
 

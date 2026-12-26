@@ -2,8 +2,9 @@
 import { SYSTEM } from './text/system.js';
 import { PLAY } from './text/play.js';
 import { WORLD } from './text/world.js';
+import { COOP } from './text/coop.js';
 
-export const TEXT = { ...SYSTEM, ...PLAY, ...WORLD }; // clé : [français, anglais]
+export const TEXT = { ...SYSTEM, ...PLAY, ...WORLD, ...COOP }; // clé : [français, anglais]
 let at = 0;
 // Le catalogue, la campagne et les archives sont écrits en français. Leur anglais vit dans text/en/, chargé au premier passage en anglais seulement ;
 // il s'échange alors sur place, et onLang prévient l'écran ouvert. english() rend la promesse de ce chargement.

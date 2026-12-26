@@ -18,7 +18,7 @@ Un mode est un fichier de règles, pas un nouveau moteur : cartes, ennemis, horl
 | MODE008 | Sandbox | Tout régler | Aucune | P1 |
 | MODE009 | Daily Challenge | Même graine pour tous | Score | P3 |
 | MODE010 | Weekly Challenge | Trois objectifs imposés | Score | P3 |
-| MODE011 | Cooperative Siege | 2 à 4, un seul réseau | Boss collectif | P3 |
+| MODE011 | Cooperative Siege | 2 à 4 tourelles, un seul réseau, deux joueuses au plus (D43, D120) | Boss collectif | P3 |
 | MODE012 | Last Generator | Un seul, très gros | Tenir | P2 |
 | MODE013 | Evacuation | Couvrir des convois | Quota de survivants | P2 |
 | MODE014 | Mutation Storm | Une mutation de plus chaque jour | Tenir | P2 |
@@ -49,7 +49,11 @@ La foule lointaine est simplifiée mais vraie : un tir qui la touche compte. Les
 
 Classements séparés par mode, crise et version des règles. Sandbox et Laboratoire ne donnent aucune récompense permanente. Aucune récompense de défi n'est exclusive dans le temps.
 
+**État** : les 24 modes se jouent de bout en bout avec leurs règles propres ; chacun est mené à une fin par le robot dans `tests/world-play.test.mjs` et `tests/world-play2.test.mjs`. Les défis du jour et de la semaine tirent leur graine de la date en temps universel (D123).
+
 ## DLC
+
+**État** : aucun n'est commencé. Ils viennent après la 1.0 (D26) ; le jeu ne contient que leurs fiches.
 
 Seize extensions. Les budgets viennent de la V0.13 et sont vérifiés à la somme. Colonnes : héroïnes / cartes / armes / infectés / boss / tenues.
 

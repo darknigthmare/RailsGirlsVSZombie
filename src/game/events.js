@@ -17,6 +17,7 @@ import { SUPER } from '../render/fx/supers.js';
 import { propMatter } from '../render/fx/impacts.js';
 import { propKind } from '../render/fx/props.js';
 import { GRAND, footing } from './grand.js';
+import { t } from '../ui/text.js';
 
 baseElements(Object.fromEntries(Object.entries({ ...TABLE, ...SECRETS }).map(([id, w]) => [id, w.element ?? null])));
 const rnd = a => (Math.random() - 0.5) * 2 * a, dim = (c, k = 0.5) => c.map(v => v * k), FLAT = { x: 0, y: 0, z: -1 };
@@ -66,7 +67,7 @@ const TIR = {
   },
   secondaryFire(a, e) { const at = a.turret.secondaryFire?.(e.index, e.end) ?? e.from ?? a.turret.muzzle; if (spend(a, 'second', 4)) a.fx.shoot(at, e.end, e.weapon, { kind: e.kind, element: e.element, foe: e.hit?.foe, launched: e.launched, key: 's' + e.index }); },
   droneFire(a, e) { const from = e.from ?? body(e.drone ?? a.game.pilot); a.fx.lines.add({ a: from, b: e.end, color: [1.2, 2.4, 3], w: 0.05, length: 3 }); a.fx.sparks(e.end.x, e.end.y, e.end.z, 3, 4); if (spend(a, 'drone', 2)) play(a, 'spark', from); },
-  wingFire(a, e) { a.fx.shoot(e.from ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); if (spend(a, 'wing', 1)) a.sound.shot(e.weapon, e.end.x, 0, { secondary: true }); },
+  wingFire(a, e) { a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); if (spend(a, 'wing', 1)) a.sound.shot(e.weapon, e.end.x, 0, { secondary: true }); },
   mirrorFire(a, e) { const p = a.game.pilot; a.fx.shoot(body(e.foe, 0.6), e.end ?? { x: p.x, y: 1.5, z: p.z }, e.weapon, { tint: RED, key: 'mirror' }); a.sound.shot(e.weapon, e.foe.x, 0, { secondary: true }); },
   launch(a, e) { const p = e.projectile; if (p.source !== 'main' && spend(a, 'launch', 2)) a.fx.add('glow', p.x, p.y, p.z, { life: 0.12, s0: 0.5, s1: 0.2, r: 2.4, gr: 1.4, b: 0.6, pr: 2 }); },
   impact(a, e) { const p = e.projectile, { fx } = a; if (p.radius > 0) return; fx.hit(p, { x: 0, z: 0 }, { matter: 'none' }, p.weapon, { element: p.element }); fx.sparks(p.x, p.y, p.z, 6, 4, null, elementOf(p.element).color); },
@@ -152,6 +153,9 @@ const CARTE = {
   railFrost(a, e) { const p = where(a, e); for (let i = 0; i < 6; i++) a.fx.decal('frost', p.x + rnd(3), a.fx.floor(p.x, p.z), p.z + rnd(0.6), 1.8, [0.42, 0.56, 0.66], 0.8); a.fx.mist(p.x, 0.4, p.z, [0.45, 0.58, 0.7], 0.5, 1.6); play(a, 'freeze', p); }, propIn(a, e) { const p = e.prop; if (p.drawn || p.map || p.decor) return; a.fx.dust(p.x, p.z, 5, 0.6); if (p.kind === 'chest') LOOK.column(a.fx, { x: p.x, y: 0, z: p.z }, GOLD, 1.4); if (p.kind !== 'chest') play(a, 'propIn', p); }, propHit(a, e) { const p = e.prop; a.cast?.hit(p); }, propOut(a, e) { const p = e.prop; if (p) LOOK.smoke(a.fx, { x: p.x, y: p.y ?? 0.6, z: p.z }, null, 0.6); },
   prop(a, e) { const p = e.prop, k = propKind(p.kind), at = { x: p.x, y: p.y ?? 0.7, z: p.z }; if (k === 'chest' || k === 'costume') { for (const [n, c] of [['star', GOLD], ['heart', [3, 1, 2]], ['petal', [1, 0.5, 0.7]]]) a.fx.burstOf(n, at.x, at.y + 0.5, at.z, 9, 4, c, { life: 1.4, s0: 0.2, s1: 0.08, g: 3, vy: 2 }); a.fx.light(at.x, at.y + 1, at.z, [1, 0.75, 0.5], 150, 12, 0.7); return; } if (['barrel', 'bus'].includes(k)) { a.fx.explosion(at.x, at.y, at.z, 1, { r: k === 'bus' ? 6 : 3.4, element: 'Feu' }); a.bump(0.7); return; } const m = propMatter(p); a.fx.debris.burst(m === 'glass' ? 'shard' : m === 'wood' ? 'wood' : 'metal', at.x, at.y, at.z, 10, 5, 0.2, m === 'glass' ? 0xcfe8ee : m === 'wood' ? 0x8a5c34 : 0x5a5e66); a.fx.sparks(at.x, at.y, at.z, 10, 5); a.fx.dust(at.x, at.z, 6, 0.7); },
   loot(a, e) { const p = { x: e.x ?? 0, y: 1, z: e.z ?? 0 }; a.fx.burstOf('star', p.x, p.y, p.z, 12, 4, GOLD, { life: 1.2, s0: 0.22, s1: 0.06, vy: 2 }); if (!a.ui.event) a.ui.say('Coffre de garde-robe', 'À ouvrir au bilan', 1.8); }, allyDown(a, e) { const p = where(a, e); LOOK.smoke(a.fx, p, null, 0.8); if (/barric|wall/i.test(e.ally?.kind ?? '')) LOOK.debris(a.fx, p, null, 1.4); }, map(a, e) { const kind = String(e.kind ?? e.what ?? ''), m = MAP_LOOK.find(([r]) => r.test(kind)), p = where(a, e); if (m && e.x !== undefined) LOOK[m[2]](a.fx, p, PALE, 1.4); play(a, e.sound ?? m?.[1] ?? 'type', p); if (e.title) a.ui.say(e.title, e.text ?? '', 2.6); },
+  // À deux : une tourelle tombe, se relève, ou l'autre pilote joue sa compétence.
+  seatDown(a, e) { const w = e.wing ?? a.game.pilot; a.fx.explosion(w.x, 1.2, w.z, 0.5, { r: 1.6 }); play(a, 'genDown', w); a.bump(e.me ? 1.2 : 0.3); if (e.me) a.ui.say(t('coop.me.down', { n: Math.round(e.seconds ?? 12) }), t('coop.me.hold'), 3); else a.ui.say(t('coop.mate.down', { name: e.hero }), '', 2); }, seatUp(a, e) { play(a, 'reloaded', e.wing); a.ui.say(e.me ? t('coop.me.up') : t('coop.say.up', { name: e.hero }), '', 1.6); },
+  mateSkill(a, e) { LOOK.mark(a.fx, body(e.wing ?? a.game.pilot, 0.8), GOLD, 1.2); if (e.great) a.ui.say(e.name, e.hero, 1.6); },
   notice(a, e) { if (!a.ui.event) a.ui.say(e.text, e.sub ?? '', 2.4); play(a, 'type', e.x === undefined ? null : e, { gain: 0.6 }); }, objective(a, e) { if (!a.ui.event) a.ui.say(e.line, '', 1.6); }, lock(a, e) { }, switch(a) { const p = a.game.pilot; a.fx.sparks(p.x, (p.y ?? 0) + 0.1, p.z, 14, 5); }
 };
 const PARTIE = {
