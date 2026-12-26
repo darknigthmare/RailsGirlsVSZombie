@@ -8,6 +8,7 @@ import { SUPPORT_MODELS, supportPlan } from '../src/render/machines/supports.js'
 import { POSTS, POST_OF, postPlan } from '../src/render/machines/posts.js';
 import { DRONE_MODELS, droneKind } from '../src/render/machines/drones.js';
 import { bodyOf } from '../src/render/fx/impacts.js';
+import { Fx } from '../src/render/fx.js';
 import { PAINTS, LIVERIES } from '../src/meta/paints.js';
 
 const triangles = plan => { let n = 0; const seen = new Set(), walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (o.isBufferGeometry) { n += (o.index?.count ?? o.attributes.position.count) / 3; for (const v of o.attributes.position.array) if (!Number.isFinite(v)) throw new Error('sommet invalide'); return; } if (ArrayBuffer.isView(o)) return; for (const v of o instanceof Map ? o.values() : Object.values(o)) walk(v); }; walk(plan); return n; };
@@ -40,3 +41,7 @@ test('un drone de la partie n’emprunte jamais la forme d’un autre métier', 
   const kinds = ['gun', 'repair', 'medical', 'harvest', 'neon', 'falcon', 'guard']; for (const k of kinds) assert.ok(DRONE_MODELS[droneKind(k)], k); assert.equal(new Set(kinds.map(droneKind)).size, kinds.length, kinds.map(droneKind).join());
 });
 test('un seul Clone saigne : ses copies fument', () => { assert.equal(bodyOf({ name: 'Clone' }), 'flesh'); assert.equal(bodyOf({ name: 'Clone', decoy: true }), 'spectre'); });
+test('gore à 0 : aucune tache de sang au sol, quel que soit l’appel ; la suie et l’acide restent', () => {
+  const seen = [], fx = { level: 0, floor: () => 0, decals: { add: k => seen.push(k) } }, stain = (...a) => Fx.prototype.stain.call(fx, ...a);
+  stain(0, 0, 1); assert.deepEqual(seen, []); stain(0, 0, 1, [0.02, 0.02, 0.02]); stain(0, 0, 1, [0.1, 0.3, 0.02]); fx.level = 1; stain(0, 0, 1); assert.deepEqual(seen, ['soot', 'acid', 'blood']);
+});
