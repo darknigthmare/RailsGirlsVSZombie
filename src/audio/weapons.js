@@ -1,6 +1,7 @@
-// Signature sonore des 60 armes. Quatre couches : attaque (claquement), corps (poussée), mécanique (culasse, bobine, barillet), queue (air qui retombe, prolongé par la réverbération de la carte).
+// Signature sonore des 80 armes (les vingt alternatives ont leurs réglages dans alternates.js). Quatre couches : attaque (claquement), corps (poussée), mécanique (culasse, bobine, barillet), queue (air qui retombe, prolongé par la réverbération de la carte).
 // La base vient de la famille et des indices Puissance/Cadence/Contrôle de la bible ; chaque arme la déforme ensuite et ajoute sa marque.
 import { bible } from '../sim/core.js';
+import { ALT_MARK, ALT_LOOPS, ALT_END, ALT_CHARGE, ALT_HANDLE } from './alternates.js';
 
 const n = (at, d, v, more) => ({ s: 'noise', at, d, v, ...more }), o = (s, at, d, v, f, f2, more) => ({ s, at, d, v, f, f2, ...more }), r = (kind, at, d, v, f, more) => ({ s: 'ring', kind, at, d, v, f, ...more });
 const swell = (at, a, d, v, more) => ({ s: 'noise', at, a, d, v, ...more });
@@ -12,6 +13,7 @@ const FAMILY = {
 };
 // Par arme : hz ×hauteur du corps, len ×durée du corps, bite ×éclat, mech [matière, Hz, durée, volume, départ], tail ×queue, air ×souffle, plus : la marque de l'arme.
 const MARK = {
+  ...ALT_MARK,
   W001: { mech: ['chain', 1450, 0.07, 0.2, 0.028], plus: [n(0.03, 0.03, 0.13, { bp: 2700, q: 3 })] },
   W002: { hz: 0.72, len: 1.5, bite: 0.8, mech: ['anvil', 520, 0.12, 0.3, 0.03], plus: [o('sine', 0.012, 0.16, 0.4, 118, 55)] },
   W003: { hz: 1.7, len: 0.6, bite: 1.5, air: 0.6, mech: ['glass', 2350, 0.09, 0.16, 0.01], plus: [o('square', 0, 0.045, 0.13, 1760, 880)] },
@@ -67,6 +69,7 @@ const MARK = {
 const fire = (low, top, crackle, more = []) => [{ s: 'brown', h: 9, d: 1, v: 0.9, lp: low * 2.2, am: [3.1, 0.25] }, { s: 'noise', h: 9, d: 1, v: 0.5, bp: low, q: 0.7, am: [11, 0.35] }, { s: 'pink', h: 9, d: 1, v: 0.25, hp: top, am: [7.3, 0.3] }, { s: 'grain', h: 9, d: 1, v: 0.5, rate: crackle, g: 0.004, bp: top * 0.8, q: 1.5 }, ...more];
 const hum = (s, f, v, more) => ({ s, f, h: 9, d: 1, v, ...more });
 export const LOOPS = {
+  ...ALT_LOOPS,
   W041: { start: [swell(0, 0.05, 0.35, 0.7, { bp: 500, bp2: 1100, q: 0.8 }), n(0, 0.02, 0.4, { hp: 3000 })], loop: fire(300, 2200, 90, [hum('noise', 0, 0.5, { bp: 160, q: 1.5, am: [5, 0.5] })]), end: [n(0, 0.4, 0.5, { bp: 700, bp2: 200, q: 0.8 }), r('plate', 0.05, 0.15, 0.1, 800)] },
   W042: { start: [{ s: 'throat', a: 0.03, d: 0.4, v: 0.7, f: 110, f2: 65, vow: 'a', vow2: 'r', rough: 0.9, size: 1.3 }, swell(0, 0.04, 0.4, 0.6, { bp: 900, q: 0.7 })], loop: fire(900, 3600, 12, [hum('throat', 55, 0.75, { vow: 'r', rough: 1, size: 1.6 }), hum('noise', 0, 0.5, { bp: 240, q: 3, am: [9, 0.9] })]), end: [n(0, 0.5, 0.5, { bp: 1200, bp2: 260, q: 0.8 }), o('saw', 0, 0.3, 0.1, 80, 40)] },
   W043: { start: [swell(0, 0.18, 0.3, 0.8, { bp: 300, bp2: 1700, q: 0.9 }), r('gong', 0.02, 0.6, 0.14, 330)], loop: fire(900, 4800, 70, [hum('saw', 146.8, 0.42, { n: 4, det: 22, lp: 1600, am: [1.5, 0.6] }), hum('noise', 0, 0.35, { hp: 5200, am: [31, 0.7] })]), end: [n(0, 0.7, 0.5, { bp: 1700, bp2: 180, q: 0.8 }), r('gong', 0, 0.8, 0.12, 220)] },
@@ -80,7 +83,9 @@ export const LOOPS = {
 };
 // Moteur des rotatives : boucle posée sous les tirs, puis ralentissement.
 const SPIN = { W009: [118, 0.3, 8], W010: [84, 0.42, 7], W011: [196, 0.2, 10], W012: [69, 0.5, 6], W013: [147, 0.3, 9], W014: [98, 0.45, 12] };
-export const spins = id => !!SPIN[id], loops = id => !!LOOPS[id];
+export const spins = id => !!SPIN[id], loops = id => !!LOOPS[id], ends = id => Object.hasOwn(ALT_END, id ?? ''), winds = id => id === 'W053' || Object.hasOwn(ALT_CHARGE, id ?? '');
+// Qui donne sa mécanique à la recharge : l'arme elle-même si elle est alternative, sinon sa famille.
+export const handOf = id => (Object.hasOwn(ALT_HANDLE, id ?? '') ? id : familyOf(id));
 
 function layersOf(w) {
   const m = MARK[w.id] ?? {}, [kind, mf, wave, air, tail] = FAMILY[w.family] ?? FAMILY.Mitrailleuses, p = w.power / 100, q = w.rate / 100, c = w.control / 100, slow = 1 - q, at = m.late ?? 0, bite = m.bite ?? 1, h = m.hz ?? 1, len = m.len ?? 1, puff = air * (m.air ?? 1), mech = m.mech ?? [kind, mf, 0.08, 0.2, 0.03];
@@ -107,17 +112,21 @@ export const isWeapon = id => !!(bible.weapons[id] || SECRET[id]), familyOf = id
 // variant : trois prises par arme pour éviter l'effet mitraillette de machine à écrire.
 export function weaponSpec(id, part = 'shot', variant = 0) {
   if (part === 'mark') return { layers: [r('bell', 0, 0.6, 0.4, 370), o('fm', 0, 0.3, 0.4, 185, 185, { r: 1.618, i: 8, i2: 1 })], db: -25 };
-  if (part === 'charge') return { layers: [o('saw', 0, 0.12, 0.3, 220, 2400, { a: 0.75, lp: 5200, n: 2, det: 9 }), o('sine', 0, 0.12, 0.4, 294, 1175, { a: 0.75 }), swell(0, 0.75, 0.1, 0.2, { bp: 2400, bp2: 6000, q: 1.5 })], db: -22 };
+  if (part === 'charge') return ALT_CHARGE[id] ?? { layers: [o('saw', 0, 0.12, 0.3, 220, 2400, { a: 0.75, lp: 5200, n: 2, det: 9 }), o('sine', 0, 0.12, 0.4, 294, 1175, { a: 0.75 }), swell(0, 0.75, 0.1, 0.2, { bp: 2400, bp2: 6000, q: 1.5 })], db: -22 };
   if (SECRET[id]) return { layers: SECRET[id], seed: variant * 977, db: -18, drive: 0.1 };
   const w = bible.weapons[id] ?? bible.weapons.W001;
   if (part === 'spin' || part === 'stop') { const [f, v, blades] = SPIN[w.id] ?? SPIN.W009, down = part === 'stop' ? f * 0.25 : f, base = { h: part === 'stop' ? 0 : 9, d: part === 'stop' ? 0.9 : 1 }; return { layers: [{ s: 'saw', f, f2: down, v: 0.22, lp: 1500, n: 2, det: 10, ...base }, { s: 'sine', f: f * blades, f2: down * blades, v: v * 0.3, ...base }, { s: 'noise', v: v * 0.6, bp: f * 11, bp2: down * 11, q: 1.4, am: [f / 6, 0.5], ...base }], loop: part === 'spin' ? 1.1 : 0, db: -30 }; }
+  if (part === 'end' && ALT_END[w.id]) return { layers: ALT_END[w.id], db: -28 };
   const L = LOOPS[w.id]; if (L && part === 'loop') return { layers: L.loop, loop: 1.7, db: -21, stereo: false }; if (L) return { layers: L[part === 'end' ? 'end' : 'start'], db: part === 'end' ? -25 : -20 };
   return { layers: layersOf(w), seed: variant * 977, drive: 0.12 + 0.1 * w.power / 100, db: -20.5 + 5 * (1 - w.rate / 100) + 2 * w.power / 100 };
 }
 // Manipulations communes, teintées par la famille : rechargement en trois temps, reprise, recharge parfaite, surchauffe.
 const HANDLE = { Mitrailleuses: ['chain', 900], Rotatives: ['tube', 700], Canons: ['anvil', 330], Précision: ['bar', 1200], 'Fusils à pompe': ['wood', 520], Lanceurs: ['tube', 260], Thermiques: ['plate', 640], Énergie: ['glass', 880], Expérimentales: ['bell', 587] };
 export function handleSpec(act, family = 'Mitrailleuses') {
-  const [kind, f] = HANDLE[family] ?? HANDLE.Mitrailleuses;
+  const own = ALT_HANDLE[family]; if (own) { const base = gesture(act, own[0], own[1]); return act === 'overheat' || act === 'cooled' ? base : { ...base, layers: [...base.layers, ...own[2]] }; }
+  const [kind, f] = HANDLE[family] ?? HANDLE.Mitrailleuses; return gesture(act, kind, f);
+}
+function gesture(act, kind, f) {
   if (act === 'reload') return { db: -25, layers: [n(0, 0.05, 0.5, { bp: 2400, q: 2 }), r(kind, 0.01, 0.16, 0.3, f), n(0.24, 0.09, 0.4, { bp: 1100, bp2: 2600, q: 1.5 }), r(kind, 0.4, 0.2, 0.34, f * 0.75), n(0.4, 0.05, 0.5, { bp: 1500, q: 1.5 })] };
   if (act === 'reloaded') return { db: -23, layers: [n(0, 0.04, 0.6, { bp: 3000, q: 2 }), r(kind, 0, 0.14, 0.4, f * 1.25), o('sine', 0, 0.08, 0.5, 210, 90), n(0.08, 0.03, 0.4, { bp: 1900, q: 2 })] };
   if (act === 'perfect') return { db: -21, layers: [n(0, 0.03, 0.6, { bp: 3400, q: 2 }), r(kind, 0, 0.12, 0.3, f * 1.5), r('bell', 0.03, 0.5, 0.3, 1318.5), r('bell', 0.09, 0.7, 0.34, 1975.5), o('sine', 0, 0.07, 0.5, 240, 100)] };

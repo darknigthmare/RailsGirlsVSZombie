@@ -3,6 +3,7 @@ import { bible } from '../../sim/core.js';
 import { RECIPES } from '../../data/costumes.js';
 import { LEGENDS } from '../../data/legends.js';
 import { LEGENDE } from './legende.js';
+import { ARMURE } from './armure.js';
 import { Tailor } from './tailor.js';
 import { PIECES, parse } from './pieces.js';
 import { HEROES } from './heroes.js';
@@ -17,7 +18,7 @@ export const COSTUMES = Object.fromEntries(RECIPES.trim().split('\n').map(line =
 }));
 // Legends : hors du registre des 300, chacune réservée à son héroïne, toujours cousue en version unique.
 for (const l of Object.values(LEGENDS)) l.materials = matters(l.recipe);
-Object.assign(PIECES, LEGENDE);
+Object.assign(PIECES, LEGENDE, ARMURE);
 const recipeOf = id => COSTUMES[id] ?? LEGENDS[id], legendary = (hero, costume) => Object.values(LEGENDS).find(l => (l.id === costume || l.name === costume) && l.hero === hero);
 const byName = Object.fromEntries(Object.values(COSTUMES).map(c => [c.name, c.id])), signature = (hero, i) => byName[Object.values(bible.heroes).find(h => h.name === hero)?.outfits[i]] ?? 'C001';
 // Anciens noms de tenue gardés comme raccourcis.
@@ -87,7 +88,7 @@ function covered(lines, c, has) {
 
 // Liste des pièces portées pour une tenue, un niveau et une héroïne.
 export function piecesOf(id, level, hero) {
-  if (LEGENDS[id]) return [...parse(LEGENDS[id].recipe), ...parse('soutif n satin bandeau cache d=1.26 + culotte n satin c=0.35 b=0.75 dessous')].sort((a, b) => ORDER(a.name) - ORDER(b.name));
+  if (LEGENDS[id]) return [...parse(LEGENDS[id].recipe), ...parse('soutif n satin bandeau cache d=1.26 + culotte n satin c=0.35 b=0.75 dessous')].sort((a, b) => ORDER(a.name) + (a.name === 'cape') - ORDER(b.name) - (b.name === 'cape')); // la cape se pose en dernier, par-dessus les gardes
   const c = COSTUMES[id], lines = parse(c.recipe).filter(a => a.on.includes(String(level))), has = n => lines.some(a => a.name === n), extra = (text, unless = []) => { if (!unless.some(has)) lines.push(...parse(text)); };
   if (level === 0 && COVER[c.collection]) for (const b0 of parse(COVER[c.collection])) { const a = b0.name === 'sous' ? { ...b0, slot: plain(c.colors, b0.slot) } : b0, same = lines.some(b => b.name === a.name), shoes = a.name === 'bottes' && ['bottes', 'baskets', 'escarpins', 'sandales', 'geta'].some(has), over = a.name === 'ceinture' && has('jupe') || a.name === 'veste' && ['peignoir', 'manteau', 'kimono', 'chemise'].some(has) || a.name === 'pantalon' && ['jupe', 'combi', 'leggings'].some(has); if (!same && !shoes && !over) lines.push(a); }
   if (level === 0 && !has('sous') && !has('combi')) extra('sous n');

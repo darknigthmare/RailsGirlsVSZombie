@@ -28,7 +28,7 @@ export class Volume {
   // Halos de lampes, vapeur et poussière : un seul nuage de points.
   haze(d) {
     const p = [], c = [], k = [], o = new T.Color();
-    for (const l of this.lamps) { p.push(l.x, l.y, l.z); c.push(...l.color.map(v => v * Math.min(0.5, 0.05 * l.power + 0.03))); k.push(0, 1.5 + Math.min(2.6, l.power * 0.24), 0, Math.random()); }
+    for (const l of this.lamps) { p.push(l.x, l.y, l.z); c.push(...l.color.map(v => v * Math.min(0.5, 0.034 * l.power + 0.03))); k.push(0, 1.5 + Math.min(2.6, l.power * 0.24), 0, Math.random()); }
     for (const q of d.puffs) for (let i = 0; i < q.n; i++) { o.set(q.color); p.push(q.x, q.y, q.z); c.push(o.r * 0.055, o.g * 0.055, o.b * 0.055); k.push(1, q.size * 1.7, q.rise, (i + Math.random()) / q.n); }
     for (let i = 0; i < 26 && this.lamps.length; i++) { const l = this.lamps[i % this.lamps.length]; p.push((Math.random() - 0.5) * this.plan.w * 0.9, 0.4 + Math.random() * 2.8, (Math.random() - 0.5) * 5); c.push(...l.color.map(v => v * 0.35)); k.push(2, 0.022 + 0.02 * Math.random(), 0.1, Math.random()); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(c, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(k, 4));

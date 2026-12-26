@@ -78,11 +78,13 @@ Une tenue spéciale par héroïne, C301 à C320, **en plus** des 300 du registre
 - **Gagnée en jouant**, jamais contre de l'argent réel, jamais tirée d'un coffre au hasard.
 - **Réservée à son héroïne**, avec une seule version, couverte de la tête aux pieds : elle est identique quel que soit le niveau de tenue, et n'a donc pas de version glamour ([D146](17-decisions.md)).
 - **Matière animée sobre** : veines, étoiles, courant, braise ou nacre changent sur plusieurs secondes, sans clignotement ([D147](17-decisions.md)).
+- **Armure de plaques** : le plastron est une seule pièce à arête centrale, jamais moulée sur la poitrine, avec placard riveté, filets roulés, gravure et cuir dessous. Gantelets et jambières sont articulés de la même façon ([D146](17-decisions.md)).
+- **Repliée au poste de tir** : dans la tourelle, cape raccourcie, ailes et disques rabattus, lumières au moins divisées par deux ; tout se déploie de nouveau au salon et aux victoires ([D147](17-decisions.md)).
 - Les six couleurs restent modifiables. L'usure et la pluie s'y voient comme ailleurs.
 
 | ID | Héroïne | Nom | Ce qu'on voit |
 |---|---|---|---|
-| C301 | Ashley | Dawn Ace | Combinaison d'as en satin rose et kaki, voilure de chrome repliée dans le dos. |
+| C301 | Ashley | Dawn Ace | Armure d'as émaillée rose sur combinaison kaki, cuir brun, acier gravé et voilure de chrome repliée dans le dos. |
 | C302 | Raven | Last Rampart | Acier noir en écailles, cape déchirée où couve une braise, couronne de lames. |
 | C303 | Akira | Ghost Signal | Réseau de lumière cyan qui court sur une coque sombre, anneau brisé derrière les épaules. |
 | C304 | Victoria | North Star Admiral | Grand manteau d'amirale bleu nuit, carte du ciel sous la cape, étoile d'or dans le dos. |
@@ -91,10 +93,10 @@ Une tenue spéciale par héroïne, C301 à C320, **en plus** des 300 du registre
 | C307 | Nyx | Toxic Regent | Armure d'insecte violette, éclats d'acide aux épaules, crête de verre. |
 | C308 | Morgan | Caldera | Roche sombre fendue de lave, cape de braises, coiffe en flammes de cuivre. |
 | C309 | Rebecca | White Vigil | Voile blanc et turquoise, deux grandes ailes de plumes, lumière douce au plastron. |
-| C310 | Sasha | Golden Bolt | Armure de sprinteuse jaune et bleue, ailerons d'éclairs, courant sur tout le corps. |
+| C310 | Sasha | Golden Bolt | Armure de sprinteuse or patiné sur bleu nuit, sangles de cuir, ailerons d'éclairs et courant sur la combinaison. |
 | C311 | Luna | Starlight Finale | Robe de scène aux reflets de nacre, anneau de rampe et longue traîne étoilée. |
 | C312 | Scarlet | Scarlet Thorn | Robe d'escrimeuse bordeaux, tricorne noir, col de pétales, ronces d'or sur corselet noir. |
-| C313 | Mei | Clockwork Garden | Atelier en fleur : laiton, menthe et ailes de libellule en verre peint. |
+| C313 | Mei | Clockwork Garden | Atelier en fleur : cuirasse de laiton gravé, émail jade, cuir brun, fleur rose et ailes de libellule en verre peint. |
 | C314 | Freya | Rimebound | Glace taillée sur acier clair, bois de givre et lourde cape de fourrure. |
 | C315 | Carmen | Sirocco | Voiles sable et terre cuite, soleil de bronze, turquoise au front. |
 | C316 | Iris | Astrolabe | Manteau d'archiviste blanc et vert, col de pages, sphères célestes en rotation figée. |
