@@ -48,6 +48,7 @@ import { AMBIENT_EN } from './elysium-ambiance.js';
 import { bindScenes } from './elysium-scenes.js';
 import { HOME, KINDS as SAID } from '../../../data/voices/home-fr.js';
 import { HOME_EN } from '../../../data/voices/home-en.js';
+import { LEGEND_SAID, LEGEND_SAID_EN } from '../../../data/voices/legendes.js';
 import { PATHS } from '../../../data/elysium/chemins.js';
 import { PATHS_EN } from '../../../data/elysium/en/chemins.js';
 import { DATES, ANSWERS, THEME } from '../../../data/elysium/monde.js';
@@ -85,6 +86,7 @@ function table(name, text, objects, paths) {
 const by = (list, key = 'id') => Object.fromEntries([...list].map(o => [o[key], o]));
 
 for (const id in HOME) HOME_EN[id].split('\n').forEach((row, i) => row.split('|').forEach((en, n) => put('voices', id, SAID[i], HOME[id][SAID[i]], n, en)));
+for (const id in LEGEND_SAID) put('voices', id, 'legend', LEGEND_SAID[id], 0, LEGEND_SAID_EN[id]);
 table('heroes', B.HEROES, bible.heroes, ['job', 'verb', 'story', 'wants', 'wrong', 'passive.name', 'passive.text', 'active.text', 'signature.text', 'defense', 'voice', 'lines[]', 'bond']);
 table('weapons', B.WEAPONS, bible.weapons, ['text', 'evolutions[].text']);
 // Skins et tenues Legends : la phrase montrée à l'écran vient de src/meta/feats.js.

@@ -7,6 +7,7 @@ import { Horde } from '../render/infected.js';
 import { SHAPES } from '../sim/shapes.js';
 import { bible } from '../sim/core.js';
 import { buildSet } from './sets.js';
+import { unit } from './decor/build.js';
 import { wear } from './look.js';
 import { grave } from './faces.js';
 import { LEVELS } from './settings.js';
@@ -37,13 +38,15 @@ export class Stage {
   }
   // La chaîne d'image récente (elle a un cfg) étalonne plus clair : les lampes de l'atelier s'y adaptent.
   get gain() { return this.app.post?.cfg ? 0.45 : 1; }
-  lights(l) { this.soft.intensity = 0.5 * this.gain; this.lamp = l; for (const k of ['key', 'fill', 'rim']) { const o = l[k], a = o.angle * Math.PI / 180, n = this[k]; n.color.set(o.color); n.intensity = o.power * (k === 'key' ? 16 : 1) * this.gain; n.position.set(Math.sin(a) * 4, o.height, Math.cos(a) * 4); n.target.position.set(0, 1.1, 0); n.target.updateMatrixWorld(); } }
+  lights(l) { const s = this.set?.soft; this.soft.color.set(s?.[0] ?? 0xdfe4ff); this.soft.groundColor.set(s?.[1] ?? 0x6a5a62); this.soft.intensity = (s?.[2] ?? 0.5) * this.gain; this.lamp = l; for (const k of ['key', 'fill', 'rim']) { const o = l[k], a = o.angle * Math.PI / 180, n = this[k]; n.color.set(o.color); n.intensity = o.power * (k === 'key' ? 16 : 1) * this.gain; n.position.set(Math.sin(a) * 4, o.height, Math.cos(a) * 4); n.target.position.set(0, 1.1, 0); n.target.updateMatrixWorld(); } }
   // want : { kind: 'pilot' | 'turret' | 'creature' | 'gen', set, list, view, margin, ... }. Ne reconstruit que ce qui change.
   show(want) {
     if (!this.on) { this.saved = { fog: G.uFog.value, wet: G.uWet.value, rain: G.uRain.value, scorch: G.uScorch.value.w }; this.on = true; } this.want = want; this.margin = { left: 0, right: 0, ...want.margin }; this.free = !!want.free;
-    if (this.setId !== (want.set ?? 'ink')) { this.set?.dispose(); this.setId = want.set ?? 'ink'; this.set = buildSet(this.setId); this.scene.add(this.set.group); } if (want.view && this.viewKey !== want.viewKey) { this.viewKey = want.viewKey; Object.assign(this.view, want.view); if (!want.glide) this.at = boundView(this.view, this.free); }
-    this.lights(want.lights ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5 * this.gain; this.settle();
+    this.decor(want.set ?? 'ink'); if (want.view && this.viewKey !== want.viewKey) { this.viewKey = want.viewKey; Object.assign(this.view, want.view); if (!want.glide) this.at = boundView(this.view, this.free); }
+    this.lights(want.lights ?? this.set?.light ?? DEFAULT_LIGHTS); if (want.kind === 'none') this.only('none'); this[SHOW[want.kind]]?.(want); this.scene.environment = this.app.scene.environment; this.scene.environmentIntensity = 0.5 * this.gain; this.settle();
   }
+  // Trois décors restent prêts : passer du quai au garage et revenir ne reconstruit rien.
+  decor(id) { const q = this.app.post?.cfg?.level ?? 1, all = this.sets ??= []; if (this.set?.id === id && this.set.quality === q) return; let s = all.find(o => o.id === id && o.quality === q); if (s) all.splice(all.indexOf(s), 1); else { s = buildSet(id, q); this.scene.add(s.group); } all.unshift(s); while (all.length > 3) all.pop().dispose(); for (const o of all) o.group.visible = o === s; this.set = s; }
   hide() { if (!this.on) return; this.on = false; G.uFog.value = this.saved.fog; G.uWet.value = this.saved.wet; G.uRain.value = this.saved.rain; G.uScorch.value.w = this.saved.scorch; this.swap(this.app.scene, this.app.camera); for (const e of this.pilots) e.holder.visible = false; this.foe?.clear(); this.last = null; this.viewKey = null; this.settle(); }
   only(kind) { for (const e of this.pilots) e.holder.visible = kind === 'pilots'; if (this.mount) this.mount.visible = kind === 'turret'; if (this.genBox) this.genBox.visible = kind === 'gen'; if (kind !== 'foe' && this.last) { this.foe.clear(); this.last = null; } this.kindNow = kind; }
   crew(n) { while (this.pilots.length < n) { const holder = new T.Group(); this.models.add(holder); this.pilots.push({ holder, pilot: new Pilot(holder) }); } }
@@ -82,11 +85,11 @@ export class Stage {
     // Le sujet reste au centre de la zone libre, à côté des panneaux.
     const w = innerWidth, h = innerHeight, off = (this.margin.right - this.margin.left) / 2, up = (this.margin.bottom ?? 0) / 2; c.setViewOffset(w, h, off, up, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
-  draw(dt, t) { this.frame(dt, t); this.swap(this.scene, this.camera); this.app.post.grade.uniforms.uLens.value = 0; this.app.post.render(dt, t, G.uSunDir.value, 0); this.swap(this.app.scene, this.app.camera); }
+  draw(dt, t) { this.frame(dt, t); unit(this.app.post.ih ?? innerHeight); this.set?.mirror?.render(this.app.renderer, this.scene, this.camera); this.swap(this.scene, this.camera); this.app.post.grade.uniforms.uLens.value = 0; this.app.post.render(dt, t, G.uSunDir.value, 0); this.swap(this.app.scene, this.app.camera); }
   // Export : rend l'image à la taille voulue, sans marge de panneau, et rend le canevas avec le filtre appliqué.
   shoot(w, h, filter) {
     const { app } = this, m = this.margin, r = app.renderer, ratio = r.getPixelRatio(); this.margin = { left: 0, right: 0 }; r.setPixelRatio(1); r.setSize(w, h, false); app.post.resize(w, h); const c = this.camera, real = [innerWidth, innerHeight]; this.frame(0, app.time); c.aspect = w / h; c.clearViewOffset(); c.updateProjectionMatrix();
-    this.swap(this.scene, c); app.post.render(0, app.time, G.uSunDir.value, 0); const out = document.createElement('canvas'); out.width = w; out.height = h; const x = out.getContext('2d'); x.filter = filter.css; x.drawImage(r.domElement, 0, 0, w, h); x.filter = 'none'; filter.over?.(x, w, h); this.swap(app.scene, app.camera); r.setPixelRatio(ratio); r.setSize(...real); this.margin = m; app.resize(); return out;
+    this.set?.mirror?.render(r, this.scene, c); this.swap(this.scene, c); app.post.render(0, app.time, G.uSunDir.value, 0); const out = document.createElement('canvas'); out.width = w; out.height = h; const x = out.getContext('2d'); x.filter = filter.css; x.drawImage(r.domElement, 0, 0, w, h); x.filter = 'none'; filter.over?.(x, w, h); this.swap(app.scene, app.camera); r.setPixelRatio(ratio); r.setSize(...real); this.margin = m; app.resize(); return out;
   }
 }
 export const portrait = (hero, look, more = {}) => ({ kind: 'pilot', list: [{ hero, look, ...more }], view: { yaw: 0.22, pitch: 0.02, dist: FACE.dist, y: FACE.h, fov: 34 } });

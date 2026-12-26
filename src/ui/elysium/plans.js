@@ -5,7 +5,7 @@ import { ROOMS } from '../../data/elysium/rooms.js';
 import { M, weld } from './mold.js';
 import { P } from './props.js';
 
-const { paint, wood, metal, iron, brass, cloth, velvet, tile, concrete, screen, glow, soft, water, leaf, dance, brick, plank, gloss, glass, flame, rock, mirror, earth, plasma } = M;
+const { paint, wood, metal, iron, brass, cloth, velvet, tile, concrete, screen, glow, soft, water, leaf, dance, brick, plank, gloss, glass, flame, rock, mirror, earth, plasma, panel } = M;
 export const H = 3.6, D = 6, WIDTH = 46, SHAFT = 2.6, GAP = 0.34;
 // Huit rangées : le niveau −4 en occupe trois. Une ligne de métro passe entre les niveaux −2 et −3.
 const ROWS = [['Q01', 'Q02', 'Q03', 'Q04'], ['Q05', 'Q06', 'Q07', 'Q08'], ['Q09', 'Q10', 'Q11', 'Q12'], ['Q13', 'Q14', 'Q15', 'Q16', 'Q17', 'Q18'], ['Q19', 'Q20', 'Q21', 'Q22', 'Q23', 'Q24'], ['Q25', 'Q26', 'Q27', 'Q28', 'Q29', 'Q30'], ['Q31', 'Q32', 'Q33', 'Q34', 'Q35'], ['Q36']];
@@ -19,9 +19,9 @@ export const roomAt = (x, y) => Object.values(PLAN).find(p => x >= p.left - 0.1 
 
 // Coque d'une salle : sol, murs, plafond, plinthes, poutres et gaines.
 export function shell(m, w, o = {}) {
-  const { wall = '#7c7a78', wk = paint, floor = '#6a5644', fk = plank, ceil = '#5a5856', low = null, lk = wood, lh = 1, beams = 2, trim = '#4a3a30', h = H, open } = o, x = w / 2;
+  const { wall = '#7c7a78', wk = paint, floor = '#6a5644', fk = plank, ceil = '#5a5856', low = null, lk = panel, lh = 1, beams = 2, trim = '#4a3a30', h = H, open } = o, x = w / 2;
   m.sheet(w, D, 'floor', 0, 0, 0, floor, fk, 0.28); m.sheet(w, D, 'ceil', 0, h, 0, ceil, concrete, 0.5); if (!open) m.sheet(w, h, 'back', 0, h / 2, -D / 2, wall, wk, 0.28); m.sheet(D, h, 'left', -x, h / 2, 0, wall, wk, 0.3); m.sheet(D, h, 'right', x, h / 2, 0, wall, wk, 0.3);
-  if (low) { m.box(w, lh, 0.04, 0, lh / 2, -D / 2 + 0.02, low, lk, { bevel: 0.006 }); m.box(w, 0.05, 0.08, 0, lh, -D / 2 + 0.03, trim, wood); for (const s of [-1, 1]) { m.box(0.04, lh, D, s * (x - 0.02), lh / 2, 0, low, lk, { bevel: 0.006 }); m.box(0.08, 0.05, D, s * (x - 0.03), lh, 0, trim, wood); } }
+  if (low) { m.sheet(w, lh, 'back', 0, lh / 2, -D / 2 + 0.04, low, lk, 0.3); m.box(w, 0.05, 0.08, 0, lh, -D / 2 + 0.03, trim, wood); for (const s of [-1, 1]) { m.sheet(D, lh, s < 0 ? 'left' : 'right', s * (x - 0.04), lh / 2, 0, low, lk, 0.3); m.box(0.08, 0.05, D, s * (x - 0.03), lh, 0, trim, wood); } }
   m.box(w, 0.12, 0.05, 0, 0.06, -D / 2 + 0.03, trim, wood, { bevel: 0.01 }); for (const s of [-1, 1]) m.box(0.05, 0.12, D, s * (x - 0.03), 0.06, 0, trim, wood, { bevel: 0.01 });
   for (let i = 0; i < beams; i++) m.box(0.16, 0.2, D, (i + 0.5) / beams * w - x, h - 0.1, 0, trim, iron);
 }

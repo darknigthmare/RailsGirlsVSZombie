@@ -221,9 +221,9 @@ Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation 
 
 ## Dressing et studio photo
 
-- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
+- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage. Le décor est une loge, glace et ampoules comprises ([D157](17-decisions.md)).
 - Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
-- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local. Chaque décor éclaire la scène à sa façon tant que la joueuse ne règle rien ([D155](17-decisions.md), [D157](17-decisions.md)).
 - La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
 - Une tenue gagnée s'essaie depuis l'écran de résultat.
 - La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.
