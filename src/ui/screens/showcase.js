@@ -41,7 +41,7 @@ export const showcase = {
   // Comment l'obtenir, et où on en est. Sans condition écrite dans les données, on le dit.
   gain(ui, kind, id) {
     if (has(ui, kind, id)) return h`<p class="ok">${t('show.mine')}</p>`; const list = conditions(ui.app.profile, kind, id), o = offerOf(ui, kind, id);
-    return h`<h3>${t('show.how')}</h3>${list.length ? h`${list.length > 1 && h`<p class="note">${t('show.any')}</p>`}<ul class="plain">${list.map(c => h`<li>${say(c.text)}${c.goal && h` <b>${c.now} / ${c.goal}</b>${meter(c.now / c.goal, say(c.text), 'rose')}`}</li>`)}</ul>` : h`<p class="note">${t('show.nohow')}</p>`}${o && !o.locked && button('buy', h`${t('buy')} ${price(o.cost)}`, { arg: `${kind}:${id}`, cls: 'go small', off: !ui.app.profile.canPay(o.cost) })}`;
+    return h`<h3>${t('show.how')}</h3>${list.length ? h`${list.length > 1 && h`<p class="note">${t('show.any')}</p>`}<ul class="plain">${list.map(c => h`<li>${say(c.text)}${c.beaten !== undefined ? h`<br><b>${t('show.level', { now: c.now, goal: c.goal })}</b>, ${t(c.beaten ? 'show.boss.yes' : 'show.boss.no')}` : c.goal && h` <b>${c.now} / ${c.goal}</b>`}${c.goal && h`${meter(c.now / c.goal, say(c.text), 'rose')}`}</li>`)}</ul>` : h`<p class="note">${t('show.nohow')}</p>`}${o && !o.locked && button('buy', h`${t('buy')} ${price(o.cost)}`, { arg: `${kind}:${id}`, cls: 'go small', off: !ui.app.profile.canPay(o.cost) })}`;
   },
   weapons(ui, p, o) {
     const w = GUNS()[o.id], b = GUNS()[o.base], own = has(ui, 'weapons', o.id), on = ui.app.options.weapon === o.id;

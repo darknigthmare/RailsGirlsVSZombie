@@ -27,7 +27,7 @@ export const owned = (profile, kind) => LINES[kind]().filter(o => profile.has(ki
 const named = text => text.replace(/\bW\d{3}\b/g, id => bible.weapons[id]?.name ?? id); // un joueur lit un nom, pas un identifiant
 export function conditions(profile, kind, id) {
   const d = profile.data, feat = FEATS[id];
-  if (feat) { const { value, goal, level } = feat.progress(profile), top = level === undefined ? goal : goal - 1, now = level ?? value; return [{ text: named(feat.text), done: value >= goal, ...(top > 1 && { now: Math.min(now, top), goal: top }) }]; }
+  if (feat) { const { value, goal, level, beaten } = feat.progress(profile), top = level === undefined ? goal : goal - 1, now = level ?? value; return [{ text: named(feat.text), done: value >= goal, ...(top > 1 && { now: Math.min(now, top), goal: top }), ...(beaten !== undefined && { beaten }) }]; }
   return (sourcesOf(kind, id) ?? []).filter(s => s.text).map(s => {
     const [now, goal] = s.type === 'affinity' ? [profile.affinityLevel(s.hero), s.level] : s.type === 'heroLevel' ? [d.heroes[s.hero]?.level ?? 1, s.level] : s.type === 'mastery' ? [d.weapons[s.weapon]?.level ?? 0, s.level] : s.type === 'minigame' ? [d.minigames?.[s.minigame]?.wins ?? 0, s.count] : [];
     return { text: s.text, done: met(profile, s), ...(goal > 1 && { now: Math.min(now, goal), goal }) };
