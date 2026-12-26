@@ -51,6 +51,7 @@ function quadMesh(quads, mat, extra) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P0, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 1)); g.setAttribute('aE', new T.Float32BufferAttribute(E, 2)); g.setIndex(I);
   const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; return { mesh, dispose() { g.dispose(); mat.dispose(); } };
 }
+// Chant des dalles : béton banché, trous de coffrage, coulures, mousse, conduites à colliers, et la lumière des salles qui le lèche.
 // La terre vue en coupe : strates, pierres, racines, et la lumière des salles qui déborde.
 export function makeRock() {
   const quads = [], add = (x0, x1, y0, y1, k) => { if (x1 - x0 > 0.001 && y1 - y0 > 0.001) quads.push([x0, x1, y0, y1, k]); };
@@ -78,13 +79,11 @@ export function makeRock() {
         c*=1.-.45*smoothstep(.62,.95,n2(vec2(p.x*2.3,p.y*.12)))*exp(-vE.y*.8);c=mix(c,vec3(.085,.036,.018),.5*smoothstep(.80,.95,n2(vec2(p.x*1.1+7.,p.y*.08)))*exp(-vE.y*1.1));
         c=mix(c,vec3(.022,.036,.020),.6*smoothstep(.50,.78,fbm2(p*vec2(1.1,2.3)+9.))*exp(-vE.x*2.2));
         float li=.35+1.05*max(dot(n,normalize(vec3(-.35,.62,.70))),0.);vec3 warm=vec3(1.,.72,.42);c*=li;
-        // Conduites posées en façade : cuivre et tôle verte, colliers, ombre portée, voyants.
         if(vK>1.5&&vE.x+vE.y>.9){float mid=(vE.y-vE.x)*.5;for(int i=0;i<2;i++){float f=float(i),r=.085-.03*f,y=(mid-.13+.27*f)/r;c*=1.-.55*smoothstep(1.9,.7,abs(y-.75));
           if(abs(y)<1.){float z=sqrt(1.-y*y),col=smoothstep(.055+px,.05,abs(fract(p.x/2.3+f*.4)-.5)*2.3);vec3 t=mix(vec3(.17,.075,.036),vec3(.032,.070,.058),f)*(.7+.6*n2(p*vec2(2.,9.)));t=mix(t,vec3(.085,.083,.08),col);
             float sp=pow(max(-y*.62+z*.70,0.),26.);t*=.16+1.1*max(-y*.62+z*.62,0.);t+=sp*vec3(.75,.62,.48)*(.5+.5*n2(p*vec2(3.,1.)));c=mix(t,c,smoothstep(1.-px/r,1.,abs(y)));}}
           vec2 q=vec2((fract(p.x/9.2+.21)-.5)*9.2,mid+.02);float d2=max(abs(q.x)-.20,abs(q.y)-.17);c=mix(vec3(.050,.058,.062)*(.8+.5*smoothstep(-.06,0.,d2)),c,smoothstep(0.,px+.004,d2));float id=floor(p.x/9.2+.21);
           float led=smoothstep(.022+px,.012,length(q-vec2(-.1,.08))),on=step(.35,fract(uTime*.35+h11(id)*7.));c+=led*mix(vec3(.05,.9,.35),vec3(1.,.55,.08),step(.6,h11(id+3.)))*(.35+1.1*on);}
-        // Les salles éclairent le chant de la dalle.
         c+=c*warm*(1.5*exp(-vE.x*5.)+2.1*exp(-vE.y*4.));c*=smoothstep(0.,.05,vE.x)*.35+.65;}
       else{float s=hgt(p),hx=hgt(p+vec2(.06,0.)),hy=hgt(p+vec2(0.,.06));vec3 n=normalize(vec3(s-hx,s-hy,.17)),l=normalize(vec3(-sign(p.x),.35,.75));float li=max(dot(n,l),0.);
         vec3 base=mix(vec3(.17,.115,.080),vec3(.085,.080,.10),dep);float band=n2(vec2(p.x*.05,p.y*.55));base=mix(base,base*vec3(1.5,1.1,.75),smoothstep(.55,.75,band));c=base*(.25+1.1*s)*(.35+li*1.1);

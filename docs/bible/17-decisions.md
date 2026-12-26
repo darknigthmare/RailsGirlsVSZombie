@@ -116,6 +116,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D147 | Matières animées | Aucune étoffe ne bouge seule | Six motifs lents réservés aux Legends : veines, constellation, courant, givre, brasier, nacre | Distinctifs sans gêner la lecture du combat ni les joueurs photosensibles | À confirmer |
 | D148 | Rendu des pilotes | Aplats, un reflet par matière | Diffusion sous la peau, liseré de Fresnel, cheveux anisotropes, relief d'étoffe et de couture, métal qui reflète l'horizon | Visible dès la qualité Basse, sans appel de dessin de plus | À confirmer |
 | D149 | Carrure et menton | Épaules rondes, menton en retrait | Deltoïde plus fin, biceps et avant-bras dessinés, menton avancé et arrondi pour toutes | Bras en tube et menton pointu de trois quarts | À confirmer |
+| D155 | Lieux hors combat | 30 décors de studio, sans description | Chaque lieu a ses murs, son sol, ses meubles, ses lampes et sa poussière, dans les matières du jeu. Il porte sa propre lumière, et se referme derrière l'appareil. Au plus 300 appels de dessin par image | Un fond vide derrière une héroïne soignée faisait maquette | À confirmer |
+| D156 | Reflet du sol et des glaces | Non précisé | Vrai reflet plan dans les lieux hors combat dès la qualité Moyenne, aucun en Basse. Les trois derniers lieux vus restent prêts | Un sol ciré ou une glace de loge sans reflet se voit tout de suite ; la Basse garde ses images | À confirmer |
+| D157 | Dressing et studio photo | Fond uni ; trois lampes fixes au studio | Le dressing ouvre sur la loge. Le studio prend la lumière du lieu choisi ; elle devient celle de la joueuse dès qu'elle touche un réglage | Voir la tenue dans un lieu vrai, sans perdre le contrôle | À confirmer |
+| D158 | Murs et dalles d'Elysium | Murs peints unis, béton nu entre les étages | Papier peint, lés ou moulures selon la salle, cimaise, lambris, usure aux arêtes ; entre les étages, conduites, colliers et voyants | Des gens habitent là depuis des mois | À confirmer |
+| D159 | Un mot pour la tenue Legends | Répliques par collection ordinaire | Une réplique par héroïne, la même à chaque essayage de sa tenue, en français et en anglais | Une tenue gagnée par un exploit mérite mieux qu'un mot passe-partout | À confirmer |
 
 ## Ce que cette édition a inventé
 
