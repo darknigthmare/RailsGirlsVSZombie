@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 import { slot } from './studio.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2], bad = []; await slot(); const server = await serve(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await b.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true }); p.setDefaultTimeout(900000); p.on('pageerror', e => bad.push('erreur ' + e.message)); await p.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.stringify({ seen: true, adultAsked: true, lang: 'fr' })));
+const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.setDefaultTimeout(900000); p.on('pageerror', e => bad.push('erreur ' + e.message)); await p.addInitScript(() => localStorage.setItem('dead-siege-options', JSON.stringify({ seen: true, adultAsked: true, lang: 'fr' })));
 await p.goto(server.url + '?q=0&ratio=0.6&debug&manual&seed=5'); await p.waitForFunction(() => window.siege?.mode === 'title' && window.siege.ui.now); await p.evaluate(() => { window.siege.start({ map: 'M001', scale: 'grand' }); }); await p.waitForFunction(() => window.siege.ui.now?.id === 'shop');
 await p.evaluate(() => {
   const a = window.siege, g = a.game; a.ui.close(); g.startDay(); a.setMode('fight'); for (let i = 0; i < 60 * 12; i++) g.step(1 / 60, {}); g.drain?.(); g.events.length = 0; a.draw(1 / 30);

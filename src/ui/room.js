@@ -2,9 +2,9 @@
 export const touching = (a, b, gap = 0) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
 // Cercle libre autour du viseur : 15 % de la hauteur de l'écran, au moins le réticule et ses munitions. Rendu comme un carré, plus simple à éviter.
 export const halo = (x, y, height) => { const r = Math.max(74, height * 0.15); return { x: x - r, y: y - r, w: r * 2, h: r * 2 }; };
-// Alertes de même sens qui se toucheraient : une seule reste, avec leur nombre. Rend [{ i, n }], i étant l'étiquette gardée.
+// Alertes de même sens qui se toucheraient : une seule reste, avec leur nombre. pack : une seule quoi qu'il arrive (abordages d'un même côté). Rend [{ i, n }], i étant l'étiquette gardée.
 export function merge(labels, gap = 6) {
-  const kept = []; labels.forEach((l, i) => { const same = kept.find(k => labels[k.i].key === l.key && k.all.some(j => touching(labels[j], l, gap))); if (same) { same.n++; same.all.push(i); } else kept.push({ i, n: 1, all: [i] }); }); return kept.map(({ i, n }) => ({ i, n }));
+  const kept = []; labels.forEach((l, i) => { const same = kept.find(k => labels[k.i].key === l.key && (l.pack || k.all.some(j => touching(labels[j], l, gap)))); if (same) { same.n++; same.all.push(i); } else kept.push({ i, n: 1, all: [i] }); }); return kept.map(({ i, n }) => ({ i, n }));
 }
 // Boîte de l'aide et des sous-titres : sous le viseur, au centre, entre les panneaux du bas. top : bord bas du cercle libre. Rend { x, w, top, bottom }.
 export function lowBox(width, height, top, obstacles, { want = 640, margin = 12, gap = 8, need = 44 } = {}) {

@@ -14,7 +14,7 @@ test('aucune alerte n’entre dans le cercle, un danger se range du côté de sa
   const c = halo(480, 243, 540), [left, right] = place([alert(440, 250, { side: -1 }), alert(440, 250)], [], { top: 80, bottom: 460, clear: c, width: 960 }); assert.ok(left.x + 110 <= c.x && right.x >= c.x + c.w); assert.deepEqual(spread([alert(10, 200)], [], { top: 80, bottom: 460 }), [200]);
 });
 test('deux alertes de même sens qui se touchent n’en font qu’une, avec leur nombre', () => {
-  assert.deepEqual(merge([alert(400, 260), alert(470, 270), alert(700, 260), alert(410, 262, { key: 'zone' })]), [{ i: 0, n: 2 }, { i: 2, n: 1 }, { i: 3, n: 1 }]); assert.deepEqual(merge([alert(0, 0), alert(100, 0), alert(200, 0)]), [{ i: 0, n: 3 }]);
+  assert.deepEqual(merge([alert(400, 260), alert(470, 270), alert(700, 260), alert(410, 262, { key: 'zone' })]), [{ i: 0, n: 2 }, { i: 2, n: 1 }, { i: 3, n: 1 }]); assert.deepEqual(merge([alert(0, 0), alert(100, 0), alert(200, 0)]), [{ i: 0, n: 3 }]); assert.deepEqual(merge([alert(0, 0, { pack: true }), alert(900, 400, { pack: true })]), [{ i: 0, n: 2 }]);
 });
 test('pile du bas : sous le viseur, hors des panneaux, à toutes les tailles', () => {
   const cases = { ordinateur: [960, 540, [{ x: 18, y: 481, w: 242, h: 43 }, { x: 702, y: 440, w: 240, h: 84 }]], telephone: [844, 390, [{ x: 18, y: 190, w: 204, h: 36 }, { x: 14, y: 254, w: 132, h: 122 }, { x: 606, y: 152, w: 224, h: 224 }]], agrandi: [960, 540, [{ x: 18, y: 440, w: 480, h: 84 }, { x: 462, y: 300, w: 480, h: 224 }]], message: [960, 540, [{ x: 330, y: 420, w: 300, h: 44 }]] };
