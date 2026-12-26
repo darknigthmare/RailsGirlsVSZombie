@@ -160,6 +160,8 @@ Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Cha
 | Marcus lit les trains chaque matin | Fait : trois par matin, huit matins pour la grille | `src/data/elysium/trains.js` |
 | Rescapés qui améliorent les services | Fait | `src/meta/refuge.js` |
 | Murs, lambris, usure et dalles techniques ([D158](17-decisions.md)) | Fait | `src/ui/elysium/matter.js`, `src/ui/elysium/outside.js` |
+| Activités propres à chaque salle, objets en main, ombre de contact ([D170](17-decisions.md)) | Fait : 17 attitudes de plus, 23 salles réglées une à une, les autres gardent les attitudes communes | `src/ui/elysium/figures.js`, `src/ui/elysium/shade.js` |
+| Air éclairé, profondeur et reflet au sol ([D171](17-decisions.md)) | Fait ; reflet et air éclairé absents en Basse | `src/ui/elysium/matter.js`, `src/ui/elysium/scene.js` |
 | Décor des quatre festivals | Fait dans trois salles ; guirlandes dans huit | `src/ui/elysium/fetes.js` |
 | Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
 | Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

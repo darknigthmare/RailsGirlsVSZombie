@@ -61,16 +61,19 @@ export class Mold {
   sheet(w, h, dir, x, y, z, color, m, step = 0.3) { const r = { floor: { rx: -Math.PI / 2 }, ceil: { rx: Math.PI / 2 }, back: {}, left: { ry: Math.PI / 2 }, right: { ry: -Math.PI / 2 } }[dir]; return this.put(grid(w, h, step), x, y, z, color, m, { ...r, shade: 0, flat: true }); }
   rod(r, l, x, y, z, color, m, o = {}) { const t = o.top ?? r, n = o.seg ?? (r < 0.04 ? 7 : r > 0.4 ? 28 : 14); return this.put(shape(`c${r},${t},${l},${n},${o.open ? 1 : 0}`, () => new T.CylinderGeometry(t, r, l, n, 1, !!o.open)), x, y, z, color, m, o); }
   ball(r, x, y, z, color, m, o = {}) { const n = o.seg ?? (r < 0.07 ? 7 : 14); return this.put(shape(`s${n}`, () => new T.SphereGeometry(1, n, Math.ceil(n * 0.7))), x, y, z, color, m, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
-  ring(r, t, x, y, z, color, m, o = {}) { return this.put(shape(`t${r},${t},${o.arc ?? 7}`, () => new T.TorusGeometry(r, t, 7, 28, o.arc ?? Math.PI * 2)), x, y, z, color, m, o); }
+  // Un anneau est creux : sa boîte englobante ne doit rien assombrir.
+  ring(r, t, x, y, z, color, m, o = {}) { return this.put(shape(`t${r},${t},${o.arc ?? 7}`, () => new T.TorusGeometry(r, t, 7, 28, o.arc ?? Math.PI * 2)), x, y, z, color, m, { shade: 0, ...o }); }
   lathe(pts, x, y, z, color, m, o = {}) { return this.put(shape('l' + pts.join(), () => new T.LatheGeometry(pts.map(q => new T.Vector2(q[0], q[1])), o.seg ?? 16)), x, y, z, color, m, o); }
   tube(pts, r, color, m, o = {}) { return this.put(shape(`u${r}` + pts.join(), () => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q)), !!o.closed), o.seg ?? Math.max(6, pts.length * 5), r, o.sides ?? 6)), 0, 0, 0, color, m, r < 0.05 ? { ...o, shade: 0 } : o); }
+  // Profil découpé (x, y) puis épaissi le long de z, arêtes rondes : carrosserie, accoudoir, dossier.
+  slab(pts, d, x, y, z, color, m, o = {}) { const b = o.bevel ?? 0.03, k = `e${d},${b},` + pts.flat().map(q => q.toFixed(3)).join(); return this.put(shape(k, () => { const g = new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(q[0], q[1]))), { depth: Math.max(0.002, d - b * 2), bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, bevelOffset: -b, curveSegments: 1 }); g.translate(0, 0, b - d / 2); return g; }), x, y, z, color, m, o); }
   fold(w, h, x, y, z, color, m, o = {}) { // tissu plissé
     const n = o.folds ?? Math.max(3, Math.round(w * 4)), a = o.deep ?? 0.05; return this.put(shape(`f${w.toFixed(2)},${h.toFixed(2)},${n},${a}`, () => { const g = new T.PlaneGeometry(w, h, n * 6, 4), q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin((q.getX(i) / w) * n * Math.PI * 2) * a * (1 + 0.25 * (0.5 - q.getY(i) / h))); g.computeVertexNormals(); return g; }), x, y, z, color, m, o);
   }
   // Une source de lumière cuite. À la salle d'en choisir au plus trois.
   lamp(x, y, z, color, power = 1, size = 0.3) { v.set(x, y, z); if (this.base) v.applyMatrix4(this.base); this.lamps.push({ x: v.x, y: v.y, z: v.z, color: rgb(color), power, size }); return this; }
   // Place où une personne peut se tenir. pose : 'stand', 'sit', 'lean', 'work', 'dance', 'lie'.
-  spot(x, z, ry = 0, pose = 'stand', y = 0) { v.set(x, y, z); if (this.base) v.applyMatrix4(this.base); let r = ry; if (this.base) r += Math.atan2(this.base.elements[8], this.base.elements[10]); this.spots.push({ x: v.x, y: v.y, z: v.z, ry: r, pose }); return this; }
+  spot(x, z, ry = 0, pose = 'stand', y = 0, act = undefined) { v.set(x, y, z); if (this.base) v.applyMatrix4(this.base); let r = ry; if (this.base) r += Math.atan2(this.base.elements[8], this.base.elements[10]); this.spots.push({ x: v.x, y: v.y, z: v.z, ry: r, pose, act }); return this; }
   spin(x, y, z, axis, speed, fn) { const m = new Mold(this.seed); fn(m); v.set(x, y, z); if (this.base) v.applyMatrix4(this.base); this.spins.push({ x: v.x, y: v.y, z: v.z, axis, speed, mold: m }); return this; }
   puff(x, y, z, n = 6, color = '#ffffff', rise = 0.5, size = 0.5) { v.set(x, y, z); if (this.base) v.applyMatrix4(this.base); this.puffs.push({ x: v.x, y: v.y, z: v.z, n, color, rise, size }); return this; }
 
