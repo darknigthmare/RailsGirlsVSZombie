@@ -72,8 +72,10 @@ export class Fx {
 
   // Tir complet : bouche, trajet, impact. o : { end, hit, foe, prop, launched, power, form, eject, key }.
   shoot(at, end, weapon, o = {}) {
-    const st = weaponStyle(weapon, o.kind, o.element, o.form), color = o.tint ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
-    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
+    const st = weaponStyle(weapon, o.kind, o.element, o.form), skin = o.tint ? null : this.skins?.[weapon], color = o.tint ?? skin?.tracer ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
+    // Skin d'arme : la gerbe de bouche et la douille suivent sa couleur.
+    if (skin && o.eject && Math.random() < 0.6) this.burstOf(skin.spark, at.x, at.y, at.z, 2, 1.5, skin.tracer, { life: 0.5, s0: 0.13, s1: 0.05, vx: d.x * 5, vy: 0.4, vz: d.z * 5 });
+    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, skin && st.shell !== 'cell' ? skin.casing : st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
     if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
   }
   muzzle(at, end, weapon, signature) { return this.shoot(at, end, weapon, { tint: signature ? [4.2, 1, 2.4] : undefined }); }

@@ -146,16 +146,21 @@ export const EVOLUTION_LOOKS = Object.fromEntries(Object.entries(L).flatMap(([w,
 
 // Pose les pièces d'une évolution sur une arme déjà construite.
 export function evolve(b, key) {
-  const look = EVOLUTION_LOOKS[key]; if (!look) return b; const at = probe(b), g = 'g:' + look.glow + ':2.4', body = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && !o.turned && o.points.every(p => p[0] > -1.1)).sort((p, q) => size(q) - size(p))[0], zs = body?.points.map(p => p[0]) ?? [-0.4, 0.3], z0 = Math.max(-0.62, Math.min(...zs)), z1 = Math.min(0.42, Math.max(...zs)), ys = body?.points.map(p => p[1]) ?? [-0.1, 0.14], mid = Math.max(-0.06, Math.min(0.12, (Math.min(...ys) + Math.max(...ys)) / 2));
+  const look = EVOLUTION_LOOKS[key]; if (!look) return b; const g = 'g:' + look.glow + ':2.4', set = { b: MUZZLE, c: BARREL, d: TOP, f: SIDE, F: SIDE };
+  return mount(b, look.parts.map(([kind, name]) => [kind, (...a) => set[kind][name](b, ...a, g)]));
+}
+// Cherche la place de chaque pièce [sorte, pose] : b bouche (m, r), c canon (x, y, z, l, r), d dos (z, y), f un flanc et F les deux (s, x, y, z).
+export function mount(b, parts) {
+  const at = probe(b), body = (b.slabs ?? []).filter(o => Math.abs(o.x) < 0.02 && !o.turned && o.points.every(p => p[0] > -1.1)).sort((p, q) => size(q) - size(p))[0], zs = body?.points.map(p => p[0]) ?? [-0.4, 0.3], z0 = Math.max(-0.62, Math.min(...zs)), z1 = Math.min(0.42, Math.max(...zs)), ys = body?.points.map(p => p[1]) ?? [-0.1, 0.14], mid = Math.max(-0.06, Math.min(0.12, (Math.min(...ys) + Math.max(...ys)) / 2));
   const spots = n => Array.from({ length: n }, (_, i) => z0 + 0.12 + (z1 - z0 - 0.24) * i / (n - 1)), used = { t: [], l: [], r: [] };
   // Place libre : loin des pièces déjà posées d'abord, puis là où la carrosserie dépasse le moins.
   const free = (k, half, cost) => { let best = null; for (const z of spots(9)) { const near = used[k].reduce((n, q) => n + Math.max(0, half + q[1] - Math.abs(z - q[0])), 0), c = near * 6 + cost(z); if (!best || c < best[0]) best = [c, z]; } used[k].push([best[1], half]); return best[1]; };
   const barrel = m => { const back = z0 - 0.05, tip = m[2] + 0.3, l = Math.max(0.24, Math.min(0.5, (back - tip) * 0.6)), z = back - tip > 0.3 ? (back + tip) / 2 : tip + 0.1; return [z, l, Math.max(...[-0.45, 0, 0.45].map(e => at.radius(m[0], m[1], z + e * l)))]; };
-  let side = -1; for (const [kind, name] of look.parts) {
-    if (kind === 'b') for (const m of b.muzzles.length > 2 ? [[0, b.muzzles.reduce((n, q) => n + q[1], 0) / b.muzzles.length, b.muzzles[0][2]]] : b.muzzles) MUZZLE[name](b, [m[0], m[1], m[2] + 0.02], Math.min(0.3, at.radius(m[0], m[1], m[2] + 0.12)), g);
-    else if (kind === 'c') { const m = b.muzzles[0], [z, l, r] = barrel(m); BARREL[name](b, b.muzzles.length === 2 ? 0 : m[0], m[1], z, l, Math.min(0.3, b.muzzles.length === 2 ? r + Math.abs(m[0]) : r), g); }
-    else if (kind === 'd') { const z = free('t', 0.13, z => at.top(0, z, 9, 0.15) - Math.min(0.3, mid)); TOP[name](b, z, at.top(0, z, 9, 0.15) - 0.006, g); }
-    else for (const s of kind === 'F' ? [-1, 1] : [side = -side]) { const z = free(s < 0 ? 'l' : 'r', 0.16, z => Math.abs(at.side(s, mid, z, 0.12))); SIDE[name](b, s, at.side(s, mid, z, 0.12) - s * 0.012, mid, z, g); }
+  let side = -1; for (const [kind, put] of parts) {
+    if (kind === 'b') for (const m of b.muzzles.length > 2 ? [[0, b.muzzles.reduce((n, q) => n + q[1], 0) / b.muzzles.length, b.muzzles[0][2]]] : b.muzzles) put([m[0], m[1], m[2] + 0.02], Math.min(0.3, at.radius(m[0], m[1], m[2] + 0.12)));
+    else if (kind === 'c') { const m = b.muzzles[0], [z, l, r] = barrel(m); put(b.muzzles.length === 2 ? 0 : m[0], m[1], z, l, Math.min(0.3, b.muzzles.length === 2 ? r + Math.abs(m[0]) : r)); }
+    else if (kind === 'd') { const z = free('t', 0.13, z => at.top(0, z, 9, 0.15) - Math.min(0.3, mid)); put(z, at.top(0, z, 9, 0.15) - 0.006); }
+    else for (const s of kind === 'F' ? [-1, 1] : [side = -side]) { const z = free(s < 0 ? 'l' : 'r', 0.16, z => Math.abs(at.side(s, mid, z, 0.12))); put(s, at.side(s, mid, z, 0.12) - s * 0.012, mid, z); }
   }
   return b;
 }
