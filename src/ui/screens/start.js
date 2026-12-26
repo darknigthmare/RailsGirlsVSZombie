@@ -8,7 +8,7 @@ import { meta } from '../meta.js';
 import { bible } from '../../sim/core.js';
 import { bundle, copies, copy, drop, open, putRun, runOk, works } from '../../meta/vault.js';
 import { VERSION } from '../../meta/profile.js';
-import { VERSION as JOURNAL } from '../journal.js';
+import { READS as JOURNAL } from '../journal.js';
 import { COMMANDS, MENU } from '../commands.js';
 import { defaults, restore } from '../settings.js';
 

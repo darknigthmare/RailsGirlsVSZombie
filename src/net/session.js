@@ -10,7 +10,9 @@ import { inputOf } from './frames.js';
 import { digest } from './digest.js';
 import { cleanConfig, cleanGear, cleanJournal } from './config.js';
 import { EXACT, mathPrint } from './exact.js';
+import { RULE } from '../sim/bosses/coop.js';
 import { rulesPrint } from './version.js';
+import { cleanLook } from './look.js';
 
 // Le dernier message doit partir avant la fermeture.
 const shut = l => { if (l) { l.onclose = null; setTimeout(() => l.close(), 300); } };
@@ -22,19 +24,19 @@ const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), epoch = v 
 const FORM = {
   hello: { rules: v => typeof v === 'string' && /^[\w.-]{1,60}$/.test(v), math: v => hex(v, 8), gear: plain }, refuse: { why: v => ['rules', 'full', 'bad'].includes(v) },
   setup: { epoch, parts: v => int(v, 1, 600), exact: v => typeof v === 'boolean', hash: v => hex(v, 16), paused: v => typeof v === 'boolean', ready: v => Array.isArray(v) && v.length === 2 && v.every(x => [null, 'day', 'judge'].includes(x)) },
-  part: { epoch, i: v => int(v, 0, 599), text: v => typeof v === 'string' && v.length <= PART }, synced: { epoch, hash: v => hex(v, 16) }, go: { epoch }, hash: { epoch, tick: v => int(v, 0, 1e8), h: v => hex(v, 16) }, resync: { epoch }, ping: { n: v => int(v, 0, 1e9) }, pong: { n: v => int(v, 0, 1e9) }, bye: {}
+  part: { epoch, i: v => int(v, 0, 599), text: v => typeof v === 'string' && v.length <= PART }, look: { epoch, look: plain }, synced: { epoch, hash: v => hex(v, 16) }, go: { epoch }, hash: { epoch, tick: v => int(v, 0, 1e8), h: v => hex(v, 16) }, resync: { epoch }, ping: { n: v => int(v, 0, 1e9) }, pong: { n: v => int(v, 0, 1e9) }, bye: {}
 };
 export const validTell = m => { if (!plain(m) || typeof m.t !== 'string' || !Object.hasOwn(FORM, m.t)) return false; const f = FORM[m.t], keys = Object.keys(m); return keys.length === Object.keys(f).length + 1 && Object.entries(f).every(([k, ok]) => Object.hasOwn(m, k) && ok(m[k])); };
 const NATIVE = Object.fromEntries(Object.keys(EXACT).map(k => [k, Math[k]]));
 
 export class Session {
   // on : { start(game, session), state(nom, détail), act(seat, nom, args, résultat), day(), end(), say(seat, n), pause(seat), refused(why) }
-  constructor({ host, gear, config = {}, sample = () => ({}), now = () => performance.now(), on = {}, lost = LOST, wait = () => new Promise(r => setTimeout(r, 0)) }) {
-    Object.assign(this, { host, seat: host ? 0 : 1, gear: cleanGear(gear), wish: config, sample, now, on, wait, lost, state: 'idle', epoch: 0, game: null, journal: null, lock: null, paused: false, ready: [null, null], acc: 0, stalled: 0, rtt: null, auto: true, bad: 0, resyncs: 0, sums: new Map(), other: new Map(), idle: 0 });
+  constructor({ host, gear, config = {}, sample = () => ({}), look = () => null, now = () => performance.now(), on = {}, lost = LOST, wait = () => new Promise(r => setTimeout(r, 0)) }) {
+    Object.assign(this, { host, seat: host ? 0 : 1, gear: cleanGear(gear), wish: config, sample, look, now, on, wait, lost, state: 'idle', epoch: 0, game: null, journal: null, lock: null, paused: false, ready: [null, null], acc: 0, stalled: 0, rtt: null, auto: true, bad: 0, resyncs: 0, theirs: null, sums: new Map(), other: new Map(), idle: 0 });
   }
   set(state, detail) { if (this.state === state) return; this.state = state; this.on.state?.(state, detail); }
   attach(link) {
-    this.link?.close?.(); this.link = link; this.bad = 0; this.lock = null; this.pinged = null; this.set('hello'); link.onpacket = d => { if (this.link === link) this.packet(d); }; link.ontell = m => { if (this.link === link) this.tellIn(m); }; link.onclose = () => { if (this.link === link) this.drop(); };
+    this.link?.close?.(); this.link = link; this.bad = 0; this.theirs = null; this.shown = 0; this.lock = null; this.pinged = null; this.set('hello'); link.onpacket = d => { if (this.link === link) this.packet(d); }; link.ontell = m => { if (this.link === link) this.tellIn(m); }; link.onclose = () => { if (this.link === link) this.drop(); };
     this.tell({ t: 'hello', rules: rulesPrint(), math: mathPrint(NATIVE), gear: this.gear });
   }
   tell(m) { try { this.link?.tell(m); } catch { this.drop(); } }
@@ -48,7 +50,7 @@ export class Session {
   tellIn(m) { if (!validTell(m)) return this.reject(); this['in_' + m.t](m); }
   in_hello(m) {
     if (m.rules !== rulesPrint()) { if (this.host) this.tell({ t: 'refuse', why: 'rules' }); return this.refuse('rules'); } if (!this.host) return;
-    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else { this.exactFor(m.math); this.paused = running(this.game); } this.sync();
+    if (!this.game) { const c = cleanConfig({ ...this.wish, ...this.gear, second: m.gear, duties: RULE }); this.exactFor(m.math); this.take(new Siege(structuredClone(c)), new Journal(c)); } else { this.exactFor(m.math); this.paused = running(this.game); } this.sync();
   }
   exactFor(math) { const need = math !== mathPrint(NATIVE); if (need && !this.exact) { Object.assign(Math, EXACT); this.exact = true; } }
   refuse(why) { this.set('refused', why); this.on.refused?.(why); shut(this.link); this.link = null; this.lock = null; this.native(); } in_refuse(m) { this.refuse(m.why); }
@@ -59,7 +61,7 @@ export class Session {
   take(game, journal) { this.game = game; this.journal = journal; game.viewer = this.seat; this.paused = false; this.ready = [null, null]; this.view = this.host ? game : seatView(game); }
 
   // Nouvelle partie avec la même équipe, sans refaire les codes.
-  renew(config) { if (!this.host || !this.link) return; const c = cleanConfig(config); this.resyncs = 0; this.take(new Siege(structuredClone(c)), new Journal(c)); this.sync(); }
+  renew(config) { if (!this.host || !this.link) return; const c = cleanConfig({ ...config, duties: RULE }); this.resyncs = 0; this.take(new Siege(structuredClone(c)), new Journal(c)); this.sync(); }
 
   // --- Synchronisation -------------------------------------------------------------------
   sync() {
@@ -76,7 +78,10 @@ export class Session {
   fail(why) { this.tell({ t: 'refuse', why }); this.refuse(why); }
   in_synced(m) { if (!this.host || m.epoch !== this.epoch || this.state !== 'sync') return; if (m.hash !== digest(this.game)) return this.fail('rules'); this.tell({ t: 'go', epoch: m.epoch }); this.go(); }
   in_go(m) { if (this.host || m.epoch !== this.epoch || this.state !== 'sync' || !this.game) return; this.go(); }
-  go() { this.lock = new Lockstep({ epoch: this.epoch, delay: this.lag ?? (this.rtt === null ? DELAY.start : Math.ceil(this.rtt / 2 / (STEP * 1000)) + 2), apply: (tick, a, b) => this.play(tick, a, b) }); this.acc = 0; this.stalled = 0; this.set('play'); this.on.start?.(this.view, this); }
+  go() { this.lock = new Lockstep({ epoch: this.epoch, delay: this.lag ?? (this.rtt === null ? DELAY.start : Math.ceil(this.rtt / 2 / (STEP * 1000)) + 2), apply: (tick, a, b) => this.play(tick, a, b) }); this.acc = 0; this.stalled = 0; this.set('play'); this.show(); this.on.start?.(this.view, this); }
+  // Apparence de l'autre pilote : une image, jamais lue par la partie ni notée au journal. Une seule annonce par synchronisation ; une annonce fausse laisse l'héroïne d'origine.
+  show() { const o = this.look(this.view.hero); if (o) this.tell({ t: 'look', epoch: this.epoch, look: o }); }
+  in_look(m) { if (m.epoch !== this.epoch) return; const g = this.game, hero = g && (this.host ? g.second : g.lead ?? g)?.hero, look = this.shown !== m.epoch && hero ? cleanLook(m.look, hero) : null; if (!look) return this.reject(); this.shown = m.epoch; if (JSON.stringify(look) !== JSON.stringify(this.theirs)) this.theirs = look; }
   in_hash(m) { if (m.epoch !== this.epoch || !this.lock) return; const mine = this.sums.get(m.tick); if (mine === undefined) { if (this.other.size < 50) this.other.set(m.tick, m.h); return; } this.sums.delete(m.tick); if (mine !== m.h) this.apart(); }
   // Les deux états diffèrent : l'hôtesse renvoie son journal. L'invitée ne fait que le demander.
   apart() { this.resyncs++; this.lock = null; if (this.resyncs > 5) return this.fail('rules'); this.on.state?.('apart'); if (this.host) this.sync(); else { this.set('sync'); this.tell({ t: 'resync', epoch: this.epoch }); } }

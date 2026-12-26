@@ -11,12 +11,14 @@ import { FESTIVALS } from '../../meta/economy.js';
 import { CAST, room, ROOMS } from '../../data/elysium/index.js';
 import { PLAN, roomAt } from './plans.js';
 import { ageOf } from './growth.js';
+import { FETES } from './fetes.js';
 import { settle } from './pins.js';
 import { L } from '../text.js';
 import { murmur } from '../said.js';
 
 export const hubs = { now: null };
-const FETED = new Set(['Q01', 'Q15', 'Q17', 'Q35']);
+// La musique du festival joue partout où son décor est posé.
+const FETED = new Set(Object.keys(FETES.FEST01));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export class Hub {
   constructor(app, onExit) { this.app = app; this.p = app.profile; this.onExit = onExit; this.stack = []; this.cards = { ...VIEWS, ...SERVICES }; this.held = {}; }
@@ -53,7 +55,7 @@ export class Hub {
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
   voice(name, text) { murmur(this.app, name, text); }
-  // Festival en cours : sa musique remplace celle des pièces décorées et de la vue d'ensemble ; les autres salles gardent la leur.
+  // Festival en cours : sa musique remplace celle des onze pièces décorées et de la vue d'ensemble ; les autres salles gardent la leur.
   sound(id) { this.place = id ?? null; const fete = life.book(this.p).festival; this.app.sound?.scene?.(fete && (!id || FETED.has(id)) ? fete : id ?? 'hub'); }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 

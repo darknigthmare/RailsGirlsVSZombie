@@ -162,7 +162,7 @@ Trois variantes chacune (puissance, contrôle, soutien), une seule par partie. I
 
 ## Duos
 
-Débloqués à l'affinité A3 des deux pilotes, ou par une mission dédiée pour qui ignore l'affinité. Une utilisation par partie.
+Débloqués à l'affinité A3 des deux pilotes, ou par une mission dédiée pour qui ignore l'affinité : celle de l'une ou de l'autre, gagnée avec les deux à bord. Une utilisation par partie. L'écran d'équipement montre ce qu'il manque. Un duo ouvert le reste ; Sandbox, Laboratoire et défis les ouvrent tous ([D190](17-decisions.md)).
 
 | ID | Duo | Attaque | Effet |
 |---|---|---|---|

@@ -20,7 +20,8 @@ import { Contact } from './shade.js';
 import { Mirror } from '../decor/mirror.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), m4 = new T.Matrix4(), FAR = 400;
-const FIRST = ['Q01', 'Q05', 'Q15', 'Q17', 'Q28', 'Q04', 'Q02', 'Q13'], SPARE = 'Q01 Q15 Q13 Q17 Q15 Q33 Q28 Q14 Q30 Q35 Q08 Q15 Q11 Q24 Q27 Q32 Q16 Q31 Q35 Q01 Q30 Q33 Q02 Q30 Q18 Q04'.split(' ');
+const STRUNG = 'Q01 Q05 Q13 Q14 Q15 Q17 Q18 Q20 Q24 Q28 Q30 Q31 Q33 Q35'.split(' ');   // salles où l'on passe : guirlandes d'ampoules pendant un festival
+const FIRST = ['Q01', 'Q05', 'Q15', 'Q17', 'Q28', 'Q04', 'Q02', 'Q13'], SPARE = 'Q01 Q15 Q21 Q17 Q23 Q33 Q28 Q14 Q30 Q27 Q24 Q22 Q21 Q29 Q20 Q26 Q34 Q23 Q15 Q13 Q19 Q25 Q08 Q15 Q11 Q27 Q32 Q16 Q31 Q35 Q01 Q30 Q33 Q24 Q22 Q02 Q30 Q18 Q04 Q29'.split(' ');
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', ORIGIN = v => ({ x: v.plan.x, y: v.plan.y });
 
 export class Depot {
@@ -64,12 +65,12 @@ export class Depot {
   // Distribue les places de chaque salle : héroïnes d'abord, puis habitants, puis civils.
   seat(all) {
     const taken = {}, take = (id, want) => {
-      const v = this.rooms[id]; if (!v?.ready) return null; const s = v.spots, set = taken[id] ??= new Set(); let i = want ? s.findIndex((q, j) => q.pose === want && !set.has(j)) : -1;
+      const v = this.rooms[id]; if (!v?.ready) return null; const s = v.spots, set = taken[id] ??= new Set(); let i = want ? s.findIndex((q, j) => q.pose === want && !set.has(j)) : -1; if (i < 0) i = s.findIndex((q, j) => q.star > 1 && !set.has(j)); if (i < 0) i = s.findIndex((q, j) => q.star && !set.has(j));
       if (i < 0) i = s.findIndex((_, j) => !set.has(j)); if (i < 0) return null; set.add(i); return s[i];
     };
     const put = (name, id, pose) => { const s = take(id, pose), old = this.actors.get(name); if (!s) { if (old) { old.spot = null; old.fig.mesh.visible = false; } return; } const a = this.figure(name); if (a.room === id && a.spot === s && !all) return; a.room = id; a.spot = s; a.fig.mesh.visible = true; a.fig.place(ORIGIN(this.rooms[id]), s, this.rooms[id].lights, id); };
     for (const h of this.guests.heroes) put(h.name, h.room, h.pose); for (const p of this.guests.people) put(p.name, p.at);
-    const spare = SPARE.filter(id => this.rooms[id].isOpen), n = spare.length ? Math.min(this.quality ? 34 : 18, Math.round(this.guests.crowd / 9)) : 0, keep = new Set();
+    const spare = SPARE.filter(id => this.rooms[id].isOpen), n = spare.length ? Math.min(this.quality ? 40 : 18, Math.round(this.guests.crowd / 9)) : 0, keep = new Set();
     for (let i = 0; i < n; i++) { const name = 'civil' + (i * 7 + this.slot * 13) % 100; keep.add(name); put(name, spare[i % spare.length]); } for (const k of [...this.actors.keys()]) if (k.startsWith('civil') && !keep.has(k)) this.drop(k);
   }
 
@@ -77,8 +78,8 @@ export class Depot {
   festival(colors) {
     if (this.lights) { this.lights.removeFromParent(); this.lights.geometry.dispose(); this.lights.material.dispose(); this.lights.dispose(); this.lights = null; } if (!colors) return; const at = [], hue = colors.map(c => new T.Color(c).multiplyScalar(1.9));
     const string = (x0, x1, y, z, n, sag) => { for (let i = 0; i <= n; i++) { const u = i / n; at.push([x0 + (x1 - x0) * u, y - sag * Math.abs(Math.sin(u * Math.PI * 3)), z]); } };
-    for (const id of ['Q01', 'Q15', 'Q17', 'Q24', 'Q28', 'Q30', 'Q33', 'Q35']) { const p = PLAN[id]; if (!this.rooms[id].isOpen) continue; string(p.left + 0.1, p.right - 0.1, p.y + 3.3, 2.7, Math.round(p.w * 3), 0.42); string(p.left + 0.1, p.right - 0.1, p.y + 3.35, -0.6, Math.round(p.w * 2.4), 0.3); } string(-22, 22, H + 3.2, 2.9, 110, 0.7);
-    const g = new T.SphereGeometry(0.055, 8, 6), m = this.lights = new T.InstancedMesh(g, new T.MeshBasicMaterial(), at.length), q = new T.Matrix4(); at.forEach((p, i) => { m.setMatrixAt(i, q.makeTranslation(...p)); m.setColorAt(i, hue[i % hue.length]); }); m.frustumCulled = false; m.visible = !this.away; this.scene.add(m);
+    for (const id of STRUNG) { const p = PLAN[id]; if (!this.rooms[id].isOpen) continue; string(p.left + 0.1, p.right - 0.1, p.y + 3.3, 2.7, Math.round(p.w * 3), 0.42); string(p.left + 0.1, p.right - 0.1, p.y + 3.35, -0.6, Math.round(p.w * 2.4), 0.3); } string(-22, 22, H + 3.2, 2.9, 110, 0.7);
+    const g = new T.SphereGeometry(0.055, 7, 5), m = this.lights = new T.InstancedMesh(g, new T.MeshBasicMaterial(), at.length), q = new T.Matrix4(); at.forEach((p, i) => { m.setMatrixAt(i, q.makeTranslation(...p)); m.setColorAt(i, hue[i % hue.length]); }); m.frustumCulled = false; m.visible = !this.away; this.scene.add(m);
   }
 
   // --- Caméra ---------------------------------------------------------------------------------------------
@@ -126,12 +127,14 @@ export class Depot {
     if (where) for (const a of this.actors.values()) if (cast.includes(a.name) || (a.room === where && a.spot && Math.abs(a.spot.x - free) < 1.6 && a.spot.z > 0.2)) a.fig.mesh.visible = false;
     cast.forEach((name, i) => {
       const off = i - (n - 1) / 2, spot = { x: free + off * gap, y: 0, z: 1.75 - (n > 2 && !off ? 0.35 : 0), ry: n > 1 ? -Math.sign(off) * 0.42 : 0.12, pose: 'stand' }, one = { name, spot, pilot: this.real(name) };
-      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry + Math.PI; } else { one.fig = new Figure(name, this.lookFor(name), v.lights); one.fig.place(ORIGIN(v), spot, v.lights); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
+      if (one.pilot) { one.pilot.root.position.set(v.plan.x + spot.x, v.plan.y, spot.z); one.pilot.root.rotation.y = spot.ry + Math.PI; } else { const lit = this.portraitLight(v, free); one.fig = new Figure(name, this.lookFor(name), lit, true); one.fig.place(ORIGIN(v), spot, lit); this.scene.add(one.fig.mesh); } this.scenery.cast.push(one);
     });
     const px = v.plan.x + free, h = Math.max(n > 2 ? 2.1 : n > 1 ? 1.8 : 1.5, (n > 2 ? 1.9 : n > 1 ? 1.55 : 0.8) / this.camera.aspect), top = Math.max(...cast.map(c => this.lookFor(c).height ?? 1.7)); this.aim = { x: px, y: v.plan.y + top - h * 0.36, h, z: 1.75 }; this.cam = { ...this.aim, h: h * 1.35, y: this.aim.y + 0.1 };
     const tint = new T.Color(...(v.lamps[0]?.color ?? [1, 0.9, 0.8])).lerp(new T.Color(1, 0.93, 0.88), 0.55); this.key.color.copy(tint); this.fill.color.copy(tint); this.back.color.set(CAST[cast[0]]?.home.accent ?? '#ffb0d0').lerp(new T.Color(1, 0.8, 0.9), 0.3);
     this.key.position.set(px - 1.5, v.plan.y + 2.9, 4.6); this.key.target.position.set(px, v.plan.y + 1.2, 1.7); this.back.position.set(px + 1.6, v.plan.y + 2.6, -0.6); this.back.target.position.set(px, v.plan.y + 1.35, 1.7); this.key.intensity = 11; this.back.intensity = 13; this.fill.intensity = 0.42;
   }
+  // Une lampe douce devant les visages, à la place de la plus faible de la salle : elle ne touche que les figurines du tête-à-tête.
+  portraitLight(v, x) { const { uL, uLC } = v.lights, c = new T.Color(...(v.lamps[0]?.color ?? [1, 0.9, 0.8])).lerp(new T.Color(1, 0.9, 0.8), 0.55); return { ...v.lights, uL: { value: [uL.value[0], uL.value[1], new T.Vector4(x - 1.7, 2.5, 3.2, 2.1)] }, uLC: { value: [uLC.value[0], uLC.value[1], c] } }; }
   // Une place dégagée, vers l'avant, loin des murs.
   front(v, n) { const w = v.plan.w / 2 - 0.7 - n * 0.4, s = v.spots.filter(q => q.pose === 'stand' && Math.abs(q.x) < w).sort((a, b) => b.z - a.z)[0]; return s?.x ?? 0; }
   // La vraie pilote quand le module sait la construire ; sinon null, et la figurine prend sa place.
@@ -195,7 +198,7 @@ export class Depot {
   develop() { const name = this.waiting.shift(); if (!name) return; const old = `${EMPTY}#${encodeURIComponent(name)}`, url = this.shoot(name); for (const i of document.querySelectorAll('#ely img')) if (i.getAttribute('src') === old) i.src = url; }
   shoot(name, px = 144) {
     if (this.faces.has(name)) return this.faces.get(name); const r = this.app.renderer, sc = new T.Scene(), L = lightSet(), accent = CAST[name]?.home.accent ?? '#8fb0d0'; L.uL.value[0].set(-0.9, 2.3, 1.5, 0.95); L.uLC.value[0].setRGB(1, 0.9, 0.82); L.uL.value[1].set(1.2, 1.9, -0.8, 1.3); L.uLC.value[1].set(accent); L.uAmb.value.setRGB(0.07, 0.06, 0.07); L.uWall.value.setRGB(0.4, 0.3, 0.36);
-    const f = new Figure(name, this.lookFor(name), L); f.place({ x: 0, y: 0 }, { x: 0, y: 0, z: 0, ry: 0.32, pose: 'stand' }, L); f.update(0.1, 2, -0.3); sc.background = new T.Color(accent).multiplyScalar(0.12); sc.add(f.mesh);
+    const f = new Figure(name, this.lookFor(name), L, true); f.place({ x: 0, y: 0 }, { x: 0, y: 0, z: 0, ry: 0.32, pose: 'stand' }, L); f.update(0.1, 2, -0.3); sc.background = new T.Color(accent).multiplyScalar(0.12); sc.add(f.mesh);
     const cam = new T.PerspectiveCamera(20, 1, 0.1, 10), y = 1.52 * f.scale; cam.position.set(0, y + 0.02, 1.32 * f.scale); cam.lookAt(0, y, 0); const rt = new T.WebGLRenderTarget(px, px, { samples: 4 }), old = r.getRenderTarget(), buf = new Uint8Array(px * px * 4);
     r.setRenderTarget(rt); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(rt, 0, 0, px, px, buf); r.setRenderTarget(old); rt.dispose(); f.dispose();
     const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cv.height = px; const im = g.createImageData(px, px), curve = v => 255 * Math.pow(Math.min(1, v / 255 * 1.25), 1 / 2.2);

@@ -36,6 +36,8 @@ const look = tables('10').find(t => t.head[1] === 'Standard'); for (const r of l
 const weapons = map(rows('05', 'W'), r => { const [power, rate, control] = r[2].split('/').map(Number); return { name: r[1], family: head(r.section), power, rate, control, text: r[3], evolutions: r.slice(4, 7).map((e, i) => ({ id: `${r[0]}-E0${i + 1}`, ...split(e) })) }; });
 // Armes alternatives : leur famille, leur arme parente et leur histoire viennent du second tableau de la section.
 for (const r of tables('05').find(t => t.head[2] === 'Descend de').rows) { const [mission] = r[4].split(' '); Object.assign(weapons[r[1]], { family: r[3], base: r[2], alt: true, hero: r[0], mission, affinity: Number(r[5].slice(1)) }); }
+// Conseil de jeu d'une arme qui se joue autrement.
+for (const [tip, ids] of tables('05').find(t => t.head[0] === 'Conseil').rows) for (const id of ids.split(', ')) weapons[id].tip = tip;
 const platforms = map(rows('05', 'T'), r => ({ name: r[1], stats: r[2].split('/').map(Number), speed: num(r[3]), text: r[4], drawback: r[5] }));
 const infected = map(rows('06', 'Z'), r => ({ name: r[1], family: r.section.split(' — ')[1], hp: num(r[2]), speed: num(r[3]), cost: num(r[4]), text: r[5], counter: r[6] }));
 const costumes = {}, events = {}, hair = {};

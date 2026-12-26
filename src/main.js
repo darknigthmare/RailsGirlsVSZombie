@@ -98,7 +98,7 @@ class App {
   resetOptions(keys) { const base = defaults(false, touch); for (const k of keys) { const [a, b] = k.split('.'); this.option(k, structuredClone(b ? base[a][b] : base[a])); } }
   save() { write(STORE, JSON.stringify(options)); }
   dress(hero = this.config?.hero ?? options.hero) { wear(this.pilot, hero, lookOf(this, hero), options); }
-  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); const p = o.platform ?? options.platform; for (const [k, list] of [['swap', ['T005']], ['dash', ['T012', 'T016']]]) document.querySelector(`[data-do=${k}]`).hidden = !list.includes(p); }
+  arm(o) { const w = o.weapon ?? options.weapon, own = this.profile.data.weapons[w]; this.turret.platform?.(o.platform ?? options.platform); this.turret.weapon(w, { evolution: o.evolution, paint: own?.paint }); this.turret.secondaries?.(o.secondaries ?? []); }
 
   // --- Déroulement ----------------------------------------------------------------------
   setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; const tap = m === 'fight' && (touch || this.controls.device === 'touch'); document.querySelector('#touch').classList.toggle('on', tap); document.body.classList.toggle('touching', tap); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
@@ -136,14 +136,14 @@ class App {
   finish() { if (this.game.settled) return this.gains; this.game.settled = true; write(RUN, null); this.savedRun = undefined; try { this.game.assisted = assisted(options); this.gains = (meta('campaign').settle ?? ((p, g) => p.finish(g)))(this.profile, this.game) ?? {}; } catch (e) { console.error(e); this.gains = {}; } return this.gains; }
 
   // --- Reprise ----------------------------------------------------------------------------
-  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { write(RUN, null); this.savedRun = undefined; this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
+  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start({ quality: this.quality }); this.ui.close(); await progress(5, t('load.replay'));
     try {
       const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
-    } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
+    } catch (e) { console.warn('reprise', e); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.kept'), 'bad'); return false; }
   }
 
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }

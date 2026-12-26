@@ -3,7 +3,7 @@
 //   'fire' porte en plus : band (W101, bande de couleur), charging + inhale (W108 aspire), power (force du coup), beat (W111 sur le temps), heals (W109, uid du générateur), streak (W110).
 import { norm } from '../core.js';
 import { BPM } from '../cards/tools.js';
-import { FIRE, cone, lob, ray, send, shown } from './fire.js';
+import { FIRE, carry, cone, fade, lob, ray, send, shown } from './fire.js';
 import { aimPoint, along, blast, breakPlate, chain, closest, interceptAt, lay, later, mem, middle, muzzle, near, stagger, towards, turn } from './tools.js';
 
 const src = shot => shot.source ?? 'main', main = shot => src(shot) === 'main', part = (w, k) => ({ ...w, damage: w.damage * k });
@@ -59,7 +59,7 @@ export const ALT_FIRE = {
     const r = send(s, aim, w, shot, { blast: 0, count: 0, rest: 0, onEnd: () => {}, step(s, p, dt) {
       if (p.rest > 0 && (p.rest -= dt) <= 0) { p.struck = []; alt(s, 'relaunch', w, { ...point(p), to: p.goal?.hp > 0 ? middle(p.goal) : undefined }); }
       // Face à un boss, l'essaim ne pique que ce qu'on lui a montré : ni otage, ni passant. Gâchette relâchée, il attend.
-      if (p.sworn && s.phase === 'boss' && !(p.rest > 0)) { const free = p.source === 'main', calm = free && !s.gun.pulled; if (free && s.aimPoint?.foe && s.aimPoint.foe !== p.goal) { p.goal = s.aimPoint.foe; p.mark = null; } p.struck = s.foes.filter(f => calm || f !== p.goal); }
+      if ((p.sworn || p.source === 'main') && s.phase === 'boss' && !(p.rest > 0)) { const free = p.source === 'main', calm = free && !s.gun.pulled; if (free && s.aimPoint?.foe && s.aimPoint.foe !== p.goal) { p.goal = s.aimPoint.foe; p.mark = null; } p.struck = s.foes.filter(f => calm || f !== p.goal); }
       const free = p.source === 'main' ? s.aimPoint : null, to = p.mark && p.goal?.hp > 0 && !p.mark.off ? s.local(p.goal, p.mark.x, p.mark.y, p.mark.z) : p.goal?.hp > 0 && !p.goal.untouchable ? middle(p.goal) : free; if (!(p.goal?.hp > 0)) { p.goal = closest(near(s, free?.x ?? p.x, free?.z ?? p.z, 4), p.x, p.z); p.mark = null; }
       if (to && !(p.rest > 0.12)) head(p, to, Math.min(1, w.homing * dt)); if (p.y < 0.35) p.vy = Math.abs(p.vy) + 1;
     }, onHit(s, p, f, h) {
@@ -156,12 +156,12 @@ export const ALT_FIRE = {
   },
   // W115 : le nuage file, puis s'attarde sur le point visé et mord plusieurs fois.
   cloud(s, aim, w, shot) {
-    const from = muzzle(s, shot), a = anchor(s, aim, 45), far = Math.hypot(a.x - from.x, a.z - from.z), most = s.phase === 'boss' || s.grand ? 90 : w.range, L = Math.min(far, most), d = towards(from, { ...a, y: from.y }), bit = new Map(), damage = w.damage * (shot.power ?? 1) * w.share; let next = 0.12, prop = false;
+    const from = muzzle(s, shot), a = anchor(s, aim, 45), far = Math.hypot(a.x - from.x, a.z - from.z), most = s.phase === 'boss' || s.grand ? 90 : carry(s, w.range), L = Math.min(far, most), soft = fade(s, w.range + w.cloudR, L), d = towards(from, { ...a, y: from.y }), bit = new Map(), damage = w.damage * (shot.power ?? 1) * w.share * soft; let next = 0.12, prop = false;
     const y = s.grand ? a.y : 0.9; lay(s, { kind: 'sandstorm', x: from.x + d.x * 2, z: from.z + d.z * 2, r: w.cloudR, life: w.life, slow: w.mire, step(s, o) {
       const k = 1 - Math.exp(-6 * o.t); o.x = from.x + d.x * L * k; o.z = from.z + d.z * L * k; if (w.mirage) interceptAt(s, o.x, 1.2, o.z, o.r + 0.8); if (o.t < next) return; next += 0.17; if (k > 0.8) s.grand?.burst(o.x, o.z, o.r, damage, 0.5, src(shot));
       if (!prop && k > 0.7) { prop = true; for (const q of [...s.props]) if (Math.hypot(q.x - o.x, q.z - o.z) < o.r + q.r) s.hitProp(q, w.damage * (shot.power ?? 1)); if (a.prop && s.props.includes(a.prop) && Math.hypot(a.prop.x - o.x, a.prop.z - o.z) >= o.r + a.prop.r) s.hitProp(a.prop, w.damage * (shot.power ?? 1)); }
       for (const f of near(s, o.x, o.z, o.r)) { const n = bit.get(f) ?? 0; if (n >= w.bites || (f.y ?? 0) > 3.2 && !s.grand) continue; if (!n && !bit.size) scored(s, shot); bit.set(f, n + 1); const held = f === a.foe; s.damage(f, held ? a.zone : 'torso', 1, held ? { ...middle(f), y: a.y } : middle(f), d, far, { damage, source: src(shot), element: w.element, part: held ? a.part : null, area: true, weapon: w });
-        s.push(f, d.x * w.shove, d.z * w.shove); if (n === 0) alt(s, 'buffet', w, middle(f)); if (w.blinds && !f.boss && !(f.dazzled > 0)) { f.dazzled = 3; f.blind = 1.2; } }
+        if (soft === 1) s.push(f, d.x * w.shove, d.z * w.shove); if (n === 0) alt(s, 'buffet', w, middle(f)); if (w.blinds && !f.boss && !(f.dazzled > 0)) { f.dazzled = 3; f.blind = 1.2; } }
     } }, 12); return { end: { x: from.x + d.x * L, y, z: from.z + d.z * L }, hit: false, launched: true };
   },
   // W116 : une seringue par tir ; la fiche compte les doses par espèce.

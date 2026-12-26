@@ -73,7 +73,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 |---|---|---|---|---|---|---|
 | W033 | Grenade Storm | 80/40/65 | Barillet de grenades | Carpet : 3 impacts en ligne | Sticky : colle aux cibles | Dud Recovery : ratés rendus |
 | W034 | Rocket Queen | 90/30/60 | Guidée au réticule | Crown : explosion +40 % | Leash : guidage serré | Royal Mint : triple = +30 crédits |
-| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : évite les générateurs |
+| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : fragments vers les menaces des générateurs |
 | W036 | Meteor Launcher | 95/20/55 | Tir en cloche | Impactor : cratère brûlant | Tidal : attire avant impact | Forecast : trajectoire affichée |
 | W037 | Shock Bomb | 65/45/85 | Impulsion électrique | Overvolt : dégâts sur implants ×2 | Blackout : étourdit 1,5 s | Grounding : protège un générateur 3 s |
 | W038 | Cryo Mortar | 60/35/90 | Zone glacée | Hailstorm : 4 impacts | Glacier : zone +50 % | Permafrost : +4 s |
@@ -169,6 +169,18 @@ Vingt armes de plus, une par héroïne ([D140](17-decisions.md)). Chacune descen
 
 Elles se gagnent par l'histoire de l'héroïne, mission ou affinité, puis servent à toutes ([D141](17-decisions.md)). Elles ne se vendent pas, ne se tirent pas au sort dans les modes à arme imposée et ne comptent pas dans « L'arsenal entier ». Maîtrise, évolutions et peintures fonctionnent comme pour les autres.
 
+## Jouer autrement — *un conseil sur la fiche*
+
+Quelques armes ne se jouent pas comme une mitrailleuse. Leur fiche le dit en une phrase, au choix de l'arme et dans la bibliothèque.
+
+| Conseil | Armes |
+|---|---|
+| Arme courte, pleine force de près : laissez approcher, glissez en face de la menace | W041, W042, W043, W044, W046, W055, W108, W110, W111, W115 |
+| Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer | W023, W059 |
+| Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible | W053, W106 |
+
+**Portée de siège** ([D144](17-decisions.md)) : contre la horde, hors Grand Siège, une arme principale à flammes, à ondes, à nuage ou à arc dont la portée est inférieure à 25 m porte jusqu'à 25 m. Au-delà de sa portée, elle garde la moitié de sa force et ne repousse plus. Les fusils à pompe y gardent au moins 80 % de leur force, avec une gerbe presque deux fois plus serrée. Sans cela, un Cracheur restait hors d'atteinte de tout le rail. Une arme secondaire garde sa portée propre.
+
 ## Skins d'arme — *gagnés, jamais vendus*
 
 Quarante skins, dix familles de quatre. Apparence seule, aucun bonus. Un skin gagné va sur toute arme du catalogue, sauf Project Omega qui change déjà chaque jour ([D142](17-decisions.md)).
@@ -222,7 +234,7 @@ Quarante skins, dix familles de quatre. Apparence seule, aucun bonus. Un skin ga
 
 Un skin d'arme va plus loin qu'une peinture : il change la matière de toute l'arme, y pose une bouche, un canon, un dos et deux flancs, et assortit traceurs, étincelles et douilles. Quarante skins, dix familles de quatre formes : Dragon, Vitrail, Glace, Corail, Orfèvre, Manga, Rouille vivante, Néon, Os, Astrolabe. Il se pose sur les 79 armes du catalogue, évoluées ou non ; W060, qui change de forme chaque jour, et les quatre armes secrètes gardent la leur. Il occupe la place de la peinture, ne donne aucun bonus et ne touche ni la silhouette du tir ni les couleurs de danger (D135, D136).
 
-Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139).
+Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139). Onze d'entre elles ont leur propre corps et leur propre affût, du piano à la locomotive (D174) ; chaque tir se reconnaît sur une image arrêtée (D173).
 
 ---
 
@@ -241,7 +253,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T007 | Hellhound | 65/75/70/30 | 5,5 | Laisse un rail enflammé | Refroidit 15 % moins vite |
 | T008 | Thunder | 75/55/90/65 | 6,5 | Rouler charge une décharge | Vide à l'arrêt |
 | T009 | Frostbite | 60/70/85/65 | 5 | Aura ralentissante de 4 m | Portée courte |
-| T010 | Longshot | 50/65/80/25 | 4 | Portée et zoom +50 % | Un secondaire, champ étroit |
+| T010 | Longshot | 50/65/80/25 | 4 | Portée, vitesse des tirs et zoom +50 %, dispersion −35 %, +15 % de dégâts au-delà de 20 m | Un secondaire, champ étroit |
 | T011 | Avalanche | 35/85/80/30 | 3 | Appui au sol : cadence des lanceurs +40 % | Immobile une fois ancrée |
 | T012 | Valkyrie | 95/45/90/50 | 8 | Saute une coupure de rail | Un secondaire |
 | T013 | Medic Rail | 80/55/75/100 | 6,5 | Répare le générateur voisin de 1 PV/s | Un secondaire |
@@ -251,11 +263,13 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | T017 | Fortress | 20/100/85/75 | 2 | Protège 8 m de rail | Presque fixe |
 | T018 | Cerberus | 45/80/90/40 | 4 | Trois secondaires | Pas de support |
 | T019 | Leviathan | 30/100/95/55 | 3 | Roule sous l'eau, insensible aux zones | Très lente |
-| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées | Fin de campagne, normalisée en défi |
+| T020 | Omega | 80/90/100/80 | 7 | Change de profil entre deux journées, au choix en boutique ou à tour de rôle : Assaut, Rempart, Vitesse, Soutien | Fin de campagne, normalisée en défi |
 
 **Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
 
-**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
+**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours. Un module abîmé s'affiche pendant le combat, un module intact non.
+
+**Secondaires** : une sur les plateformes légères (T003, T004, T010, T012, T013, T016), trois sur T018, deux sur toutes les autres, T006 comprise ([D192](17-decisions.md)).
 
 **Dix postes de pilotage** : selle, harnais, accoudoirs, marchepied, cerceau, pupitre, périscope, cuirasse, exo-bras, holographique. Chaque plateforme a le sien ; il tourne avec la tourelle et se règle à la taille de la pilote. Elle reste debout : la selle est un appui assis-debout (D101). Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
 

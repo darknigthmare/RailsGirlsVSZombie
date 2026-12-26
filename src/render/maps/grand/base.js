@@ -24,7 +24,7 @@ export class GrandDecor extends Decor {
   constructor(ctx, id, { seed = 5, ground = {}, sky = {} } = {}) {
     super(ctx, { seed, ground: { size: 860, puddles: 0.7, ...ground } }); const m = this.m = grandMap(id); this.H = m.H; this.B = m.B; this.id = id; this.form = formOf(id);
     this.sky = { fog: 0.34, fogTop: 30, shadow: 54, eaves: [], ...sky }; this.view = { shop: { pos: [-7.5, 5.4, 7.5], look: [5, -1.5, -15], sway: 1.4 } };
-    this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.form.flank?.(this); this.vista = new Vista(this); this.moving(); this.crowd = new Crowd(this.root); this.contact = null; this.finish();
+    this.skin(); this.rampart(); this.wall(); this.field(); this.far(); this.form.flank?.(this); this.vista = new Vista(this); this.moving(); this.crowd = new Crowd(this.root, { rim: this.sky.rim }); this.contact = null; this.finish();
   }
   // Pièces répétées, version de loin : hors du garde-corps et des consoles, tout se voit à plus de quinze mètres. Ni arêtes usées ni chanfreins ; trois copies ou moins se fondent dans leur zone au lieu de coûter un appel chacune.
   many(fill, places, o) {

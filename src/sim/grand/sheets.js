@@ -7,6 +7,7 @@
 //   depth   profondeur du terrain                  width   demi-largeur du terrain où marche la foule
 //   lifts   'echelle' ou 'monte-charge'            roads   abscisses des voies d'approche au loin
 //   share   part de l'assaut du jour, 1 par défaut : moins là où piliers, maisons et arbres arrêtent les balles
+//   charge  charge en plus de chaque générateur, 0 par défaut : là où l'on court plus qu'on ne tire
 //   fuel    citernes à faire sauter [x, profondeur devant le pied] ; leur aspect est propre à la carte (render/maps/grand/forms.js)
 export const SHEETS = {
   M001: { place: 'Viaduc de l’avenue', kind: 'viaduc', height: 15, slots: 8, gap: 9.5, bend: 0, depth: 220, width: 62, gate: 9.5, lifts: 'echelle', roads: [-44, 0, 44], fuel: [[-22, 26], [37, 32]] },
@@ -17,7 +18,7 @@ export const SHEETS = {
   M006: { place: 'Passerelle du terminal', kind: 'viaduc', height: 20, slots: 8, gap: 9.5, bend: -6, depth: 250, width: 76, gate: 9.5, lifts: 'monte-charge', roads: [-50, 0, 50], fuel: [[-32, 30], [26, 40]] },
   M007: { place: 'Pont ferroviaire', kind: 'viaduc', height: 24, slots: 7, gap: 9.5, bend: 0, wave: [2.5, 1], depth: 200, width: 54, gate: 4.75, lifts: 'echelle', roads: [-26, 26], fuel: [[-18, 28], [22, 36]] },
   M008: { place: 'Mezzanine de la grande gare', kind: 'toit', height: 13, slots: 7, gap: 9.5, bend: -7, depth: 150, width: 46, gate: 4.75, share: 0.7, lifts: 'monte-charge', roads: [-28, 28], fuel: [[-15, 22], [15, 30]] },
-  M009: { place: 'Digue du grand collecteur', kind: 'barrage', height: 13, share: 0.85, slots: 7, gap: 9.5, bend: -8, depth: 160, width: 50, gate: 4.75, lifts: 'echelle', roads: [-24, 24], fuel: [[-18, 24], [18, 34]] },
+  M009: { place: 'Digue du grand collecteur', kind: 'barrage', height: 13, share: 0.75, charge: 0.15, slots: 7, gap: 9.5, bend: -8, depth: 160, width: 50, gate: 4.75, lifts: 'echelle', roads: [-24, 24], fuel: [[-18, 24], [18, 34]] },
   M010: { place: 'Passerelle des colonnes', kind: 'viaduc', height: 21, slots: 8, gap: 9.5, bend: 0, wave: [3, 2], depth: 200, width: 60, gate: -9.5, lifts: 'monte-charge', roads: [-40, 0, 40], fuel: [[-28, 26], [28, 26], [14, 48]] },
   M011: { place: 'Couronne du réacteur', kind: 'barrage', height: 22, slots: 8, gap: 9.5, bend: 14, depth: 200, width: 64, gate: 9.5, lifts: 'monte-charge', roads: [-44, 0, 44], fuel: [[-24, 28], [24, 28]] },
   M012: { place: 'Galerie du laboratoire', kind: 'toit', height: 14, slots: 7, gap: 9.5, bend: -5, depth: 160, width: 50, gate: 4.75, lifts: 'monte-charge', roads: [-30, 30], fuel: [[-20, 24], [20, 24]] },
