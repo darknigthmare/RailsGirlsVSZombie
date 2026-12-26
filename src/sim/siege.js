@@ -27,6 +27,7 @@ export { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, SHAPES, HEROES, rng };
 
 // Corps couché : [distance à la tête en fraction de la taille, zone].
 const LYING = [[0.17, 'torso'], [0.27, 'torso'], [0.37, 'torso'], [0.5, 'leg'], [0.62, 'leg'], [0.76, 'leg']];
+const WALL = { wall: true, kind: 'mur' };
 export class Siege {
   // config : { seed, hero, partner, weapon, evolution, secondaries, platform, armor, superweapon, crisis, map, mode, boss, perks (effets permanents), ...options du mode }
   constructor(config = {}) {
@@ -143,10 +144,10 @@ export class Siege {
   get canBuild() { return this.phase === 'shop' || this.phase === 'construction'; }
   freeSlots() { return this.map.slots.map((_, i) => i).filter(i => !this.gens.some(g => g.slot === i && g.hp > 0)); }
   genPrice(id) { return GENERATORS[id] ? Math.round(GENERATORS[id].price * (1 + Math.max(-0.4, this.sum('shopPrice')))) : null; }
-  build(id, slot = this.freeSlots()[0]) {
+  build(id, slot = this.freeSlots()[0], turn = 0) {
     const price = this.genPrice(id);
-    if (!this.canBuild || !this.rules.build || !price || !this.freeSlots().includes(slot) || !placement(this, id, slot).ok || !this.pay(price)) return false;
-    this.gens = this.gens.filter(g => g.slot !== slot); const gen = this.makeGen(id, slot); this.gens.push(gen); this.fx.run('build', { gen }); this.emit('build', { slot, gen }); return true;
+    if (!this.canBuild || !this.rules.build || !price || !this.freeSlots().includes(slot) || !placement(this, id, slot, turn).ok || !this.pay(price)) return false;
+    this.gens = this.gens.filter(g => g.slot !== slot); const gen = this.makeGen(id, slot); if (turn) Object.assign(gen, { turn: turn % 4, yaw: turn % 4 * Math.PI / 2 }); this.gens.push(gen); this.fx.run('build', { gen }); this.emit('build', { slot, gen }); return true;
   }
   // branch : 'production', 'resistance' ou 'utility'. Renvoient false ou null si l'action est refusée.
   upgradePrice(gen, branch) { return upgradePrice(this, gen, branch); }
@@ -235,7 +236,7 @@ export class Siege {
   // Prop : { id, kind, x, y, z, r, hp, label, on(s, prop) } — on() à la destruction. kind 'chest' se ramasse au tir.
   dress(p) { p.uid ??= this.nextId++; p.max ??= p.hp; p.y ??= 1; return p; }
   addProp(p) { this.props.push(this.dress(p)); this.emit('propIn', { prop: p }); return p; }
-  hitProp(p, value) { if (p.hp <= 0) return; p.hp -= value; this.emit('propHit', { prop: p }); if (p.hp <= 0) { this.props = this.props.filter(o => o !== p); this.emit('prop', { prop: p }); p.on?.(this, p); } }
+  hitProp(p, value) { if (p.wall) return; if (this.phase === 'boss') value *= this.base.duel ?? 1; if (p.hp <= 0) return; p.hp -= value; this.emit('propHit', { prop: p }); if (p.hp <= 0) { this.props = this.props.filter(o => o !== p); this.emit('prop', { prop: p }); p.on?.(this, p); } }
   // Coffre de garde-robe : visible, ramassé d'un tir, ouvert au bilan.
   dropChest(x, z, source) { this.addProp({ id: 'chest', kind: 'chest', x, y: 0.6, z, r: 0.7, hp: 1, label: 'Coffre de garde-robe', on: s => { s.found.push({ kind: 'costume', source, roll: s.lootRandom() }); s.emit('loot', { kind: 'costume', x, z }); } }); }
 
@@ -260,15 +261,19 @@ export class Siege {
       for (const p of f.weak ?? []) if (!p.off) { const k = Math.min(1, Math.max(0, p.y / h - 0.45) / 0.45), w = this.local(f, p.x, p.y + oy * k, p.z + oz * k), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
     }
     this.grand?.trace(o, d, test, ignore); if (this.grand && !best) this.grand.graze(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
+    // Piliers et cuves : seul ce qui est dessiné haut et rond arrête les balles. tall = [rayon, hauteur].
+    for (const w of this.map.obstacles ?? []) if (w.tall && w.r > 0 && !ignore?.includes(WALL)) { const y = w.y ?? 0, t = hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0]); if (t !== null && t > 0.05) test(t, WALL, 'prop'); }
     return best;
   }
+  // Un pilier se dresse-t-il entre l'œil o et le point p ?
+  covered(o, p) { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, l = Math.hypot(x, y, z) || 1, d = { x: x / l, y: y / l, z: z / l }; return (this.map.obstacles ?? []).some(w => { if (!w.tall || !(w.r > 0)) return false; const f = w.y ?? 0, t = hitCapsule(o, d, w.x, f, f + w.tall[1], w.z, w.tall[0]); return t !== null && t < l; }); }
   scatter(d, degrees) { if (!degrees) return d; const a = this.combatRandom() * 6.283, k = Math.tan(degrees * Math.PI / 180) * Math.sqrt(this.combatRandom()), l = Math.hypot(d.x, d.z) || 1, rx = -d.z / l, rz = d.x / l; return norm({ x: d.x + rx * Math.cos(a) * k, y: d.y + Math.sin(a) * k, z: d.z + rz * Math.cos(a) * k }); }
   // Balle instantanée : traverse, ricoche, renvoie le point final pour le rendu.
   hitscan({ o, d }, w = this.base, { damage = w.damage, source = 'main', element = w.element, pierce = 0 } = {}) {
     const struck = [], main = source === 'main', depth = (w.pierce ?? 0) + pierce + (main ? this.sum('pierce') : 0), full = main && this.sum('fullPierce') > 0; let power = 1, end = null, hit = false;
     for (let i = 0; i <= depth; i++) {
       const h = this.trace(o, d, struck); if (!h || h.t > (w.reach ?? 90)) break; struck.push(h.foe); const p = { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t }; end = p;
-      if (h.zone === 'prop') { this.hitProp(h.foe, damage * power); hit = true; break; }
+      if (h.zone === 'prop') { this.hitProp(h.foe, damage * power); hit ||= !h.foe.wall; break; }
       hit = true; this.damage(h.foe, h.zone, power, p, d, h.t, { damage, source, element, part: h.part, weapon: w }); power *= full ? 1 : 0.6;
     }
     if (hit && main && this.sum('ricochet') > this.combatRandom()) { const next = this.foes.filter(f => !struck.includes(f) && Math.hypot(f.x - end.x, f.z - end.z) < 4 + f.r)[0]; if (next) { const p = { x: next.x, y: (next.y ?? 0) + next.h * 0.65, z: next.z }; this.emit('arc', { kind: 'ricochet', a: end, b: p }); this.damage(next, 'torso', power, p, d, 10, { damage, source: 'ricochet', element, weapon: w }); } }

@@ -160,7 +160,10 @@ export function faceMaterial(u, state) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         gLit=0.;vec3 col=uSkin;if(vF.z<.001&&vR.z>.012&&vF.y>.15)col=mix(uSkin,face(vR,uSkin,gLit),smoothstep(.012,.03,vR.z));
         // Pavillon : conque et gouttière de l'hélix dans l'ombre, lobe plus chaud.
-        if(vF.z>.001){float r=vF.z,a=vF.w*6.2832;col*=mix(vec3(1.),vec3(.98,.86,.84),.7);float dk=smoothstep(.62,.30,r)*.75+.8*exp(-pow((r-.72-.05*sin(a*2.))/.07,2.))*smoothstep(-.75,.1,sin(a));col=mix(col,col*uSkin2*.86,clamp(dk,0.,1.));}
+        if(vF.z>.001){float r=vF.z,a=vF.w*6.2832,sa=sin(a),ca=cos(a);vec2 e=vec2(ca,sa)*r;col*=vec3(.99,.90,.88);
+          float hx=exp(-pow((r-.73)/.075,2.))*smoothstep(-.62,.15,sa+.25*ca),an=exp(-pow((length((e-vec2(.02,-.02))*vec2(1.15,.86))-.50)/.07,2.))*smoothstep(-.5,.3,sa-.3*ca);
+          float cq=smoothstep(.40,.16,length((e-vec2(.12,-.16))*vec2(1.2,.95))),tr=smoothstep(.17,.10,length(e-vec2(.47,-.12)));
+          col=mix(col,col*uSkin2*.90,clamp(hx*.85+cq*.95*(1.-tr),0.,1.));col+=an*vec3(.055,.045,.04)+smoothstep(.80,.93,r)*vec3(.03,.02,.018);col*=mix(vec3(1.),vec3(1.05,.93,.92),smoothstep(-.35,-.8,e.y));}
         if(uMark.x>.5&&uMark.x<1.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.-uMark.yz;col=mix(col,vec3(.16,.07,.06),aa(length(mp)-uMark.w));}
         if(uMark.x>1.5&&uMark.x<2.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.;float f=0.;for(int i=0;i<16;i++){vec2 c=vec2(h11(float(i)*3.1)*56.-28.,34.+h11(float(i)*7.7)*13.);f=max(f,aa(length(mp-c)-.42-h11(float(i))*.3));}col=mix(col,col*vec3(.72,.50,.42),f*.8);}
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
@@ -198,8 +201,9 @@ export function hairMaterial(u, state) {
       .replace('#include <opaque_fragment>', `float rimK=.62;${RIM}
         {vec3 t=normalize(vTg);vec3 H=normalize(V+vec3(0.,1.05,.15));float sf=n2(vec2(vQ.z*15.+vH.w*71.,vH.w*13.)),j=.035*sin(vH.w*57.)+.10*(sf-.5);float th=dot(t,H)+j;float sp=sqrt(max(0.,1.-th*th)),nv=smoothstep(.12,.45,ndv);float b=smoothstep(.965,.992,sp)*nv*(.62+.5*sf);float b2=smoothstep(.86,.95,sp)*.24*nv;
         float w=1.+uWet*.8;outgoingLight+=(b+b2)*w*(diffuseColor.rgb*1.05+.10)*(gSun*.95+.05)*(vQ.w>.5?.3:1.);
-        // Reflet en anneau : un bandeau net et dentelé fait le tour du crâne.
-        float zz=n2(vec2(vH.w*53.+vQ.z*1.6,vH.w*19.)),rt=vR.y-1.652+.05*(vR.z-.05)*step(0.,vR.z)-.022*zz+.006*vQ.z*vQ.z,rh=.0105*smoothstep(.22,.8,zz)*(1.-.75*abs(vQ.z));float ring=smoothstep(.0011,-.0011,abs(rt)-rh)*smoothstep(.30,.55,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35);outgoingLight+=ring*(diffuseColor.rgb*.75+.13)*(gSun*.9+.05)*(.55+.45*zz);}
+        // Reflet en anneau : un arc souple et continu, qui ondule avec la forme du crâne ; ses bords se fondent dans les fibres au lieu de se découper mèche par mèche.
+        float az=atan(vR.x,vR.z+.012),wv=n2(vec2(az*2.6+4.,1.7))-.5,fb=n2(vec2(az*46.,vR.y*3.))-.5,rt=vR.y-1.654+.05*(vR.z-.05)*step(0.,vR.z)-.012*wv,rh=.0068*(.62+.9*n2(vec2(az*3.7,9.)))*(1.-.35*vQ.z*vQ.z);
+        float up=smoothstep(rh+.0016+.0022*fb,rh*.55,rt),dn=smoothstep(-rh*1.5-.004-.006*fb,-rh*.5,rt),ring=up*dn*smoothstep(.22,.62,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35)*(.62+.38*smoothstep(-.4,.2,cos(az*1.5+.6)));outgoingLight+=ring*(diffuseColor.rgb*.72+.11)*(gSun*.9+.05)*.82;}
         outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.3,gGl*.85);
         ${OUT}`).replace('#include <fog_fragment>', '');
   };

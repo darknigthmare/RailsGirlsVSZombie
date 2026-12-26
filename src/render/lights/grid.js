@@ -5,11 +5,14 @@
 //     radius : portée en mètres ; size : taille de la source, pour la pénombre ; color : hexadécimal, T.Color ou [r, g, b] ; power : même unité que PointLight.intensity ; on et flicker : valeur ou fonction(t) ; shadow: false interdit l'ombre.
 import * as T from 'three';
 import { U, state, adopt } from '../gi/inject.js';
+import { lit, dark } from '../soil.js';
 
 export const SIDE = 48, FLOORS = 4, CELL = 2.5, MAX = 127, PER = 16;
 // Une enseigne plate éclaire devant elle, pas dans le mur qui la porte.
 const AHEAD = [0, 0, 0.35], ZERO = [0, 0, 0], V = new T.Vector3(), Q = new T.Quaternion(), C = new T.Color();
 
+// Lampe du décor éclatée, ou dans le coin d'un générateur mort. Seul le décor (dark.root) est concerné : ni la plateforme, ni les tirs, ni les générateurs.
+const dead = (o, v) => { if (!dark.list.length || lit(v.x, v.y, v.z) >= 0.5) return false; for (let p = o; p; p = p.parent) if (p === dark.root) return true; return false; };
 // Pur : range les lampes dans les cases. lights : [{ x, y, z, range, power }]. data : Uint32Array de SIDE² × FLOORS × 4. Renvoie le nombre de lampes refusées faute de place dans une case.
 export function assign(lights, data, ox, oz, levels = [3, 7, 14]) {
   const bytes = new Uint8Array(data.buffer, data.byteOffset, SIDE * SIDE * FLOORS * 16), low = [-1e3, ...levels], high = [...levels, 1e3]; bytes.fill(0); let lost = 0;
@@ -41,14 +44,14 @@ export class LightGrid {
   update(scene, focus, t) {
     if (--this.wait < 0) { this.scan(scene); this.wait = 24; } const list = this.list; list.length = 0;
     for (const ref of state.lamps) {
-      const l = ref.deref(); if (!l) { state.lamps.delete(ref); continue; } if (l.intensity < 0.01 || !this.shown(l, scene)) continue; l.getWorldPosition(V);
+      const l = ref.deref(); if (!l) { state.lamps.delete(ref); continue; } if (l.intensity < 0.01 || !this.shown(l, scene)) continue; l.getWorldPosition(V); if (dead(l, V)) continue;
       const e = { source: l, x: V.x, y: V.y, z: V.z, r: l.color.r * l.intensity, g: l.color.g * l.intensity, b: l.color.b * l.intensity, range: l.distance || Math.min(40, Math.sqrt(l.intensity) * 3 + 2), decay: l.decay, radius: l.userData.radius ?? 0.12, cos: -2, inner: 0, dx: 0, dy: -1, dz: 0, shadow: l.userData.shadow };
       if (l.isSpotLight) { l.target.getWorldPosition(C.v ??= new T.Vector3()); C.v.sub(V).normalize(); e.dx = C.v.x; e.dy = C.v.y; e.dz = C.v.z; e.cos = Math.cos(l.angle); e.inner = Math.cos(l.angle * (1 - l.penumbra)); e.angle = l.angle; }
       list.push(e);
     }
     for (const o of this.objects) {
       const d = o.userData.light; if (!d || !this.shown(o, scene)) continue; const call = v => (typeof v === 'function' ? v(t, o) : v), on = Number(call(d.on ?? 1)) * Number(d.flicker === undefined || d.flicker === false ? 1 : d.flicker === true ? 0.82 + 0.18 * Math.sin(t * 13 + o.id) * Math.sin(t * 7.3 + o.id * 2) : call(d.flicker)), p = (d.power ?? 20) * on; if (!(p > 0.01)) continue;
-      if (Array.isArray(d.color)) C.setRGB(...d.color); else C.set(d.color ?? 0xffffff); V.set(...(d.offset ?? (o.isMesh && o.geometry.type === 'PlaneGeometry' ? AHEAD : ZERO))); o.localToWorld(V);
+      if (Array.isArray(d.color)) C.setRGB(...d.color); else C.set(d.color ?? 0xffffff); V.set(...(d.offset ?? (o.isMesh && o.geometry.type === 'PlaneGeometry' ? AHEAD : ZERO))); o.localToWorld(V); if (dead(o, V)) continue;
       const e = { source: o, x: V.x, y: V.y, z: V.z, r: C.r * p, g: C.g * p, b: C.b * p, range: d.range ?? d.radius ?? Math.min(40, Math.sqrt(p) * 2.4 + 2), decay: d.decay ?? 1.7, radius: d.size ?? 0.15, cos: -2, inner: 0, dx: 0, dy: -1, dz: 0, shadow: d.shadow };
       if (d.spot) { V.set(...(d.spot.dir ?? [0, -1, 0])).applyQuaternion(o.getWorldQuaternion(Q)).normalize(); const a = d.spot.angle ?? 0.6; e.dx = V.x; e.dy = V.y; e.dz = V.z; e.cos = Math.cos(a); e.inner = Math.cos(a * (1 - (d.spot.soft ?? 0.5))); e.angle = a; }
       list.push(e);

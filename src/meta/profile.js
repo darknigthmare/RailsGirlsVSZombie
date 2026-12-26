@@ -16,9 +16,9 @@ export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1,
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
-  research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
+  research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
 
 // --- Sauvegarde : lecture, migration, réparation ------------------------------------------------------
@@ -47,7 +47,7 @@ export function repair(d) {
   for (const [id, w] of Object.entries(d.weapons)) { if (!bible.weapons[id] || !plain(w)) { delete d.weapons[id]; continue; } d.weapons[id] = { ...gun(), ...w, level: whole(w.level, 1, 20), xp: whole(w.xp, 0, 1e9), upgrade: whole(w.upgrade, 0, 10), paint: paintById[w.paint] ? w.paint : null }; }
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
-  d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10);
+  d.paints = known(d.paints, paintById); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
   for (const f of Object.keys(d.factions)) { if (!bible.factions[f]) delete d.factions[f]; else d.factions[f] = whole(d.factions[f], -100, 100); }
@@ -161,6 +161,7 @@ export class Profile {
     if (this.settled.has(g)) return this.settled.get(g); const d = this.data, won = g.phase === 'victory', score = scoreOf(g), rank = g.result?.rank ?? rankOf(score), mode = g.config.mode;
     const out = { resources: {}, xp: {}, levels: [], loot: [], unlocks: [], records: [], rank, score, epitaph: epitaph(g, rank), won }; this.settled.set(g, out);
     d.packed = []; if (NO_REWARD.includes(mode) || g.config.practice) { this.save(); return out; }
+    if (!won && g.boss?.hp > 0 && bible.bosses[g.boss.id]) d.codex.lost[g.boss.id] = (d.codex.lost[g.boss.id] ?? 0) + 1; // ouvre l'entraînement
     const fresh = this.newRecords(g, score, rank); out.records = fresh;
     d.stats.runs++; if (won) d.stats.wins++; d.stats.kills += g.stats.kills; d.stats.seconds += Math.round(g.time); d.stats.heads = (d.stats.heads ?? 0) + g.stats.heads; d.stats.elites = (d.stats.elites ?? 0) + g.stats.elites;
     for (const [id, n] of Object.entries(g.stats.killsBy)) d.codex.infected[id] = (d.codex.infected[id] ?? 0) + n;

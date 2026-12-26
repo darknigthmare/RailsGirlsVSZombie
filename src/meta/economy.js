@@ -45,7 +45,7 @@ export function permanentEffects(profile) {
   for (const k of keys) stats[k] = FREE.has(k) ? s => raw(k, s) : k === 'damage' ? (s, c) => clamp(raw(k, s, c), 0, power) : (s, c) => clamp(raw(k, s, c), -POWER_CAP, POWER_CAP);
   const startCredits = factionRule(profile, 'startCredits'), startCharge = researchRule(profile, 'startCharge');
   const main = { id: 'PERM', stats, on: { setup: s => { if (s.rules.noCharge !== true) s.charge = Math.min(s.rules.chargeTarget, s.charge + startCharge); s.credits += startCredits; }, skill: (s, c) => picks[s.hero]?.[0].on?.skill?.(s, c), signature: (s, c) => picks[s.hero]?.[1].on?.signature?.(s, c) } };
-  return { perks: [main, ...hooks], options: { shopLevel: d.shopLevel, campaignDone: campaignDone(profile) }, list };
+  return { perks: [main, ...hooks], options: { shopLevel: d.shopLevel, favorite: d.favorite || null, campaignDone: campaignDone(profile) }, list };
 }
 // Modes où tout le monde part égal.
 const EVEN = ['MODE009', 'MODE010', 'MODE019'];

@@ -13,7 +13,8 @@ L'archive ne conservait que les noms ; tous les effets ci-dessous sont écrits p
 - **Légendaires** : une de chaque, deux au plus par partie. Elles changent la façon de jouer et ont presque toutes un prix.
 - **Pas de choix mort** : une carte inutile avec l'équipement en cours ne sort pas. Au moins une des trois concerne l'arme équipée.
 - **Trace** : l'écran de choix montre l'effet avant/après et les fusions en cours.
-- L'illustration glamour est facultative et sans effet.
+- **Vos cartes** : un écran, ouvert depuis la carte offerte, la boutique et la pause, montre les cartes tenues, leurs rangs, l'équipement et les fusions entamées avec le rang de chaque ingrédient. Le codex liste les 200 cartes et les dix fusions.
+- **Illustration** : un motif par famille et une paire de symboles propre à chaque carte. L'illustration glamour est facultative et sans effet : la pilote pose à côté des cartes, dans la tenue qu'elle porte, sur grand écran ([D91](17-decisions.md)).
 
 ## Fusions
 

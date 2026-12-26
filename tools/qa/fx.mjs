@@ -1,5 +1,5 @@
 // Déclenche les effets dans le vrai jeu et compose des planches. Usage : node tools/qa/fx.mjs <dossier> <groupe[,groupe]> [qualité] [carte]
-// Groupes : tirs1…tirs6, blasts, reactions1…4, pilotes1…3, duos, supers1…2, variantes, props, dangers, zones1…2, tirsFoe, etats, reseau, plateformes, brouillard. « tout » les fait tous.
+// Groupes : tirs1…tirs6, blasts, reactions1…4, pilotes1…3, duos, supers1…2, variantes, props, dangers, zones1…2, tirsFoe, etats, reseau, gardes, plateformes, brouillard. « tout » les fait tous.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -33,6 +33,7 @@ const GROUPS = {
   etats: `const S=['frozen','burn','stasis','bubbled','charmed','blind','silenced','disabled','brittle','traced','purified','dancing'];return sheet(S.map(k=>({name:k,run(){const g=reset();for(const f of foes(g,[['Z001',-1,-5],['Z002',1,-5.5]]))f[k]=5;go(1);}})),4)`,
   tirsFoe: `const S=['acid','web','fire','bullet','rock','spore','ink','feather','laser'];return sheet(S.map(k=>({name:k,run(){const g=reset();g.shotsInFlight=[{uid:1,kind:k,x:-2.5,y:2,z:-9,t:0,life:2}];go(0.4,dt=>{const s=g.shotsInFlight[0];s.x+=dt*4;s.z+=dt*8;s.y+=dt*.6});}})),3)`,
   reseau: `const A=[['panne',g=>{g.gens[0].off=5}],['bouclier',g=>{g.gens[0].guard=5}],['critique',g=>{g.gens[0].hp=g.gens[0].max*.15}],['détruit',g=>{g.hurtGen(g.gens[0],9999)}],['impulsion',g=>g.events.push({type:'pulse'})],['construit',g=>g.events.push({type:'build',gen:g.gens[0]})]];return sheet(A.map(([n,f])=>({name:n,run(){const g=reset();g.pilot.u=g.gens[0].x;f(g);go(n==='impulsion'?.35:.7);}})),3)`,
+  gardes: `const A=[['bouclier plein',g=>{g.pilot.shieldFull=6;g.pilot.shield=6},.5],['bouclier usé',g=>{g.pilot.shieldFull=6;g.pilot.shield=1.5},.5],['garde',g=>{g.guardTime=1},.5],['aide',g=>g.events.push({type:'echo',kind:'allié'}),.85],['menace',g=>g.events.push({type:'echo',kind:'ennemi'}),.85],['cloche',g=>g.events.push({type:'echoBell',x:2,z:-7}),.6]];return sheet(A.map(([n,f,t])=>({name:n,run(){const g=reset();foes(g);f(g);go(t);}})),3)`,
   brouillard: `return sheet(['MET01','MET04','MET05','MET06'].map(w=>({name:w,run(){const g=reset({weather:w});foes(g);a.fx.explosion(1,.6,-9,1,{r:3.2,element:'Feu'});g.zones=[{uid:1,kind:'feu',x:-3,y:0,z:-7,r:2,life:9,t:3}];go(0.4);}})),2)`,
   gore: `return sheet([0,1,2,3].map(l=>({name:'gore '+l,run(){const g=reset();a.fx.gore=l>0;a.fx.goreLevel=l;const f=foes(g,[['Z001',-1,-5],['Z002',1,-5.5]]);g.hurt(f[0],9999,{zone:'head',p:{x:-1,y:1.6,z:-5},d:{x:0,y:0,z:-1}});g.hurt(f[1],9999,{zone:'torso',p:{x:1,y:1.2,z:-5.5},d:{x:0,y:0,z:-1}});go(.3);}})),2)`,
   variantes: `return sheet(['puissance','contrôle','soutien'].map(v=>({name:v,run(){live({superweapon:'SW05',superVariant:v},2,{input:t=>({super:t<.05,fire:false})});}})),3)`

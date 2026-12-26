@@ -54,6 +54,7 @@ export default class Reactor extends Place {
     for (let j = 0; j < 12; j++) if (R() < 0.62) { const e = -2.6 + (j % 4) * 1.3; k.box(M.glass, 1.2, h * 0.31, 0.04, p.x + c * e, low + h * [0.17, 0.51, 0.85][j / 4 | 0], p.z - d * e,
       0, ry, 0, 0); }
   }
+  get basin() { return this.pool; }
   splash(x, z, force, kind) { const r = Math.hypot(x, z); if (r > POOL.inner && r < POOL.outer) this.pool.splash(x, z, force, kind); }
   dispose() { this.pool.dispose(); super.dispose(); }
   constructor(ctx) {

@@ -2,7 +2,7 @@
 import { after, bowl, climb, near, places, prop, restore, say, stepLater, walks } from './toolsC.js';
 
 export const LOW = -0.55, HIGH = 0.5, QUAY = 0.9, VALVES = [[-10.9, -15.5], [10.9, -15.5]], TUNNELS = [[0, -40], [-14, -27], [14, -27]];
-export const PILLARS = [-1, 1].flatMap(k => [-20, -29, -38].map(z => ({ x: k * 8.6, z, r: 0.95 })));
+export const PILLARS = [-1, 1].flatMap(k => [-20, -29, -38].map(z => ({ x: k * 8.6, z, r: 0.95, tall: [0.9, 11] })));
 const flooded = s => s.site.level > 0.12;
 const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 0.75, 130, 'Vanne de purge', s => {
   const o = s.site; o.purge = 13; o.valves[i] = 1; o.wave = 1; say(s, 'valve', 'Vanne ouverte : le bassin se vide', { x: VALVES[i][0], z: VALVES[i][1] });

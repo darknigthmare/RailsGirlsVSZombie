@@ -6,7 +6,7 @@ import * as beasts from './beasts.js';
 import * as nests from './nests.js';
 import * as machines from './machines.js';
 import * as titans from './titans.js';
-import { sideRail, pilotSide, strike, seep, reshape, defaultAim } from './kit.js';
+import { sideRail, pilotSide, strike, seep, reshape, defaultAim, motion } from './kit.js';
 import { linkMemories } from './titans.js';
 
 const RULES = { ...brutes, ...beasts, ...nests, ...machines, ...titans, B001: { ...B001, limits: [0.6, 0.25, 0], memory: (s, b) => strike(s, b,
@@ -34,7 +34,7 @@ function wrap(id, info, def) {
       if (phase > 1) { b.stage = phase - 2; b.hp = b.max * def.limits[phase - 2]; }
     },
     death(s, b) { s.zones = s.zones.filter(z => z.owner !== 'enrage'); def.death?.call(this, s, b); },
-    step(s, b, dt) { enrage(s, b); if (b.hp > 0 && s.fighting) def.step.call(this, s, b, dt); }
+    step(s, b, dt) { enrage(s, b); if (!(b.hp > 0 && s.fighting)) return; const { x, y = 0, z } = b; def.step.call(this, s, b, dt); b.drift = motion(b, x, y, z, dt); }
   };
 }
 const NAMES = { ...bible.bosses, Z076P: { id: 'Z076P', name: 'Stalker Prime', arena: 'M008', of: 'Z076', phases: ['Traque dans le noir', 'Leurres et flaques',

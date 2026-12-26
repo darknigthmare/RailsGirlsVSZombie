@@ -9,14 +9,17 @@ import { elementOf } from '../render/fx/styles.js';
 import { attachScreen, drawScreen } from '../render/fx/screen.js';
 import { superScene } from './events.js';
 import { wings } from './wings.js';
+import { earth } from './earth.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a, often = (dt, n) => dt > 0 && Math.random() < dt * n;
 const LEFT = { judgment: 4 };
-const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces, wings];
+const JOB = [syncMachine, superweapon, hero, dangers, flying, infected, network, pilot, pieces, wings, earth];
 export function drawSpectacle(app, step) {
   if (app.staged !== app.scene) { app.staged = app.scene; app.cast = new Cast(app.scene, app.fx); app.drones = new Drones(app.scene, app.fx); app.turret.fx = app.fx; attachScreen(app.post.grade); }
-  if (app.played !== app.game) { app.played = app.game; app.cast.clear(); app.duoId = null; app.mood = null; }
+  if (app.played !== app.game) { app.played = app.game; app.cast.clear(); app.duoId = null; app.mood = null; app.pierced = 0; }
   const { fx, game: g, options } = app; fx.calm = !!options.calm; fx.map = app.mapId ?? 'M001'; app.mood = null; app.holeGoal = 0; for (const job of JOB) try { job(app, g, fx, step, app.time); } catch (error) { if (!(app.broken ??= new Set()).has(job.name)) { app.broken.add(job.name); console.error(`spectacle « ${job.name} »`, error); } }
+  // Le ciel percé par l'arme du Judgment le reste, à peine refermé, tant que dure le boss.
+  if (g.phase === 'judgment') app.pierced = Math.max(app.pierced ?? 0, app.holeGoal); else if (g.phase !== 'boss') app.pierced = 0; else if (app.pierced) app.holeGoal = Math.max(app.holeGoal, app.pierced * 0.72);
   app.hole += (app.holeGoal - app.hole) * Math.min(1, step * 1.6); if (app.sky?.uniforms.uHole) app.sky.uniforms.uHole.value = app.hole; drawScreen(app.post.grade, app.camera, fx.heats, app.mood, options.motion, step || 1 / 60);
 }
 
@@ -70,8 +73,14 @@ function infected(app, g, fx, step) {
 }
 // Bouclier posé sur un générateur et fils du réseau pendant une panne.
 function network(app, g, fx, step) { for (const o of g.gens ?? []) { if (o.hp <= 0) continue; if (o.guard > 0) fx.volumes.keep('q' + (o.uid ?? o.slot), { type: 'shell', kind: 'guard', x: o.x, y: (o.y ?? 0) + 0.9, z: o.z, r: 1.55, a: Math.min(0.8, o.guard) }); } }
+// Bouclier de la plateforme : bleu, bas et presque transparent pour ne rien cacher du rail, il pâlit à mesure qu'il s'use. Garde tenue : une coque ambrée, plus serrée, qui respire tant que la touche reste enfoncée.
+function shields(g, fx, step, p, y) {
+  if (p.shield > 0) { const k = Math.min(1, p.shield / Math.max(1, p.shieldFull ?? p.shield)); fx.volumes.keep('bouclier', { type: 'shell', kind: 'shield', x: p.x, y: y - 0.75, z: p.z, r: 1.7, a: 0.03 + 0.07 * k }); if (k < 0.5 && often(step, 3)) fx.sparks(p.x + rnd(1.3), y + rnd(0.8), p.z - 1.2, 2, 2, null, [0.5, 1.5, 2.6]); }
+  else if (g.shield > 0) fx.volumes.keep('garde', { type: 'shell', kind: 'guard', x: p.x, y, z: p.z, r: 2.1, a: 0.35 });
+  if (g.guarding) fx.volumes.keep('tenue', { type: 'shell', kind: 'guard', x: p.x, y: y - 0.6, z: p.z, r: 1.5, a: 0.12 });
+}
 function pilot(app, g, fx, step) {
-  if (app.mode !== 'fight') return; const p = g.pilot, h = g.hull, y = (p.y ?? 0) + 1.3; if (g.gun?.halo > 0 || g.gun?.halo === true) fx.volumes.keep('halo', { kind: 'spiral', x: p.x, y: p.y ?? 0, z: p.z, r: 1.9, h: 2.4, color: elementOf(g.base?.element).color.map(v => v * 0.4), a: 0.5 }); if (p.shield > 0 || g.shield > 0) fx.volumes.keep('garde', { type: 'shell', kind: 'guard', x: p.x, y, z: p.z, r: 2.1, a: 0.35 });
+  if (app.mode !== 'fight') return; const p = g.pilot, h = g.hull, y = (p.y ?? 0) + 1.3; if (g.gun?.halo > 0 || g.gun?.halo === true) fx.volumes.keep('halo', { kind: 'spiral', x: p.x, y: p.y ?? 0, z: p.z, r: 1.9, h: 2.4, color: elementOf(g.base?.element).color.map(v => v * 0.4), a: 0.5 }); shields(g, fx, step, p, y);
   if (!h) return; if (h.invisible > 0) fx.volumes.keep('voile', { type: 'shell', kind: 'electric', color: [0.5, 0.9, 1.3], x: p.x, y, z: p.z, r: 2.3, a: 0.45 }); if (h.volt > 30 && often(step, h.volt / 14)) fx.bolt({ x: p.x + rnd(1.3), y: y - 0.5, z: p.z + rnd(0.7) }, { x: p.x + rnd(1.6), y: y + rnd(0.7), z: p.z + rnd(0.9) }, [1.1, 1.8, 3.4], { life: 0.13, w: 0.04 }); if (h.jump && step) for (const s of [-1, 1]) { fx.fire(p.x + s * 0.8, y - 1.1, p.z + 0.4, 0.8); fx.light(p.x + s, y - 1, p.z, [1, 0.6, 0.25], 60, 10, 0.1); }
   if (h.breached && often(step, 9)) { fx.fire(p.x + rnd(0.6), y, p.z + 0.8, 0.8); fx.heat(p.x, y + 0.4, p.z + 0.7, 0.9, 0.7); } if (h.anchored && often(step, 1.5)) fx.dust(p.x + rnd(1.6), p.z, 1, 0.4);
   const q = g.gun?.lance; if (q) { const m = app.turret.muzzle, k = Math.min(1, q.t / (g.base?.full ?? 1)); fx.light(m.x, m.y, m.z, [0.7, 0.85, 1], 40 * k, 8, 0.08); if (often(step, 30 * k)) fx.vortex(m.x, m.y, m.z, 0.35 + 0.4 * k, 2, [1.8, 2.5, 3.6], 0.3); }

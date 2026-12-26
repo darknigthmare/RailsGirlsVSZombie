@@ -1,6 +1,7 @@
 // Matières et objets que tous les décors partagent : façades, voitures, enseignes, palette de matières.
 import * as T from 'three';
 import { pbr, glow } from '../env.js';
+import { dims } from '../soil.js';
 import { Kit } from '../kit.js';
 import { Textures } from '../stream/textures.js';
 import { matter, bakery } from '../matter/index.js';
@@ -114,6 +115,6 @@ function palette() {
     olive: pbr({ color: 0x4a5040, roughness: 0.6, metalness: 0.4 }, { space: 'object', scale: 3, bump: 0.006, grime: 0.6 }),
     hazard: pbr({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }, { space: 'world', color: 'diffuseColor.rgb=mix(vec3(.025),vec3(.75,.42,.02),step(.5,fract((vW.x+vW.y+vW.z)*2.2)))*(.55+.5*gDetail);', key: 'hz' }),
     lampOff: pbr({ color: 0xb9b4a8, roughness: 0.15, metalness: 0.2 }, {}),
-    tail: glow(0xff1208, 1.6), warm: glow(0xffb469, 7), cold: glow(0xbfd8ff, 7), pink: glow(0xff3f9c, 7), mint: glow(0x4dffb8, 5)
+    tail: glow(0xff1208, 1.6), warm: dims(glow(0xffb469, 7)), cold: dims(glow(0xbfd8ff, 7)), pink: dims(glow(0xff3f9c, 7)), mint: glow(0x4dffb8, 5)
   };
 }

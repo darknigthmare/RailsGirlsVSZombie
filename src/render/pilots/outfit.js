@@ -115,7 +115,8 @@ export function palette(id, hero, colors) {
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }
 export function tailorFor(id, level, hero) {
-  const t = new Tailor(), c = { level, hero, id }; for (const a of piecesOf(id, level, hero)) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
+  const t = new Tailor(), c = { level, hero, id }, list = piecesOf(id, level, hero); t.flags.high = list.some(a => (a.name === 'veste' || a.name === 'manteau') && a.f.has('haut') && !a.f.has('revers') && (level === 0 || a.f.has('fermee'))); // un col haut fermé cache le col de chemise
+  for (const a of list) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
   return t;
 }
 export { MAT, SLOT, SIGN };
