@@ -47,8 +47,8 @@ export function setSky(app, day, weather, now) {
 }
 
 // Changement de région en roulant (M007) : le ciel suivant est déjà là, il arrive en deux secondes et le sol suit vite. strike (0 à 1) : la neige qui frappe à la sortie du tunnel, puis se calme en six secondes.
-export function crossSky(app, day, weather, strike = 0) { setSky(app, day, weather); const S = app.climate; S.quick = 2; S.pace = 7; S.burst = strike * (app.options?.clear ? 0.4 : 1); }
-const BLAST = { snow: 1, blow: 0.9, storm: 1.6, fog: 0.03, bank: 0.35, frost: 0.8, curtain: 0.8 };
+export function crossSky(app, day, weather, strike = 0) { setSky(app, day, weather); const S = app.climate; S.quick = 2; S.pace = WEATHER_LOOK[weather].snow ? 7 : 20; S.burst = strike * (app.options?.clear ? 0.4 : 1); }
+const BLAST = { snow: 1.5, blow: 1.3, storm: 1.6, fog: 0.03, bank: 0.35, frost: 0.8, curtain: 0.8 };
 function blast(W, b) { for (const k in BLAST) W[k] = Math.max(W[k], W[k] + (BLAST[k] - W[k]) * b); return W; }
 
 // Usure du décor, de 0 (jour 1) à 1 : les jours passent, les générateurs tombent. Les cartes s'en servent pour leurs trois états.

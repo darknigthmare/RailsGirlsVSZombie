@@ -118,8 +118,8 @@ export function pbr(opts = {}, detail = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {vec3 q0=${world ? 'vW' : 'vO'},qx=dFdx(q0),qy=dFdy(q0),wn=normalize(vWN);float a,b;
         ${matter ? `vec3 q=q0;${COLOR}` : `vec3 q=q0*uP.x;a=fbm3(q);b=n3(q*9.);gDetail=a*.7+b*.3;
-        diffuseColor.rgb*=mix(1.,.45+a*1.15,uP.z);
-        float dirt=smoothstep(.42,.75,fbm3(q*.45+3.))*uP.w;
+        diffuseColor.rgb*=mix(1.,.45+a*1.15,min(uP.z*1.5,1.35));
+        float dirt=smoothstep(.42,.75,fbm3(q*.45+3.))*min(uP.w*1.5,1.);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.28,.24),dirt);`}
         float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
         ${meso ? `// Ce que l'œil voit à quinze mètres : ondulation de la pose, auréoles et coulures qui descendent des appuis. Le grain fin, lui, ne se lit que de près.
