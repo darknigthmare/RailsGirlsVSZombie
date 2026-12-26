@@ -161,6 +161,8 @@ export class Hud {
     const low = el['h-low'], sky = on && lowBox(w, eye.y - 6, roof, this.boxes('#h-skills, #touch.on button:not([hidden]), .h-day, .h-cr'), { want: 704 * this.app.options.text / 100, margin: 0, need: 30 }); let up = false;
     // L'annonce tient au-dessus du viseur si elle y a la place, sans mordre sur les panneaux du haut ; sinon elle passe en tête de la pile.
     if (on) { if (say.parentNode !== this.root) this.root.prepend(say); say.classList.remove('under'); if (sky) { say.style.left = sky.x + sky.w / 2 + 'px'; say.style.width = sky.w + 'px'; up = say.offsetHeight <= sky.bottom - sky.top; } } low.style.left = box.x + 'px'; low.style.width = box.w + 'px'; low.style.bottom = k - box.bottom + 'px'; if (on) { const home = up ? this.root : low; if (say.parentNode !== home) home.prepend(say); say.classList.toggle('under', !up); if (up) say.style.top = sky.bottom - say.offsetHeight + 'px'; else { say.style.width = ''; say.style.left = ''; } }
+    // Place trop courte sous le viseur : l'annonce garde son titre et perd sa seconde ligne.
+    say.classList.remove('brief'); if (on && !up && say.offsetHeight > box.bottom - box.top) say.classList.add('brief');
     const got = fit(box.bottom - box.top, { say: on && !up ? say.offsetHeight : 0, hint: hint.textContent ? hint.offsetHeight : 0, subs: this.subs.map(u => u.n.offsetHeight) }); hint.classList.toggle('wait', !got.hint); this.subs.forEach((u, i) => u.n.classList.toggle('wait', !got.subs[i])); this.held = null;
     const mine = halo(this.x, this.y, k); low.classList.toggle('faint', [...this.boxes('#h-low > :not(.wait):not(#h-subs), #h-subs p:not(.wait)')].some(r => touching(r, mine)));
   }
