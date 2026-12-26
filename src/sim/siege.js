@@ -170,7 +170,7 @@ export class Siege {
     this.phase = 'judgment'; this.judgment = 0; this.beam = { x: 0, z: this.grand ? -40 : -20 }; this.super = { id: this.superweapon, t: 0, final: true }; SUPERS[this.superweapon].start?.(this); this.emit('judgment', { id: this.superweapon }); return true;
   }
   // Hors Classic Siege, la super-arme se recharge en combat : 2 points par seconde et par générateur.
-  fireSuper() { if (this.super || this.superCharge < 100) return false; this.superCharge = 0; this.beam = { x: 0, z: -20 }; this.super = { id: this.superweapon, t: 0 }; SUPERS[this.superweapon].start?.(this); this.emit('super', { id: this.superweapon }); return true; }
+  fireSuper() { if (this.super || this.superCharge < 100) return false; this.superCharge = 0; this.beam = { x: 0, z: this.grand ? -40 : -20 }; this.super = { id: this.superweapon, t: 0 }; SUPERS[this.superweapon].start?.(this); this.emit('super', { id: this.superweapon }); return true; }
   stepSuper(dt, input) {
     const w = SUPERS[this.super.id], b = this.map.bounds; this.super.t += dt;
     if (input.ground) { this.beam.x += (clamp(input.ground.x, -b.x, b.x) - this.beam.x) * Math.min(1, dt * 3); this.beam.z += (clamp(input.ground.z, b.far, b.near) - this.beam.z) * Math.min(1, dt * 3); }
@@ -242,7 +242,8 @@ export class Siege {
 
   // --- Tir --------------------------------------------------------------------------------
   // Repère local d'un corps : z vers l'avant (heading), x vers sa gauche écran.
-  local(f, x, y, z) { const c = Math.cos(f.heading), s = Math.sin(f.heading); return { x: f.x + x * c + z * s, y: (f.y ?? 0) + y, z: f.z - x * s + z * c }; }
+  // f.rear : boss cabré contre un rempart (Grand Siège), l'avant levé de cet angle.
+  local(f, x, y, z) { if (f.rear) { const a = Math.cos(f.rear), b = Math.sin(f.rear); [y, z] = [y * a + z * b, z * a - y * b]; } const c = Math.cos(f.heading), s = Math.sin(f.heading); return { x: f.x + x * c + z * s, y: (f.y ?? 0) + y, z: f.z - x * s + z * c }; }
   trace(o, d, ignore) {
     let best = null; const test = (t, foe, zone, part) => { if (t !== null && (!best || t < best.t)) best = { t, foe, zone, part }; };
     for (const f of this.foes) {
@@ -352,7 +353,7 @@ export class Siege {
     if (this.timed.length) { for (const b of this.timed) b.left -= dt; if (this.timed.some(b => b.left <= 0)) { this.timed = this.timed.filter(b => b.left > 0); this.fx.set('timed', this.timed.map(b => b.effect)); } }
     stepSecondaries(this, dt, input); this.stepProjectiles(dt); this.stepZones(dt); this.stepFoes(slow); this.stepShots(slow); this.stepBoard(dt, input); this.stepTelegraphs(slow); for (const g of this.gens) g.off = Math.max(0, g.off - dt);
     if (this.super) this.stepSuper(dt, input); this.fx.run('step', { dt, input }); this.map.step?.(this, dt, input); if (this.dayEvent) DAY_EVENTS[this.dayEvent]?.step?.(this, dt); this.mode.step?.(this, dt, input); if (!this.fighting) return; this.grand?.step(slow, dt);
-    if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b?.stasis > 0) b.stasis -= dt; else if (b && b.hp > 0) { b.t += slow; b.slow = Math.max(0, b.slow - dt); if (this.grand) this.grand.shift(b, () => BOSSES[b.id].step(this, b, slow)); else BOSSES[b.id].step(this, b, slow); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
+    if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b?.stasis > 0) b.stasis -= dt; else if (b && b.hp > 0) { b.t += slow; b.slow = Math.max(0, b.slow - dt); if (this.grand) this.grand.shift(b, () => BOSSES[b.id].step(this, b, slow), slow); else BOSSES[b.id].step(this, b, slow); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
     this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
     if (this.rules.gens.length && this.gens.every(o => o.hp <= 0)) return this.lose('reseau');
     if (this.left <= 0) { this.left = 0; this.endDay(); }

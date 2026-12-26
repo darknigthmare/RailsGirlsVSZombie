@@ -28,7 +28,7 @@ export function stepDrones(s, dt) {
       // Le Scout Drone de Mei reste un éclaireur : il ne tire pas au-delà de 18 m.
       if (f && !(d.hero && gap(f, s.pilot) > 18) && (d.cooldown -= dt) <= 0) { d.cooldown += go.every; if (d.cooldown < 0) d.cooldown = 0; s.emit('drone', { drone: d, act: 'shoot', a: { x: d.x, y: d.y, z: d.z }, b: { x: f.x, y: (f.y ?? 0) + f.h * 0.6, z: f.z } }); strike(s, f, go.damage * power, { source: d.kind === 'neon' ? 'secondary' : 'drone', from: d }); }
     } else if (d.kind === 'repair') {
-      const g = weakest(s); if (g && g.hp < g.max) { goal = { x: g.x, y: deck(s) + 2.6, z: g.z }; if (gap(d, g) < 2.5) { s.healGen(g, power * dt); if (every(s, 'drone' + d.uid, 1, dt)) s.emit('drone', { drone: d, act: 'heal', target: g }); } }
+      const g = weakest(s); if (g && g.hp < g.max) { goal = { x: g.x, y: (s.map.B ?? deck(s)) + 2.6, z: g.z }; if (gap(d, g) < 2.5) { s.healGen(g, power * dt); if (every(s, 'drone' + d.uid, 1, dt)) s.emit('drone', { drone: d, act: 'heal', target: g }); } }
     } else if (d.kind === 'harvest') { const at = K(s).lastKill; if (at && s.time - at.t < 2) goal = { ...at, y: (at.y ?? 0) + 1.2 }; }
     else if (d.kind === 'medical' && s.pilot.hp < s.pilot.max) { goal = { x: s.pilot.x + 0.8, y: deck(s) + 2.2, z: s.pilot.z }; s.healPilot(power * dt); if (every(s, 'drone' + d.uid, 1, dt)) s.emit('drone', { drone: d, act: 'heal', target: s.pilot }); }
     const l = Math.hypot(goal.x - d.x, goal.y - d.y, goal.z - d.z) || 1, v = Math.min(1, (d.kind === 'falcon' ? 16 : 7) * dt / l); d.x += (goal.x - d.x) * v; d.y += (goal.y - d.y) * v; d.z += (goal.z - d.z) * v;

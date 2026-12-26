@@ -12,7 +12,7 @@ const draw = (random, list) => { let roll = random() * list.reduce((n, z) => n +
 // → [{ id, at (arrivée devant le mur), lane (emplacement visé), x, z, wave }], le même format que le directeur commun.
 export function tide(s) {
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, i = Math.min(day, rules.days.length) - 1, length = rules.days[i], threat = rules.threat[Math.min(i, rules.threat.length - 1)];
-  const raw = TUNING.bodies(threat) * rules.density * rules.crisis, total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
+  const raw = TUNING.bodies(threat) * rules.density * rules.crisis * (s.map.grand.share ?? 1), total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw) * TUNING.crisis(rules.crisis); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
   const waves = Math.min(7, 2 + Math.ceil(day * 0.5)), out = []; let elites = day < 7 ? 0 : day < 9 ? 1 : 2, last = -1;
   for (let w = 0; w < waves; w++) {
     // Une vague vise un bastion à la fois ; les suivantes changent de bastion. La troisième moitié du jour pousse le plus fort.
@@ -25,12 +25,16 @@ export function tide(s) {
   }
   // Place au loin : ceux qui partent les premiers sont devant.
   out.sort((a, b) => a.at - b.at); const M = s.map, near = M.foot + TUNING.line, deep = M.grand.depth - near;
-  out.forEach((e, n) => { const k = n / Math.max(1, out.length - 1); e.z = -(near + 14 + (deep - 16) * 0.74 * Math.min(1, k * 0.8 + e.deep * 0.2)); e.x = Math.max(-M.grand.width, Math.min(M.grand.width, e.x * (1 - 0.15 * k))); delete e.deep; });
-  // La réserve : ceux des jours suivants attendent dans la plaine, par paquets. Ils n'avancent pas aujourd'hui, mais un tir qui porte jusque-là compte.
-  const wait = Math.max(0, Math.round(TUNING.reserve(day)) - out.length), packs = Array.from({ length: 9 }, (_, i) => [((i % 3 + random()) / 1.5 - 1) * M.grand.width, deep * (0.12 + 0.22 * Math.floor(i / 3) + random() * 0.18), 6 + random() * 8]);
-  for (let n = 0; n < wait; n++) { const [px, pd, r] = packs[n % packs.length], a = random() * 6.283, q = Math.sqrt(random()) * r; out.push({ id: draw(random, mass).id, at: Infinity, wave: -1, lane: 0, x: Math.max(-M.grand.width - 8, Math.min(M.grand.width + 8, px + Math.cos(a) * q * 1.7)), z: -(near + pd + Math.sin(a) * q), still: true }); }
+  // Une vague est une masse serrée autour de sa route, pas un tapis : la plaine se lit comme une mer avec des creux.
+  const tail = Math.max(1, waves - 1), W = M.grand.width, heart = Array.from({ length: waves }, () => null);
+  for (const e of out) { const c = heart[e.wave] ??= M.grand.roads.reduce((a, b) => (Math.abs(b - e.x) < Math.abs(a - e.x) ? b : a)), a = random() * 6.283, q = Math.sqrt(random()); e.z = -(near + 14 + (deep - 30) * 0.62 * e.wave / tail + e.deep * 8 + (1 + Math.sin(a) * q) * 9); e.x = Math.max(-W, Math.min(W, c + Math.cos(a) * q * 14)); delete e.deep; }
+  // La réserve : ceux des jours suivants attendent dans la plaine, par paquets. Ils n'attaquent pas aujourd'hui, mais un tir qui porte jusque-là compte.
+  const wait = Math.max(0, Math.round(TUNING.reserve(day)) - out.length), packs = Array.from({ length: 15 }, (_, i) => [((i % 5 + 0.2 + random() * 0.6) / 2.5 - 1) * (W + 6), 5 + (deep - 40) * (0.01 + 0.27 * Math.floor(i / 5) + random() * 0.2), 4.5 + random() * 4]);
+  for (let n = 0; n < wait; n++) { const [px, pd, r] = packs[n % packs.length], a = random() * 6.283, q = Math.sqrt(random()) * r; out.push({ id: draw(random, mass).id, at: Infinity, wave: -1, lane: 0, x: Math.max(-W - 10, Math.min(W + 10, px + Math.cos(a) * q * 1.8)), z: -(near + pd + Math.sin(a) * q), still: true }); }
   return out;
 }
+// Au loin, une silhouette est un peu plus grande que nature : dessinée et touchée à la même taille. d : mètres devant le rail.
+export const swell = d => 1 + 0.6 * Math.max(0, Math.min(1, (d - 50) / 80));
 // Corps simplifié : assez de champs pour être visé, touché et compté.
 export function body(s, e) {
   const d = INFECTED[e.id], q = SHAPES[e.id], light = d.cost <= TUNING.mass.cost, hp = Math.round(d.hp * (light ? TUNING.mass.hp : TUNING.heavy.hp) * (s.grand.tough ?? 1));

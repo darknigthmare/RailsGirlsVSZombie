@@ -13,7 +13,7 @@ export class Robot {
   spend() {
     const s = this.s; if (s.phase === 'shop' && s.offers[0]) s.takeCard(s.offers[0].id); if (!this.k) return; s.repair();
     const launch = s.sum('launchEarly') > -1e6; if (launch && s.canLaunch) { while (s.buyModule('power')); return s.launchJudgment(); }
-    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); return; } } else while (lost() && s.build('GEN01'));
+    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && s.build('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (s.build('GEN01')); if (!s.grand || lost() || s.credits < 700) return; } } else while (lost() && s.build('GEN01'));
     while (s.buyModule('power') || s.buyModule('cooling')); if (!launch) while (s.credits > 1500 && s.build('GEN02'));
   }
   // S'écarte d'une zone annoncée, en gardant son élan, et repart de l'autre côté au bout du rail.

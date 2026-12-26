@@ -27,7 +27,7 @@ export default class extends GrandDecor {
     const flows = []; for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 2 * this.reachX; if (Math.abs(x - m.grand.gate) > 7) flows.push([...face(this, x, H * (0.3 + R() * 0.35), -0.15), 0].slice(0, 6).map((v, j) => (j === 4 ? 0.6 + R() * 0.9 : v))); } this.many(q => { q.add(new T.CapsuleGeometry(0.7, 7, 3, 9), this.ice, 0, 0, 0, 0, 0, 0, 1, 1, 0.4); q.add(new T.CapsuleGeometry(0.4, 5, 3, 8), this.ice, 0.9, -1.4, 0, 0, 0, 0, 1, 1, 0.4); q.add(new T.CapsuleGeometry(0.34, 4, 3, 8), this.ice, -0.85, -2, 0, 0, 0, 0, 1, 1, 0.4); }, flows, { cast: false });
     // Tours de prise d'eau, derrière la crête, et le lac gelé.
     for (const e of [-1, 1]) { const q = placed(k, e * 21, H, 14); q.box(this.conc, 8, 12, 7, 0, 3, 0); q.box(this.mats.trim, 9, 0.8, 8, 0, 9.2, 0); q.box(this.lamp, 5, 0.5, 0.1, 0, 6.6, -3.56, 0, 0, 0, 0); q.box(M.dark, 2.4, 3, 0.2, 0, 1.5, -3.55); q.box(this.snow, 8.6, 0.4, 7.6, 0, 9.8, 0); } k.box(this.ice, 420, 0.4, 150, 0, H - 2.4, 84, 0, 0, 0, 0);
-    this.sign('NORTH DAM', 0x9fe0ff, 11, 1.8, m.grand.gate, 8.6, m.line(m.grand.gate) - F - 1.5, Math.PI, { font: '900 170px Arial', power: 3 });
+    this.board('NORTH DAM', 0x9fe0ff, { w: 16 });
   }
   field() {
     const { M, k, m, R } = this, F = m.foot; pines(this, 120, 34, 200, { color: 0x24382f, h: [8, 17], half: 100, road: 11 }); rocks(this, this.snow, 60, 12, 150, { size: [1, 4.2], half: 90 }); rocks(this, this.ice, 26, 14, 110, { size: [0.8, 2.6] }); cars(this, 14, 24, 130, { kinds: [M.blue, M.cream] }); blocks(this, 16, 12, 60);

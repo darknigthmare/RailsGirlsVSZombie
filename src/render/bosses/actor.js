@@ -111,6 +111,12 @@ export class Actor {
       if (F.n) { ex /= F.n; ey /= F.n; ez /= F.n; r /= F.n; const k = 1 - Math.exp(-dt * 9), m = u * 0.34, l = Math.hypot(ex, ey, ez), c = l > r * 0.3 ? k : 0; F.x = clamp(F.x + ex * c, -m, m); F.y = clamp(F.y + ey * c, -m * 1.3, m * 1.5); F.z = clamp(F.z + ez * c, -m, m); F.up = clamp(F.up + (l > r * 0.45 && ey > 0 ? dt * 3 : -dt * 0.15), 0, 0.9); } }
     if (!F.n) { const k = Math.exp(-dt * 6); F.x *= k; F.y *= k; F.z *= k; F.up *= k; }
   }
+  // Grand Siège : au pied du mur, le colosse se penche et pose les mains sur le parapet. f.hold { y, z, k } vient de la simulation (k : 0 loin, 1 contre le mur). La main qui frappe se libère ; sans bras, le corps se cabre.
+  clutch(dt) {
+    const h = this.foe.hold; if (!h || this.dead) return; const k = this.smooth('hold', h.k, dt, 3), H = this.holder, busy = this.smooth('busy', /^(slam|throw|shoot|raise|cast|charge)$/.test(this.g) ? 1 : 0, dt, 5); if (k < 0.01) return;
+    const arms = this.grips ??= ['L', 'R'].map(n => [['arm' + n, 'fore' + n, 'hand' + n], ['uA' + n, 'fA' + n, 'hA' + n], ['sArm' + n, 'sFore' + n, 'sHand' + n]].find(a => a.every(b => this.b[b]))).filter(Boolean); H.rotation.x += (this.foe.rear ? -this.foe.rear : k * (arms.length ? 0.17 : -0.26)); if (!arms.length) return; H.updateMatrix(); m1.copy(H.matrix).invert();
+    arms.forEach((a, i) => { const w = k * (i ? 1 - busy : 1); if (w < 0.01) return; const side = (this.body.def[a[2]][1] < 0 ? -1 : 1) * this.u * 0.62 * H.scale.x * Math.cos(this.foe.heading), p = PT.set(this.foe.x + side, h.y, h.z).applyMatrix4(m1), was = a.map(n => this.b[n].quaternion.clone()); this.ik(...a, p.x, p.y, p.z, side < 0 ? -0.7 : 0.7, 0.5, -0.4); a.forEach((n, j) => this.b[n].quaternion.slerpQuaternions(was[j], this.b[n].quaternion.clone(), w)); });
+  }
   // Pend selon la vraie verticale et traîne derrière le mouvement : chaînes, pans de tissu, viscères. x, y, z : attache dans le repère de l'os parent ; out : écart vers l'avant de cet os.
   hang(name, x, y, z, length, { sway = 0.05, stiff = 1, out = 0, phase = 0, floor = 0.03, size } = {}) {
     const c = this.body.chains[name]; if (!c) return this; const par = this.b[c.bones[0]].parent; this.fk(par, H1, HQ); const A = H2.set(x, y, z).applyQuaternion(HQ).add(H1), O = H3.set(0, 0, 1).applyQuaternion(HQ); O.y = 0; O.normalize(); const inv = HQ2.copy(HQ).invert(), t = this.time, lx = clamp(-this.vx * 0.09 - this.vh * 0.12, -0.7, 0.7) / stiff + O.x * out, lz = clamp(-this.vz * 0.09, -0.7, 0.7) / stiff + O.z * out, m = Math.min(1, Math.hypot(lx, lz));
@@ -149,7 +155,7 @@ export function species(id, def) {
     warm() { forge(def); },
     make(horde, foe) { let e = pool.pop(); if (e) { e.horde = horde; e.fx = horde.fx; e.reset(); } else e = new Actor(def, horde, foe); e.key = e.id = id; e.free = () => { for (const p of [...e.pieces]) e.attach(p.name); pool.push(e); }; if (foe) this.bind(e, foe); return e; },
     bind(e, foe) { e.foe = foe; e.lx = foe.x; e.lz = foe.z; e.holder.scale.setScalar((foe.h ?? SHAPES[id].h) / def.h); },
-    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); this.stage(e, dt, t, f); e.settle(dt); e.lights(); },
+    pose(e, dt, t) { const f = e.foe; if (!f) return; e.time = t; e.begin(dt, t); this.stage(e, dt, t, f); e.settle(dt); e.clutch(dt); e.lights(); },
     // Entrée en scène : l'entrée choisit le geste, puis déplace le corps déjà posé.
     stage(e, dt, t, f) {
       const E = def.entrance, last = f.lasts || 2.6, on = E && f.state === 'enter' && f.t < last, k = on ? clamp(f.t / last) : 1; if (on) { const g = E.g?.(k); if (g) { e.g = def.map?.[g] ?? g; e.q = clamp(k * 3); } }

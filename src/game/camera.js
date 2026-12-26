@@ -24,8 +24,8 @@ export function updateCamera(app, dt, step) {
   else if (fight) {
     const m = CAMERAS[options.camera] ?? CAMERAS.CAM001, f = (pointer.x / innerWidth - 0.5) * 2, h = pointer.y / innerHeight - 0.5, z = app.precise ? 1 : 0; app.zoom = (app.zoom ?? 0) + (z - (app.zoom ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 14));
     pos = [...m.pos]; look = [m.look[0] + f * m.sway, m.look[1] - h * 0.9, m.look[2]]; fov = zoomed(portrait ? Math.min(78, m.fov * 1.25) : m.fov, 1 + 0.4 * app.zoom); pace = 12;
-    // Grand Siège : on se tient au bord du vide. La caméra monte, plonge, et se penche par-dessus le parapet quand le réticule descend vers le pied du mur.
-    if (g.grand) { const lean = Math.max(0, Math.min(1, (h + 0.12) / 0.5)), e = lean * lean * (3 - 2 * lean); pos = [m.pos[0] * 1.1, m.pos[1] + 0.95 + e * 1.1, m.pos[2] - 0.75 - e * 2.6]; look = [look[0], m.look[1] - 2.6 - h * 3 - e * 7.2, look[2]]; }
+    // Grand Siège : la caméra domine la plateforme et plonge ; le haut de l'image garde l'horizon, le milieu montre la foule. Réticule bas : elle passe par-dessus la tourelle et regarde le pied du mur.
+    if (g.grand) { const lean = Math.max(0, Math.min(1, (h - 0.02) / 0.42)), e = lean * lean * (3 - 2 * lean), first = m === CAMERAS.CAM006, up = first ? 0.5 : 2.5; pos = [m.pos[0] * 1.25, m.pos[1] + up + e * (first ? 0.4 : 0.9), m.pos[2] + (first ? -0.3 : 0.55) - e * (first ? 1.6 : 4.3)]; look = [look[0] * 1.15, pos[1] - 5 - h * 5 - e * 13, m.look[2] + e * 3]; fov = zoomed(portrait ? 84 : m.fov + 9, 1 + 0.4 * app.zoom); }
     // Le boss entre : 1,8 s de regard vers lui, sans jamais prendre la main au joueur. Coupé en mouvements réduits.
     const b = g.boss, k = !still && g.phase === 'boss' && b && g.bossTime < 1.8 ? Math.sin(Math.min(1, g.bossTime / 1.8) * Math.PI) : 0;
     if (k > 0.001) { const w = carrier.worldToLocal(V.set(b.x, (b.y ?? 0) + (b.h ?? 3.4) * 0.6, b.z)), d = Math.hypot(w.x, w.z) || 1; look = look.map((n, i) => n + ([w.x / d * 14, 1.5 + (w.y - 1.5) * 14 / d, w.z / d * 14][i] - n) * k * 0.75); fov -= 13 * k; }
