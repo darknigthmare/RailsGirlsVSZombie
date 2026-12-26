@@ -26,7 +26,7 @@ export const GLSL = { UV, BRICK, BLOCKS, MOSS, BARK, RIBS, PLANK };
 // Aiguilles : le bord de chaque branche est rongé en rameaux, plus clair au bout qu'au cœur, où il fait nuit.
 const NEEDLE = `{vec2 q=vec2(abs(vUvM.x-.5)*2.,vUvM.y);float e=1.-abs(q.y-.5)*2.,rib=q.y*13.+q.x*4.5,tw=abs(fract(rib)-.5)*2.,id=h11(floor(rib)+floor(vO.y*9.)),far=smoothstep(.25,.9,fwidth(rib));float edge=q.x-e*(1.15-mix(tw*(.35+.4*id),.3,far));if(edge>0.)discard;
   float h=mix(1.-tw,.5,far);diffuseColor.rgb*=(.4+.75*q.y+.45*q.x)*(.62+.7*h);gDetail=gDetail*.4+h*.7;}`;
-export const NEEDLE_UV = '\n#if MQ==0\nvarying vec2 vUvM;\n#endif\n';
+export const NEEDLE_UV = ''; // vUvM vient désormais du morceau commun, à toutes les qualités (relief cuit dès la Basse)
 export { NEEDLE };
 const RECIPES = {
   stone: () => pbr({ color: 0x6f6d6a, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.6, grain: 'rock' }),

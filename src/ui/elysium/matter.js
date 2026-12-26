@@ -2,13 +2,13 @@
 import * as T from 'three';
 import { NOISE } from '../../render/glsl.js';
 
-export const SHARED = { uTime: { value: 0 }, uBeat: { value: 0 }, uSkyC: { value: new T.Color(0.05, 0.06, 0.12) }, uCalm: { value: 0 } };
-export const lightSet = () => ({ uL: { value: [0, 1, 2].map(() => new T.Vector4()) }, uLC: { value: [0, 1, 2].map(() => new T.Color(0, 0, 0)) }, uAmb: { value: new T.Color(0.06, 0.05, 0.06) }, uBox: { value: new T.Vector4(4, 3.6, 3, 0) }, uWall: { value: new T.Color(0.3, 0.3, 0.3) }, uOn: { value: 1 }, uPick: { value: 0 } });
+export const SHARED = { uTime: { value: 0 }, uBeat: { value: 0 }, uSkyC: { value: new T.Color(0.05, 0.06, 0.12) }, uCalm: { value: 0 }, uFine: { value: 0 }, tMir: { value: null }, uMir: { value: new T.Matrix4() } };
+export const lightSet = () => ({ uL: { value: [0, 1, 2].map(() => new T.Vector4()) }, uLC: { value: [0, 1, 2].map(() => new T.Color(0, 0, 0)) }, uAmb: { value: new T.Color(0.06, 0.05, 0.06) }, uBox: { value: new T.Vector4(4, 3.6, 3, 0) }, uWall: { value: new T.Color(0.3, 0.3, 0.3) }, uOn: { value: 1 }, uMirK: { value: 0 }, uPick: { value: 0 } });
 
 const VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec3 aCol;attribute vec4 aMat,aLit;varying vec3 vP,vN,vC,vQ,vV;varying vec4 vM,vA;uniform float uTime;
+attribute vec3 aCol;attribute vec4 aMat,aLit;varying vec3 vP,vN,vC,vQ,vV,vW;varying vec4 vM,vA;uniform float uTime;
 #ifdef ACTOR
 uniform vec3 uHome;uniform float uYaw;
 #endif
@@ -26,11 +26,11 @@ void main(){
   #else
   vA=aLit;vQ=position;vP=(modelMatrix*vec4(transformed,1.)).xyz-vec3(modelMatrix[3].xyz)*ROOM;vN=mat3(modelMatrix)*objectNormal;
   #endif
-  vC=aCol*2.;vM=aMat;vec4 w=modelMatrix*vec4(transformed,1.);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
+  vC=aCol*2.;vM=aMat;vec4 w=modelMatrix*vec4(transformed,1.);vV=cameraPosition-w.xyz;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const FRAG = /* glsl */`
 #include <common>
-varying vec3 vP,vN,vC,vQ,vV;varying vec4 vM,vA;uniform float uTime,uBeat,uOn,uPick,uCalm;uniform vec4 uL[3],uBox;uniform vec3 uLC[3],uAmb,uWall,uSkyC;
+varying vec3 vP,vN,vC,vQ,vV,vW;varying vec4 vM,vA;uniform float uTime,uBeat,uOn,uPick,uCalm;uniform vec4 uL[3],uBox;uniform vec3 uLC[3],uAmb,uWall,uSkyC;uniform sampler2D tMir;uniform mat4 uMir;uniform float uMirK,uFine;
 #ifdef ACTOR
 uniform float uBlush;uniform vec3 uRim;
 #endif
@@ -57,7 +57,13 @@ void main(){
   }
   else if(kind<1.5){vec2 w=an.x>.6?vP.zy:an.y>.6?vP.xz:vP.xy;float rings=n2(vec2(w.x*2.2,w.y*26.)+gr*2.);col*=.72+.5*rings;h=rings*.35;rough+=(.5-rings)*.2;}
   else if(kind<2.5){float s=n2(uv*vec2(3.,90.));col*=.8+.35*s;float wear=smoothstep(.62,.8,gr);col=mix(col,col*vec3(.55,.42,.34),wear*.5);rough=clamp(rough+(s-.5)*.22+wear*.3,.08,1.);h=s*.12;}
-  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;}
+  else if(kind<3.5){vec2 w=uv*620.;float t=sin(w.x)*sin(w.y)*clamp(1.3-length(fwidth(w))*.55,0.,1.);float pli=n2(uv*vec2(7.,2.6));col*=.80+.10*t+.12*gr+.16*pli;h=t*.12+pli*.5;
+    #ifdef ACTOR
+    // Plis aux coudes, à la taille et aux genoux ; ombre entre les jambes et sous les bras ; ourlets.
+    float jo=exp(-abs(vQ.y-1.12)*17.)*step(.16,abs(vQ.x))+exp(-abs(vQ.y-.49)*13.)+.9*exp(-abs(vQ.y-.90)*15.)+.7*exp(-abs(vQ.y-1.09)*20.),fo=n2(vec2(vQ.y*44.+vQ.x*22.,vQ.z*16.+vQ.x*9.));h+=fo*jo*2.4;col*=1.-.34*min(jo,1.)*(1.-fo);
+    col*=mix(1.,smoothstep(-.01,.075,abs(vQ.x)),.62*smoothstep(.88,.80,vQ.y));col*=1.-.4*smoothstep(.155,.135,abs(vQ.x))*smoothstep(.1,.17,abs(vQ.x))*step(1.1,vQ.y)*step(vQ.y,1.3)*step(vQ.z,.05);
+    #endif
+  }
   else if(kind<4.5){vec2 q=uv*vec2(3.3);float g=max(line(q.x,.03),line(q.y,.03));float v=h21(floor(q));col*=.86+.24*v;N=normalize(N+vec3(h21(floor(q)+7.)-.5,h21(floor(q)+13.)-.5,0.)*.035);col*=1.-.35*smoothstep(.55,.9,gr)*smoothstep(.75,.45,abs(fract(q.y)-.5)+.25);col=mix(col,col*.45,g);h=-g*.8;rough=mix(rough,.8,g);}
   else if(kind<5.5){float s=n3(vP*13.);col*=.72+.5*gr;float holes=smoothstep(.80,.86,s);col*=1.-.3*holes;float form=line(uv.x*.8,.012);col*=1.-.25*form;h=gr*.8-holes*.5;}
   else if(kind<6.5){vec2 q=an.x>.6?vP.zy:vP.xy;float v=h21(floor(vC.xy*50.));float mode=floor(v*4.);vec3 k=vC;if(mode<1.)emi=glyphs(fract(q*1.3),k,uTime);else if(mode<2.){float y=.5+.28*sin(q.x*9.+uTime*2.)*n2(vec2(q.x*4.+uTime,1.));emi=k*(smoothstep(.05,.0,abs(fract(q.y*1.4)-y))+.12+.12*line(q.x*6.,.04)+.12*line(q.y*6.,.04));}
@@ -72,7 +78,11 @@ void main(){
   else if(kind<14.5){float f=n3(vec3(vP.x*7.,vP.y*5.-uTime*2.6,vP.z*7.));emi=mix(vec3(1.,.22,.03),vec3(1.,.82,.35),f)*glowK*(.6+.7*f);}
   else if(kind<15.5){float s=fbm3(vec3(vP.x*.35,vP.y*1.6+fbm3(vP*.3)*2.4,1.));float st=n3(vec3(vP.x*1.8,vP.y*2.4,2.));col*=.45+1.05*s;float stone=smoothstep(.55,.85,st)*(.6+.4*gr);col=mix(col,col*1.35+.006,stone);h=s*2.4+stone*1.2+gr*.5;}
   else if(kind<16.5){vec2 q=an.y>.6?vP.xz:uv.yx;float b=floor(q.y*5.2);float off=h11(b)*3.;float g=max(line(q.y*5.2,.03),line(q.x*.55+off,.006));float ring=n2(vec2(q.x*2.+off*9.,q.y*42.));col*=(.70+.42*h21(vec2(b,floor(q.x*.55+off))))*(.8+.35*ring);col=mix(col,col*.25,g);h=-g+ring*.15;rough=clamp(rough+(ring-.5)*.2,.1,1.);}
-  else if(kind<17.5){col*=.97+.06*gr;}
+  else if(kind<17.5){col*=.97+.06*gr;
+    #ifdef ACTOR
+    col*=1.-.42*smoothstep(1.475,1.445,vQ.y)*step(1.38,vQ.y);col*=mix(vec3(1.),vec3(1.10,.86,.84),exp(-dot(vec2(abs(vQ.x)-.045,vQ.y-1.547),vec2(abs(vQ.x)-.045,vQ.y-1.547))*2600.)*step(0.,vQ.z));
+    #endif
+  }
   else if(kind<18.5){float s=n2(vec2(atan(vQ.x,vQ.z)*34.,vQ.y*7.));col*=.55+.75*s;h=s*.5;}
   else if(kind<19.5){vec3 r=reflect(-V,N);emi=mix(uWall,uLC[0]*.05,.5+.5*r.y)*(.18+.35*smoothstep(-.2,.9,sin(uv.x*3.+uv.y*5.)))*uOn;}
   else if(kind<20.5){float s=n3(vP*9.);col*=.55+.9*gr;h=s*1.2+gr;}
@@ -99,13 +109,23 @@ void main(){
   if(rough<.62){vec3 R=reflect(-V,N),ir=1./(R+sign(R)*1e-4+1e-6),b=vec3(uBox.x,uBox.y,uBox.z),t1=(vec3(b.x,b.y,b.z)-vP)*ir,t2=(vec3(-b.x,0.,-b.z)-vP)*ir;vec3 tm=max(t1,t2);float t=min(tm.x,min(tm.y,tm.z));vec3 q=vP+R*max(t,0.);vec3 room=uWall*uLC[0]*uL[0].w*.22/(1.+.22*dot(q-uL[0].xyz,q-uL[0].xyz));
     for(int i=0;i<3;i++){vec3 l=uL[i].xyz-vP;float a=max(dot(normalize(l),R),0.);room+=uLC[i]*uL[i].w*pow(a,mix(260.,18.,rough))*.5*vis[i];}
     vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);sum+=room*F*(1.-rough*.9)*ao*1.4;}
+  #ifndef ACTOR
+  // Sol ciré ou mouillé : la salle vue de dessous, brouillée par la matière. Le béton ne brille que par plaques.
+  if(uMirK>0.&&vP.y<.06&&vN.y>.9&&(kind<.5||kind>1.5&&kind<2.5||kind>3.5&&kind<5.5||kind>15.5&&kind<16.5||kind>18.5&&kind<20.)){vec4 mq=uMir*vec4(vW,1.);vec2 mu=mq.xy/mq.w+N.xz*vec2(.05,.10);float wet=kind>4.5&&kind<5.5?smoothstep(.44,.60,fbm3(vec3(vP.xz*.75,4.))):1.;float mr=kind>4.5&&kind<5.5?mix(.7,.12,wet):min(rough,.6);
+    vec3 mc=textureLod(tMir,mu,mr*4.5).rgb*.5+textureLod(tMir,mu+vec2(0.,.012*mr),mr*4.5+1.).rgb*.3+textureLod(tMir,mu-vec2(0.,.02*mr),mr*4.5+1.6).rgb*.2;sum+=min(mc,vec3(3.))*mix(vec3(1.),col*2.2+.25,.45)*(.26+.95*pow(1.-nv,2.2))*(1.-.7*mr)*mix(.12,1.,wet)*uMirK;}
+  #endif
   sum*=mix(.05,1.,uOn);
+  // Profondeur : le bord avant de la coupe s'assombrit, le fond baigne dans l'air de la salle.
+  sum*=1.-.34*smoothstep(uBox.z-1.5,uBox.z+.1,vP.z)*DEEP;
   #ifdef ACTOR
   sum+=dif*(uLC[0]*uL[0].w*.05+vec3(.05,.045,.05))*(.45+.55*max(dot(N,normalize(vec3(-.35,.55,.8))),0.));sum+=uRim*pow(1.-nv,2.6)*(.35+.65*max(N.y,0.))*(col*.7+.12);if(kind>16.5&&kind<17.5)sum+=vec3(.5,.10,.12)*uBlush*col;
   #endif
-  sum+=emi;sum*=1.+uPick*.28;sum+=uPick*vec3(.02,.012,.016);gl_FragColor=vec4(sum,1.);
+  sum+=emi;
+  // Air éclairé : la lumière que chaque lampe disperse entre la coupe et ce qu'on voit, intégrée le long du regard. Les objets proches découpent les halos.
+  if(uFine>0.){float full=length(vV),s0=max(0.,V.z>.02?full-(uBox.z-vP.z)/V.z:0.),s1=max(full-s0,0.);vec3 ro=vP+V*s1,rd=-V,air=vec3(0.);for(int i=0;i<3;i++){vec3 q=ro-uL[i].xyz;float b=dot(rd,q),c=1./sqrt(max(dot(q,q)-b*b,.03));air+=uLC[i]*uL[i].w*c*(atan((s1+b)*c)-atan(b*c));}sum+=air*.0125*uFine*uOn;}
+  sum*=1.+uPick*.28;sum+=uPick*vec3(.02,.012,.016);gl_FragColor=vec4(sum,1.);
 }`;
 const make = (defines, extra) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...SHARED, ...extra }, side: T.DoubleSide });
 // Une matière par salle ; toutes partagent le même programme.
-export const roomMatter = lights => make({ ROOM: '1.' }, lights);
-export const actorMatter = lights => make({ ROOM: '1.', ACTOR: '' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });
+export const roomMatter = lights => make({ ROOM: '1.', DEEP: '1.' }, lights);
+export const actorMatter = lights => make({ ROOM: '1.', DEEP: '.5', ACTOR: '' }, { ...lights, uHome: { value: new T.Vector3() }, uYaw: { value: 0 }, uBlush: { value: 0 }, uRim: { value: new T.Color(0.5, 0.42, 0.5) } });

@@ -99,7 +99,7 @@ void RE_Direct_Matter(const in IncidentLight l,const in vec3 P,const in vec3 N,c
   vec3 L=l.direction;float nl=dot(N,L),nv=saturate(dot(N,V));
   if(gL0.y>.01){float w=saturate(nl*.65+.35);w*=w;ReflectedLight z=r;RE_Direct_Physical(l,P,N,V,Nc,m,z);vec3 hd=l.color*w*BRDF_Lambert(m.diffuseColor),hs=l.color*saturate(nl*1.4+.25)*strand(gTan,N,L,V,sqrt(max(m.diffuseColor,vec3(0.)))*gL1.rgb*.6)*gGloss;r.directDiffuse=mix(z.directDiffuse,r.directDiffuse+hd,gL0.y);r.directSpecular=mix(z.directSpecular,r.directSpecular+hs,gL0.y);return;}
   RE_Direct_Physical(l,P,N,V,Nc,m,r);
-  if(gL0.x>.01){float c=gL0.x,w=saturate((dot(mix(N,gSmooth,.6),L)+.42*c)/(1.+.42*c)),d=max(w*w-saturate(nl)*.92,0.),b=pow(saturate(dot(V,-normalize(L+N*.35))),3.)*gThin*.45;r.directDiffuse+=l.color*gL1.rgb*(d*.85+b)*c*BRDF_Lambert(sqrt(max(m.diffuseColor,vec3(0.))));}
+  if(gL0.x>.01){float c=min(gL0.x*uLook.w,1.),w=saturate((dot(mix(N,gSmooth,.6),L)+.42*c)/(1.+.42*c)),d=max(w*w-saturate(nl)*.92,0.),b=pow(saturate(dot(V,-normalize(L+N*.35))),3.)*gThin*.7*uLook.w;r.directDiffuse+=l.color*gL1.rgb*(d*.85*uLook.w+b)*c*BRDF_Lambert(sqrt(max(m.diffuseColor,vec3(0.))));}
   if(gL0.z>.01){float f=pow(1.-nv,3.2);r.directDiffuse+=l.color*gL1.rgb*gL0.z*f*saturate(nl*.7+.3)*.32;}
   if(gL0.w>.01){vec3 H=normalize(L+V);float n=saturate(dot(gSmooth,L)),a=gL1.w*gL1.w,f=.04+.96*pow(1.-saturate(dot(V,H)),5.);r.directSpecular+=l.color*gL0.w*n*f*D_GGX(a,saturate(dot(gSmooth,H)))*V_GGX_SmithCorrelated(a,n,saturate(dot(gSmooth,V)));}
 }
@@ -112,10 +112,10 @@ export const AFTER = /* glsl */`
   #ifdef USE_ENVMAP
   if(gL0.w>.01){float f=.04+.96*pow(1.-nv,5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,getIBLRadiance(geometryViewDir,gSmooth,gL1.w),0.)+getIBLRadiance(geometryViewDir,gSmooth,gL1.w)*f*gL0.w;}
   #endif
-  if(gL0.x>.01)reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.)+gL1.rgb*.35,gL0.x);
+  if(gL0.x>.01)reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.)+gL1.rgb*.5*uLook.w,gL0.x);
   if(gL0.z>.01)reflectedLight.indirectDiffuse*=1.+gL0.z*gL1.rgb*pow(1.-nv,3.)*1.2;}
 #endif
-  reflectedLight.indirectDiffuse*=gOcc;reflectedLight.directDiffuse*=mix(1.,gOcc,.35);{float so=saturate(pow(saturate(dot(normal,geometryViewDir))+gOcc,exp2(-16.*material.roughness-1.))-1.+gOcc);reflectedLight.indirectSpecular*=so;reflectedLight.directSpecular*=mix(1.,so,.5);}`;
+  gOcc=pow(clamp(gOcc,0.,1.),uLook.y);reflectedLight.indirectDiffuse*=gOcc;reflectedLight.directDiffuse*=mix(1.,gOcc,.35);{float so=saturate(pow(saturate(dot(normal,geometryViewDir))+gOcc,exp2(-16.*material.roughness-1.))-1.+gOcc);reflectedLight.indirectSpecular*=so;reflectedLight.directSpecular*=mix(1.,so,.5);}`;
 
 // Sommets : volume gardé aux articulations. La distance à l'os est conservée pendant le pliage, au lieu de s'écraser.
 export const JOINT_PARS = 'attribute vec3 aWear;\n#ifdef USE_SKINNING\nattribute vec3 aJoint;\n#endif\n';

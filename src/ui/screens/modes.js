@@ -13,7 +13,7 @@ import { VARIANTS } from '../../sim/supers.js';
 import { duoFor } from '../../sim/duos.js';
 import { lookOf } from '../look.js';
 import { PLAY_NOTHING } from '../meta.js';
-import { saying, murmur } from '../said.js';
+import { saying, murmur, lend } from '../said.js';
 
 export const modeText = m => tr('mode.' + m.id) ?? m.text;
 export const valueOf = (o, conf) => conf[o.key] ?? o.value ?? (o.type === 'bool' ? false : o.values?.[0]);
@@ -131,7 +131,7 @@ export const loadout = {
     tab(ui, k, el, p) { p.tab = k; p.look = null; ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); }, buy(ui, arg) { buy(ui, arg); },
     hero(ui, n, el, p) { if (!has(ui, 'heroes', n)) return refuse(ui, el, p, n); if (ui.app.options.partner === n) ui.app.choose('partner', null); ui.app.choose('hero', n); murmur(ui.app, n, saying(p, n, 'hello', true)); shown(ui, p, n); },
     partner(ui, n, el, p) { if (n && !has(ui, 'heroes', n)) return refuse(ui, el, p, n); ui.app.choose('partner', n && n !== ui.app.options.hero ? n : null); if (n) murmur(ui.app, n, saying(p, n, 'hello', true)); shown(ui, p, n || null); },
-    weapon(ui, id, el, p) { if (!has(ui, 'weapons', id)) return refuse(ui, el, p, id); if (ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose('weapon', id); shown(ui, p, id); },
+    weapon(ui, id, el, p) { if (!has(ui, 'weapons', id)) return refuse(ui, el, p, id); if (ui.app.options.weapon !== id) ui.app.choose('evolution', null); if (ui.app.options.weapon !== id) lend(ui, id); ui.app.choose('weapon', id); shown(ui, p, id); },
     evolve(ui, id, el, p) { ui.app.choose('evolution', ui.app.options.evolution === id ? null : id); ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); },
     evolve2(ui, id) { ui.app.choose('secondWeapon', secondOf(ui)); ui.app.choose('secondEvolution', secondEvo(ui) === id ? null : id); ui.draw(); },
     second(ui, id, el, p) { const o = ui.app.options, i = o.secondaries.findIndex(s => s.weapon === id); if (i < 0 && !has(ui, 'weapons', id)) return refuse(ui, el, p, id); const list = [...o.secondaries]; if (i >= 0) list.splice(i, 1); else { if (list.length >= mounts(o.platform)) list.shift(); if (mounts(o.platform)) list.push({ weapon: id, order: 'Focus' }); } ui.app.choose('secondaries', list); shown(ui, p, id); },

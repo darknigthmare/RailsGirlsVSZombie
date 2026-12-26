@@ -63,9 +63,12 @@ Priorité d'affichage : signal d'attaque > impact > tir > ambiance > décor. Qua
 - Une alerte baisse la musique de 6 dB et les armes de 3 dB pendant 0,4 s.
 - 64 voix simultanées, 32 au niveau Compact. Les alertes ne sont jamais coupées.
 - Chaque arme a quatre couches : attaque, corps, mécanique, queue de réverbération propre à la carte.
+- Les vingt alternatives ont leur voix à elles : tir, recharge, fin de tir et suites, loin de l'arme d'origine ([D165 à D167](17-decisions.md)).
 - La chaleur s'entend (voir [page 03](03-combat.md#chaleur)) : le tir monte de ton, puis le canon grésille à partir de 50.
 - L'impact dit la matière touchée : quinze matières, les mêmes que celles que l'œil voit. Les douilles tombent sur le sol de la carte.
 - Un mur retient le son, jamais une alerte. Ce qui est derrière la pilote est plus sourd. À Blackwood Forest, la direction des cris ment ; celle des alertes, non.
+- **Grand Siège** : l'écho revient de loin, la foule de la plaine gronde au fond, et seuls ceux qui atteignent le mur passent au premier plan ([D169](17-decisions.md)).
+- Un objet spécial gagné se dit en trois notes : acier, verre ou cloche ; la vitrine s'ouvre sur deux ([D168](17-decisions.md)).
 - Les graves reculent et les écarts se resserrent en **mode nuit** ; **mono** envoie la même chose aux deux oreilles. Les deux sont coupés par défaut.
 
 ### Voix

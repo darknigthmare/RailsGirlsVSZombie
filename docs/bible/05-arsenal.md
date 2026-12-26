@@ -269,6 +269,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 | 340 peintures, motif et finition | fait | `machines/mats.js`, chaque peinture testée |
 | 40 skins, dix matières animées, pièces, traceurs et douilles | fait | `meta/skins.js`, `machines/skins.js`, `machines/skinmats.js` ; pose testée sur les 79 armes |
 | 20 alternatives : silhouettes, 60 évolutions, tirs, projectiles, suites | fait | `machines/alternates.js`, `fx/alternates.js`, testés |
+| Sons des 20 alternatives : tir, recharge, fin, 25 suites | fait, mesuré, jamais écouté par une personne | `src/audio/alternates.js`, `tests/audio-alternates` |
 | 11 livrées et leurs ornements | fait | `machines/liveries.js`, Warden Black comprise |
 | 20 plateformes, modules en quatre états | fait | fumée du moteur, étincelles de l'alimentation, tôles qui tombent |
 | Modules de support (D64) | fait | `machines/supports.js`, ils bougent quand ils travaillent |
