@@ -67,7 +67,7 @@ export const B028 = make({
   onPhase: { 1: (s, b) => { b.energy = 45; b.steady = 0; }, 2: (s, b) => { b.energy = 50; b.steady = 0; b.gravity = 0; } },
   each(s, b, dt) { for (const r of b.rods) if ((r.left -= dt) <= 0) rod(s, b, r.k); b.rods = b.rods.filter(r => r.left > 0); },
   hit(s, b, c) { if (!b.open) b.energy = Math.min(100, b.energy + 100 * c.value * (c.element === 'Électricité' || c.element === 'Plasma' ? 1.5 : 1) / (b.max * 0.45)); },
-  aim(s, b) { return !b.open && b.energy > 60 ? { prop: propsOf(s, b, 'controlRod').sort((a, c) => Math.abs(a.x - s.pilot.x) - Math.abs(c.x - s.pilot.x))[0] ?? null } : defaultAim(s, b); },
+  aim(s, b) { const rod = !b.open && b.energy > 60 && propsOf(s, b, 'controlRod').sort((a, c) => Math.abs(a.x - s.pilot.x) - Math.abs(c.x - s.pilot.x))[0]; return rod ? { prop: rod } : defaultAim(s, b); },
     stand: s => (s.boss.gravity ? s.track.min / 2 + s.track.max / 2 : undefined),
   memory: (s, b) => { for (const g of alive(s).slice(0, 2)) strikeGen(s, b, g, { kind: 'pulse', harm: 18, seconds: 1.8 }); strike(s, b,
     { kind: 'pulse', ...segment(s, s.pilot.u, 3.4), hurt: 24, seconds: 1.6 }); }

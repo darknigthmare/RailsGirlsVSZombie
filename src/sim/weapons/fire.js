@@ -74,7 +74,7 @@ export function lob(s, aim, w, shot, more = {}) {
 
 // --- Formes continues ---------------------------------------------------------------------------
 // Tous les corps dans un cône partant de la plateforme.
-export function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0 } = {}) {
+export function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0, props = true } = {}) {
   const own = reach; if (s.phase === 'boss') reach = Math.max(reach, ARENA);
   const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot), aimed = (w.kind === 'cone' || w.seeks) && !aside && src(shot) === 'main' ? shown(s, aim) : null; let count = 0;
   for (const f of [...s.foes]) {
@@ -84,7 +84,7 @@ export function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1,
     const h = aimed?.foe === f ? aimed : null; count++; s.damage(f, h?.zone ?? 'torso', l < own * 0.75 ? 1 : reach > own ? LONG : 0.65, middle(f), d, l, { ...opt(w, shot, power), area: true, weapon: w, ...(h && { part: h.part }) });
     if (w.push) s.push(f, d.x / flat * w.push, d.z / flat * w.push);
   }
-  for (const p of [...s.props]) { const l = Math.hypot(p.x - from.x, p.z - from.z); if (l < reach && ((p.x - from.x) * d.x + (p.z - from.z) * d.z) / (l * flat) > Math.cos(angle)) s.hitProp(p,
+  if (props) for (const p of [...s.props]) { const l = Math.hypot(p.x - from.x, p.z - from.z); if (l < reach && ((p.x - from.x) * d.x + (p.z - from.z) * d.z) / (l * flat) > Math.cos(angle)) s.hitProp(p,
     w.damage * power); }
   if (src(shot) === 'main') mem(s).targets = count;
   return { end: along(from, d, reach), hit: count > 0, reach, angle, targets: count, dir: d };

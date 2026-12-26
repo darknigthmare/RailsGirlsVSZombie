@@ -31,7 +31,7 @@ export const ARSENAL = { id: 'ARSENAL',
       g.spin = clamp((g.spin ?? 0) + (g.firing > 0 ? dt * 3 : -dt), 0, 1); if (!g.firing && g.mem && s.time - (g.mem.last ?? 0) > 0.6) g.mem.run = 0;
       g.landing = s.sum('landing') > 0 && s.aimPoint ? { x: s.aimPoint.x, z: s.aimPoint.z, r: (s.base.radius ?? 1) * (1 + s.sum('blast')) } : null;
       if (g.lance) { g.lance.t += dt; const most = s.base.over ? 2 : s.base.full; if (!input.fire || g.lance.t >= most) releaseLance(s, input.aim ?? s.aimRay); }
-      tend(s); for (const o of s.gens) if (o.guard > 0) o.guard -= dt;
+      g.pulled = !!input.fire; tend(s); for (const o of s.gens) if (o.guard > 0) o.guard -= dt;
       if (s.delayed?.length) { const ripe = []; s.delayed = s.delayed.filter(o => (o.t -= dt) > 0 || (ripe.push(o), false)); for (const o of ripe) if (s.fighting) o.run(); }
     }
   } };

@@ -259,7 +259,7 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 
 | Sujet | État | Preuve |
 |---|---|---|
-| Règles des 20 armes alternatives et de leurs 60 évolutions | en cours | `src/sim/weapons/alternates.js`, `tests/world-alternatives` |
+| Règles des 20 armes alternatives et de leurs 60 évolutions | fait, équilibre mesuré contre dix boss | `src/sim/weapons/alternates.js`, `tests/world-alternatives` |
 | 60 armes, 4 secrètes | fait | planches de l'arsenal, `tests/arsenal-apparence` |
 | 180 évolutions visibles | fait | `machines/evolve.js`, trois formes différentes par arme |
 | 340 peintures, motif et finition | fait | `machines/mats.js`, chaque peinture testée |
