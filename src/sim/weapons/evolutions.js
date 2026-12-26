@@ -1,6 +1,7 @@
 // Les 180 évolutions. tune : modifie la fiche de l'arme ; stats et on : effet ordinaire du moteur. Une seule active par partie.
 // Les effets ne valent que pour l'arme principale (mine). 'touch', 'after', 'shot', 'frozen' s'ajoutent à ceux de l'arme.
 import { bible } from '../core.js';
+import { BPM } from '../cards/tools.js';
 import { critical, spread } from './table.js';
 import { acid, blast, burn, charm, closest, distract, interceptAt, interrupt, isArmored, isBurning, isElite, isFrozen, isImplant, isMutant, later, lay, lift, mem, middle, mine, muzzle, near,
   stagger, suppress, towards, wall } from './tools.js';
@@ -128,7 +129,7 @@ e('W046', { on: { kill: (s, c) => { if (c.foe.burn) spread(s, c.foe, 6, true); }
 
 e('W047', { stats: when((f, s) => s.gun.firing > 2, 0.5) }, { tune: () => ({ prism: 0.5 }) }, { stats: { cooling: s => (s.gun.firing ? 0 : 1) } });
 e('W048', { tune: () => ({ bigBeat: 3 }) }, { stats: { reveal: 1 }, tune: () => ({ touch: [(s, c) => { c.foe.hidden = false; c.foe.revealed = 6; c.foe.traced = Math.max(c.foe.traced ?? 0, 0.6); }] }) },
-  { stats: { damage: (s, c) => { if (!mine(c)) return 0; const beat = 60 / (s.bpm ?? 120), off = s.time % beat; return Math.min(off, beat - off) < 0.09 ? 0.45 : 0; } } });
+  { stats: { damage: (s, c) => { if (!mine(c)) return 0; const beat = 60 / (s.config.bpm ?? BPM), off = s.time % beat; return Math.min(off, beat - off) < 0.09 ? 0.45 : 0; } } });
 e('W049', { tune: w => ({ jumps: w.jumps + 2 }) }, { tune: () => ({ shot: [(s, c) => { const m = c.m; if (!(m.caged?.hp > 0) || !s.foes.includes(m.caged) || s.gun.firing < 0.05) m.caged = c.foe;
   const f = m.caged; if (f.boss) s.slow(f, 0.15, 0.5); else { s.stun(f, 0.35); f.caged = 0.4; } }] }) }, { on: { shot: s => { s.active.cooldown = Math.max(0, s.active.cooldown - s.interval * 0.6); } } });
 e('W050', { tune: () => ({ through: 99, size: 1.6 }), stats: { limbs: 1.5 } },

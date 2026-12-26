@@ -83,7 +83,7 @@ export function chain(s, from, first, { jumps = 1, range = 6, damage, power = 1,
 export const along = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
 export function aimPoint(s, { o, d }, far = 60) {
   if (s.grand) far = 260;
-  const h = s.trace(o, d); if (h && h.t <= (s.grand ? 260 : 90)) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe };
+  const h = s.trace(o, d); if (h && h.t <= (s.grand ? 260 : 90)) return { ...along(o, d, h.t), foe: h.zone === 'prop' ? null : h.foe, ...(h.foe?.wall && { barred: true }) };
   const t = d.y < -1e-3 ? Math.min(far, (0.05 - o.y) / d.y) : far; return along(o, d, t);
 }
 export const muzzle = (s, shot) => shot?.from ?? { x: s.pilot.x, y: (s.pilot.y ?? 0) + 1.62, z: s.pilot.z - 0.1 };

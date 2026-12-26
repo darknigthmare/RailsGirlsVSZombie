@@ -106,7 +106,7 @@ function lock(s, { o, d }, reach, open) {
 export function pierceAll(s, { o, d }, w, shot, { k = 1, most = 12, through = false, keep = 1 } = {}) {
   const struck = [], points = []; let power = 1, end = null, hit = false;
   for (let i = 0; i < most; i++) { const h = s.trace(o, d, struck); if (!h || h.t > (w.reach ?? 90)) break; struck.push(h.foe); end = along(o, d, h.t);
-    if (h.zone === 'prop') { s.hitProp(h.foe, w.damage); hit = true; if (through) continue; return { end, hit, points }; } hit = true; points.push(end); s.damage(h.foe, h.zone, power, end, d, h.t, {
+    if (h.zone === 'prop') { s.hitProp(h.foe, w.damage); hit ||= !h.foe.wall; if (through) continue; return { end, hit, points }; } hit = true; points.push(end); s.damage(h.foe, h.zone, power, end, d, h.t, {
     ...opt(w, shot, k), part: h.part, weapon: w }); power *= keep; }
   const far = s.grand ? 260 : 70, t = d.y < -1e-3 ? Math.min(far, -o.y / d.y) : far; return { end: { ...along(o, d, t), miss: !hit, ground: t < far }, hit, points };
 }
