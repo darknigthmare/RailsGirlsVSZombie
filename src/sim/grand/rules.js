@@ -1,7 +1,7 @@
 // Réglages communs du Grand Siège. Tous « à confirmer » (D80). Le Classic Siege de référence n'en lit aucun.
 import { SHEETS } from './sheets.js';
 export const TUNING = {
-  modes: ['MODE001', 'MODE003', 'MODE009'], // siège, sans fin, défi du jour ; pas la campagne, dont chaque chapitre a son propre terrain
+  modes: ['MODE001', 'MODE003', 'MODE006', 'MODE009'], // siège, sans fin, nuit noire à la lampe, défi du jour ; pas la campagne, dont chaque chapitre a son propre terrain
   sight: 260, // portée utile des tirs, en mètres
   margin: 0.45, // un tir qui frôle un corps de si près compte (m) ; jamais sur un boss
   live: 110, // infectés complets en même temps ; au-delà, la foule attend au loin
