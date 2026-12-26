@@ -1,8 +1,9 @@
 // Mercy Hospital : grand hall des urgences. Repère : la croix de néon blanc au-dessus du couloir central ; sa grande baie du fond découpe la horde à chaque éclair.
 // Zones : hall des rails, galerie des chambres à droite, baies vitrées à gauche, accueil, sas des ambulances, aile des soins, couloir central.
+import { gravel } from './street.js';
 import * as T from 'three';
 import { G, glow } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane } from './skins.js';
@@ -43,7 +44,7 @@ function ambulance(k, M, white, red) {
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 3307, ground: { surface: FLOOR, color: 0xffffff, roughness: 0.42, polish: 0.75, puddles: 0.35, key: 'hospital', size: 150 } });
+    super(ctx, { seed: 3307, ground: { surface: FLOOR + floorRelief('M002'), color: 0xffffff, roughness: 0.42, polish: 0.75, puddles: 0.35, key: 'hospital', size: 150 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, white = pbr({ color: 0xb9bdbb, roughness: 0.4, metalness: 0.15 }, { grime: 0.85, vary: 0.4 }), red = pbr({ color: 0x8d1a18, roughness: 0.4 }, { grime: 0.7 }), teal = pbr({ color: 0x2c6a69, roughness: 0.6 }, { grime: 0.6 }), sheet = pbr({ color: 0x9fb3ae, roughness: 0.95 }, { scale: 5, bump: 0.02, grime: 0.7 });
     this.plain = new Set([M.blue, M.yellow, M.lampOff, M.rubber, white, red, teal, sheet, M.wood, M.cloth, M.rust, M.dark]); this.small = new Set([...this.plain, M.dark, M.steel, M.plastic, M.olive]); this.bake = 8;
     const wall = tiled(0x9aa8a4, 0.3, 0.15, { offset: 0.5, line: 0x39403f, bands: [[1.05, 1.28, 0x1f5f63], [0, 0.16, 0x24292a]], roughness: 0.32 }), plaster = tiled(0x8f9a97, 2.4, 1.5, { seam: 0.02, vary: 0.05, roughness: 0.8 }), ceil = tiled(0x7f8684, 1.2, 1.2, { seam: 0.03, line: 0x2b2e2f, vary: 0.2, lost: 0.35, roughness: 0.95 }), glass = pane();
@@ -134,8 +135,8 @@ export default class extends Decor {
     // --- Trois états --------------------------------------------------------------------
     for (const x of [-15.6, 15.4]) { neat.box(M.concrete, 0.8, 0.7, 0.8, x, 0.35, -20.6 + (x > 0 ? 12 : 0), 0, 0, 0, 0.06); for (let i = 0; i < 12; i++) { const a2 = i * 0.55; neat.add(new T.ConeGeometry(0.09, 1.3, 4), M.olive, x + Math.cos(a2) * 0.26, 1.2, -20.6 + (x > 0 ? 12 : 0) + Math.sin(a2) * 0.26, Math.sin(a2) * 0.55, 0, -Math.cos(a2) * 0.55, 1, 1, 0.3); } }
     const wires = (q, count) => { for (let i = 0; i < count; i++) { const x = (R() - 0.5) * 26, z = -8 - R() * 20, l = 1 + R() * 2.4; q.tube(M.rubber, [[x, H, z], [x + 0.2, H - l * 0.6, z + 0.1], [x + 0.5 * R(), H - l, z - 0.2]], 0.016, 10); if (i % 3 === 0) q.box(ceil, 1.18, 0.03, 1.18, x + 0.4, H - l * 0.7, z, R() * 1.2, R(), R() * 0.8, 0); } };
-    const fallen = (q, count) => { for (let i = 0; i < count; i++) { const e = R() < 0.5 ? -1 : 1; q.box(ceil, 0.5 + R() * 0.7, 0.03, 0.5 + R() * 0.7, e * (5 + R() * 11), 0.06 + R() * 0.1, 4 - R() * 32, (R() - 0.5) * 0.3, R() * 3, (R() - 0.5) * 0.3, 0); q.add(new T.DodecahedronGeometry(0.08 + R() * 0.16, 0), plaster, e * (8 + R() * 9), 0.06, 5 - R() * 34, R() * 6, R() * 6); } };
-    wires(worn, 9); fallen(worn, 26); wires(ruin, 24); fallen(ruin, 80); ruin.box(M.steel, 0.3, 0.6, 9, 8.6, 3.2, -26.4, 0.72, 0.2, 0.1); ruin.box(M.steel, 1, 0.7, 7, -9.4, 2.2, -27, 0.62, 0.35, 0.2); for (const [x, z] of [[-11, -27.6], [10.4, -24], [-15.8, 4.6]]) for (let i = 0; i < 30; i++) { const a2 = R() * 6.28, r = Math.sqrt(R()) * 1.8; ruin.add(new T.DodecahedronGeometry(0.14 + R() * 0.34, 0), R() < 0.6 ? plaster : M.concrete, x + Math.cos(a2) * r, 0.1 + (1.8 - r) * 0.34 * R(), z + Math.sin(a2) * r, R() * 6, R() * 6, 0, 1, 0.7); }
+    const fallen = (q, count) => { for (let i = 0; i < count; i++) { const e = R() < 0.5 ? -1 : 1; q.box(ceil, 0.5 + R() * 0.7, 0.03, 0.5 + R() * 0.7, e * (5 + R() * 11), 0.06 + R() * 0.1, 4 - R() * 32, (R() - 0.5) * 0.3, R() * 3, (R() - 0.5) * 0.3, 0); q.add(gravel(R, 0.08 + R() * 0.16), plaster, e * (8 + R() * 9), 0.06, 5 - R() * 34, R() * 6, R() * 6); } };
+    wires(worn, 9); fallen(worn, 26); wires(ruin, 24); fallen(ruin, 80); ruin.box(M.steel, 0.3, 0.6, 9, 8.6, 3.2, -26.4, 0.72, 0.2, 0.1); ruin.box(M.steel, 1, 0.7, 7, -9.4, 2.2, -27, 0.62, 0.35, 0.2); for (const [x, z] of [[-11, -27.6], [10.4, -24], [-15.8, 4.6]]) for (let i = 0; i < 30; i++) { const a2 = R() * 6.28, r = Math.sqrt(R()) * 1.8; ruin.add(gravel(R, 0.14 + R() * 0.34), R() < 0.6 ? plaster : M.concrete, x + Math.cos(a2) * r, 0.1 + (1.8 - r) * 0.34 * R(), z + Math.sin(a2) * r, R() * 6, R() * 6, 0, 1, 0.7); }
 
     this.lamps = [this.point(0xdceaff, 120, 30, 0, 7.4, -10), this.point(0xdceaff, 95, 24, 0, 6.6, -25), this.point(0xcfe4ff, 90, 20, 0, 3.6, -40), this.point(0x7fe0ff, 30, 10, 15.6, 1.6, -11, 1)]; this.redLamp = this.point(0xff3020, 60, 26, -15.5, 4.2, -22.6); this.emergency = this.point(0xff2414, 0, 40, 0, 7.6, -16); this.level = [1, 1, 1];
     for (const [x, z] of [[-8, FRONT + 0.16], [8, FRONT + 0.16], [-17.55, -10.9], [17.74, -14]]) { k.box(M.dark, 0.5, 0.16, 0.3, x, 3.6, z); k.box(this.alarm, 0.4, 0.12, 0.34, x, 3.5, z, 0, 0, 0, 0); }

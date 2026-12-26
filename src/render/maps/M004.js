@@ -4,7 +4,7 @@ import { touch } from './touches.js';
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
 import { glow } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd } from './base.js';
 import { railKit } from './rail.js';
 import { carKit } from './stuff.js';
@@ -29,7 +29,7 @@ const FLOOR = /* glsl */`
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 6113, ground: { surface: FLOOR, crack: 0.6, key: 'precinct', size: 220 } });
+    super(ctx, { seed: 6113, ground: { surface: FLOOR + floorRelief('M004'), crack: 0.6, key: 'precinct', size: 220 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, navy = pbr({ color: 0x141c2c, roughness: 0.35, metalness: 0.4 }, { grime: 0.7 }), white = pbr({ color: 0xa9adb0, roughness: 0.4, metalness: 0.2 }, { grime: 0.8 }), ashlar = tiled(0x7d7873, 1.5, 0.62, { offset: 0.5, seam: 0.022, line: 0x35322f, vary: 0.12, lost: 0.06, roughness: 0.85 }), slate = pbr({ color: 0x23272c, roughness: 0.6 }, { grime: 0.4 });
     this.blue = [0, 1].map(() => glow(0x2f6bff, 9)); this.red = [0, 1].map(() => glow(0xff2418, 9)); this.blueC = this.blue[0].color.clone(); this.redC = this.red[0].color.clone(); const amber = glow(0xffa24a, 7), face = glow(0xffe2b0, 1.6), win = glow(0xffc47c, 1.3);
     this.sky = { cityColor: [0.12, 0.18, 0.42], fog: 1.15, light: 0.9, ambient: 0.85, look: { shadow: [0.88, 0.97, 1.2], light: [1.02, 1, 1.02], sat: 1.12 } };

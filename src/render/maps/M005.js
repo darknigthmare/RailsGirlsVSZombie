@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
 import { glow } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, ribbed } from './skins.js';
@@ -38,7 +38,7 @@ function block(k, s, M, wall, bars, inside, L, doors, R) {
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 7219, ground: { surface: FLOOR, color: 0xffffff, crack: 0.6, key: 'prison', size: 200 } });
+    super(ctx, { seed: 7219, ground: { surface: FLOOR + floorRelief('M005'), color: 0xffffff, crack: 0.6, key: 'prison', size: 200 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, wall = tiled(0x7c786c, 0.8, 0.4, { offset: 0.5, seam: 0.016, line: 0x3a3833, bands: [[0, 1.5, 0x4c4a3c]], vary: 0.1, lost: 0.05, roughness: 0.9 }), big = tiled(0x6f6c62, 3, 2.2, { seam: 0.04, line: 0x2c2a26, vary: 0.08, lost: 0.03, roughness: 0.92 }), gate = pbr({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.7 }, { grime: 0.5 }), roof = ribbed(0x3b3d3c, 0.4);
     this.beam = glow(0xffd877, 11); this.beamC = this.beam.color.clone(); this.lampM = glow(0xffc65c, 7); const red = glow(0xff2a18, 6), inside = [new T.MeshBasicMaterial({ color: 0x050505 }), glow(0xffb45c, 0.16)];
     this.sky = { cityColor: [0.32, 0.24, 0.1], city: 0.5, fog: 1.05, light: 0.85, fogSun: 0.8, look: { shadow: [0.92, 0.98, 1.08], light: [1.1, 1.02, 0.86], sat: 1.04 }, shadow: 34 }; this.view = { shop: { pos: [4.8, 2.3, -4.2], look: [0, 1.3, 0.4] } };

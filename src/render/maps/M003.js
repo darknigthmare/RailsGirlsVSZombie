@@ -1,9 +1,10 @@
 // Dead Mall : rotonde de centre commercial. Le rail tourne autour d'un kiosque central, au sol et sur son toit. Repère : la couronne de néons rose et or au-dessus du kiosque.
 // Zones : kiosque et rails, anneau des escaliers, boutiques nord, est, sud et ouest, mezzanine, verrière.
+import { gravel } from './street.js';
 import { touch } from './touches.js';
 import * as T from 'three';
 import { glow } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, pane, shelves } from './skins.js';
@@ -45,7 +46,7 @@ function strip(k, r, y, n, { on, off, socket, clip, side = 1, dead = () => false
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 5501, ground: { surface: FLOOR, color: 0xffffff, roughness: 0.3, polish: 0.85, puddles: 0.8, key: 'mall', size: 90 } });
+    super(ctx, { seed: 5501, ground: { surface: FLOOR + floorRelief('M003'), color: 0xffffff, roughness: 0.3, polish: 0.85, puddles: 0.8, key: 'mall', size: 90 } });
     const { M, R, k, s, states: [neat, worn, ruin] } = this, stone = tiled(0x8d8176, 1.6, 1.2, { seam: 0.018, line: 0x3b342f, ring: WALL, roughness: 0.4, vary: 0.1 }), plaster = pbr({ color: 0x8a7c74, roughness: 0.8 }, { grime: 0.7, crack: 1 }), brass = pbr({ color: 0x9a6f2c, roughness: 0.32, metalness: 0.9 }, { scale: 4, bump: 0.004, grime: 0.6 }), roseM = pbr({ color: 0x7a3f48, roughness: 0.6 }, { grime: 0.6 }), glass = pane(0xffd9e4, 0.12), dummy = pbr({ color: 0xb9ada3, roughness: 0.35 }, { space: 'object', grime: 0.6 }), leaf = [pbr({ color: 0x3b4a26, roughness: 0.8, side: T.DoubleSide }, { grime: 0.4 }), M.wood], dry = [pbr({ color: 0x54412a, roughness: 0.95, side: T.DoubleSide }, { grime: 0.6 }), M.wood];
     this.pink = glow(0xff4f9e, 6); this.pink.onBeforeCompile = f => {
       f.vertexShader = f.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;').replace('#include <project_vertex>', '#include <project_vertex>\nvTube=mvPosition.xyz;'); f.fragmentShader = f.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;')
@@ -117,8 +118,8 @@ export default class extends Decor {
     for (let i = 0; i < 5; i++) { const a = i * 72 + 18, [x, , z] = spot(a, 17), g = new T.PlaneGeometry(1.5, 4.6, 6, 14), p = g.attributes.position; for (let j = 0; j < p.count; j++) p.setZ(j, Math.sin(p.getY(j) * 1.6 + p.getX(j)) * 0.12); g.computeVertexNormals(); const cloth = this.cloth ??= [0, 1].map(j => pbr({ color: j ? 0x8a6a2a : 0x7d2f45, roughness: 0.95, side: T.DoubleSide }, { scale: 4, grime: 0.6 })); k.add(g, cloth[i % 2], x, 10.6, z, 0, face(a)); k.rod(brass, 0.04, 1.7, x, 12.9, z, 0, face(a), Math.PI / 2, 0.04, 8); k.rod(M.dark, 0.012, 4, x, 14.9, z, 0, 0, 0, 0.012, 4); }
 
     // --- Usure ------------------------------------------------------------------------------------
-    for (const [q, n] of [[worn, 60], [ruin, 190]]) for (let i = 0; i < n; i++) { const a = R() * 360, r = R() < 0.6 ? 21.5 + R() * 8 : 11.5 + R() * 9, [x, , z] = spot(a, r), g = new T.DodecahedronGeometry(0.1 + R() * 0.3, 0), m = R() < 0.7 ? plaster : stone, o = [R() * 6, R() * 6]; if (MAPS.M003.slots.every(p => Math.hypot(p.x - x, p.z - z) > 1.5)) q.add(g, m, x, 0.08, z, ...o, 0, 1, 0.7); }
-    for (const [q, list] of [[worn, [64, 216]], [ruin, [64, 128, 216, 296, 344]]]) for (const a of list) { const [x, , z] = spot(a, 22); q.box(stone, 5, 0.4, 2.8, x, 2, z, 0.95, face(a), 0.12); for (let i = 0; i < 26; i++) { const b = R() * TAU, r = Math.sqrt(R()) * 2; q.add(new T.DodecahedronGeometry(0.16 + R() * 0.36, 0), R() < 0.6 ? plaster : stone, x + Math.cos(b) * r, 0.1 + (2 - r) * 0.4 * R(), z + Math.sin(b) * r, R() * 6, R() * 6, 0, 1, 0.7); } for (let i = 0; i < 4; i++) q.tube(M.rust, [[x + (i - 1.5) * 0.5, 3.2, z], [x + (i - 1.5) * 0.6, 3.8, z + 0.3], [x + (i - 1.5) * 0.55, 4, z + 0.7]], 0.018, 6); }
+    for (const [q, n] of [[worn, 60], [ruin, 190]]) for (let i = 0; i < n; i++) { const a = R() * 360, r = R() < 0.6 ? 21.5 + R() * 8 : 11.5 + R() * 9, [x, , z] = spot(a, r), g = gravel(R, 0.1 + R() * 0.3), m = R() < 0.7 ? plaster : stone, o = [R() * 6, R() * 6]; if (MAPS.M003.slots.every(p => Math.hypot(p.x - x, p.z - z) > 1.5)) q.add(g, m, x, 0.08, z, ...o, 0, 1, 0.7); }
+    for (const [q, list] of [[worn, [64, 216]], [ruin, [64, 128, 216, 296, 344]]]) for (const a of list) { const [x, , z] = spot(a, 22); q.box(stone, 5, 0.4, 2.8, x, 2, z, 0.95, face(a), 0.12); for (let i = 0; i < 26; i++) { const b = R() * TAU, r = Math.sqrt(R()) * 2; q.add(gravel(R, 0.16 + R() * 0.36), R() < 0.6 ? plaster : stone, x + Math.cos(b) * r, 0.1 + (2 - r) * 0.4 * R(), z + Math.sin(b) * r, R() * 6, R() * 6, 0, 1, 0.7); } for (let i = 0; i < 4; i++) q.tube(M.rust, [[x + (i - 1.5) * 0.5, 3.2, z], [x + (i - 1.5) * 0.6, 3.8, z + 0.3], [x + (i - 1.5) * 0.55, 4, z + 0.7]], 0.018, 6); }
     this.crown = this.point(0xff5fa6, 90, 30, 0, 12.4, 0); this.warm = this.point(0xffb56a, 26, 18, 0, 3.4, 0); this.ring = [0, 120, 240].map(a => this.point(a === 120 ? 0x7fb6ff : 0xffa36a, 60, 18, ...spot(a + 20, 25.5, 3), a ? 1 : 0)); touch('M003', this, k); this.finish();
   }
   // Enseignes des boutiques : une seule planche de texte pour toutes, donc un seul appel de dessin.

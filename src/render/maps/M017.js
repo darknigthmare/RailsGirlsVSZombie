@@ -1,4 +1,5 @@
 // Graveyard Rising (M017) : rond-point de rails au centre du cimetière, quatre mausolées qui s'ouvrent, roses noires, abbaye en ruine, lune posée derrière le mausolée.
+import { relief } from './aged.js';
 import { touch } from './touches.js';
 import { Decor, rgb, PEBBLE, G, T, NOISE, FOG, GLSL, pbr, glow, hex, rock, tree, tuft, chain, wall, skyline } from './partsC.js';
 import { MAPS } from '../../sim/maps/index.js';
@@ -24,7 +25,7 @@ export default class GraveyardRising extends Decor {
     super(ctx, 17); const { M, R } = this, q = this.quality, map = MAPS.M017;
     this.view = { free: true };
     this.sky = { hours: [[1, { sun: [0.72, 0.25, -0.7], sunColor: [1.0, 1.1, 1.45], zenith: [0.012, 0.018, 0.05], horizon: [0.1, 0.105, 0.175], night: 0.9 }], [5, { sun: [0.68, 0.3, -0.72], sunColor: [1.05, 1.1, 1.4], zenith: [0.01, 0.012, 0.035], horizon: [0.085, 0.075, 0.12], night: 1 }], [10, { sun: [0.72, 0.22, -0.68], sunColor: [1.5, 1.05, 0.9], zenith: [0.018, 0.018, 0.045], horizon: [0.16, 0.09, 0.11], night: 0.9 }]], city: 0.1, genesis: 0, fog: 0.8, fogTop: 6, light: 1.6, fill: 0.5, fillColor: rgb(0x8ea4d8), ambient: 0.75, wind: 0.6, shadow: 34, floor: [0.006, 0.006, 0.008], look: { shadow: [0.9, 0.96, 1.14], light: [1.05, 1, 0.98], sat: 1.05, exposure: 0.8 } };
-    const soil = pbr({ color: 0xffffff, roughness: 0.93 }, { scale: 1.1, bump: 0.04, vary: 0.3, grime: 0.3, color: GROUND, key: 'cimetiere', pars: PEBBLE, crack: 0.4 }), floor = new T.Mesh(new T.CircleGeometry(150, 64).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; this.root.add(floor);
+    const soil = pbr({ color: 0xffffff, roughness: 0.93 }, { scale: 1.1, bump: 0.04, vary: 0.3, grime: 0.3, color: GROUND + relief('soil', { size: 1.7, k: 0.6, tone: 0.4 }), age: 0, key: 'cimetiere', pars: PEBBLE, crack: 0.4 }), floor = new T.Mesh(new T.CircleGeometry(150, 64).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; this.root.add(floor);
     const k = this.kit('main', { ring: true }), small = this.kit('small', { ring: true, cast: false }), far = this.kit('far', { cast: false, ring: true }); this.rail(map.tracks[0]);
     M.marble = pbr({ color: 0x9b9a98, roughness: 0.72 }, { scale: 1.2, bump: 0.025, vary: 0.45, grime: 0.75, color: `${GLSL.BLOCKS}{float dr=smoothstep(.35,.7,n2(vec2((vW.x+vW.z)*3.,vW.y*.22)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.105,.10),dr*.6);}`, key: 'marbre', crack: 1 }); M.plain = pbr({ color: 0x908f8c, roughness: 0.78 }, { scale: 1.7, bump: 0.03, vary: 0.6, grime: 0.8, color: GLSL.MOSS, key: 'pierre', crack: 1 }); M.iron = pbr({ color: 0x17181b, roughness: 0.55, metalness: 0.7 }, { scale: 4, bump: 0.01, grime: 0.7 });
 

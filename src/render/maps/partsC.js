@@ -1,7 +1,7 @@
 // Outils des décors C : base commune, matières, foules d'objets, brume, halos, particules d'ambiance, arbres, pierres, conteneurs.
 import * as T from 'three';
 import { G, FOG, glow } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, relief } from './aged.js';
 import { dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
@@ -26,12 +26,12 @@ export const GLSL = { UV, BRICK, BLOCKS, MOSS, BARK, RIBS, PLANK };
 // Aiguilles : le bord de chaque branche est rongé en rameaux, plus clair au bout qu'au cœur, où il fait nuit.
 const NEEDLE = `{vec2 q=vec2(abs(vUvM.x-.5)*2.,vUvM.y);float e=1.-abs(q.y-.5)*2.,rib=q.y*13.+q.x*4.5,tw=abs(fract(rib)-.5)*2.,id=h11(floor(rib)+floor(vO.y*9.)),far=smoothstep(.25,.9,fwidth(rib));float edge=q.x-e*(1.15-mix(tw*(.35+.4*id),.3,far));if(edge>0.)discard;
   float h=mix(1.-tw,.5,far);diffuseColor.rgb*=(.4+.75*q.y+.45*q.x)*(.62+.7*h);gDetail=gDetail*.4+h*.7;}`;
-export const NEEDLE_UV = '#if MQ==0\nvarying vec2 vUvM;\n#endif';
+export const NEEDLE_UV = '\n#if MQ==0\nvarying vec2 vUvM;\n#endif\n';
 export { NEEDLE };
 const RECIPES = {
-  stone: () => pbr({ color: 0x6f6d6a, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.6 }),
+  stone: () => pbr({ color: 0x6f6d6a, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.6, grain: 'rock' }),
   blocks: () => pbr({ color: 0x73706b, roughness: 0.92 }, { scale: 1.3, bump: 0.035, grime: 0.5, color: BLOCKS }),
-  mossy: () => pbr({ color: 0x66655f, roughness: 0.95 }, { scale: 1.5, bump: 0.04, grime: 0.6, color: MOSS }),
+  mossy: () => pbr({ color: 0x66655f, roughness: 0.95 }, { scale: 1.5, bump: 0.04, grime: 0.6, color: MOSS, grain: 'rock' }),
   brick: () => pbr({ color: 0x6d4032, roughness: 0.9 }, { scale: 1, bump: 0.03, grime: 0.6, color: BRICK }),
   concrete: () => pbr({ color: 0x77756f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55 }),
   dark: () => pbr({ color: 0x25272c, roughness: 0.58, metalness: 0.6 }, { scale: 3, bump: 0.006 }),
@@ -41,7 +41,7 @@ const RECIPES = {
   rubber: () => pbr({ color: 0x101113, roughness: 0.92 }, { scale: 5, bump: 0.01 }),
   glass: () => pbr({ color: 0x0a0d12, roughness: 0.08, metalness: 0.7 }, { bump: 0.001, vary: 0.1, grime: 0.4 }),
   wood: () => pbr({ color: 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }),
-  planks: () => pbr({ color: 0x6b4c32, roughness: 0.9 }, { scale: 2, bump: 0.02, vary: 0.6, color: PLANK }),
+  planks: () => pbr({ color: 0x6b4c32, roughness: 0.9 }, { scale: 2, bump: 0.02, vary: 0.6, color: PLANK, flake: 0 }),
   bark: () => pbr({ color: 0x4a3a2e, roughness: 0.97 }, { space: 'object', scale: 2.2, bump: 0.05, color: BARK, key: 'bark' }),
   leaf: () => pbr({ color: 0x1e3a24, roughness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.9, grime: 0.2 }),
   needle: () => pbr({ color: 0x24442b, roughness: 0.88, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.7, grime: 0.1, color: NEEDLE, pars: NEEDLE_UV, key: 'aiguilles' }),
@@ -63,7 +63,7 @@ const RECIPES = {
   snow: () => pbr({ color: 0xcfdbe8, roughness: 0.82 }, { age: 0, scale: 0.7, bump: 0.05, vary: 0.12, grime: 0 }),
   ice: () => pbr({ color: 0x7fb4c8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.86 }, { age: 0, scale: 1.6, bump: 0.03, vary: 0.5, grime: 0, color: 'diffuseColor.rgb+=.25*smoothstep(.06,.0,abs(fbm3(vW*1.7)-.5));', key: 'glace' }),
   sand: () => pbr({ color: 0xb98a52, roughness: 0.96 }, { age: 0, scale: 0.6, bump: 0.05, vary: 0.25, grime: 0.15 }),
-  sandstone: () => pbr({ color: 0xa87a4c, roughness: 0.95 }, { scale: 0.9, bump: 0.045, grime: 0.3, color: '{float s=n2(vec2(vW.y*3.2+n2(vW.xz*.4)*1.6,.5));diffuseColor.rgb*=.65+.6*s;gDetail=gDetail*.6+s*.7;}' }),
+  sandstone: () => pbr({ color: 0xa87a4c, roughness: 0.95 }, { scale: 0.9, bump: 0.045, grime: 0.3, color: '{float s=n2(vec2(vW.y*3.2+n2(vW.xz*.4)*1.6,.5));diffuseColor.rgb*=.65+.6*s;gDetail=gDetail*.6+s*.7;}' + relief('rock', { size: 9, k: 1.2, tone: 0.7 }) + relief('rock', { size: 2.6, k: 0.5, tone: 0.35 }), flake: 0, key: 'gres' }),
   warm: () => dims(glow(0xffb469, 7)), cold: () => dims(glow(0xbfd8ff, 6)), redGlow: () => glow(0xff1c10, 5), amber: () => glow(0xffa22c, 6), green: () => glow(0x6bffa0, 4), violet: () => glow(0x8b5cf6, 5)
 };
 

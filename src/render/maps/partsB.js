@@ -3,7 +3,7 @@ import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
 import { MAPS } from '../../sim/maps/index.js';
 import { G, FOG, glow as bulb } from '../env.js';
-import { pbr } from './aged.js';
+import { pbr, floorRelief } from './aged.js';
 import { DARK, dims } from '../soil.js';
 import { NOISE } from '../glsl.js';
 import { Kit, seeded } from '../kit.js';
@@ -59,7 +59,7 @@ export function windy(m, k = 0.02) {
 const STOCK = {
   concrete: c => pbr({ color: c ?? 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 0.8, color: FOOT, key: 'béton' }), blocks: c => pbr({
     color: c ?? 0x6e6d6b, roughness: 0.92 }, { scale: 0.9, bump: 0.03, grime: 0.5, color: BLOCKS + FOOT, crack: 1, key: 'blocks' }),
-  slate: c => pbr({ color: c ?? 0x3a4048, roughness: 0.86 }, { scale: 0.8, bump: 0.03, grime: 0.2, wet: 0.45, cover: 1, color: ROOF,
+  slate: c => pbr({ color: c ?? 0x3a4048, roughness: 0.86 }, { scale: 0.8, bump: 0.03, grime: 0.2, wet: 0.45, cover: 1, flake: 0, age: 0.6, color: ROOF,
     rough: 'roughnessFactor=max(roughnessFactor,.46);', key: 'ardoises' }),
   bricks: c => pbr({ color: c ?? 0x5a2f25, roughness: 0.92 }, { scale: 0.8, bump: 0.03, grime: 0.6, color: BRICKS + FOOT, crack: 1, key: 'bricks' }), tiles: c => pbr({
     color: c ?? 0xa9a698, roughness: 0.28 }, { scale: 0.8, bump: 0.012, grime: 0.7, color: TILES + FOOT, crack: 0.8, key: 'tiles' }),
@@ -70,13 +70,13 @@ const STOCK = {
   paint: c => pbr({ color: c ?? 0x6b1718, roughness: 0.42, metalness: 0.3 }, { grime: 0.75, vary: 0.45 }), rubber: c => pbr({ color: c ?? 0x101113, roughness: 0.92 }, {
     scale: 5, bump: 0.01 }), glass: c => pbr({ color: c ?? 0x0a0d12, roughness: 0.08, metalness: 0.7 }, { bump: 0.001, vary: 0.1, grime: 0.5 }),
   wood: c => pbr({ color: c ?? 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }), planks: c => pbr({ color: c ?? 0x57402d, roughness: 0.9 }, {
-    scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, color: PLANKS + FOOT, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
+    scale: 1.6, bump: 0.02, vary: 0.6, grime: 0.6, flake: 0, color: PLANKS + FOOT, key: 'planks' }), cloth: c => pbr({ color: c ?? 0x6a6048, roughness: 1 }, { scale: 6, bump: 0.02 }),
   hazard: () => pbr({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }, { color: HAZARD, key: 'hz' }), grate: c => pbr({
     color: c ?? 0x3f4248, roughness: 0.55, metalness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.004, color: GRATE, key: 'grate' }), burnt: c => pbr({
     color: c ?? 0x1d1a19, roughness: 0.95, metalness: 0.3 }, { scale: 2.4, bump: 0.03, vary: 0.9, grime: 0.9 }),
-  rock: c => pbr({ color: c ?? 0x5c5a58, roughness: 0.95 }, { scale: 0.8, bump: 0.05, vary: 0.7, grime: 0.6 }), clinic: c => pbr({ color: c ?? 0xc9ced2, roughness: 0.32 }, {
+  rock: c => pbr({ color: c ?? 0x5c5a58, roughness: 0.95 }, { scale: 0.8, bump: 0.05, vary: 0.7, grime: 0.6, grain: 'rock', flake: 0 }), clinic: c => pbr({ color: c ?? 0xc9ced2, roughness: 0.32 }, {
     scale: 1.2, bump: 0.004, vary: 0.12, grime: 0.35, color: `float su=abs(vWN.x)>.6?vW.z:vW.x;vec2 pf=abs(fract(vec2(su/1.9,vW.y/2.4))-.5);
-    float seam=max(smoothstep(.488,.496,pf.x),smoothstep(.49,.496,pf.y))*step(abs(vWN.y),.5);diffuseColor.rgb*=1.-seam*.65;gDetail-=seam;`, crack: 0.9, key: 'clinic' })
+    float seam=max(smoothstep(.488,.496,pf.x),smoothstep(.49,.496,pf.y))*step(abs(vWN.y),.5);diffuseColor.rgb*=1.-seam*.65;gDetail-=seam;`, crack: 0.9, age: 0.8, flake: 0.05, key: 'clinic' })
 };
 export function stock(spec) { const M = {}; for (const [k, v] of Object.entries(spec)) { const [name, tint] = Array.isArray(v) ? v : [k, v === true ? undefined : v];
   M[k] = STOCK[name](tint); } return M; }
@@ -99,7 +99,7 @@ export class Place {
   }
   // Sol de la carte. L'ombre au pied de ce qui est bâti vient de ground.contact(), relevée à la première image ; dirt : force du bas-côté terreux.
   floor(surface, { dirt = 0.8, ...opts }, { head = '', uniforms = {}, metal = '', emissive = '' } = {}) {
-    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}`, key: this.id, ...opts }),
+    const g = this.ground = new Ground({ parent: this.scene, root: this.root, renderer: this.renderer, quality: this.quality, surface: `{${surface}}${floorRelief(this.id)}`, key: this.id, ...opts }),
       m = g.mesh.material, old = m.onBeforeCompile;
     m.onBeforeCompile = c => {
       Object.assign(c.uniforms, uniforms); old.call(m, c);

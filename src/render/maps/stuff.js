@@ -98,7 +98,7 @@ export function materials() {
 }
 function palette() {
   return {
-    facade: metric(pbr({ roughness: 0.86 }, { ...FACADE, key: 'facade', scale: 0.7, bump: 0.03, grime: 0.45, wet: 0.6, crack: 1 })),
+    facade: metric(pbr({ roughness: 0.86 }, { ...FACADE, key: 'facade', age: 0.7, flake: 0, spare: 'gGlass', scale: 0.7, bump: 0.03, grime: 0.45, wet: 0.6, crack: 1 })),
     concrete: pbr({ color: 0x77736f, roughness: 0.9 }, { scale: 1.1, bump: 0.03, grime: 0.55, crack: 1 }),
     dark: pbr({ color: 0x27282d, roughness: 0.6, metalness: 0.6 }, { scale: 3, bump: 0.006 }),
     steel: pbr({ color: 0x8d9096, roughness: 0.38, metalness: 0.95 }, { scale: 4, bump: 0.004, grime: 0.6 }),
