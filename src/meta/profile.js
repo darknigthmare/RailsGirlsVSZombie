@@ -10,9 +10,9 @@ import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
 import { cleanForm, cleanLooks } from './form.js';
 import { cleanShelf } from './specials.js';
+import { dueDuos } from './duos.js';
 import { cleanSaved } from './atelier.js';
 import { composed, isComposed } from '../render/pilots/compose.js';
-import { dueDuos } from './duos.js';
 
 const KEY = 'dead-siege-profile';
 export const VERSION = 3;
