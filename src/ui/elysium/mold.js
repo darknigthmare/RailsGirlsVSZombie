@@ -60,9 +60,10 @@ export class Mold {
   // Grande surface finement découpée : elle reçoit les ombres. dir : 'floor', 'ceil', 'back', 'left', 'right'.
   sheet(w, h, dir, x, y, z, color, m, step = 0.3) { const r = { floor: { rx: -Math.PI / 2 }, ceil: { rx: Math.PI / 2 }, back: {}, left: { ry: Math.PI / 2 }, right: { ry: -Math.PI / 2 } }[dir]; return this.put(grid(w, h, step), x, y, z, color, m, { ...r, shade: 0, flat: true }); }
   rod(r, l, x, y, z, color, m, o = {}) { const t = o.top ?? r, n = o.seg ?? (r < 0.04 ? 7 : r > 0.4 ? 28 : 14); return this.put(shape(`c${r},${t},${l},${n},${o.open ? 1 : 0}`, () => new T.CylinderGeometry(t, r, l, n, 1, !!o.open)), x, y, z, color, m, o); }
-  ball(r, x, y, z, color, m, o = {}) { const n = o.seg ?? (r < 0.07 ? 7 : 14); return this.put(shape(`s${n}`, () => new T.SphereGeometry(1, n, Math.ceil(n * 0.7))), x, y, z, color, m, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
+  ball(r, x, y, z, color, m, o = {}) { const n = o.seg ?? (this.lean ? (r < 0.07 ? 5 : r < 0.16 ? 8 : 10) : r < 0.07 ? 7 : 14); return this.put(shape(`s${n}`, () => new T.SphereGeometry(1, n, Math.ceil(n * 0.7))), x, y, z, color, m, { ...o, sx: r * (o.sx ?? 1), sy: r * (o.sy ?? 1), sz: r * (o.sz ?? 1) }); }
+  // lean : formes allégées, pour les petits objets nombreux des salles de passage.
   // Un anneau est creux : sa boîte englobante ne doit rien assombrir.
-  ring(r, t, x, y, z, color, m, o = {}) { return this.put(shape(`t${r},${t},${o.arc ?? 7}`, () => new T.TorusGeometry(r, t, 7, 28, o.arc ?? Math.PI * 2)), x, y, z, color, m, { shade: 0, ...o }); }
+  ring(r, t, x, y, z, color, m, o = {}) { const a = this.lean ? 5 : 7, b = this.lean ? 16 : 28; return this.put(shape(`t${r},${t},${o.arc ?? 7},${b}`, () => new T.TorusGeometry(r, t, a, b, o.arc ?? Math.PI * 2)), x, y, z, color, m, { shade: 0, ...o }); }
   lathe(pts, x, y, z, color, m, o = {}) { return this.put(shape('l' + pts.join(), () => new T.LatheGeometry(pts.map(q => new T.Vector2(q[0], q[1])), o.seg ?? 16)), x, y, z, color, m, o); }
   tube(pts, r, color, m, o = {}) { return this.put(shape(`u${r}` + pts.join(), () => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q)), !!o.closed), o.seg ?? Math.max(6, pts.length * 5), r, o.sides ?? 6)), 0, 0, 0, color, m, r < 0.05 ? { ...o, shade: 0 } : o); }
   // Profil découpé (x, y) puis épaissi le long de z, arêtes rondes : carrosserie, accoudoir, dossier.
