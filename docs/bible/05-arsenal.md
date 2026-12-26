@@ -73,7 +73,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 |---|---|---|---|---|---|---|
 | W033 | Grenade Storm | 80/40/65 | Barillet de grenades | Carpet : 3 impacts en ligne | Sticky : colle aux cibles | Dud Recovery : ratés rendus |
 | W034 | Rocket Queen | 90/30/60 | Guidée au réticule | Crown : explosion +40 % | Leash : guidage serré | Royal Mint : triple = +30 crédits |
-| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : évite les générateurs |
+| W035 | Cluster Reaper | 85/35/50 | Sous-munitions | Harvest : +4 fragments | Minefield : fragments posés | Sorting : fragments vers les menaces des générateurs |
 | W036 | Meteor Launcher | 95/20/55 | Tir en cloche | Impactor : cratère brûlant | Tidal : attire avant impact | Forecast : trajectoire affichée |
 | W037 | Shock Bomb | 65/45/85 | Impulsion électrique | Overvolt : dégâts sur implants ×2 | Blackout : étourdit 1,5 s | Grounding : protège un générateur 3 s |
 | W038 | Cryo Mortar | 60/35/90 | Zone glacée | Hailstorm : 4 impacts | Glacier : zone +50 % | Permafrost : +4 s |
