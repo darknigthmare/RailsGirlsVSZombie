@@ -1,0 +1,28 @@
+// Créateur d'apparence : textes de l'écran, et noms anglais des curseurs, des couleurs et des groupes (les noms français viennent du modèle).
+const pairs = (prefix, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [prefix + k, v]));
+export const CREATOR = {
+  'menu.creator': ['Créateur', 'Creator'], 'menu.creator.x': ['Visage, silhouette, couleurs', 'Face, figure, colors'],
+  ...pairs('creator.', {
+    who: ['Apparence', 'Appearance'], origin: ['D’origine', 'Original'], retouched: ['Retouchée', 'Retouched'], recruit: ['Nouvelle recrue', 'New recruit'],
+    'origin.x': ['{name}, telle que l’histoire la présente. Vos réglages sont gardés : choisissez « Retouchée » pour les retrouver.', '{name}, as the story presents her. Your settings are kept: choose “Retouched” to bring them back.'],
+    'retouched.x': ['{name}, avec vos réglages.', '{name}, with your settings.'], 'recruit.x': ['Une autre combattante prend la place de {name}. Elle garde son équipement, ses répliques et son histoire.', 'Another fighter takes {name}’s place. She keeps {name}’s gear, lines and story.'],
+    norules: ['L’apparence ne change ni les dégâts, ni la résistance, ni le score.', 'Appearance never changes damage, toughness or score.'], name: ['Nom de la recrue', 'Recruit’s name'], age: ['Âge ({a} à {b} ans)', 'Age ({a} to {b})'], unnamed: ['La recrue', 'The recruit'],
+    detail: ['Réglages montrés', 'Settings shown'], simple: ['Simple', 'Simple'], detailed: ['Détaillé', 'Detailed'], expert: ['Expert', 'Expert'], all: ['Les {all} réglages sont montrés.', 'All {all} settings are shown.'], shown: ['{n} réglages sur {all}. Les autres gardent leur valeur.', '{n} of {all} settings. The others keep their value.'],
+    body: ['Corps', 'Body'], face: ['Visage', 'Face'], eyes: ['Regard', 'Eyes'], colors: ['Couleurs', 'Colors'], 'colors.x': ['La peau garde une teinte humaine.', 'Skin keeps a human tone.'], mine: ['Mes apparences', 'My looks'],
+    zero: ['Remettre à zéro : {name}', 'Reset: {name}'], neutral: ['d’origine', 'original'], random: ['Au hasard', 'Random'], undo: ['Annuler', 'Undo'], reset: ['Tout remettre à zéro', 'Reset everything'],
+    take: ['Adopter cette apparence', 'Use this look'], taken: ['Apparence adoptée pour {name}.', '{name} now has this look.'], same: ['Apparence en service', 'Look in use'], locked: ['{name} n’a pas encore rejoint l’équipe : essayage seulement.', '{name} has not joined the team yet: preview only.'],
+    keep: ['Garder cette apparence', 'Save this look'], kept: ['Apparence gardée.', 'Look saved.'], full: ['Les vingt places sont prises.', 'All twenty slots are taken.'], drop: ['Retirer', 'Remove'], none: ['Aucune apparence gardée pour l’instant.', 'No saved looks yet.'], label: ['Nom à lui donner (facultatif)', 'Name for it (optional)'], empty: ['Réglez au moins un curseur ou une couleur.', 'Change at least one slider or color.'],
+    code: ['Partager par code', 'Share by code'], 'code.x': ['Le code contient les réglages et le choix de l’héroïne, jamais le nom donné à la recrue.', 'The code holds the settings and the choice of heroine, never the name given to the recruit.'], mycode: ['Code de cette apparence', 'Code for this look'], copy: ['Copier le code', 'Copy the code'], paste: ['Code reçu', 'Code received'], use: ['Essayer ce code', 'Try this code'], used: ['Apparence reçue, pas encore adoptée.', 'Look received, not in use yet.'],
+    'why.other': ['Ce n’est pas un code du créateur : il commence par « DS1. ».', 'This is not a creator code: one starts with “DS1.”.'], 'why.newer': ['Ce code vient d’une version plus récente du jeu.', 'This code comes from a newer version of the game.'], 'why.broken': ['Code incomplet ou modifié : rien n’a changé. Recopiez-le en entier.', 'Incomplete or altered code: nothing was changed. Copy it again in full.'],
+    link: ['Changer l’apparence', 'Change appearance'], worn: ['Apparence du créateur : {name}', 'Creator look: {name}']
+  })
+};
+export const EN_GROUPS = { Proportions: 'Proportions', Silhouette: 'Figure', Visage: 'Face', Nez: 'Nose', Bouche: 'Mouth', Yeux: 'Eyes', Sourcils: 'Eyebrows', Maquillage: 'Makeup', Cheveux: 'Hair' };
+export const EN_SLIDERS = {
+  taille: 'Height', jambes: 'Leg length', tete: 'Head size', cou: 'Neck', epaules: 'Shoulders', cage: 'Rib cage', ceinture: 'Waist', hanches: 'Hips', buste: 'Bust', bras: 'Arms', cuisses: 'Thighs', mollets: 'Calves',
+  machoire: 'Jaw', angle: 'Jaw angle', mentonLarge: 'Chin width', menton: 'Chin projection', longueur: 'Face length', pommettes: 'Cheekbones', joues: 'Cheek hollows', arcade: 'Brow ridge', maturite: 'Defined features',
+  nez: 'Nose projection', nezLarge: 'Nose width', arete: 'Bridge', pointe: 'Upturned tip', nezHaut: 'Nose height', levres: 'Lip volume', boucheHaut: 'Mouth height', boucheLarge: 'Mouth width', levresTrait: 'Lip thickness', cupidon: 'Cupid’s bow', coins: 'Mouth corners', levreBas: 'Lower lip',
+  ecart: 'Eye spacing', yeuxHaut: 'Eye height', inclinaison: 'Tilt', yeuxLarge: 'Width', ouverture: 'Upper opening', ouvertureBas: 'Lower opening', sommet: 'Lid peak', cils: 'Lashes', irisLarge: 'Iris width', irisHaut: 'Iris height', pli: 'Lid crease', paupiere: 'Heavy lid', cilsBas: 'Lower lashes',
+  sourcilHaut: 'Height', sourcilPente: 'Slope', sourcilEpais: 'Thickness', arche: 'Arch', chute: 'Tail drop', garniture: 'Fullness', fard: 'Eye shadow', blush: 'Cheek color', degrade: 'Fade start', pointes: 'Fade end'
+};
+export const EN_TINTS = { peau: 'Skin', racines: 'Roots', longueurs: 'Lengths', meches: 'Highlights', iris: 'Iris', reflet: 'Iris glow', cils: 'Lashes', sourcils: 'Eyebrows', levres: 'Lips', ongles: 'Nails' };

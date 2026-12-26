@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Pilot, EXPRESSIONS, MIMICS, POSES, LOOKS } from '../src/render/pilot.js';
+import { Pilot, COSTUMES, EXPRESSIONS, MIMICS, POSES, LOOKS } from '../src/render/pilot.js';
+import { palette } from '../src/render/pilots/outfit.js';
+import { complexion } from '../src/meta/form.js';
 import { FAMILIES, GUARDS, MECHANICS, STYLE, actFor, clips, mechanicOf } from '../src/render/pilots/acts.js';
-import { SLIDERS, TINTS, formOf, lookKey } from '../src/render/pilots/creator.js';
+import { SLIDERS, TINTS, formOf, lookKey, shapeKey } from '../src/render/pilots/creator.js';
 import { A } from '../src/render/pilots/poses.js';
 import { PROP_NAMES } from '../src/render/pilots/props.js';
 import { VISEMES, visemesOf } from '../src/render/pilots/speech.js';
@@ -69,6 +71,14 @@ test('créateur : curseurs bornés, traits adultes même aux extrêmes, héroïn
   const childish = { sliders: { taille: -9, tete: 9, jambes: -9, longueur: -9, ouverture: 9, ouvertureBas: 9, yeuxLarge: 9, machoire: -9, menton: -9, maturite: -9 } };
   for (const h of HERO) for (const look of [undefined, all(-1), all(1), childish]) { const o = formOf(h, look), face = 162 * (o.f.len ?? 1), eye = o.eye.up * 1.5 + o.eye.lo * 1.36; assert.ok(eye < face / 4, `${h} : œil de ${eye.toFixed(0)} mm`); assert.ok(o.height >= 158 && (o.body.head ?? 1) <= 1 && (o.f.len ?? 1) >= 0.965 && (o.f.jaw ?? 1) >= 0.86, h); }
   const p = bench('Mei'), n = p.fit.S; p.dress('Mei', 'C001', { level: 0, look: { sliders: { taille: 1, nez: 1 }, colors: { racines: 0x204060 } } }); assert.ok(p.fit.S > n); assert.equal(p.uh.uHair.value.getHex(), 0x204060); assert.equal(p.hero, 'Mei'); p.update(1 / 60, 1, {}); p.dress('Mei', 'C001', { level: 0 }); assert.equal(p.fit.S, n); assert.notEqual(p.uh.uHair.value.getHex(), 0x204060); p.dispose();
+});
+
+test('créateur : une couleur ou un regard ne recoud rien, un nez ne refait que la tête, et le teint vaut pour tout le corps', () => {
+  assert.equal(shapeKey({ sliders: { ecart: 1, arche: 1, fard: 1, maturite: 1 }, colors: { peau: 1 } }, 'f') + shapeKey({ sliders: { ecart: 1, nez: 1 } }, 'body'), ''); const p = bench('Mei'), wear = look => p.dress('Mei', 'C001', { level: 0, look }); wear(); const body = p.body.geometry, head = p.mHead.geometry;
+  wear({ sliders: { ecart: 1, arche: 1 }, colors: { peau: 0x8a5a3c, ongles: 0x204060 } }); assert.equal(p.body.geometry, body); assert.equal(p.mHead.geometry, head); assert.equal(p.face.uSkin.value.getHex(), 0x8a5a3c); assert.ok(p.col.some(c => c.getHex() === 0x8a5a3c)); assert.ok(p.col.some(c => c.getHex() === 0x204060));
+  wear({ sliders: { nez: 1 } }); assert.equal(p.body.geometry, body); assert.notEqual(p.mHead.geometry, head); assert.equal(p.mHeadLine.geometry, p.mHead.geometry); wear({ sliders: { taille: 1 } }); assert.notEqual(p.body.geometry, body); wear(); assert.equal(p.mHead.geometry, head); p.dispose();
+  // L'étoffe s'écarte aussi d'un teint choisi exprès pour s'y confondre.
+  for (const id of ['C001', 'C131', 'C161']) for (const c of COSTUMES[id].colors) { const skin = complexion(c), out = palette(id, 'Mei', null, formOf('Mei', { colors: { peau: skin } })); for (const i of [0, 1, 2, 4]) assert.notEqual(out[i], skin, id); }
 });
 
 test('une réplique de la pilote fait bouger sa bouche, celle d’une autre non', async () => {
