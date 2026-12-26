@@ -137,6 +137,9 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D162 | Filtre « À gagner » du dressing | Rien de prévu | Tenues non possédées qui s'obtiennent en jouant ; boutique et coffre seuls n'y comptent pas | Montrer un but, pas un prix | À confirmer |
 | D163 | Annonce d'un objet spécial | Liste des déblocages du résultat | Une ligne à part au résultat, ou un message bref au menu, une seule fois ; marque « Nouveau » jusqu'à la visite de la fiche | Discret, et rien ne se perd | À confirmer |
 | D164 | Attente d'une héroïne au menu | L'ancienne restait à l'écran le temps de coudre la suivante | Silhouette et « Préparation de… » tant que la bonne héroïne n'est pas prête. Une même héroïne garde sa tenue pendant l'attente | Un nom ne doit jamais désigner une autre personne | À confirmer |
+| D173 | Tirs discrets des alternatives | W105, W106, W108, W112, W116 et W118 se perdaient dans l'image ; suites « pin », « pivot » et « rivetStack » aussi | Chaque tir a une forme qui se reconnaît sur une image arrêtée. W108 montre deux temps : l'air aspiré vers la bouche, puis le souffle de feu | Un tir qu'on ne voit pas ne s'apprend pas | À confirmer |
+| D174 | Corps des armes alternatives | Un boîtier et des poignées communs à onze armes | Un corps et un affût propres à W101, W105, W107, W109, W111, W113, W114, W115, W116, W119 et W120. Armes noires : acier plus clair, arêtes usées, deux métaux | Reconnaître l'arme sans lire son nom | À confirmer |
+| D175 | Usure des infectés et version lointaine | Quinze corps presque nus ou d'une seule teinte ; yeux et bouche perdus au loin | Quinze reçoivent un reste de métier : vêtement déchiré, harnais, plaies. Au loin, les yeux grossissent et une rangée de dents reste. Le gore réduit retire les plaies, jamais les vêtements | La silhouette dit qui il était, et la menace se lit de loin | À confirmer |
 
 ## Ce que cette édition a inventé
 
