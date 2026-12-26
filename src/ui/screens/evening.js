@@ -136,7 +136,7 @@ export const shop = {
       ${g.rank('U148') > 0 && (dual(g) === o ? h`<p class="note">${t(g.dual === o.uid ? 'dual.here' : 'dual.auto')}</p>` : '')}${g.rank('U148') > 0 && g.dual !== o.uid && h`<div class="row">${button('dual', t('dual.pick'), { cls: 'go small' })}</div>`}
       ${g.sellGen && g.sellPrice(o) != null && button('sell', h`${t('shop.sell')} <span class="cr">+${num(g.sellPrice(o))}</span>`, { cls: 'ghost small' })}</div>`;
   },
-  tomorrow(g, first) { const b = coming(g); if (b) return t('shop.rival', b); const w = bible.weather[first ? g.weather : g.nextWeather], e = !first && g.nextEvent && bible.dayEvents[g.nextEvent]; if (!first && g.day >= g.lastDay) return t('shop.last'); return h`${t(first ? 'shop.today' : 'shop.tomorrow', { w: t('MET.' + w.id).toLowerCase() })}${g.rules.weather && w.text && !/^Aucun/.test(w.text) ? ` ${w.text}.` : ''}${e && h` <b>${tr('EVH.' + e.id) ?? e.name}</b> : ${tr('EVHx.' + e.id) ?? e.text}. ${t('shop.answer', { text: e.answer.toLowerCase() })}`}`; },
+  tomorrow(g, first) { const b = coming(g); if (b) return t('shop.rival', b); const w = bible.weather[first ? g.weather : g.nextWeather], e = !first && g.nextEvent && bible.dayEvents[g.nextEvent]; if (!first && g.day >= g.lastDay) return t('shop.last'); return h`${t(first ? 'shop.today' : 'shop.tomorrow', { w: t('MET.' + w.id).toLowerCase() })}${g.rules.weather && w.text && !/^Aucun/.test(w.text) ? ` ${w.text}.` : ''}${e && h` <b>${t(e.weight === 'Majeur' ? 'event.major' : 'event.minor')}, ${tr('EVH.' + e.id) ?? e.name}</b> : ${tr('EVHx.' + e.id) ?? e.text}. ${t('shop.answer', { text: e.answer.toLowerCase() })}`}`; },
   // Survol d'un générateur : la phrase de charge montre tout de suite ce que l'achat changerait.
   hover(ui, v, p) {
     const n = document.querySelector('#s-fc'), g = ui.app.game; if (!n) return; const [k, id] = (v ?? (p.id && p.at != null ? 'gen:' + p.id : '')).split(':'); let extra = 0; if (k === 'gen') extra = GENERATORS[id].charge * (1 + g.sum('charge', { gen: { id } })); else if (k === 'slot' && p.id) extra = GENERATORS[p.id].charge * (1 + g.sum('charge', { gen: { id: p.id } })); else if (v === 'up:production') { const o = g.gens.find(q => q.uid === p.gen); if (o) extra = GENERATORS[o.id].charge * 0.1; }
@@ -165,7 +165,7 @@ const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = 
 
 // --- Résultat ---------------------------------------------------------------------------------
 // Même partie, nouvelle graine, avec la progression d'aujourd'hui.
-const again = ui => { const { seed, basis, ...c } = ui.app.config; return c; };
+const again = ui => { const { seed, basis, calendar, ...c } = ui.app.config; return c; };
 // L'épitaphe vient du profil, en français. En anglais on la redit à partir des mêmes conditions.
 const told = (g, x, rank) => { const down = g.gens.filter(o => o.hp <= 0).length; return lang() === 'fr' || g.phase !== 'victory' ? (lang() === 'fr' && x.epitaph) || t('result.x') : t('told.' + (rank.startsWith('S') ? 'best' : !down && g.gens.length ? 'whole' : down >= 4 ? 'dark' : 'home'), { hero: g.hero }); };
 const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`, mark = (o, v) => ({ points: num, temps: clock, boss: clock }[recordKind(o.id)] ?? comma)(v);
