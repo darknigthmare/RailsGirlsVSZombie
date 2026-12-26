@@ -222,7 +222,7 @@ Quarante skins, dix familles de quatre. Apparence seule, aucun bonus. Un skin ga
 
 Un skin d'arme va plus loin qu'une peinture : il change la matière de toute l'arme, y pose une bouche, un canon, un dos et deux flancs, et assortit traceurs, étincelles et douilles. Quarante skins, dix familles de quatre formes : Dragon, Vitrail, Glace, Corail, Orfèvre, Manga, Rouille vivante, Néon, Os, Astrolabe. Il se pose sur les 79 armes du catalogue, évoluées ou non ; W060, qui change de forme chaque jour, et les quatre armes secrètes gardent la leur. Il occupe la place de la peinture, ne donne aucun bonus et ne touche ni la silhouette du tir ni les couleurs de danger (D135, D136).
 
-Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139).
+Métal nu : canon tourné, colliers, gaine et bandes de couleur ; polymère grenu, acier brossé, panneaux vissés, arêtes usées dans la teinte du métal (D137). Les vingt alternatives ont chacune leur silhouette, leur nature de tir et leur projectile (D138, D139). Onze d'entre elles ont leur propre corps et leur propre affût, du piano à la locomotive (D174) ; chaque tir se reconnaît sur une image arrêtée (D173).
 
 ---
 
@@ -255,7 +255,9 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 
 **Six tracés de rail** : linéaire, double, circulaire, courbe, ramifié, multiniveau.
 
-**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
+**Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours. Un module abîmé s'affiche pendant le combat, un module intact non.
+
+**Secondaires** : une sur les plateformes légères (T003, T004, T010, T012, T013, T016), trois sur T018, deux sur toutes les autres, T006 comprise ([D192](17-decisions.md)).
 
 **Dix postes de pilotage** : selle, harnais, accoudoirs, marchepied, cerceau, pupitre, périscope, cuirasse, exo-bras, holographique. Chaque plateforme a le sien ; il tourne avec la tourelle et se règle à la taille de la pilote. Elle reste debout : la selle est un appui assis-debout (D101). Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
 

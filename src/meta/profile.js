@@ -10,16 +10,17 @@ import { copy, keep, looksRight, open } from './vault.js';
 import { rulesVersion } from './rules.js';
 import { cleanForm, cleanLooks } from './form.js';
 import { cleanShelf } from './specials.js';
+import { dueDuos } from './duos.js';
 
 const KEY = 'dead-siege-profile';
-export const VERSION = 2;
+export const VERSION = 3;
 const hero = unlocked => ({ unlocked, level: 1, xp: 0, prestige: 0, affinity: 0, route: null, events: {}, bosses: {}, variants: {}, costume: null, hair: null, colors: null, form: null });
 const gun = () => ({ level: 1, xp: 0, upgrade: 0, paint: null });
 export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], supplies: {}, packed: [], craftDeal: 0, shopLevel: 1, favorite: '',
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], duos: [], supplies: {}, packed: [], craftDeal: 0, shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
   research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
@@ -39,7 +40,9 @@ const merge = (base, data) => {
 };
 // Une étape par version : MIGRATIONS[n] fait passer de n à n + 1.
 const MIGRATIONS = {
-  1: d => { if (plain(d.factions)) for (const f of Object.keys(bible.factions)) if (!d.factions[f]) d.factions[f] = startReputation(f); }   // v2 : la réputation part de la posture de chaque faction
+  1: d => { if (plain(d.factions)) for (const f of Object.keys(bible.factions)) if (!d.factions[f]) d.factions[f] = startReputation(f); },   // v2 : la réputation part de la posture de chaque faction
+  // v3 : les duos s'ouvrent. Les anciennes sauvegardes ne notaient pas ceux qu'elles avaient joués : qui a déjà fait un siège garde donc tous ceux de ses recrues.
+  2: d => { d.duos = d.stats?.runs > 0 ? Object.values(bible.duos).filter(o => o.pair.every(n => d.heroes?.[n]?.unlocked === true)).map(o => o.id) : []; }
 };
 export function migrate(data) { const d = plain(data) ? data : {}; for (let v = Number.isInteger(d.version) ? d.version : 1; v < VERSION; v++) MIGRATIONS[v]?.(d); d.version = VERSION; return d; }
 const whole = (v, a, b) => clamp(Math.round(Number.isFinite(v) ? v : a), a, b), known = (list, set) => [...new Set(list.filter(id => set[id]))];
@@ -51,7 +54,7 @@ export function repair(d) {
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
   if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks); if (d.showcase !== undefined) d.showcase = cleanShelf(d.showcase);
-  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.shopLevel = whole(d.shopLevel, 1, 10); d.craftDeal = clamp(d.craftDeal, 0, 0.5); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
+  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.duos = known(d.duos, bible.duos); d.shopLevel = whole(d.shopLevel, 1, 10); d.craftDeal = clamp(d.craftDeal, 0, 0.5); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
   for (const f of Object.keys(d.factions)) { if (!bible.factions[f]) delete d.factions[f]; else d.factions[f] = whole(d.factions[f], -100, 100); }
@@ -116,6 +119,7 @@ export class Profile {
     const list = claimable(this); for (const o of list) this.unlock(o.kind, o.id);
     for (const l of LIVERIES) if (!this.has('liveries', l.id) && this.liveryDue(l)) { this.unlock('liveries', l.id); list.push({ kind: 'liveries', id: l.id, name: l.name, reason: l.source.text }); }
     for (const f of dueFeats(this)) { this.unlock(f.kind, f.id); list.push(f); }
+    for (const u of dueDuos(this, game)) { this.unlock('duos', u.id); list.push(u); }
     for (const s of SECRET_WEAPONS) if (!this.has('secrets', s.id) && s.test(this, game)) { this.unlock('secrets', s.id); list.push({ kind: 'secrets', id: s.id, name: s.name, reason: s.text }); }
     for (const t of TROPHIES) if (!this.data.trophies.includes(t.id) && t.test(this, game)) { this.data.trophies.push(t.id); list.push({ kind: 'trophies', id: t.id, name: t.name, reason: t.text }); }
     if (list.length) this.save(); return list;

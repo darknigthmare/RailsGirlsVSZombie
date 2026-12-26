@@ -109,7 +109,7 @@ test('niveaux : évolutions à 5, 10 et 15, peinture à 20, prestige sans remise
 });
 
 test('sauvegarde : migration, réparation, import refusé proprement', () => {
-  const old = blank(); old.version = 1; for (const f of Object.keys(old.factions)) old.factions[f] = 0; const m = new Profile(old); assert.equal(m.data.version, 2); assert.equal(m.data.factions.F01, 20); assert.equal(m.data.factions.F02, -60);
+  const old = blank(); old.version = 1; for (const f of Object.keys(old.factions)) old.factions[f] = 0; const m = new Profile(old); assert.equal(m.data.version, 3); assert.equal(m.data.factions.F01, 20); assert.equal(m.data.factions.F02, -60);
   const broken = { version: 2, resources: { R01: -50, R02: 'x', R99: 4, R03: 1e99 }, heroes: { Ashley: { level: 900, affinity: NaN, events: 3 }, Intruse: {} }, weapons: { W002: { level: 'abc', upgrade: 77, paint: 'P999' }, W999: {}, W003: null }, costumes: ['C001', 'C001', 'C999', 4], campaign: { chapter: 44, done: { 1: {}, 99: {} }, archives: null, civilians: 7 }, factions: { F01: 900, FX: 1 }, research: { RS01: 5, RS02: { start: 1, evenings: 1, done: true } }, history: 'non', evening: { moments: 40 }, codex: null };
   const p = new Profile(broken); healthy(p); assert.equal(p.data.resources.R01, 0); assert.equal(p.data.resources.R99 ?? 0, 0); assert.equal(p.data.heroes.Ashley.level, 50); assert.ok(!p.data.heroes.Intruse && !p.data.weapons.W999 && !p.data.weapons.W003); assert.equal(p.data.weapons.W002.level, 1); assert.equal(p.data.campaign.chapter, 2); assert.ok(p.data.research.RS02 && !p.data.research.RS01); p.finish(played({}, rng(9))); healthy(p);
   for (const junk of [null, 5, 'texte', [], { heroes: null }, { resources: [] }]) healthy(new Profile(junk));

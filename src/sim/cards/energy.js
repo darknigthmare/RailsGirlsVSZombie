@@ -7,6 +7,10 @@ const twin = (s, g) => s.gens.some(o => o !== g && o.id === g.id && o.hp > 0 && 
 export const freeCell = s => s.freeSlots().find(i => placement(s, 'GEN03', i).ok);
 // Dual Reactor : le générateur choisi (s.dual = uid), sinon le plus productif encore debout.
 export const dual = s => alive(s).find(g => g.uid === s.dual) ?? alive(s).reduce((a, g) => (!a || g.charge > a.charge ? g : a), null);
+export function chooseDual(s, gen) {
+  if (!s.canBuild || !s.rank('U148') || !gen || gen.hp <= 0 || !s.gens.includes(gen) || dual(s) === gen && s.dual === gen.uid) return false;
+  s.dual = gen.uid; s.emit('upgrade', { gen }); return true;
+}
 export default {
   U126: { stats: { genHp: 0.1 }, on: taken('U126', refreshGens) },
   U127: { needs: s => charging(s), stats: { charge: 0.04 } },

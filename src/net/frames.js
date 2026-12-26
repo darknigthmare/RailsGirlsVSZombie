@@ -6,13 +6,13 @@ import { ORDERS } from '../sim/secondaries.js';
 import { PROFILES } from '../sim/platforms.js';
 import { encode, decode } from '../ui/journal.js';
 
-export const PROTOCOL = 1, MAX_PACKET = 8192, MAX_FRAMES = 120, MAX_ACTS = 4, WINDOW = 900, PHRASES = 10;
+export const PROTOCOL = 2, MAX_PACKET = 8192, MAX_FRAMES = 120, MAX_ACTS = 4, WINDOW = 900, PHRASES = 10;
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), one = (...l) => v => l.includes(v), stall = v => typeof v === 'string' && /^S\d{1,7}$/.test(v);
 const gen = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && int(v.$gen, 1, 1e7);
 // Actions permises et contrôle de chaque argument. Une action commençant par $ s'adresse à la séance : prête, tir final, pause, reprise, phrase toute faite.
 const ACTS = {
   takeCard: [v => own(bible.cards, v)], reroll: [], build: [v => own(GENERATORS, v), v => int(v, 0, 63)], buildTurned: [v => own(GENERATORS, v), v => int(v, 0, 63), v => int(v, 0, 3)], repair: [], repairArmor: [], buyModule: [one('power', 'cooling')], buyStall: [stall], lockStall: [stall],
-  upgradeGen: [gen, one('production', 'resistance', 'utility')], sellGen: [gen], chooseCell: [v => int(v, 0, 399)], setOrder: [v => int(v, 0, 3), v => own(ORDERS, v)], setProfile: [v => v === null || own(PROFILES, v)],
+  upgradeGen: [gen, one('production', 'resistance', 'utility')], sellGen: [gen], chooseDual: [gen], chooseCell: [v => int(v, 0, 399)], setOrder: [v => int(v, 0, 3), v => own(ORDERS, v)], setProfile: [v => v === null || own(PROFILES, v)],
   $ready: [], $judge: [], $wait: [], $pause: [], $resume: [], $say: [v => int(v, 0, PHRASES - 1)]
 };
 export const validAct = a => { if (!Array.isArray(a) || typeof a[0] !== 'string' || !Object.hasOwn(ACTS, a[0])) return false; const test = ACTS[a[0]]; return a.length === test.length + 1 && test.every((f, i) => f(a[i + 1])); };

@@ -7,7 +7,7 @@ import { PLATFORMS } from './platforms.js';
 import { SUPERS } from './supers.js';
 import { cardEffects, drawCards } from './cards.js';
 import { HEROES, heroTuning } from './heroes.js';
-import { DUOS, duoFor } from './duos.js';
+import { DUOS, duoOf } from './duos.js';
 import { GENERATORS, GENERATOR_EFFECTS, placement, upgradePrice, upgradeGen, sellPrice, sellGen } from './generators.js';
 import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
 import { ARMORS } from './armors.js';
@@ -214,7 +214,7 @@ export class Siege {
   disableGen(g, seconds) { g.off = Math.max(g.off, seconds * Math.max(0.2, 1 + this.sum('outage'))); this.emit('genOff', { gen: g, seconds: g.off }); }
   hurtPilot(value, from) {
     const c = this.fx.run('pilotHit', { value: value * Math.max(0.2 - this.cap, 1 + this.sum('pilotDamage', { from })), from }); if (c.value <= 0) return;
-    this.pilot.hp = Math.max(0, this.pilot.hp - c.value); this.emit('pilotHit', { value: c.value });
+    this.pilot.taken = (this.pilot.taken ?? 0) + c.value; this.pilot.hp = Math.max(0, this.pilot.hp - c.value); this.emit('pilotHit', { value: c.value });
     if (!this.pilot.hp && !this.fx.run('pilotDown', { saved: false }).saved) this.lose('pilote');
   }
   healPilot(value) { this.pilot.hp = Math.min(this.pilot.max, this.pilot.hp + value); }
@@ -385,7 +385,7 @@ export class Siege {
     if (input.skill && a.cooldown <= 0) { const long = 1 + this.sum('skillDuration'); this.active = { cooldown: kit.active.cooldown * Math.max(0.3, 1 + this.sum('skillCooldown')), left: kit.active.seconds * long }; this.emit('skill', { name: kit.active.name }); kit.active.start?.(this, input); this.fx.run('skill', { input }); }
     if (input.ultimate && this.energy >= 100) { this.energy = 0; this.signature = kit.signature.seconds * (1 + this.sum('signatureDuration')); this.emit('signature', { name: kit.signature.name, hero: this.hero }); kit.signature.start?.(this, input); this.fx.run('signature', { input }); }
     if (this.active.left > 0) kit.active.step?.(this, dt, input); if (this.signature > 0) kit.signature.step?.(this, dt, input);
-    const duo = this.partner && duoFor(this.hero, this.partner); if (input.duo && duo && this.duo >= 100 && !this.duoUsed) { this.duoUsed = true; this.duo = 0; this.duoLeft = duo.seconds; this.buff(duo.id, duo.seconds, { id: duo.id, ...duo.effect }); duo.start?.(this, input); this.emit('duo', { id: duo.id, name: duo.name }); } if (this.duoLeft > 0) duo?.step?.(this, dt, input);
+    const duo = duoOf(this); if (input.duo && duo && this.duo >= 100 && !this.duoUsed) { this.duoUsed = true; this.duo = 0; this.duoLeft = duo.seconds; this.buff(duo.id, duo.seconds, { id: duo.id, ...duo.effect }); duo.start?.(this, input); this.emit('duo', { id: duo.id, name: duo.name }); } if (this.duoLeft > 0) duo?.step?.(this, dt, input);
     if (this.rules.superCharge) { this.superCharge = Math.min(100, this.superCharge + this.gens.filter(g => g.hp > 0 && !g.off).length * 2 * this.rules.superCharge * dt); if (input.super) this.fireSuper(); }
   }
   stepProjectiles(dt) {

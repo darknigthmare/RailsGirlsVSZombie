@@ -27,7 +27,7 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. À deux sur la même machine, ou à distance sans serveur ; le jeu à distance n'a jamais été essayé entre deux vrais appareils | tested |
 | Elysium | QG visitable, 36 salles, 20 appartements, affinité, romances facultatives, mini-jeux, festivals, missions de faction, photo dans 30 décors | prototype |
 | Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie. Un seul fichier de sauvegarde, quatre copies de secours | tested |
-| Audio | 80 armes, leurs suites, impacts par matière, douilles, horde, boss, météo, musique en couches, vocalises, motifs des objets spéciaux, mixage du Grand Siège, modes nuit et mono. Tout est synthétisé et mesuré, jamais écouté par une personne | prototype |
+| Audio | 80 armes, leurs suites, impacts par matière, douilles, horde, boss, météo, musique en couches qui monte aux combos 10, 25, 50 et 100, distance, hauteur et obstacles, écho calculé sur 41 espaces, vocalises, motifs des objets spéciaux, mixage du Grand Siège, modes nuit et mono. Tout est synthétisé et mesuré, jamais écouté par une personne | prototype |
 | Répliques | 270 par héroïne et par langue, en texte avec un murmure synthétique. Aucune voix enregistrée | prototype |
 | Options et accessibilité | Français et anglais, commandes à redéfinir, trois palettes de couleurs, gore, tenue, mouvement, texte | prototype |
 | Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |

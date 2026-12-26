@@ -1,5 +1,5 @@
 // Les 24 modes et leurs options, puis l'équipement.
-import { h, raw, button, choice, tabs, facts } from '../dom.js';
+import { h, raw, button, choice, meter, tabs, facts } from '../dom.js';
 import { t, tr, dec, num, lang, say } from '../text.js';
 import { icon } from '../icons.js';
 import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
@@ -12,6 +12,7 @@ import { TUNING } from '../../sim/grand/rules.js';
 import { PROFILES } from '../../sim/platforms.js';
 import { VARIANTS } from '../../sim/supers.js';
 import { duoFor } from '../../sim/duos.js';
+import { duoProgress } from '../../meta/duos.js';
 import { lookOf } from '../look.js';
 import { PLAY_NOTHING } from '../meta.js';
 import { saying, murmur, lend } from '../said.js';
@@ -78,7 +79,8 @@ const KIND = { weapon: 'weapons', platform: 'platforms', armor: 'armors', superw
 const LV = [5, 10, 15];
 export const loadout = {
   id: 'loadout', title: 'load.title', cls: 'sides',
-  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); if (!SUPPORTS[o.support]) o.support = null; },
+  enter(ui, p) { for (const [k, v] of Object.entries(p.config ?? {})) if (['hero', 'partner', 'weapon', 'platform', 'superweapon'].includes(k) && typeof v === 'string') p.config[k] = v; const o = ui.app.options, w = ui.app.profile.data; if (!w.heroes[o.hero]?.unlocked) o.hero = 'Ashley'; o.copy = copyOf(ui); for (const [k, kind] of Object.entries(KIND)) if (!has(ui, kind, o[k])) o[k] = { weapon: 'W001', platform: 'T001', armor: 'ARM02', superweapon: 'SW01' }[k]; o.secondaries = o.secondaries.filter(s => has(ui, 'weapons', s.weapon)); if (!SUPPORTS[o.support]) o.support = null;
+    if (o.platform === 'T006' && o.secondaries.length > mounts('T006')) { ui.app.choose('secondaries', o.secondaries.slice(0, mounts('T006'))); ui.toast(t('load.trim', { name: bible.platforms.T006.name, n: mounts('T006') })); } },
   stage(ui, p) {
     const o = ui.app.options, k = p.look?.[p.tab], margin = beside(o, 300), hero = p.tab === 'partner' ? k ?? o.partner ?? o.hero : p.tab === 'hero' ? k ?? o.hero : null;
     if (!p.tab || p.tab === 'crisis' || p.tab === 'armor' || hero) { const n = hero ?? o.hero; return { kind: 'pilot', set: 'dock', margin, viewKey: 'pilot', view: { yaw: 0.35, pitch: 0.03, dist: 4.3, y: 1, fov: 32 }, list: [{ hero: n, look: lookOf(ui.app, n) }] }; }
@@ -115,7 +117,7 @@ export const loadout = {
     if (p.tab === 'hero' || p.tab === 'partner') {
       const n = k ?? (p.tab === 'hero' ? o.hero : o.partner); if (!n) return h`<h2>${t('none')}</h2><p>${t('load.alone')}</p>`; const x = Object.values(bible.heroes).find(z => z.name === n), duo = p.tab === 'partner' && duoFor(o.hero, n), kit = x.kit ?? {}, own = d.heroes[n];
       return h`<h2>${x.name}</h2><p class="note">${t('hero.is', { age: x.age, height: x.height, job: x.job })}</p>${own?.unlocked && h`<p class="quote">${saying(p, n)}</p>`}${own?.unlocked && h`<p class="note">${t('hero.level', { n: own.level })}</p>`}${bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}
-        ${p.tab === 'hero' && n === 'Aurora' && o.hero === n && h`<h3>${t('load.copy')}</h3><p class="note">${t('load.copy.x')}</p>${choice(t('load.copy'), 'copy', copies(ui).map(z => [z.name, z.name, (z.signature ?? z.kit?.signature)?.name]), copyOf(ui), 'rows')}`}${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
+        ${p.tab === 'hero' && n === 'Aurora' && o.hero === n && h`<h3>${t('load.copy')}</h3><p class="note">${t('load.copy.x')}</p>${choice(t('load.copy'), 'copy', copies(ui).map(z => [z.name, z.name, (z.signature ?? z.kit?.signature)?.name]), copyOf(ui), 'rows')}`}${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>${this.bond(ui, o.hero, n)}`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
       const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
@@ -129,6 +131,12 @@ export const loadout = {
       ${p.tab === 'platform' && ['T012', 'T016'].includes(id) && h`<p class="note">${t('load.dash', { key: ui.app.controls.key('dash') })}</p>`}
       ${p.tab === 'superweapon' && o.superweapon === id && h`<h3>${t('load.variant')}</h3>${choice(t('load.variant'), 'variant', [['', t('load.variant.none')], ...VARIANTS.map(k => [k, t('variant.' + k), t('variant.' + k + '.x')])], o.superVariant ?? '', 'rows')}`}
       ${p.tab === 'armor' && h`<p class="note">${t('armor.hidden')}</p>`}${buyBox(ui, kind, id)}`;
+  },
+  // Duo : ouvert, ou ce qu'il manque pour l'ouvrir. Les missions encore fermées disent leur chapitre.
+  bond(ui, a, b) {
+    const d = duoProgress(ui.app.profile, a, b); if (d.open) return h`<p class="note">${t('load.duo.open')}</p>`;
+    return h`<p class="warn">${t('load.duo.locked')}</p><ul class="plain">${d.pilots.map(q => h`<li>${q.name} ${q.ok ? '✓ ' : ''}${meter(q.points / q.goal, t('load.duo.points', { n: q.points, max: q.goal }), 'rose')} <b>${t('load.duo.points', { n: q.points, max: q.goal })}</b></li>`)}</ul>
+      <p class="note">${t('load.duo.mission')}</p><ul class="plain">${d.missions.map(m => h`<li>${m.name}${m.ready ? '' : `, ${t('load.duo.after', { n: m.chapter })}`}</li>`)}</ul>`;
   },
   // Survol : l'objet se montre en 3D et sa fiche s'ouvre, sans le choisir.
   hover(ui, v, p) { if (!v || p.look?.[p.tab] === v) return; (p.look ??= {})[p.tab] = v; clearTimeout(this.wait); this.wait = setTimeout(() => { if (ui.now !== this) return; ui.menu.querySelector('.right .panel').innerHTML = this.detail(ui, ui.app.options, p).raw; ui.app.scene3d(this.stage(ui, p)); }, 90); },
