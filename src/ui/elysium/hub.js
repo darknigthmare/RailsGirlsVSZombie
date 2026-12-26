@@ -4,7 +4,7 @@ import { Depot } from './scene.js';
 import { CSS } from './style.js';
 import { el, button, cost, cross, focusables, icon } from './dom.js';
 import { Play } from './play.js';
-import { VIEWS, SCENES } from './panels.js';
+import { VIEWS, SCENES, radio } from './panels.js';
 import { SERVICES } from './services.js';
 import * as life from './life.js';
 import { FESTIVALS } from '../../meta/economy.js';
@@ -13,8 +13,10 @@ import { PLAN, roomAt } from './plans.js';
 import { ageOf } from './growth.js';
 import { settle } from './pins.js';
 import { L } from '../text.js';
+import { murmur } from '../said.js';
 
 export const hubs = { now: null };
+const FETED = new Set(['Q01', 'Q15', 'Q17', 'Q35']);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export class Hub {
   constructor(app, onExit) { this.app = app; this.p = app.profile; this.onExit = onExit; this.stack = []; this.cards = { ...VIEWS, ...SERVICES }; this.held = {}; }
@@ -23,31 +25,36 @@ export class Hub {
     this.root.append(this.pins, this.top, this.quick, this.panel, this.over, this.toasts, this.shade); document.body.append(this.root); this.shade.classList.add('on');
     app.mode === 'hub' || app.setMode?.('hub'); this.before = { hud: this.hide('#hud'), menu: this.hide('#menu'), touch: this.hide('#touch') }; life.book(this.p); this.depot = new Depot(app);
     // Tant qu'Elysium est ouvert, c'est lui qui dessine ; en sortant, l'application retrouve sa propre méthode.
-    app.draw = dt => this.frame(dt); app.resize = (...a) => { Object.getPrototypeOf(app).resize.apply(app, a); this.depot.resize(); }; this.bind(); this.refresh(); this.party(); this.map(); await wait(60); this.shade.classList.remove('on'); this.root.focus(); return this;
+    app.draw = dt => this.frame(dt); app.resize = (...a) => { Object.getPrototypeOf(app).resize.apply(app, a); this.depot.resize(); }; this.bind(); this.party(); this.map(); await wait(60); this.shade.classList.remove('on'); this.root.focus(); return this;
   }
   hide(q) { const n = document.querySelector(q); if (!n) return null; const old = n.hidden; n.hidden = true; return [n, old]; }
   close(quiet) {
-    if (this.closed) return; this.hush(); this.closed = true; for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
+    if (this.closed) return; this.hush(); this.closed = true; this.app.sound?.scene?.('menu'); for (const [t, n, f, o] of this.ears) t.removeEventListener(n, f, o); delete this.app.draw; delete this.app.resize; this.app.resize?.(); this.gameNow?.stop?.(); this.depot.dispose(); this.root.remove(); this.style.remove(); for (const s of Object.values(this.before)) if (s) s[0].hidden = s[1]; this.p.save(); if (hubs.now === this) hubs.now = null; if (!quiet) this.onExit();
   }
   // Quitter pour lancer un siège : la sortie d'abord, la partie ensuite.
   async launch(config) { this.close(); await this.app.start?.(config); }
 
   // --- État ---------------------------------------------------------------------------------------------------
   refresh() {
-    const { p } = this; this.depot.populate({ age: ageOf(life.chapter(p)), open: id => life.isOpen(p, id), slot: life.HOURS.indexOf(life.hour(p)), heroes: life.recruited(p).map(name => ({ name, room: life.whereIs(p, name) })), people: life.people(p), crowd: life.crowd(p) });
+    const { p } = this; this.depot.populate({ fete: life.book(p).festival ?? null, age: ageOf(life.chapter(p)), open: id => life.isOpen(p, id), slot: life.HOURS.indexOf(life.hour(p)), heroes: life.recruited(p).map(name => ({ name, room: life.whereIs(p, name) })), people: life.people(p), crowd: life.crowd(p) });
     const e = p.data.evening, r = p.data.resources; this.top.replaceChildren(el('div', {}, el('h2', {}, 'Elysium'), el('div.when', {}, L`Soirée ${e.count + 1}, ${life.hour(p)}`, el('span.dots', { title: L`${e.moments} moment${e.moments > 1 ? 's' : ''} ce soir`, role: 'img', 'aria-label': L`${e.moments} moments restants` }, [0, 1, 2].map(i => el(i < e.moments ? 'i.on' : 'i'))))), el('div.purse', {}, cost(r)));
-    const go = (label, ic, view, ...a) => button(label, () => this.show(view, ...a), { icon: ic }); this.quick.replaceChildren(button('Partir', () => this.close(), { icon: 'back' }), go('Pilotes', 'heart', 'roster'), go('Conversations', 'duo', 'duos'), go('Boutiques', 'shop', 'shops'), go('Atelier', 'craft', 'craft'), go('Recherche', 'lab', 'research'), go('Infirmerie', 'cross', 'clinic'), go('Garde-robe', 'hanger', 'wardrobe'), go('Mini-jeux', 'play', 'arcade'), go('Festivals', 'film', 'festivals'), go('Trophées', 'cup', 'trophies'), go('Dossiers', 'fold', 'files'), el('span.gap'), button(e.moments ? 'Laisser passer la nuit' : 'La nuit passe', () => this.night(), { icon: 'moon', cls: e.moments ? null : 'main' }));
+    const go = (label, ic, view, ...a) => button(label, () => this.show(view, ...a), { icon: ic }); this.quick.replaceChildren(button('Partir', () => this.close(), { icon: 'back' }), go('Pilotes', 'heart', 'roster'), go('Salles', 'home', 'rooms'), go('Conversations', 'duo', 'duos'), go('Boutiques', 'shop', 'shops'), go('Atelier', 'craft', 'craft'), go('Recherche', 'lab', 'research'), go('Infirmerie', 'cross', 'clinic'), go('Garde-robe', 'hanger', 'wardrobe'), go('Mini-jeux', 'play', 'arcade'), go('Festivals', 'film', 'festivals'), go('Trophées', 'cup', 'trophies'), go('Dossiers', 'fold', 'files'), el('span.gap'), button(e.moments ? 'Laisser passer la nuit' : 'La nuit passe', () => this.night(), { icon: 'moon', cls: e.moments ? null : 'main' }));
   }
   async night() {
     if (this.busy) return; this.busy = true; await this.veil(true); const r = life.nextNight(this.p); this.map(); this.refresh(); await wait(350); await this.veil(false); this.busy = false;
-    const news = [...r.research.map(x => L`Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => L`Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else this.toast(L`Soirée ${r.evening + 1}. Trois moments devant vous.`);
+    const news = [...r.research.map(x => L`Recherche achevée : ${x.name ?? x.id ?? x}`), ...(r.unlocks ?? []).map(u => L`Nouveau : ${u.name ?? u.id}`)]; if (news.length) this.show('morning', news); else { this.toast(L`Soirée ${r.evening + 1}. Trois moments devant vous.`); this.announce(radio(this.p)); }
+  }
+  // Le micro de Marcus, en bas de l'écran : il ne bloque rien et s'efface seul, ou d'un geste.
+  announce(lines) {
+    this.mike?.remove(); this.play('radio'); const n = this.mike = el('div.emike', { role: 'status', onclick: () => n.remove() }, el('img.eface.s', { src: this.depot.portrait('Marcus'), alt: '' }), el('div', {}, el('b', {}, 'Marcus, au micro'), lines.map(t => el('p', {}, t)))); this.root.append(n); setTimeout(() => n.remove(), 14000);
   }
   // Annonce le résultat d'un geste d'affinité.
   gain(name, r) { if (!r) return; this.toast(L`${name} : affinité ${r.gain > 0 ? '+' : '−'}${Math.abs(r.gain)}`); if (r.up) { this.play('levelUp'); this.toast(L`Nouveau palier avec ${name} : A${r.level}`); } this.refresh(); }
   toast(text) { const n = el('div', {}, text); this.toasts.append(n); setTimeout(() => n.remove(), 3600); while (this.toasts.children.length > 4) this.toasts.firstChild.remove(); }
   play(n) { this.app.sound?.play?.(n); }
-  voice(name, text) { const n = Math.max(2, Math.min(12, Math.round(text.length / 9))); try { this.app.sound?.voice?.(name, 'talk' + n); } catch { /* voix absente : le texte suffit */ } }
-  sound(id) { this.place = id ?? null; }
+  voice(name, text) { murmur(this.app, name, text); }
+  // Festival en cours : sa musique remplace celle des pièces décorées et de la vue d'ensemble ; les autres salles gardent la leur.
+  sound(id) { this.place = id ?? null; const fete = life.book(this.p).festival; this.app.sound?.scene?.(fete && (!id || FETED.has(id)) ? fete : id ?? 'hub'); }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 
   // --- Vues -------------------------------------------------------------------------------------------------------
@@ -64,7 +71,7 @@ export class Hub {
   async scene(kind, ...args) { if (this.busy) return; this.busy = true; try { const r = await SCENES[kind](this, new Play(this), ...args); this.busy = false; this.refresh(); if (this.stack.length) this.draw(true); else this.map(); return r; } finally { this.busy = false; } }
 
   // Décor de festival : guirlandes et lampions dans les salles communes.
-  party() { this.depot.festival(FESTIVALS.find(f => f.id === life.book(this.p).festival)?.decor.colors ?? null); }
+  party() { this.refresh(); this.depot.festival(FESTIVALS.find(f => f.id === life.book(this.p).festival)?.decor.colors ?? null); this.sound(this.place); }
 
   // --- Entrées --------------------------------------------------------------------------------------------------------
   bind() {

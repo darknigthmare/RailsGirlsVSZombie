@@ -53,7 +53,7 @@ h3::first-letter { text-transform: uppercase; }
 h1, h2, h3, p, ul, ol, dl, table { margin: 0; }
 h1 { font: italic 600 clamp(1.7rem, 1.2rem + 1.5vw, 2.7rem)/1.05 var(--head); letter-spacing: -.01em; text-wrap: balance; } h2 { font: italic 600 1.35rem/1.15 var(--head); margin-bottom: .5rem; } h3 { font: 600 1rem/1.25 var(--ui); color: var(--rose); margin: 1rem 0 .4rem; }
 .lead { font-size: 1.1rem; max-width: 62ch; } .note { color: var(--dim); font-size: .92rem; max-width: 70ch; } .warn { color: var(--amber); } .ok { color: var(--mint-t); } .quote { font: italic 1.2rem/1.4 var(--head); color: var(--rose); max-width: 60ch; }
-small { font-size: .86rem; color: var(--dim); } .panel p + p { margin-top: .5rem; } .panel > button + button, .panel > p + button { margin-top: .5rem; } .panel > :last-child { margin-bottom: .2rem; } .plain { list-style: none; padding: 0; display: grid; gap: .3rem; }
+small { font-size: .86rem; color: var(--dim); } .panel p + p { margin-top: .5rem; } .panel p + h2 { margin-top: 1.1rem; } .panel > button + button, .panel > p + button { margin-top: .5rem; } .panel > :last-child { margin-bottom: .2rem; } .plain { list-style: none; padding: 0; display: grid; gap: .3rem; }
 .facts { display: grid; gap: .45rem; margin: .8rem 0; } .facts > div { display: grid; grid-template-columns: minmax(7rem, 34%) 1fr; gap: .8rem; } dt { color: var(--dim); } dd { margin: 0; }
 .speech h2, .talk b { color: var(--rose); } .talk { display: grid; gap: .6rem; font-size: 1.08rem; max-width: 62ch; }
 

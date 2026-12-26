@@ -133,11 +133,17 @@ export class Horde {
     const f = e.foe, S = e.S; this.motion(e, dt, t); if (f.scale !== undefined || f.mutation || f.crawl || f.bulk) this.resize(e);
     const frozen = f.stun > 0 && !f.boss, still = f.state === 'still'; e.flare = still ? 0.4 : 1; if (!still && !(frozen && f.slow > 0)) { (BEASTS[S.kind] ?? human)(e, frozen ? dt * 0.1 : dt, frozen ? e.tick ?? t : t, this); fitPose(e); if (!frozen) e.tick = t; if (f.state !== 'blink') blend(e, dt); if (!e.plain) weight(e, dt); aim(e, dt, true); }
     this.parts(e); S.pose?.(e, dt, t, this);
+    if (S.noShadow) this.shade(e, f.state === 'disguise');
     const y = f.y ?? 0; e.holder.position.set(f.x + (frozen ? Math.sin(t * 70) * 0.012 : 0), y, f.z); e.holder.rotation.y = f.heading + (turned(e) ? Math.PI : 0); if (f.state === 'burrow' || f.state === 'swim') this.trail(e, t, y); else for (const n in e.extras) if (n === 'mound' || n === 'ripple') e.extras[n].visible = n === 'mound' && f.state === 'rise' && f.t < 2;
     if (f.state === 'rise' && S.earth) this.trail(e, t, y);
     if (!e.plain && !still && !frozen) { plant(e, dt); aim(e, dt, false); }
     e.mesh.visible = S.cloak || !f.hidden; signs(e, dt, t, this);
     e.far = this.eye.distanceTo(e.holder.position); this.detail(e);
+  }
+  // Ombre fausse du Mimic : la caisse n'en a pas, le sol montre la silhouette debout de ce qu'elle cache.
+  shade(e, on) {
+    let m = e.extras.shade; if (!m) { if (!on) return; m = e.extras.shade = new T.Mesh(model('Z001', 0, false, true).geometry, (this.unseen ??= new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); m.castShadow = true; m.rotation.y = 0.35; e.holder.add(m); }
+    m.visible = on; if (on) { const g = model('Z001', 0, false, true).geometry; if (m.geometry !== g) m.geometry = g; }
   }
   // Choix du niveau selon la distance, avec une marge pour ne pas osciller. Un niveau absent est mis en file, jamais construit sur place.
   detail(e) {
@@ -194,7 +200,10 @@ export class Horde {
     if (this.gore && !burn) {
       if (way === 'burst' || way === 'shatter') { for (const n of [...torn, ...(e.b.head ? ['head'] : [])]) this.piece(e, n, { x: rnd(1), z: rnd(1) }, way === 'burst' ? 1.7 : 1); e.over = way === 'burst'; for (const n of [...torn, 'head']) e.b[n]?.scale.setScalar(0.001); }
       else if (zone === 'head' && e.b.head && !foe.boss && !S.keepHead) { e.b.head.scale.setScalar(0.001); if (Math.random() < 0.35) puff(this, false, 'blood', e.holder.position.x, foe.h * 0.9, e.holder.position.z, { vy: 3, g: 9, life: 0.8, s0: 0.3, s1: 0.2, r: 0.13, gr: 0.004, b: 0.006 }); }
-      else if (Math.random() > 0.55 && torn.length) { const n = torn[Math.floor(Math.random() * torn.length)]; this.piece(e, n, dir); e.b[n].scale.setScalar(0.001); }
+      else if (Math.random() > 0.55 && torn.length) {
+        // Points d'attache d'un humanoïde : épaules, coudes, poignets, genoux, chevilles. Une jambe ou un bras déjà parti ne se recoupe pas.
+        const whole = n => e.b[n]?.scale.x > 0.5 && !['arm', 'fore', 'leg', 'shin'].some(k => e.b[k + n.at(-1)]?.scale.x < 0.5), fine = ['foreL', 'foreR', 'handL', 'handR', 'footL', 'footR'].filter(whole), cuts = [...torn.filter(n => !/^(arm|shin)[LR]$/.test(n) || whole(n)), ...fine]; if (cuts.length) { const n = cuts[Math.floor(Math.random() * cuts.length)]; this.piece(e, n, dir); e.b[n].scale.setScalar(0.001); }
+      }
     }
     if (way === 'shatter') { this.shards(e, S.shard ?? 0x9fdcf5, 16); e.over = true; } if (way === 'burst') this.shards(e, 0x6a1c1c, 12, true); if (way === 'sand') { e.burn = true; e.u.uEdge.value.setRGB(0.5, 0.36, 0.18); } if (way === 'ash') e.burn = true;
     e.start = {}; for (const n of names) e.start[n] = e.b[n].rotation.clone(); e.y0 = e.list[0].position.y; e.ground = foe.y ?? 0; e.flop = Object.fromEntries(names.map(n => [n, [rnd(0.55), rnd(0.3), rnd(0.55)]])); for (const n of ['shield', 'helm']) if (S.plates && Object.values(S.plates).includes(n) && e.b[n]?.scale.x > 0.5 && Math.random() < 0.7) { this.piece(e, n, { x: rnd(1), z: 1 }, 0.7); e.b[n].scale.setScalar(0.001); }

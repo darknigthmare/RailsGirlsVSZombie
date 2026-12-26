@@ -74,3 +74,12 @@ Le Collectif n'a pas de visage, alors il emprunte ceux qu'il connaît. En phase 
 Premier boss à 11 800 PV, puis +700 à chaque suivant : une arme de départ bien jouée doit pouvoir finir la série de cinq. Portée des armes courtes pendant l'assaut : D69. Patient Zero soigné deux fois par un tir trop pressé affiche un conseil : attendre qu'il se découvre.
 
 Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première défaite face à un boss. Une boutique tous les trois boss. Records locaux par difficulté, temps et générateurs sauvés.
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| 30 corps de boss et Stalker Prime | fait | `render/bosses/B0xx.js`, `tests/bossbodies*` |
+| Une entrée en scène par boss | fait | `render/bosses/entrances.js` |
+| Changement visible à chaque phase | fait | lecture de `stage` ou des parties perdues dans chaque fiche |
+| Une mort propre à chaque boss | fait | `die` ou état `dead` dans chaque fiche, vue aussi à gore 0 |

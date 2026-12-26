@@ -13,6 +13,7 @@ import { VARIANTS } from '../../sim/supers.js';
 import { duoFor } from '../../sim/duos.js';
 import { lookOf } from '../look.js';
 import { PLAY_NOTHING } from '../meta.js';
+import { saying, murmur } from '../said.js';
 
 export const modeText = m => tr('mode.' + m.id) ?? m.text;
 export const valueOf = (o, conf) => conf[o.key] ?? o.value ?? (o.type === 'bool' ? false : o.values?.[0]);
@@ -108,7 +109,7 @@ export const loadout = {
     const k = p.look?.[p.tab], d = ui.app.profile.data;
     if (p.tab === 'hero' || p.tab === 'partner') {
       const n = k ?? (p.tab === 'hero' ? o.hero : o.partner); if (!n) return h`<h2>${t('none')}</h2><p>${t('load.alone')}</p>`; const x = Object.values(bible.heroes).find(z => z.name === n), duo = p.tab === 'partner' && duoFor(o.hero, n), kit = x.kit ?? {}, own = d.heroes[n];
-      return h`<h2>${x.name}</h2><p class="note">${t('hero.is', { age: x.age, height: x.height, job: x.job })}</p>${own?.unlocked && h`<p class="note">${t('hero.level', { n: own.level })}</p>`}${bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}
+      return h`<h2>${x.name}</h2><p class="note">${t('hero.is', { age: x.age, height: x.height, job: x.job })}</p>${own?.unlocked && h`<p class="quote">${saying(p, n)}</p>`}${own?.unlocked && h`<p class="note">${t('hero.level', { n: own.level })}</p>`}${bars([[t('stat.mobility'), x.stats[0]], [t('stat.defense'), x.stats[1]], [t('stat.energy'), x.stats[2]], [t('stat.support'), x.stats[3]]])}
         ${p.tab === 'hero' && n === 'Aurora' && o.hero === n && h`<h3>${t('load.copy')}</h3><p class="note">${t('load.copy.x')}</p>${choice(t('load.copy'), 'copy', copies(ui).map(z => [z.name, z.name, (z.signature ?? z.kit?.signature)?.name]), copyOf(ui), 'rows')}`}${['passive', 'active', 'signature'].map(s => { const a = x[s] ?? kit[s]; return a && h`<h3>${a.name ?? t('skill.' + s)}</h3><p>${a.text ?? (typeof a === 'string' ? a : '')}</p>`; })}${duo && h`<h3>${duo.name}</h3><p>${duo.text}</p>`}${p.tab === 'partner' && !duo && h`<p class="note">${t('load.noduo')}</p>`}${!own?.unlocked && h`<p class="note">${t('hero.locked', { n: bible.chapters.find(c => c.recruits.includes(n))?.number ?? 1 })}</p>`}`;
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
@@ -128,8 +129,8 @@ export const loadout = {
   hover(ui, v, p) { if (!v || p.look?.[p.tab] === v) return; (p.look ??= {})[p.tab] = v; clearTimeout(this.wait); this.wait = setTimeout(() => { if (ui.now !== this) return; ui.menu.querySelector('.right .panel').innerHTML = this.detail(ui, ui.app.options, p).raw; ui.app.scene3d(this.stage(ui, p)); }, 90); },
   on: {
     tab(ui, k, el, p) { p.tab = k; p.look = null; ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); }, buy(ui, arg) { buy(ui, arg); },
-    hero(ui, n, el, p) { if (!has(ui, 'heroes', n)) return refuse(ui, el, p, n); if (ui.app.options.partner === n) ui.app.choose('partner', null); ui.app.choose('hero', n); shown(ui, p, n); },
-    partner(ui, n, el, p) { if (n && !has(ui, 'heroes', n)) return refuse(ui, el, p, n); ui.app.choose('partner', n && n !== ui.app.options.hero ? n : null); shown(ui, p, n || null); },
+    hero(ui, n, el, p) { if (!has(ui, 'heroes', n)) return refuse(ui, el, p, n); if (ui.app.options.partner === n) ui.app.choose('partner', null); ui.app.choose('hero', n); murmur(ui.app, n, saying(p, n, 'hello', true)); shown(ui, p, n); },
+    partner(ui, n, el, p) { if (n && !has(ui, 'heroes', n)) return refuse(ui, el, p, n); ui.app.choose('partner', n && n !== ui.app.options.hero ? n : null); if (n) murmur(ui.app, n, saying(p, n, 'hello', true)); shown(ui, p, n || null); },
     weapon(ui, id, el, p) { if (!has(ui, 'weapons', id)) return refuse(ui, el, p, id); if (ui.app.options.weapon !== id) ui.app.choose('evolution', null); ui.app.choose('weapon', id); shown(ui, p, id); },
     evolve(ui, id, el, p) { ui.app.choose('evolution', ui.app.options.evolution === id ? null : id); ui.app.scene3d(loadout.stage(ui, p)); ui.draw(); },
     evolve2(ui, id) { ui.app.choose('secondWeapon', secondOf(ui)); ui.app.choose('secondEvolution', secondEvo(ui) === id ? null : id); ui.draw(); },

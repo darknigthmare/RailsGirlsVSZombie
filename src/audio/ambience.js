@@ -35,7 +35,7 @@ export const PLACES = {
 const RAIN = {
   street: [[2600, 0.5], [5200, 0.7, 500, 0.002]], glass: [[4200, 0.25], [3400, 1, 260, 0.004, 'glass']], metal: [[1500, 0.4], [1900, 1, 320, 0.006]], concrete: [[1900, 0.6], [3300, 0.6, 420, 0.003]], water: [[1100, 0.6], [900, 1, 380, 0.007]], leaves: [[3300, 0.35], [2300, 1, 240, 0.005]], snow: [[1600, 0.1], [2500, 0.2, 60, 0.004]], sand: [[1200, 0.5], [1500, 0.5, 300, 0.008]], none: [[500, 0.3], [700, 0.5, 60, 0.012]],
 };
-export const LOOP_BEDS = ['rain', 'storm', 'wind', 'snow', 'blizzard', 'sand', 'ash', 'fog', 'neon', 'breath', 'horde', 'hordeFar'];
+export const LOOP_BEDS = ['rain', 'storm', 'wind', 'snow', 'blizzard', 'sand', 'ash', 'fog', 'neon', 'breath', 'horde', 'hordeFar', 'sizzle'];
 export function bedSpec(name, detail = 'street') {
   if (PLACES[name]) return { layers: PLACES[name].bed, loop: 9, stereo: true, db: -31 };
   if (name === 'rain' || name === 'storm') { const [[f, v], [gf, gv, rate, g, glass]] = RAIN[detail] ?? RAIN.street, k = name === 'storm' ? 2.2 : 1; return { loop: 6, stereo: true, db: name === 'storm' ? -23 : -26, layers: [bed('noise', v * k, { bp: f, q: 0.5, wide: 1 }), bed('grain', gv, { rate: rate * k, g, bp: gf, q: glass ? 5 : 1.5, wide: 1 }), bed('grain', gv * 0.7, { rate: rate * k * 0.6, g: g * 1.6, bp: gf * 0.55, q: 2, wide: 1 }), ...(name === 'storm' ? [bed('pink', 0.8, { bp: 420, q: 0.9, am: [0.33, 0.6], wide: 1 })] : [])] }; }
@@ -46,6 +46,7 @@ export function bedSpec(name, detail = 'street') {
   if (name === 'ash') return { loop: 8, stereo: true, db: -31, layers: [bed('grain', 0.8, { rate: 11, g: 0.006, bp: 2600, q: 1.4, wide: 1 }), bed('brown', 0.7, { lp: 200, am: [0.5, 0.4], wide: 1 }), wind(520, 0.3, 0.125)] };
   if (name === 'fog') return { loop: 8, stereo: true, db: -36, layers: [bed('brown', 0.8, { lp: 320, am: [0.125, 0.6], wide: 1 }), hum(98, 0.1, { am: [0.25, 1] })] };
   if (name === 'neon') return { loop: 5, stereo: false, db: -30, layers: [bed('square', 0.4, { f: 120, hp: 500, lp: 5200 }), bed('sine', 0.3, { f: 240 }), bed('grain', 1, { rate: 5, g: 0.004, hp: 2600 }), O('square', 1.3, 0.03, 0.9, 120, 120, { hp: 700, h: 0.05, rep: [5, 0.1, 1.3] }), O('square', 3.4, 0.03, 0.9, 120, 120, { hp: 700, h: 0.04, rep: [3, 0.13] })] };
+  if (name === 'sizzle') return { loop: 5, db: -31, layers: [bed('noise', 0.5, { bp: 6200, q: 0.9, am: [1.4, 0.35] }), bed('grain', 1, { rate: 46, g: 0.004, bp: 3600, q: 2 }), bed('grain', 0.5, { rate: 9, g: 0.012, bp: 1700, q: 3 })] };
   if (name === 'breath') return { loop: 4.6, db: -25, layers: [N(0.1, 0.5, 0.5, { a: 0.9, bp: 1500, bp2: 2300, q: 1.5 }), N(1.7, 0.9, 0.7, { a: 0.4, bp: 1100, bp2: 650, q: 1.3 }), ...C.heart(0.5, 1.2, 3).map(L => ({ ...L, v: (L.v ?? 0.5) * 0.35 }))] };
   const count = name === 'horde' ? 9 : 5, L = []; for (let i = 0; i < count; i++) L.push(T(i * 0.7, 0.6, 1, 1.2, 0.5, 62 + i * 13 % 60, 58 + i * 17 % 50, 'oaugeo'[i % 6], 'auoega'[i % 6], { rough: 0.7, breath: 0.4, p: (i % 5 - 2) / 2.5, size: 1.1 }), T(i * 0.7 + 3.4, 0.5, 0.8, 1.2, 0.5, 74 + i * 11 % 55, 66 + i * 7 % 40, 'aeogua'[i % 6], 'uoaeog'[i % 6], { rough: 0.6, breath: 0.5, p: ((i + 2) % 5 - 2) / 2.5 }));
   return { loop: 7, stereo: true, db: name === 'horde' ? -26 : -32, layers: [...L, bed('brown', 0.4, { lp: 160, wide: 1 })], lp: name === 'horde' ? 0 : 900 };

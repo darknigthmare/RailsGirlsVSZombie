@@ -65,6 +65,10 @@ function play(mission, seed) {
   }
   return s;
 }
+test('les 10 missions de faction se jouent jusqu’au bout et se gagnent', { timeout: 58000 }, () => {
+  const bad = []; for (const m of camp.FACTION_MISSIONS) { let ok = false, why = ''; for (let seed = 1; seed <= 3 && !ok; seed++) { const s = play(m, seed); ok = s.phase === 'victory'; why = `${s.phase} ${s.reason} ${s.mission.progress}/${s.mission.need} jour ${s.day}`; } if (!ok) bad.push(`${m.id} ${m.name} ${why}`); }
+  assert.deepEqual(bad, []);
+});
 test('les 64 missions se jouent jusqu’au bout et se gagnent au moins une fois avec un joueur automatique', { timeout: 58000 }, () => {
   const bad = []; for (const m of [...camp.MISSIONS, ...camp.FESTIVAL_MISSIONS]) { let ok = false, why = ''; for (let seed = 1; seed <= 3 && !ok; seed++) { const s = play(m, seed); assert.ok(s.phase === 'victory' || s.phase === 'defeat', `${m.id} ${s.phase}`); assert.ok(Number.isFinite(s.stats.damage) && Number.isFinite(s.mission.progress), m.id); ok = s.phase === 'victory'; why = `${s.reason} ${s.mission.progress}/${s.mission.need} jour ${s.day}`; } if (!ok) bad.push(`${m.id} ${m.name} (${m.rule.kind}) ${why}`); }
   assert.deepEqual(bad, []);

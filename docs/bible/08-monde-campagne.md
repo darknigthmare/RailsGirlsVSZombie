@@ -48,7 +48,7 @@ Le monde répond aux trois questions que tout joueur pose.
 | F09 | Omega Collective | Hostile | Que plus personne ne soit seul | — |
 | F10 | Free Traders | Neutre | Que ça circule | Dimitri |
 
-Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne.
+Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne. Chaque faction confie **sa** mission dès le palier allié, une fois la carte libérée : dix missions, en plus des soixante ([D96](17-decisions.md)).
 
 ---
 
@@ -156,6 +156,19 @@ Chaque choix est réversible en rejouant son chapitre. Ses suites arrivent plus 
 Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, Last Bus, Hospital Blackout, Survivor Convoy, Shelter Siege, Research Rescue, Broken Train, Lost Patrol, Final Evacuation.
 
 **Archives** : 120 documents, six par carte. Journal, message radio, dossier, témoignage, rapport de mutation, vidéo. Aucune n'est nécessaire pour comprendre l'histoire ; ensemble, elles racontent Aeternum de l'intérieur.
+
+## État du récit
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 chapitres, 5 actes, recrues, faits découverts | Fait | `tests/meta-campaign.test.mjs` |
+| Chapitre 19 : une pilote part, et peut revenir | Fait | Même test, `src/ui/elysium/life.js` |
+| Sept choix, leurs effets et leurs suites | Fait | `src/sim/modes/aftermath.js` |
+| Cinq fins, dans l'ordre, puis rejouables | Fait | Campagne, chapitre 20 ; dossiers d'Elysium |
+| 60 missions, 4 de festival, 10 de faction | Fait, toutes gagnées par un joueur automatique | `tests/meta-campaign.test.mjs` |
+| 120 archives, six par carte | Fait | `src/meta/archives.js` |
+| Chronologie, trois réponses, thème | Fait : onglet « Le monde », au codex et à Elysium. Une date se révèle avec le chapitre qui la raconte | `src/data/elysium/monde.js` |
+| Compréhension de l'histoire par de vrais joueurs | Impossible ici | Aucun testeur |
 
 ---
 

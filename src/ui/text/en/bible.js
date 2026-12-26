@@ -753,7 +753,7 @@ R04|Genesis samples|Research
 R05|Electronics|Modules, drones
 R06|Arcade tokens|Mini-game prizes
 R07|Glamour coupons|Outfits, decoration
-R08|Medals|Prestige
+R08|Medals|Prestige paints
 `;
 export const AFFINITY = `
 A0|Stranger|Event 1

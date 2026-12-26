@@ -91,6 +91,7 @@ Recherche = Research
 Personnelles = Personal
 Personnelle = Personal
 Festival = Festival
+Diplomatie = Diplomacy
 Alliée = Ally
 Neutre = Neutral
 Rivale = Rival

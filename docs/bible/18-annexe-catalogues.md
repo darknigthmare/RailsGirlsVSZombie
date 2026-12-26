@@ -1,6 +1,6 @@
 # 18 — Annexe : catalogues nominatifs
 
-Noms extraits de l'archive par script, sans modification. Statut de toutes les entrées : `planned`. Les registres à variantes numérotées (1 190 pièces de vêtement, 600 recettes, 4 401 clips, 2 065 VFX, 3 690 SFX) ne contiennent que des numéros réservés et restent dans l'archive.
+Noms extraits de l'archive par script, sans modification. **Statut** : les 300 costumes, les 200 événements et les 80 coiffures sont dans le jeu, sous ces noms exacts, et chacun s'obtient par au moins une voie (`tests/manquants-elysium.test.mjs` compare cette page aux données). La fidélité visuelle de chaque tenue se suit en [page 10](10-costumes-glamour.md). Les registres à variantes numérotées (1 190 pièces de vêtement, 600 recettes, 4 401 clips, 2 065 VFX, 3 690 SFX) ne contiennent que des numéros réservés et restent dans l'archive.
 
 ## 300 costumes
 
