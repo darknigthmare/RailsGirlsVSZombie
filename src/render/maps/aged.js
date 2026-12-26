@@ -28,7 +28,7 @@ const SCARS = {
   M004: crevices({ f: 0.16, w: 0.013 }) + shards(place([5.6, -11, 3.4]), { size: 0.8, gap: 0.08, tilt: 0.13 }) + skid('length(vW.xz-vec2(12.,-2.))-16.'),
   M006: crevices({ f: 0.12, w: 0.012 }) + skid('vW.x+6.-sin(vW.z*.07)*3.', 0.3) + skid('length(vW.xz-vec2(26.,-8.))-20.', 0.2),
   M009: crevices({ f: 0.16, w: 0.012 }), M010: crevices({ f: 0.17, w: 0.013 }) + shards(place([-7, -10.5, 3.2], [9, -14, 3.4]), { size: 0.85, gap: 0.09, tilt: 0.14 }) + skid('vW.x-3.-sin(vW.z*.1)*3.', 0.2),
-  M013: shards(place([6.4, -10, 3.4], [-8, -13.5, 3]), { size: 0.85, gap: 0.09, tilt: 0.14 }) + ruts('vW.x+3.5-sin(vW.z*.13)*2.4', { gauge: 1.2, w: 0.3, cleat: 0.3, dark: [0.42, 0.38, 0.34], deep: 0.02, mask: 'step(vW.z,-2.)' }),
+  M013: shards(place([-7.4, -5.6, 2.8], [8.6, -13.5, 3]), { size: 0.85, gap: 0.09, tilt: 0.14 }) + ruts('vW.x-8.-(vW.z+4.)*.45', { gauge: 1.2, w: 0.32, cleat: 0.36, dark: [0.3, 0.27, 0.24], deep: 0.03, mask: 'step(vW.z,-2.)' }),
   M014: crevices({ f: 0.17, w: 0.012 }) + skid('vW.x-4.5-sin(vW.z*.12)*2.', 0.2)
 };
 export const floorRelief = id => { const f = FLOORS[id]; return (SCARS[id] ?? '') + (f ? relief(f[0], { size: f[1], k: f[2], tone: f[3] }) : ''); };
