@@ -16,8 +16,10 @@ import { FLAT } from './flats.js';
 import { grows } from './growth.js';
 import { dresses } from './fetes.js';
 import { SET_W } from './sets.js';
+import { Contact } from './shade.js';
+import { Mirror } from '../decor/mirror.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), FAR = 400;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), size2 = new T.Vector2(), v3 = new T.Vector3(), m4 = new T.Matrix4(), FAR = 400;
 const FIRST = ['Q01', 'Q05', 'Q15', 'Q17', 'Q28', 'Q04', 'Q02', 'Q13'], SPARE = 'Q01 Q15 Q13 Q17 Q15 Q33 Q28 Q14 Q30 Q35 Q08 Q15 Q11 Q24 Q27 Q32 Q16 Q31 Q35 Q01 Q30 Q33 Q02 Q30 Q18 Q04'.split(' ');
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', ORIGIN = v => ({ x: v.plan.x, y: v.plan.y });
 
@@ -33,6 +35,7 @@ export class Depot {
     const slab = (w, y0, y1) => [-w / 2, y0, 0, w / 2, y0, 0, w / 2, y1, 0, -w / 2, y0, 0, w / 2, y1, 0, -w / 2, y1, 0], hole = new T.BufferGeometry(); hole.setAttribute('position', new T.Float32BufferAttribute([...slab(WIDTH + 1.6, -0.5, H - 0.2), ...slab(260, BOTTOM + 0.2, -0.5)], 3)); const dark = new T.Mesh(hole, new T.MeshBasicMaterial({ color: 0x08070b })); dark.position.z = -D / 2 - 0.35; this.hull = { mesh: dark, dispose() { dark.removeFromParent(); dark.geometry.dispose(); dark.material.dispose(); } }; s.add(this.sky.mesh, this.rock.mesh, this.frames.mesh, dark); this.sky.set(0, 1);
     this.key = new T.SpotLight(0xffffff, 0, 12, 0.6, 0.7, 1.4); this.back = new T.SpotLight(0xffffff, 0, 12, 0.8, 0.8, 1.4); this.fill = new T.HemisphereLight(0xffffff, 0x554444, 0); s.add(this.key, this.key.target, this.back, this.back.target, this.fill);
     this.rooms = {}; for (const d of ROOMS) this.rooms[d.id] = new Volume(s, PLAN[d.id], d.hue);
+    this.contact = new Contact(s); this.none = new T.DataTexture(new Uint8Array(4), 1, 1); this.none.needsUpdate = true; SHARED.tMir.value = this.none; SHARED.uFine.value = q ? 1 : 0; if (q) { this.pool = new Mirror(new T.Plane(new T.Vector3(0, 1, 0), 0), 1); this.pool.owner = { visible: true }; }
     this.extras = []; this.actors = new Map(); this.faces = new Map(); this.waiting = []; this.live = []; this.guests = { heroes: [], people: [], crowd: 0 }; this.cam = { x: 0, y: -15, h: 46, z: 0 }; this.aim = { ...this.cam }; this.drift = { x: 0, y: 0 }; this.hover = null; this.slot = 0; this.tick = 0;
     this.outside(); this.resize(); this.overview(true);
   }
@@ -64,7 +67,7 @@ export class Depot {
       const v = this.rooms[id]; if (!v?.ready) return null; const s = v.spots, set = taken[id] ??= new Set(); let i = want ? s.findIndex((q, j) => q.pose === want && !set.has(j)) : -1;
       if (i < 0) i = s.findIndex((_, j) => !set.has(j)); if (i < 0) return null; set.add(i); return s[i];
     };
-    const put = (name, id, pose) => { const s = take(id, pose), old = this.actors.get(name); if (!s) { if (old) { old.spot = null; old.fig.mesh.visible = false; } return; } const a = this.figure(name); if (a.room === id && a.spot === s && !all) return; a.room = id; a.spot = s; a.fig.mesh.visible = true; a.fig.place(ORIGIN(this.rooms[id]), s, this.rooms[id].lights); };
+    const put = (name, id, pose) => { const s = take(id, pose), old = this.actors.get(name); if (!s) { if (old) { old.spot = null; old.fig.mesh.visible = false; } return; } const a = this.figure(name); if (a.room === id && a.spot === s && !all) return; a.room = id; a.spot = s; a.fig.mesh.visible = true; a.fig.place(ORIGIN(this.rooms[id]), s, this.rooms[id].lights, id); };
     for (const h of this.guests.heroes) put(h.name, h.room, h.pose); for (const p of this.guests.people) put(p.name, p.at);
     const spare = SPARE.filter(id => this.rooms[id].isOpen), n = spare.length ? Math.min(this.quality ? 34 : 18, Math.round(this.guests.crowd / 9)) : 0, keep = new Set();
     for (let i = 0; i < n; i++) { const name = 'civil' + (i * 7 + this.slot * 13) % 100; keep.add(name); put(name, spare[i % spare.length]); } for (const k of [...this.actors.keys()]) if (k.startsWith('civil') && !keep.has(k)) this.drop(k);
@@ -163,7 +166,27 @@ export class Depot {
     const l = this.lift; l.wait -= dt; if (l.wait <= 0) { const d = l.to - l.y; if (Math.abs(d) < 0.02) { l.wait = 3 + Math.random() * 5; l.to = FLOORS[Math.floor(Math.random() * 7)]; } else l.y += Math.sign(d) * Math.min(dt * 2.2, Math.abs(d)); } this.cabin.group.position.y = l.y;
     this.trainX += dt * 17; if (this.trainX > 190) this.trainX = -130; this.train.forEach((v, j) => { v.group.position.x = this.trainX - j * 8.4; });
   }
-  render() { if (this.waiting.length) this.develop(); this.lens.render(this.time, !!this.live.length, this.key.target.position); }
+  // Ombre de contact de tous ceux qu'on voit.
+  ground() {
+    const c = this.contact, o = this.cam, far = o.h > 24; c.begin(); const put = (f, spot, v) => { const l = v.lights.uL.value[0]; if (f.mesh.visible && spot) c.add(v.plan.x + spot.x + (spot.pose === 'sit' ? Math.sin(spot.ry) * 0.3 : 0), v.plan.y + (spot.pose === 'sit' ? Math.max(0, spot.y - 0.5) : spot.y), spot.z + (spot.pose === 'sit' ? Math.cos(spot.ry) * 0.3 : 0), { x: v.plan.x + l.x, y: v.plan.y + l.y, z: l.z }, spot.pose === 'sit', f.scale); };
+    if (this.away) for (const f of this.away.guests ?? []) put(f, f.spot, this.away.v); else if (!far) for (const a of this.actors.values()) if (a.spot && Math.abs(this.rooms[a.room].plan.y - o.y) < o.h) put(a.fig, a.spot, this.rooms[a.room]); if (this.scenery) for (const q of this.scenery.cast) if (q.fig) put(q.fig, q.spot, this.scenery.v); c.end();
+  }
+  // Une seule salle se reflète : celle que la caméra regarde. Le reste disparaît le temps de la vue retournée.
+  reflect() {
+    const c = this.cam, id = this.away ? null : roomAt(c.x, c.y), v = this.away?.v ?? this.rooms[id]; if (this.wet && this.wet !== v) this.wet.lights.uMirK.value = 0; this.wet = null; if (!this.pool || !v?.ready || c.h > (v.far = Math.max(9.5, v.plan.w / this.camera.aspect + 2))) return; this.wet = v;
+    const hid = [], keep = new Set([v.group]); for (const a of this.actors.values()) if (a.room === id && !this.away) keep.add(a.fig.mesh); for (const f of this.away?.guests ?? []) keep.add(f.mesh); for (const q of this.scenery?.cast ?? []) if (q.fig) keep.add(q.fig.mesh);
+    for (const o of this.scene.children) if (o.visible && !o.isLight && !keep.has(o)) { o.visible = false; hid.push(o); } SHARED.tMir.value = this.none; v.lights.uMirK.value = 0; const fine = SHARED.uFine.value; SHARED.uFine.value = 0;
+    this.pool.plane.constant = -(v.plan.y + 0.012); this.pool.render(this.app.renderer, this.scene, this.camera); for (const o of hid) o.visible = true; SHARED.uFine.value = fine; SHARED.tMir.value = this.pool.target.texture; SHARED.uMir.value.copy(this.pool.matrix); v.lights.uMirK.value = Math.min(1, (v.far - c.h) / 1.5);
+  }
+  render() { if (this.waiting.length) this.develop(); this.ground(); this.reflect(); const hid = this.away ? [] : this.cull(), few = this.cam.h > 24 && !this.away ? this.coarse() : []; this.lens.render(this.time, !!this.live.length, this.key.target.position); for (const o of hid) o.visible = true; for (const g of few) g.setDrawRange(0, Infinity); }
+  // Vue d'ensemble : sans les pièces plus petites qu'un pixel.
+  coarse() { const l = new Set(); for (const v of [...Object.values(this.rooms), ...this.extras]) if (v.mesh) l.add(v.mesh.geometry); for (const a of this.actors.values()) l.add(a.fig.mesh.geometry); for (const g of l) if (g.userData.core) g.setDrawRange(0, g.userData.core); return l; }
+  // Les salles hors du cadre, leur brume et leurs habitants ne coûtent rien.
+  cull() {
+    const f = this.frustum ??= new T.Frustum(), b = this.cullBox ??= new T.Box3(), hid = [], off = o => { if (o.visible) { o.visible = false; hid.push(o); } }; f.setFromProjectionMatrix(m4.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert()));
+    const out = {}; for (const [id, v] of Object.entries(this.rooms)) { const p = v.plan; b.min.set(p.x - p.w / 2 - 0.4, p.y - 0.4, -D / 2 - 0.4); b.max.set(p.x + p.w / 2 + 0.4, p.y + H + 0.4, D / 2 + 1); if (out[id] = !f.intersectsBox(b)) off(v.group); }
+    for (const a of this.actors.values()) if (out[a.room]) off(a.fig.mesh); return hid;
+  }
   resize() { this.app.renderer.getDrawingBufferSize(size2); const a = this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); PIXELS.value = size2.y / (2 * Math.tan(this.camera.fov * Math.PI / 360)); this.lens.resize(size2.x, size2.y); this.full = Math.max(51, 50 / a); }
 
   // Portrait d'une figurine, rendu une fois puis gardé en image.
@@ -180,6 +203,6 @@ export class Depot {
   }
   dispose() {
     this.gone = true; this.festival(null); for (const f of this.away?.guests ?? []) f.dispose(); this.unstage(); this.away?.v.dispose(); this.foundry.dispose(); for (const v of [...Object.values(this.rooms), ...this.extras]) v.dispose(); for (const n of [...this.actors.keys()]) this.drop(n); clearFigures();
-    for (const o of [this.sky, this.rock, this.frames, this.hull]) o.dispose(); this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
+    for (const o of [this.sky, this.rock, this.frames, this.hull]) o.dispose(); this.contact.dispose(); this.pool?.dispose(); this.none.dispose(); SHARED.tMir.value = null; this.key.shadow.map?.dispose(); this.lens.dispose(); for (const [u, v] of this.saved) u.value = v; for (const [u, v] of this.tints) u.value.copy(v);
   }
 }

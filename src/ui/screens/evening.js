@@ -157,7 +157,7 @@ const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padSt
 const drill = ui => { const g = ui.app.game; return g.phase === 'defeat' && g.boss?.hp > 0 && !g.config.training && !!meta('practice').canPractice?.(ui.app.profile, g.boss.id); };
 export const result = {
   id: 'result', title: 'result.title', cls: 'veil',
-  enter(ui, p) { p.gain = ui.app.finish(); p.won = toTell(ui.app.profile).map(o => o.id); },
+  enter(ui, p) { p.gain = ui.app.finish(); const won = toTell(ui.app.profile); p.won = won.map(o => o.id); ui.app.sound?.earned?.(won); },
   view(ui, p) {
     const g = ui.app.game, won = g.phase === 'victory', r = g.result ?? {}, x = p.gain ?? {}, rank = r.rank ?? x.rank ?? '–', score = r.score ?? x.score, parts = r.parts, st = g.stats, tip = won ? null : g.stats.shots && st.hits / st.shots < 0.45 ? 'aim' : g.reason === 'charge' ? 'charge' : g.reason === 'enrage' ? 'boss' : g.modules.power < 2 ? 'power' : 'repair', c = x.chapter, m = x.mission, more = [...(x.unlocks ?? []), ...(c?.unlocks ?? []), ...(m?.unlocks ?? [])].filter(u => !p.won?.includes(u.id)), fact = [...(c?.factions ?? []), ...(m?.factions ?? [])].filter(f => f.points), next = c?.won ? c : null;
     const rush = g.rush && !g.config.training; return h`<div class="evening ${won ? 'won' : 'lost'}"><h1>${t(g.config.training ? (won ? 'train.won' : 'train.lost') : won ? (g.rush ? 'result.rush' : 'result.won') : 'result.lost')}</h1><p class="lead">${r.text && !won && lang() === 'fr' ? r.text : tr('reason.' + g.reason) ?? told(g, x, rank)}</p>${won && x.epitaph && tr('reason.' + g.reason) && h`<p class="quote">${told(g, x, rank)}</p>`}${tip && h`<p class="note">${t('tip.' + tip)}</p>`}

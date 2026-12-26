@@ -49,4 +49,5 @@ export const noSupport = platform => platform === 'T018';
 export const ORDERS = Arms.ORDERS ?? { Focus: 'Ma cible', Guardian: 'Près des générateurs', Crowd: 'Les groupes', Elite: 'Les élites et les boss', Interceptor: 'Projectiles et volants', Manual: 'Suit mon réticule et ma gâchette' };
 
 // Place laissée à la scène 3D entre les colonnes. En grand texte sur un écran bas, la fiche passe sous les choix (style.css) : tout le côté droit est à la scène.
-export const beside = (o, right) => (o.text >= 150 && innerHeight <= 800 ? { left: innerWidth * 0.62, right: 0 } : { left: Math.min(560, innerWidth * 0.42), right: innerWidth > 1100 ? right : innerWidth * 0.3 });
+// Écran bas : la colonne des choix y prend 44 % de la largeur, plus sa marge.
+export const beside = (o, right) => (o.text >= 150 && innerHeight <= 800 ? { left: innerWidth * 0.62, right: 0 } : { left: Math.min(560, innerWidth * (innerHeight <= 520 ? 0.46 : 0.42)), right: innerWidth > 1100 ? right : innerWidth * 0.3 });

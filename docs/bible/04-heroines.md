@@ -345,7 +345,7 @@ Trois niveaux de détail montrent 18, 47 ou 66 réglages. L'écran garde vingt a
 
 Une réplique de combat dure moins de 1,8 s, ne se répète pas avant 90 s et ne couvre jamais une alerte.
 
-Hors combat, une réplique s'affiche toujours en toutes lettres : présentation dans l'équipement et le codex, mot sur la tenue essayée, départ et bilan des mini-jeux, retrouvailles après une romance choisie ([D98](17-decisions.md)).
+Hors combat, une réplique s'affiche toujours en toutes lettres : présentation dans l'équipement et le codex, mot sur la tenue essayée, mot sur son arme alternative quand on l'équipe ([D172](17-decisions.md)), départ et bilan des mini-jeux, retrouvailles après une romance choisie ([D98](17-decisions.md)).
 
 ## Son objectif à elle
 

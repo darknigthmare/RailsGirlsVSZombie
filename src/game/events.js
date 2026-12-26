@@ -53,7 +53,7 @@ const QUICK = {
 };
 
 const spend = (a, key, most) => { const n = (a.eventCount[key] = (a.eventCount[key] ?? 0) + 1); return n <= most; };
-const play = (a, name, p, o) => { if (name) a.sound.play(name, p?.x ?? 0, { z: p?.z, ...o }); };
+const play = (a, name, p, o) => { if (name) a.sound.play(name, p?.x ?? 0, { z: p?.z, y: p?.y, ...o }); };
 const foeSound = (f, act) => (f?.boss ? `boss:${f.id}:${act}` : `foe:${f?.id ?? 'Z001'}:${act}`);
 const hero = a => scene(a, 0);
 const save = a => { const g = a.game; try { localStorage.setItem('dead-siege-last-result', JSON.stringify({ phase: g.phase, reason: g.reason, day: g.day, charge: g.charge, ...g.stats })); } catch { /* stockage indisponible */ } };
@@ -69,7 +69,8 @@ const TIR = {
   },
   secondaryFire(a, e) { const at = a.turret.secondaryFire?.(e.index, e.end) ?? e.from ?? a.turret.muzzle; if (spend(a, 'second', 4)) a.fx.shoot(at, e.end, e.weapon, { kind: e.kind, element: e.element, foe: e.hit?.foe, launched: e.launched, key: 's' + e.index }); },
   droneFire(a, e) { const from = e.from ?? body(e.drone ?? a.game.pilot); a.fx.lines.add({ a: from, b: e.end, color: [1.2, 2.4, 3], w: 0.05, length: 3 }); a.fx.sparks(e.end.x, e.end.y, e.end.z, 3, 4); if (spend(a, 'drone', 2)) play(a, 'spark', from); },
-  wingFire(a, e) { a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); if (spend(a, 'wing', 1)) a.sound.shot(e.weapon, e.end.x, 0, { secondary: true }); },
+  // Tant que l'arme de l'ailière se charge (W053) ou aspire (W108), rien ne part : pas de trait. Le son vient de sound.event.
+  wingFire(a, e) { const pull = e.charging !== undefined && e.released === undefined; if (!pull) a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); },
   mirrorFire(a, e) { const p = a.game.pilot; a.fx.shoot(body(e.foe, 0.6), e.end ?? { x: p.x, y: 1.5, z: p.z }, e.weapon, { tint: RED, key: 'mirror' }); a.sound.shot(e.weapon, e.foe.x, 0, { secondary: true }); },
   // Armes alternatives : suites nommées dans fx/alternates.js.
   alt(a, e) { if (spend(a, 'alt', 12)) alternate(a.fx, e); },

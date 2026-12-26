@@ -122,6 +122,8 @@ export function patch(s, material) {
     return;
   }
   const lit = f.includes('#include <lights_pars_begin>') && LIT.test(f);
+  // La lueur propre d'une surface opaque (néon, œil, cellule, écran) passe dans l'alpha, au-dessus de 1 : le halo part d'elle, pas d'un mur clair ni de la neige.
+  if (!clear) f = f.replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${f.includes('totalEmissiveRadiance') ? 'gl_FragColor.a=1.+smoothstep(.3,1.3,max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b)));' : material.isMeshBasicMaterial ? 'gl_FragColor.a=1.+smoothstep(1.,1.6,max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)));' : ''}`);
   s.vertexShader = defs + v; Object.assign(s.uniforms, U);
   if (lit) f = patchLights(f);
   f = f.replace(MAIN, `${lit ? PARS : 'varying vec3 vGiW;varying vec4 vGiP;uniform vec4 uGiView;vec3 giN=vec3(0.,1.,0.);vec2 giRM=vec2(1.,0.);'}${state.mrt ? OUT : ''}\nvoid giMain(){`);
