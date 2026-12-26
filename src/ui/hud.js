@@ -79,7 +79,7 @@ export class Hud {
       // Le boss tombé, ce qu'il annonçait n'arrivera plus.
       case 'death': if (e.foe?.boss) this.alerts.filter(a => a.level === 'danger').forEach(a => this.drop(a)); break;
       case 'critical': this.alert({ kind: 'gen', label: t('hud.critical'), x: e.gen.x, z: e.gen.z, level: 'danger' }); break;
-      case 'genDown': this.alert({ kind: 'cross', label: t('hud.genDown', { name: e.gen.name }), x: e.gen.x, z: e.gen.z, level: 'danger', seconds: 2.5 }); break;
+      case 'genDown': this.alert({ kind: 'cross', label: t('hud.genDown', { name: say(e.gen.name) }), x: e.gen.x, z: e.gen.z, level: 'danger', seconds: 2.5 }); break;
       case 'genOff': this.alert({ kind: 'gen', label: t('hud.genOff', { n: Math.ceil(e.seconds) }), x: e.gen.x, z: e.gen.z }); break;
       case 'board': this.alert({ kind: 'grip', label: t('hud.board'), x: g.pilot.x + (e.foe.side ?? 1) * 4, z: g.pilot.z, level: 'danger', seconds: e.seconds, foe: e.foe }); break;
       case 'propIn': if (e.prop.kind === 'chest') this.alert({ kind: 'chest', label: e.prop.label ?? '', x: e.prop.x, y: e.prop.y, z: e.prop.z, seconds: 3, level: 'good' }); break;
