@@ -142,7 +142,7 @@ export function clothMaterial(colors, state) {
         if(gM==11){col*=.80+.32*n3(vR*vec3(34.,6.,34.));col=mix(col,col*1.5+.05,smoothstep(.985,.998,n3(vec3(vR.x*26.+vR.y*140.,vR.y*20.-vR.x*60.,vR.z*26.))+.12*n3(vR*8.))*near*.6);}
         
         float w=uWet;if(gM==1||gM==2||gM==6||gM==7||gM==8||gM==9||gM==14)col*=1.-.30*w;else if(gM!=0&&gM!=13)gSheen*=1.+.5*w;
-        if(gM==0){gSheen=.4+w*2.2;if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.4195,1.4225,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
+        if(gM==0){gSheen=.4+w*2.2;if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(gM!=0&&gM!=13){
           float U=(abs(vR.x)-.152)*.659-(vR.y-1.366)*.752,arm=step(.17,abs(vR.x))*step(.9,vR.y),far=1.-smoothstep(5.,14.,vViewPosition.z),px=length(fwidth(vR))*.62,h=0.;bool soft0=gM!=10&&gM!=11;float w=1.,e=0.,soft=0.;
@@ -169,9 +169,9 @@ export function clothMaterial(colors, state) {
           }
           vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p),r1=cross(b,normal),r2=cross(normal,a);float det=dot(a,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-clamp(g,-abs(det)*.55,abs(det)*.55));
           diffuseColor.rgb*=1.-.30*smoothstep(.55,.05,w)*min(1.,e)*soft*far+.10*smoothstep(.7,1.,w)*min(1.,e)*soft;}`)
-      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=.075;gThin=${FINGER};}else if(gM==14||gM==15||gM==6)gSoft=.055;material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
+      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=.075;gThin=${FINGER};}else if(gM==14||gM==15||gM==6)gSoft=.055;if(gM==1||gM==14||gM==9)gSoft=max(gSoft,.050+.10*smoothstep(.10,.015,dot(diffuseColor.rgb,vec3(.3,.6,.1))));/* maille sombre : le grain hachait la limite de l'ombre en marches */material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
       .replace('#include <opaque_fragment>', `
-        float rimK=gK.z*.55*(gl_FrontFacing?1.:.25);${RIM}
+        float rimK=gK.z*.55*(gl_FrontFacing?1.:.25)*(1.-.85*smoothstep(.22,.75,length(fwidth(normal))));{float fr=fract(vM.w+.01);if(fr>.09&&fr<.2||fr>.7)rimK*=1.-.92*uFold.x;}/* pli plus fin qu'un point d'écran : pas de liseré en pointillés */${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
         vec3 sl=gSun*.8+.08;if(gM==0)${SKIN}float hard=gM==11?smoothstep(.80,.84,hs)+.22*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
@@ -233,7 +233,7 @@ export function faceMaterial(u, state) {
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
         // Ombre portée de la frange et du menton.
         vec3 sh=normalize(uSunDir*mat3(modelMatrix));float bx=vR.x+clamp(sh.x,-.6,.6)*.010,bt=.5+.5*sin(bx*uBang.w+1.6*sin(bx*71.)),bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*(1.5*bt*bt-.9)-clamp(sh.y,0.,.8)*.004;float bs=smoothstep(bl-.0011,bl+.0011,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
-        {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0012,-.0012,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.4195,1.4225,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
+        {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0045,-.0050,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;gThin=step(.001,vF.z);material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
       .replace('#include <opaque_fragment>', `float rimK=.32*(1.-gLit);${RIM}
@@ -253,7 +253,7 @@ export function faceMaterial(u, state) {
 const SWAY = /* glsl */`{int c=int(aHair.x+.5);if(c>0){float t=clamp(aHair.y,0.,1.)*3.999;int k=int(t),h=(c-1)*4-1;vec3 z=k>1?uHang[h+k-1]:vec3(0.),a=k>0?uHang[h+k]:vec3(0.),b=uHang[h+k+1],e=k<3?uHang[h+k+2]:b*2.-a;float f=t-float(k);transformed+=.5*(2.*a+(b-z)*f+(2.*z-5.*a+4.*b-e)*f*f+(3.*a-z-3.*b+e)*f*f*f)+vec3(sin(uTime*2.3+aHair.w*9.),0.,cos(uTime*1.9+aHair.w*7.))*.006*aHair.y*uBlow;}
   else if(aTone.w<.5){float q=smoothstep(.12,.6,aTone.x)*.0028*(uBlow-.25);transformed+=vec3(sin(uTime*3.1+aHair.w*23.),.15*sin(uTime*2.2+aHair.w*31.),.6*cos(uTime*2.7+aHair.w*17.))*q;}}`;
 // Pointes : la mèche s'ouvre en brins de longueurs inégales, chacun fini en aiguille. vH.z compte de la racine (0) à la pointe (1) ; négatif : pas d'effilage.
-const FRAY = /* glsl */`void fray(vec4 h,vec4 q){if(h.z<.45||q.w>.5)return;float px=length(fwidth(vR));if(px>.0016)return;float s=q.z*2.6+h.w*31.,c=floor(s),k=fract(sin(c*12.9898+floor(h.w*997.))*43758.5453),e=1.02-.42*k*k,w=clamp((e-h.z)*5.5,0.,1.)+smoothstep(.0005,.0015,px)*1.2;if(abs(fract(s)-.5)*2.>w+.02*step(h.z,e-.18))discard;}`;
+const FRAY = /* glsl */`void fray(vec4 h,vec4 q){if(h.z<.45||q.w>.5)return;float px=length(fwidth(vR));float s=q.z*2.6+h.w*31.,fs=fwidth(s);if(px>.0016||fs>.30)return;float c=floor(s),k=fract(sin(c*12.9898+floor(h.w*997.))*43758.5453),e=1.02-.42*k*k,w=clamp((e-h.z)*5.5,0.,1.)+smoothstep(.0005,.0015,px)*1.2+smoothstep(.05,.24,fs)*1.2;if(abs(fract(s)-.5)*2.>w+.02*step(h.z,e-.18))discard;}`;
 export function hairMaterial(u, state) {
   const m = new T.MeshToonMaterial({ side: T.DoubleSide });
   m.onBeforeCompile = s => {
@@ -282,6 +282,8 @@ export function hairMaterial(u, state) {
         // Reflet en anneau : un arc souple et continu, qui ondule avec la forme du crâne ; ses bords se fondent dans les fibres au lieu de se découper mèche par mèche.
         float az=atan(vR.x,vR.z+.012),wv=n2(vec2(az*2.6+4.,1.7))-.5,fb=n2(vec2(az*46.,vR.y*3.))-.5,sH=clamp((uSunDir*mat3(modelMatrix)).y,-.2,1.),saz=dot(normalize(vec2(vR.x,vR.z+.012)),normalize((uSunDir*mat3(modelMatrix)).xz+1e-4)),br=smoothstep(.30,.72,n2(vec2(gPh*.9+vH.w*5.,vH.w*13.))),rt=vR.y-1.640-.020*sH+.05*(vR.z-.05)*step(0.,vR.z)-.022*wv-.010*(fract(vH.w*23.7)-.5),rh=.0068*(.62+.9*n2(vec2(az*3.7,9.)))*(1.-.35*vQ.z*vQ.z);
         float up=smoothstep(rh+.0016+.005*fb,rh*.55,rt),dn=smoothstep(-rh*1.5-.007-.016*fb,-rh*.4,rt),ring=up*dn*smoothstep(.22,.62,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35)*(.25+.75*smoothstep(-.35,.75,saz))*(.22+.78*br);outgoingLight+=ring*(diffuseColor.rgb*.72+.11)*(gSun*.9+.05)*.82;}
+        // Tranche des mèches : les flancs vus de biais ne font qu'un pixel et scintillaient en pointillés ; ils se fondent dans la teinte sombre de la mèche. Envers de la chevelure : dans l'ombre.
+        if(vQ.w<.5){vec3 deep=diffuseColor.rgb*(.10+.34*diffuseColor.rgb)*(.35+.65*gSun);outgoingLight=mix(deep,outgoingLight,gl_FrontFacing?.22+.78*smoothstep(.05,.42,ndv):0.);}
         outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.3,gGl*.85);
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
