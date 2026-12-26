@@ -36,5 +36,5 @@ export const ALTERNATES = {
 };
 
 // Réglage de duel (D69), mesuré sur boss représentatifs.
-export const ALT_DUEL = {};
+export const ALT_DUEL = { W103: 1.5, W104: 1.3, W107: 2.6, W108: 1.3, W110: 1.15, W111: 1.25, W113: 1.6, W114: 1.3, W115: 1.65, W117: 1.25, W119: 1.45 };
 for (const [id, k] of Object.entries(ALT_DUEL)) ALTERNATES[id].duel = k;

@@ -58,6 +58,8 @@ export const ALT_FIRE = {
   swarm(s, aim, w, shot) {
     const r = send(s, aim, w, shot, { blast: 0, count: 0, rest: 0, onEnd: () => {}, step(s, p, dt) {
       if (p.rest > 0 && (p.rest -= dt) <= 0) { p.struck = []; alt(s, 'relaunch', w, { ...point(p), to: p.goal?.hp > 0 ? middle(p.goal) : undefined }); }
+      // Face à un boss, l'essaim ne pique que ce qu'on lui a montré : ni otage, ni passant. Gâchette relâchée, il attend.
+      if (p.sworn && s.phase === 'boss' && !(p.rest > 0)) { const free = p.source === 'main', calm = free && !s.gun.firing && !s.gun.locked && !(s.gun.reload > 0); if (free && s.aimPoint?.foe && s.aimPoint.foe !== p.goal) { p.goal = s.aimPoint.foe; p.mark = null; } p.struck = s.foes.filter(f => calm || f !== p.goal); }
       const free = p.source === 'main' ? s.aimPoint : null, to = p.mark && p.goal?.hp > 0 && !p.mark.off ? s.local(p.goal, p.mark.x, p.mark.y, p.mark.z) : p.goal?.hp > 0 && !p.goal.untouchable ? middle(p.goal) : free; if (!(p.goal?.hp > 0)) { p.goal = closest(near(s, free?.x ?? p.x, free?.z ?? p.z, 4), p.x, p.z); p.mark = null; }
       if (to && !(p.rest > 0.12)) head(p, to, Math.min(1, w.homing * dt)); if (p.y < 0.35) p.vy = Math.abs(p.vy) + 1;
     }, onHit(s, p, f, h) {
@@ -65,7 +67,7 @@ export const ALT_FIRE = {
       if (++p.count >= w.stings) { p.dead = true; s.emit('impact', { projectile: p }); if (main(shot) && w.dock) s.gun.heat = Math.max(0, s.gun.heat - w.dock); return true; }
       const v = Math.hypot(p.vx, p.vy, p.vz), a = s.combatRandom() * 1.4 - 0.7, d = turn({ x: -p.vx / v, y: 0, z: -p.vz / v }, a); p.vx = d.x * v; p.vy = v * 0.35; p.vz = d.z * v; p.rest = 0.3; return true;
     } });
-    r.projectile.goal = shot.source === 'secondary' ? shot.target : null; return r;
+    const seen = s.phase === 'boss' ? shown(s, aim) : null; r.projectile.goal = shot.source === 'secondary' ? shot.target : seen && seen.zone !== 'prop' ? seen.foe : null; if (r.projectile.goal && seen) { r.projectile.sworn = true; r.projectile.mark = seen.part ?? null; } return r;
   },
   // W104 : chaque tir pose un repère ; au troisième, ou gâchette relâchée, la batterie répond d'un bloc.
   battery(s, aim, w, shot) {
@@ -112,7 +114,7 @@ export const ALT_FIRE = {
   },
   // W111 : trois ondes en éventail ; plus fortes sur le temps.
   fan(s, aim, w, shot) {
-    const strong = onBeat(s), k = strong ? 1 + w.onBeat : 1, out = [0, -1, 1].map(i => cone(s, aim, w, shot, { aside: i * w.spreadFan, k })), r = out[0], from = muzzle(s, shot); for (const o of out) s.emit('wave', { from, dir: o.dir, reach: o.reach, angle: o.angle, element: w.element, beat: strong });
+    const strong = onBeat(s), k = strong ? 1 + w.onBeat : 1, out = [0, -1, 1].map(i => cone(s, aim, w, shot, { aside: i * w.spreadFan, k, props: !i || s.phase !== 'boss' })), r = out[0], from = muzzle(s, shot); for (const o of out) s.emit('wave', { from, dir: o.dir, reach: o.reach, angle: o.angle, element: w.element, beat: strong });
     if (strong) { alt(s, 'onBeat', w, from); if (w.crowd) for (const f of near(s, from.x, from.z, w.range)) { const l = Math.hypot(f.x - from.x, f.z - from.z) || 1; if (((f.x - from.x) * r.dir.x + (f.z - from.z) * r.dir.z) / l < 0.8) continue; s.push(f, r.dir.x * 0.6, r.dir.z * 0.6); s.slow(f, 0.4, 1); } }
     return { ...r, ends: out.map(o => o.end), hit: out.some(o => o.hit), targets: out.reduce((n, o) => n + o.targets, 0), beat: strong, strong };
   },
@@ -186,14 +188,14 @@ export const ALT_FIRE = {
   },
   // W119 : un mur large qui avance droit devant et traverse tout, une fois chacun.
   soundwall(s, aim, w, shot) {
-    const from = muzzle(s, shot), a = anchor(s, aim, 45), far = s.phase === 'boss' ? 36 : s.grand ? 90 : w.range, pass = (o0, d, k, reach, again) => {
-      const seen = new Set(), z = lay(s, { kind: 'soundWall', x: o0.x, z: o0.z, r: w.wide, life: reach / w.speed, yaw: Math.atan2(d.x, d.z), step(s, o, dt) {
-        o.x += d.x * w.speed * dt; o.z += d.z * w.speed * dt; o.body.x = o.x; o.body.z = o.z; const inside = (q, r) => { const dx = q.x - o.x, dz = q.z - o.z; return Math.abs(dx * d.x + dz * d.z) < 0.7 + r && Math.abs(dx * d.z - dz * d.x) < w.wide + r; };
+    const from = muzzle(s, shot), a = anchor(s, aim, 45), far = s.phase === 'boss' ? 36 : s.grand ? 90 : w.range, speed = w.speed * (s.phase === 'boss' ? 2.2 : 1), pass = (o0, d, k, reach, again) => {
+      const seen = new Set(), z = lay(s, { kind: 'soundWall', x: o0.x, z: o0.z, r: w.wide, life: reach / speed, yaw: Math.atan2(d.x, d.z), step(s, o, dt) {
+        o.x += d.x * speed * dt; o.z += d.z * speed * dt; o.body.x = o.x; o.body.z = o.z; const inside = (q, r) => { const dx = q.x - o.x, dz = q.z - o.z; return Math.abs(dx * d.x + dz * d.z) < 0.7 + r && Math.abs(dx * d.z - dz * d.x) < w.wide + r; };
         if (w.gate) for (const q of s.shotsInFlight) if (!q.dead && inside(q, 0.4)) interceptAt(s, q.x, q.y, q.z, 0.3); if (s.grand && (o.burst = (o.burst ?? 0) - dt) <= 0) { o.burst = 0.3; s.grand.burst(o.x, o.z, w.wide, w.damage * k * 0.6, 0.5, src(shot)); }
         for (const q of [...s.props]) if (!seen.has(q) && inside(q, q.r)) { seen.add(q); s.hitProp(q, w.damage * (shot.power ?? 1) * k); }
         for (const f of [...s.foes]) { if (seen.has(f) || f.hp <= 0 || f.untouchable || (f.y ?? 0) > 6 && !s.grand || !inside(f, f.r)) continue; if (!seen.size && !again) scored(s, shot); seen.add(f); const held = f === a.foe; s.damage(f, held ? a.zone : 'torso', 1, held ? { ...middle(f), y: a.y } : middle(f), d, 12, {
           damage: w.damage * (shot.power ?? 1) * k, source: src(shot), element: w.element, part: held ? a.part : null, area: true, weapon: w }); s.push(f, d.x * w.shove, d.z * w.shove); alt(s, 'slam', w, { ...middle(f), r: 1.4 }); }
-      } }, 6); plant(s, z, { y: s.grand ? a.y + 1 : 1.3, vx: d.x * w.speed, vz: d.z * w.speed }); z.onEnd = (s, o) => { if (w.returns && !again) pass(o, { x: -d.x, y: 0, z: -d.z }, w.returns, reach, true); }; };
+      } }, 6); plant(s, z, { y: s.grand ? a.y + 1 : 1.3, vx: d.x * speed, vz: d.z * speed }); z.onEnd = (s, o) => { if (w.returns && !again) pass(o, { x: -d.x, y: 0, z: -d.z }, w.returns, reach, true); }; };
     const d = towards(from, { ...a, y: from.y }); pass({ x: from.x + d.x, z: from.z + d.z }, d, 1, far, false); s.emit('wave', { from, dir: d, reach: 6, angle: 0.5, element: w.element }); return { end: along(from, d, Math.min(far, 12)), hit: false, launched: true, dir: d };
   },
   // W120 : le rayon sème des cristaux ; chacun en renvoie un éclat vers l'infecté le plus proche.
@@ -212,7 +214,8 @@ function head(p, to, k) { const v = Math.hypot(p.vx, p.vy, p.vz) || 1, n = towar
 export function volley(s, w, m) {
   const list = m.battery ?? []; if (!list.length) return; m.battery = []; const crown = w.crown && list.length >= w.marks, shot = list[0].shot, tally = salvo(list.length + (crown ? 1 : 0), all => { if (all.foes) for (let i = 0; i < list.length; i++) scored(s, shot); if (w.budget && all.kills >= 3 && main(shot)) ammo(s, 1, w); });
   const drop = (a, k, wait) => { settle(a); s.emit('lob', { x: a.x, z: a.z, r: w.radius, seconds: wait, element: w.element }); later(s, wait, () => { tally(strikeAt(s, a, w, a.shot ?? shot, { k, kind: 'salve' })); alt(s, 'salute', w, { x: a.x, y: a.y, z: a.z, r: w.radius }); if (a.zone0) a.zone0.life = a.zone0.t; }); };
-  list.forEach((a, i) => drop(a, 1, 0.45 + i * 0.1)); if (crown) { const last = list.at(-1), n = list.length; drop(last.foe || last.prop ? { ...last, zone0: null } : { x: list.reduce((t, a) => t + a.x, 0) / n, y: last.y, z: list.reduce((t, a) => t + a.z, 0) / n, shot }, w.crown, 0.45 + n * 0.1 + 0.15); }
+  const wait = s.phase === 'boss' ? 0.12 : 0.45, step = s.phase === 'boss' ? 0.05 : 0.1; list.forEach((a, i) => drop(a, 1, wait + i * step)); // pièces mobiles, fenêtres courtes : la batterie répond plus vite à un boss
+  if (crown) { const last = list.at(-1), n = list.length; drop(last.foe || last.prop ? { ...last, zone0: null } : { x: list.reduce((t, a) => t + a.x, 0) / n, y: last.y, z: list.reduce((t, a) => t + a.z, 0) / n, shot }, w.crown, wait + n * step + step); }
 }
 function puddle(s, p, w) {
   const o = s.zones.find(z => z.kind === 'acidPool' && z.owner === p.source && Math.hypot(z.x - p.x, z.z - p.z) < 1.3); if (o) { o.life = Math.max(o.life, o.t + 2.6); return; }
