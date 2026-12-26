@@ -12,6 +12,7 @@ import { body, swell, tide } from './horde.js';
 export { SHEETS, grandMap, swell, tune, T as TUNING };
 export { wantsGrand } from './rules.js';
 const AIR = new Set(['fly', 'dive', 'leap']), light = f => f.cost <= T.mass.cost;
+const WINGS = new Set(['Z034', 'Z035']); // chauves-souris et corbeaux : par petits vols, jamais toute la nuée à la fois
 const special = id => INFECTED[id].cost >= 4;
 
 export class Grand {
@@ -84,7 +85,7 @@ export class Grand {
       if (f.wave > this.wave) { this.wave = f.wave; s.emit('grand', { kind: 'maree', slot: f.lane, x: goal.x, y: M.B, z: goal.z }); if (f.wave && s.day > 1) this.say('Une marée se lève', 'Elle vise le bastion marqué.', { x: goal.x, z: goal.z }); this.aim = { slot: f.lane, left: 9 }; }
       if (f.z < -line) { const v = T.march * (0.85 + f.seed * 0.3); f.speed = v; f.heading = Math.atan2(dx, dz); f.x += dx / l * v * dt; f.z += dz / l * v * dt; continue; }
       f.speed = 0; if (room <= 0) continue;
-      if (special(f.id)) { types ??= new Set(s.foes.filter(o => special(o.id) && !o.free).map(o => o.id)); if (types.size >= 3 && !types.has(f.id)) continue; if (f.told === undefined) { f.told = s.dayTime; s.emit('incoming', { id: f.id, name: f.name, x: f.x, y: 0, z: f.z, seconds: 1.2 }); } if (s.dayTime - f.told < 1.2) continue; types.add(f.id); }
+      if (WINGS.has(f.id)) { if (s.foes.reduce((n, o) => n + WINGS.has(o.id), 0) >= T.wings(s.day)) continue; } if (special(f.id)) { types ??= new Set(s.foes.filter(o => special(o.id) && !o.free).map(o => o.id)); if (types.size >= 3 && !types.has(f.id)) continue; if (f.told === undefined) { f.told = s.dayTime; s.emit('incoming', { id: f.id, name: f.name, x: f.x, y: 0, z: f.z, seconds: 1.2 }); } if (s.dayTime - f.told < 1.2) continue; types.add(f.id); }
       room--; this.crowd = this.crowd.filter(o => o !== f); const g = s.gens.find(o => o.slot === f.lane && o.hp > 0); s.spawn(f.id, f.x, f.z, { hp: f.max, target: g ?? null, seed: f.seed, heading: f.heading, born: true }).hp = f.hp;
     }
   }
