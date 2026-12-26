@@ -6,11 +6,12 @@ import { bible } from '../src/sim/core.js';
 import * as catalogue from '../src/meta/catalog.js';
 import * as economy from '../src/meta/economy.js';
 import { blank, repair, Profile } from '../src/meta/profile.js';
-import { LINES, SKINS, alternates, conditions, heroOfWeapon, news, suits, toTell } from '../src/meta/specials.js';
+import { LEGENDS, LINES, SKINS, alternates, conditions, heroOfWeapon, news, suits, toTell } from '../src/meta/specials.js';
 import { SCREENS } from '../src/ui/screens/index.js';
 import { SHOW, TABS } from '../src/ui/screens/showcase.js';
 import { filtered } from '../src/ui/screens/style.js';
-import { Stage } from '../src/ui/stage.js';
+import { Stage, frameGun } from '../src/ui/stage.js';
+import { h } from '../src/ui/dom.js';
 import { provide } from '../src/ui/meta.js';
 import { defaults } from '../src/ui/settings.js';
 import { setLang } from '../src/ui/text.js';
@@ -76,4 +77,23 @@ test('plateau : tant qu’une autre héroïne est cousue, elle n’est pas montr
 
 test('options : la courbe de couleur (AgX ou ACES) se choisit à la page Image, dans les deux langues', () => {
   const ui = fake(); ui.app.imageNow = () => ({ tier: 0 }); for (const [lang, name] of [['fr', 'Rendu des couleurs'], ['en', 'Colour rendering']]) { setLang(lang); const s = SCREENS.options.view(ui, { tab: 'image' }).raw; assert.ok(s.includes(name)); assert.match(s, /AgX/); assert.match(s, /ACES/); } setLang('fr');
+});
+
+test('vitrine : les 80 objets ont un vrai texte et une condition, dans les deux langues', () => {
+  const ui = fake(); for (const lang of ['fr', 'en']) {
+    setLang(lang); let n = 0; for (const kind of TABS) for (const o of LINES[kind]()) { ui.open('showcase', { tab: kind, id: { [kind]: o.id } }); n++; assert.doesNotMatch(ui.html, /Aucune condition n’est encore fixée|No condition is set|Rien à montrer|<p>Essai\.|>\.</, o.id); const text = (bible.weapons[o.id] ?? SKINS.find(s => s.id === o.id) ?? LEGENDS[o.id]).text; assert.ok(text.length > 12 && ui.html.includes(h`${text}`.raw), o.id); }
+    assert.equal(n, 80);
+  } setLang('fr');
+});
+
+test('cadrage : une arme qui tourne tient toujours entre les panneaux', () => {
+  for (const [r, half] of [[0.4, 0.2], [1, 0.4], [1.7, 0.7]]) for (const [aspect, free] of [[1280 / 720, 0.33], [844 / 390, 0.28], [1920 / 1080, 0.5]]) {
+    const { dist, fov } = frameGun(r, half, aspect, free), tan = Math.tan(fov * Math.PI / 360); for (let a = 0; a < 6.3; a += 0.05) { const x = Math.cos(a) * r, z = dist - Math.sin(a) * r; assert.ok(Math.abs(x) / z <= tan * aspect * free * 1.001, `${r} ${aspect}`); assert.ok(half / z <= tan, `${half}`); }
+  }
+});
+
+test('plateau : un seul décor visible, trois gardés, celui demandé à chaque fois', () => {
+  const made = [], stage = Object.assign(Object.create(Stage.prototype), { app: { post: { cfg: { level: 0 } } }, scene: { add() {} } }); stage.build = (id, quality) => { const s = { id, quality, group: { visible: true }, gone: false, dispose() { this.gone = true; } }; made.push(s); return s; };
+  for (const id of ['rose', 'garage', 'dock', 'rose', 'lab', 'garage', 'dock', 'dock', 'rose']) { stage.decor(id); assert.equal(stage.set.id, id); assert.deepEqual(made.filter(s => !s.gone && s.group.visible).map(s => s.id), [id]); assert.ok(stage.sets.length <= 3 && !stage.set.gone); }
+  stage.app.post.cfg.level = 1; stage.decor('rose'); assert.equal(stage.set.quality, 1); assert.deepEqual(made.filter(s => !s.gone && s.group.visible), [stage.set]);
 });

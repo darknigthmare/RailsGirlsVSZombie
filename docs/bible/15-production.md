@@ -18,16 +18,16 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Modèles des pilotes | Corps, visages, 80 coiffures, expressions. Faits par le code, sans sculpture ni voix enregistrée | placeholder |
 | Gestes des héroïnes | 28 gestes par héroïne, 60 expressions, lèvres accordées aux paroles, produits par le code | prototype |
 | Tenues | 300 costumes, trois niveaux et version Tactical, à trouver en combat ou au QG | prototype |
-| Collection Legends | 20 tenues modelées, une par héroïne, toujours couvertes, à gagner. Matières et couleurs encore en reprise | prototype |
+| Collection Legends | 20 tenues modelées, une par héroïne, toujours couvertes, à gagner. | prototype |
 | Créateur d'apparence | Trois modes, 66 réglages, 20 apparences gardées, code court à partager | prototype |
-| Vitrine | Armes alternatives, skins et Legends : aperçu, conditions, filtres, annonces. Cadrage encore en reprise | prototype |
+| Vitrine | Armes alternatives, skins et Legends : aperçu, conditions, filtres, annonces. | prototype |
 | Lieux | 20 cartes avec pièges, dégradation, trace des jours, arène par boss et météo propre | prototype |
 | Grand Siège | Version géante et en hauteur des 20 cartes, dans quatre modes : Classic Siege, Endless Survival, Night Siege, Daily Challenge. M009 reste trop dure | prototype |
 | Météo et heure | MET01 à MET10, effets sur les règles, cycle du jour | tested |
 | Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. À deux sur la même machine, ou à distance sans serveur ; le jeu à distance n'a jamais été essayé entre deux vrais appareils | tested |
 | Elysium | QG visitable, 36 salles, 20 appartements, affinité, romances facultatives, mini-jeux, festivals, missions de faction, photo dans 30 décors | prototype |
 | Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie. Un seul fichier de sauvegarde, quatre copies de secours | tested |
-| Audio | Armes, impacts par matière, douilles, horde, boss, météo, musique en couches, vocalises, modes nuit et mono. Tout est synthétisé et mesuré, jamais écouté par une personne. Les sons propres aux 20 armes alternatives restent à faire | prototype |
+| Audio | 80 armes, leurs suites, impacts par matière, douilles, horde, boss, météo, musique en couches, vocalises, motifs des objets spéciaux, mixage du Grand Siège, modes nuit et mono. Tout est synthétisé et mesuré, jamais écouté par une personne | prototype |
 | Répliques | 270 par héroïne et par langue, en texte avec un murmure synthétique. Aucune voix enregistrée | prototype |
 | Options et accessibilité | Français et anglais, commandes à redéfinir, trois palettes de couleurs, gore, tenue, mouvement, texte | prototype |
 | Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |
