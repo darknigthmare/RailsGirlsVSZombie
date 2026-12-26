@@ -66,6 +66,8 @@ Priorité d'affichage : signal d'attaque > impact > tir > ambiance > décor. Qua
 - Les vingt alternatives ont leur voix à elles : tir, recharge, fin de tir et suites, loin de l'arme d'origine ([D165 à D167](17-decisions.md)).
 - La chaleur s'entend (voir [page 03](03-combat.md#chaleur)) : le tir monte de ton, puis le canon grésille à partir de 50.
 - L'impact dit la matière touchée : quinze matières, les mêmes que celles que l'œil voit. Les douilles tombent sur le sol de la carte.
+- L'écho se calcule sur la forme du lieu et change quand le rail change d'espace ([D197](17-decisions.md)).
+- La distance, la hauteur et les murs s'entendent ; une option choisit **casque** ou **haut-parleurs** ([D196](17-decisions.md)).
 - Un mur retient le son, jamais une alerte. Ce qui est derrière la pilote est plus sourd. À Blackwood Forest, la direction des cris ment ; celle des alertes, non.
 - **Grand Siège** : l'écho revient de loin, la foule de la plaine gronde au fond, et seuls ceux qui atteignent le mur passent au premier plan ([D169](17-decisions.md)).
 - Un objet spécial gagné se dit en trois notes : acier, verre ou cloche ; la vitrine s'ouvre sur deux ([D168](17-decisions.md)).
@@ -80,6 +82,8 @@ Aucune voix enregistrée. Chaque héroïne a un timbre synthétique : effort, ch
 Identité : **synthwave industrielle + cordes + voix féminine sans paroles**. Le thème principal compte cinq notes. Il manque toujours la dernière, jusqu'à la fin de la campagne.
 
 Cinq couches qui s'empilent selon la pression : pouls, basse, batterie, guitare, voix. Les transitions se font à la mesure.
+
+Le **combo** ajoute quatre parties par-dessus, à 10, 25, 50 et 100, chacune dans son registre pour s'entendre même quand les cinq couches jouent. Elles entrent au temps suivant ([D195](17-decisions.md)).
 
 - Une phrase sur quatre porte le motif de la pilote, dans la tonalité du lieu.
 - Chaque phase de boss monte d'un demi-ton et presse le tempo de 3 %. L'enrage ouvre toutes les couches.

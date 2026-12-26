@@ -74,7 +74,7 @@ Chaque tir réussi doit produire, dans cet ordre et en moins de 100 ms : marque 
 
 Micro-pauses et secousses se règlent de 0 à 100 %.
 
-**Combo** : une élimination toutes les 2,5 s l'entretient. À 10, 25, 50 et 100, la musique gagne une couche. Le combo nourrit la jauge de signature, pas les crédits, pour ne pas punir les joueurs prudents.
+**Combo** : une élimination toutes les 2,5 s l'entretient. À 10, 25, 50 et 100, la musique gagne une couche : percussions, arpège aigu, cuivres, puis chœur scandé. Elles se retirent une par temps quand il se rompt ([D195](17-decisions.md)). Le combo nourrit la jauge de signature, pas les crédits, pour ne pas punir les joueurs prudents.
 
 ## Éléments
 
