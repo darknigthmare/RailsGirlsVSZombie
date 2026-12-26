@@ -69,7 +69,7 @@ export function packSupply(profile, id) { const d = profile.data; d.packed ??= [
 
 // --- Fabrication et recyclage -----------------------------------------------------------------------
 export function craftCost(profile, id) {
-  const w = profile.data.weapons[id], up = w?.upgrade ?? 0; if (!w || up >= 10) return null; const t = 1 + weaponTier(id) * 0.5, k = 1 + researchRule(profile, 'craftCost') + helpRule(profile, 'craft');
+  const w = profile.data.weapons[id], up = w?.upgrade ?? 0; if (!w || up >= 10) return null; const t = 1 + weaponTier(id) * 0.5, k = 1 + researchRule(profile, 'craftCost') + helpRule(profile, 'craft') - (profile.data.craftDeal ?? 0);
   return { R01: Math.round((150 + 150 * up) * t * k / 10) * 10, R02: Math.round((12 + 12 * up) * t * k), ...(up >= 4 && { R05: Math.round((up - 2) * 2 * t * k) }) };
 }
 // Toujours réussi, jamais de casse. Renvoie { upgrade, text } ou null.

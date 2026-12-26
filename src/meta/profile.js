@@ -19,7 +19,7 @@ export const blank = () => ({
   version: VERSION, name: 'Pilote', created: null, resources: { R01: 500, R02: 0, R03: 0, R04: 0, R05: 0, R06: 10, R07: 0, R08: 0 },
   heroes: Object.fromEntries(Object.values(bible.heroes).map(h => [h.name, hero(['Ashley', 'Raven'].includes(h.name))])),
   weapons: { W001: gun(), W009: gun(), W017: gun() }, mastery: {},
-  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], supplies: {}, packed: [], shopLevel: 1, favorite: '',
+  platforms: ['T001', 'T002'], supers: ['SW01'], costumes: ['C001', 'C002', 'C101', 'C186'], hair: [], armors: ['ARM01', 'ARM02'], paints: [], liveries: ['LIV01'], beauty: [], furniture: [], secrets: [], skins: [], legends: [], supplies: {}, packed: [], craftDeal: 0, shopLevel: 1, favorite: '',
   campaign: { chapter: 1, done: {}, missions: {}, archives: [], choices: {}, civilians: { saved: 0, total: 0, by: {} }, away: null, endings: [] }, factions: Object.fromEntries(Object.keys(bible.factions).map(f => [f, startReputation(f)])),
   research: {}, records: {}, trophies: [], codex: { infected: {}, bosses: {}, lost: {} }, minigames: {}, evening: { count: 0, moments: 3 }, stats: { runs: 0, wins: 0, kills: 0, seconds: 0 }, history: []
 });
@@ -51,7 +51,7 @@ export function repair(d) {
   for (const k of ['W001', 'W009', 'W017']) d.weapons[k] ??= gun();
   for (const k of ['platforms', 'supers', 'costumes', 'hair', 'armors']) d[k] = known([...(BASE[k] ?? []), ...d[k]], bible[k]);
   if (plain(d.wardrobe) && d.wardrobe.looks !== undefined) d.wardrobe.looks = cleanLooks(d.wardrobe.looks); if (d.showcase !== undefined) d.showcase = cleanShelf(d.showcase);
-  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.shopLevel = whole(d.shopLevel, 1, 10); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
+  d.paints = known(d.paints, paintById); d.skins = known(d.skins, bible.skins); d.legends = known(d.legends, bible.legends); d.shopLevel = whole(d.shopLevel, 1, 10); d.craftDeal = clamp(d.craftDeal, 0, 0.5); if (d.favorite && !Object.values(bible.cards).some(c => c.family === d.favorite)) d.favorite = '';
   const c = d.campaign; c.archives = [...new Set(c.archives.filter(a => typeof a === 'string'))]; c.endings = [...new Set(c.endings)]; for (const n of Object.keys(c.done)) if (!bible.chapters[n - 1]) delete c.done[n];
   c.chapter = 1; while (c.chapter < 20 && c.done[c.chapter]) c.chapter++;
   for (const f of Object.keys(d.factions)) { if (!bible.factions[f]) delete d.factions[f]; else d.factions[f] = whole(d.factions[f], -100, 100); }
@@ -158,7 +158,7 @@ export class Profile {
   // Ressources gagnées, avant enregistrement. Vaincu : 40 % de ce que valent les jours tenus.
   rewards(g) {
     const won = g.phase === 'victory', days = heldDays(g), k = g.stats.kills, standing = g.gens.filter(o => o.hp > 0).length, bosses = (g.slain ?? []).length, scale = (won ? 1 : 0.4) * (CRISIS_GAIN[g.crisis] ?? 1);
-    const base = { R01: 100 * days + 2 * k + 150 * standing + (bosses ? 1000 : 0), R02: k / 10 + 5 * days, R03: 10 * standing + 3 * days, R04: (days + 2 * g.stats.elites + 8 * bosses) * (g.gens.some(o => o.id === 'GEN11' && o.hp > 0) ? 2 : 1) + (g.samples ?? 0), R05: days * 0.8 + 3 * bosses, R06: Math.floor(days / 2), R07: 30 * days + (won ? 300 : 0), R08: won && ['II', 'III', 'IV'].includes(g.crisis) ? 1 : 0 };
+    const base = { R01: 100 * days + 2 * k + 150 * standing + (bosses ? 1000 : 0), R02: (k / 10 + 5 * days) * (1 + (g.sum?.('scrap') ?? 0)), R03: 10 * standing + 3 * days, R04: (days + 2 * g.stats.elites + 8 * bosses) * (1 + (g.sum?.('samples') ?? (g.gens.some(o => o.id === 'GEN11' && o.hp > 0) ? 1 : 0))), R05: days * 0.8 + 3 * bosses, R06: Math.floor(days / 2), R07: 30 * days + (won ? 300 : 0), R08: won && ['II', 'III', 'IV'].includes(g.crisis) ? 1 : 0 };
     return Object.fromEntries(Object.entries(base).map(([r, v]) => [r, Math.max(0, Math.round(v * (r === 'R08' ? 1 : scale) * (1 + researchGain(this, r) + factionGain(this, r))))]));
   }
   // Bilan d'une partie : renvoie { resources, xp, levels, loot, unlocks, records, rank, score, epitaph } et enregistre tout. Un second appel rend le même bilan.
@@ -170,7 +170,7 @@ export class Profile {
     const fresh = this.newRecords(g, score, rank); out.records = fresh;
     d.stats.runs++; if (won) d.stats.wins++; d.stats.kills += g.stats.kills; d.stats.seconds += Math.round(g.time); d.stats.heads = (d.stats.heads ?? 0) + g.stats.heads; d.stats.elites = (d.stats.elites ?? 0) + g.stats.elites;
     for (const [id, n] of Object.entries(g.stats.killsBy)) d.codex.infected[id] = (d.codex.infected[id] ?? 0) + n;
-    out.resources = this.rewards(g); this.grant(out.resources);
+    out.resources = this.rewards(g); this.grant(out.resources); d.craftDeal = out.craftDeal = clamp(-(g.sum?.('craft') ?? 0), 0, 0.5); // Efficient Craft : la remise vaut jusqu'à la fin de la partie suivante
     // Expérience : l'héroïne suit la règle des 40 %, la maîtrise de l'arme est toujours conservée en entier.
     const scale = CRISIS_GAIN[g.crisis] ?? 1, full = (40 * heldDays(g) + g.stats.kills * 0.5 + (won ? 200 : 0)) * scale, h = full * (won ? 1 : 0.4) * (1 + researchXp(this, 'hero')), w = full * (1 + researchXp(this, 'weapon'));
     out.xp[g.hero] = Math.round(h); out.xp[g.weapon] = Math.round(w); if (g.partner && d.heroes[g.partner] && g.partner !== g.hero) out.xp[g.partner] = Math.round(h / 2);

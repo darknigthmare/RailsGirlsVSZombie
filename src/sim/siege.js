@@ -143,7 +143,7 @@ export class Siege {
   buyStall(id) { const o = this.stalls.find(i => i.id === id && !i.sold); if (this.phase !== 'shop' || !o || o.useful?.(this) === false || !this.pay(o.price)) return false; o.sold = true; o.buy(this); this.emit('buy', { offer: o }); return true; }
   get canBuild() { return this.phase === 'shop' || this.phase === 'construction'; }
   freeSlots() { return this.map.slots.map((_, i) => i).filter(i => !this.gens.some(g => g.slot === i && g.hp > 0)); }
-  genPrice(id) { return GENERATORS[id] ? Math.round(GENERATORS[id].price * (1 + Math.max(-0.4, this.sum('shopPrice')))) : null; }
+  genPrice(id) { return GENERATORS[id] ? Math.round(GENERATORS[id].price * (1 + Math.max(-0.4 - this.cap, this.sum('shopPrice')))) : null; }
   build(id, slot = this.freeSlots()[0], turn = 0) {
     const price = this.genPrice(id);
     if (!this.canBuild || !this.rules.build || !price || !this.freeSlots().includes(slot) || !placement(this, id, slot, turn).ok || !this.pay(price)) return false;
@@ -155,7 +155,7 @@ export class Siege {
   sellPrice(gen) { return sellPrice(this, gen); }
   sellGen(gen) { return sellGen(this, gen); }
   // Jamais de résurrection : un générateur détruit se rachète.
-  get repairRate() { return data.repairCostPerPoint * (1 + Math.max(-0.4, this.sum('repairPrice'))); }
+  get repairRate() { return data.repairCostPerPoint * (1 + Math.max(-0.4 - this.cap, this.sum('repairPrice'))); }
   get repairCost() { return Math.ceil(this.gens.reduce((n, g) => n + (g.hp > 0 ? g.max - g.hp : 0), 0) * this.repairRate); }
   repair() {
     if (!this.canBuild || !this.rules.repair || this.credits <= 0) return false; const rate = this.repairRate;

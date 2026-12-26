@@ -20,12 +20,14 @@ function storm(s, { dt }) {
   const at = r < 0.5 && f ? f : r < 0.7 && gens.length ? gens[Math.floor(s.weatherRandom() * gens.length)] : r < 0.85 ? s.pilot : { x: (s.weatherRandom() * 2 - 1) * b.x, z: b.far + s.weatherRandom() * (b.near - b.far) };
   strike(s, at.x + (s.weatherRandom() - 0.5) * 2, at.z + (s.weatherRandom() - 0.5) * 2);
 }
+// Cryo Protection adoucit la glace qui prend sur le rail, d'où qu'elle vienne.
+export const grip = s => Math.max(0, 1 + s.sum('chill'));
 // Rail gelé : s.frost de 0 à 1. Rester immobile gèle, rouler casse la glace et l'arme chaude la fait fondre.
 export function freeze(s, dt, pace = 1) {
   const before = s.frost ?? 0; s.frost = clamp(before + dt * (0.055 * pace - (Math.abs(s.pilot.v) > 0.5 ? 0.09 : 0) - s.gun.heat / 100 * 0.12), 0, 1);
   if (before < 0.6 && s.frost >= 0.6) s.emit('railFrost', { frost: s.frost }); if (before > 0.2 && s.frost <= 0.2) s.emit('railThaw');
 }
-export const FROZEN_RAIL = { id: 'rail-gele', stats: { railSpeed: s => -0.7 * (s.frost ?? 0) } };
+export const FROZEN_RAIL = { id: 'rail-gele', stats: { railSpeed: s => -0.7 * (s.frost ?? 0) * grip(s) } };
 
 export const WEATHER_EFFECTS = {
   MET01: { id: 'MET01' }, MET02: { id: 'MET02' }, MET03: { id: 'MET03' },

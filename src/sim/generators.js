@@ -71,7 +71,7 @@ function closes(s, id, at, others, turn) { const before = [...(s.map.obstacles ?
 
 // --- Améliorations et revente -------------------------------------------------------------------------
 const find = (s, gen) => (typeof gen === 'object' ? gen : s.gens.find(g => g.uid === gen));
-const discount = s => 1 + Math.max(-0.4, s.sum('shopPrice'));
+const discount = s => 1 + Math.max(-0.4 - s.cap, s.sum('shopPrice'));
 export function upgradePrice(s, gen, branch) { const g = find(s, gen); if (!g || g.hp <= 0 || !BRANCHES[branch] || g.rank >= UPGRADE.length || (g.branch && g.branch !== branch) || (branch === 'utility' && !hasUtility(g.id)) || (branch === 'production' && !g.charge)) return null; return Math.round(GENERATORS[g.id].price * UPGRADE[g.rank] * discount(s)); }
 export function upgradeGen(s, gen, branch) { const g = find(s, gen), price = upgradePrice(s, g, branch); if (!s.canBuild || !s.rules.build || price === null || !s.pay(price)) return false; g.branch = branch; g.rank++; refreshGens(s); s.emit('upgrade', { gen: g }); return true; }
 // Ce qu'une branche apporterait, en clair.

@@ -154,6 +154,8 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D210 | Objectifs de la semaine | Trois objectifs imposés, comptés sans être nommés | Chacun est nommé avec son avancée et son état (en cours, tient, atteint, manqué) sur la fiche, en combat, en pause et au bilan | On ne poursuit pas un but qu'on ne connaît pas | À confirmer |
 | D211 | Carte et taille des défis | Au choix de la joueuse | Tirées de la date. Défi du jour : Grand Siège un jour sur quatre environ. Défi de la semaine : taille normale | « Même graine pour tous » ne vaut rien si le terrain change | À confirmer |
 | D212 | Classements à points et Boss Rush | Un score sur 100 pour tous les modes | MODE009, 010 et 017 se classent aux points. Boss Rush : temps et générateurs sauvés, par taille de série et par crise. Les anciens records restent en place | Finir cinq boss et en finir trente ne se comparent pas | À confirmer |
+| D213 | Offres selon le mode | Toutes les cartes dans tous les modes | Cartes, technologies, ravitaillement et drones qui n'auraient aucun effet dans le mode ne sortent plus. En Hardcore, plus rien ne soigne un générateur, pas même une compétence en plein combat | Une offre sans effet est un piège, pas un choix | À confirmer |
+| D214 | Effets qui ne comptaient pas | U152, U170, U171 et U199 écrits sans effet complet ; U087 sans effet de glace | Ferraille et échantillons s'ajoutent aux gains ; la remise d'atelier dure une partie ; le plafond des remises monte aussi ; Cryo Protection adoucit de 15 % par rang le frein du rail gelé | Tenir ce que la carte annonce | À confirmer |
 
 ## Ce que cette édition a inventé
 
