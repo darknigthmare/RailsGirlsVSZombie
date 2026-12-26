@@ -24,13 +24,16 @@ export function headPoint(v, a, look = {}, out = [], ref) {
   if (v < 0.09) { const t = smooth(0.02, 0.09, v), n = NECK(y), q = n[3] + (c > 0 ? n[1] : n[2]) * c, X = n[0] * s; x = X * 0.985 * (1 - t) + x * t; z = q * 0.985 * (1 - t) + z * t; }
   if (y < 1.625) { const f = smooth(0.07, 0.15, v) * smooth(-0.075, -0.02, z); x *= 1 + (outline(look)(y) / OLD(y) - 1) * f; }
   if (z > 0.012 && v > 0.12) {
-    const ax = Math.abs(x), f = smooth(0.012, 0.05, z), { nose = 1, noseY = 0, noseW = 1, bridge = 1, tipUp = 0, lips = 1, chin = 1, hollow = 0, mouthY = 0.0035, brow = 1 } = look, ny = y - noseY, my = y - mouthY;
-    let d = 0.0058 * g(x / (0.0078 * (0.7 + 0.3 * noseW))) * smooth(1.531, 1.546, ny) * smooth(1.590, 1.566, y) * nose * bridge; // arête
-    const ty = 1.5305 + tipUp * 0.002; d += (0.0128 + tipUp * 0.001) * nose * g(x / (0.0066 * noseW + (ny < 1.53 ? 0.001 : 0))) * (ny > ty ? g((ny - ty) / 0.0155) : g((ny - ty) / (0.0068 - tipUp * 0.001))); d += 0.0024 * g((ax - 0.0086 * noseW) / 0.0040) * g((ny - 1.5268) / 0.0054); // pointe, ailes
-    d -= 0.0048 * g((ax - 0.033) / 0.0205) * g((y - 1.574) / 0.0135) + 0.003 * g((ax - 0.011) / 0.008) * g((y - 1.578) / 0.009); d += 0.0032 * brow * g((ax - 0.034) / 0.026) * g((y - 1.5955) / 0.0085); // orbite, arcade
-    d += 0.003 * g((ax - 0.05) / 0.016) * g((y - 1.547) / 0.012) - (0.0006 + 0.0026 * hollow) * g((ax - 0.045) / 0.016) * g((y - 1.516) / 0.013); // pommette, creux de joue
-    d += 0.0026 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0050 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) + 0.0056 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0032 * g(x / 0.022) * g((my - 1.5018) / 0.0015) - 0.0008 * g(x / 0.0035) * g((my - 1.5148) / 0.005) - 0.0038 * g(x / 0.021) * g((my - 1.4874) / 0.0042);
-    d += 0.0054 * chin * g(x / (0.0150 * (look.chinW ?? 1))) * g((y - 1.4742) / 0.0082); z += d * f;
+    // Écarts à la moyenne accentués : c'est le modelé, plus que le dessin, qui fait reconnaître un visage.
+    const { nose: n0 = 1, noseY = 0, noseW: w0 = 1, bridge: b0 = 1, tipUp = 0, lips: l0 = 1, chin = 1, hollow = 0, mouthY = 0.0035, brow = 1, bone = 1, hump = 0, deep = 1, cleft = 0 } = look, wide = x => 1 + (x - 1) * 1.2, nose = wide(n0), noseW = Math.max(0.62, wide(w0)), bridge = Math.max(0.3, wide(b0)), lips = Math.max(0.6, wide(l0));
+    const ax = Math.abs(x), f = smooth(0.012, 0.05, z), ny = y - noseY, my = y - mouthY;
+    let d = 0.0068 * g(x / (0.0072 * (0.7 + 0.3 * noseW))) * smooth(1.531, 1.546, ny) * smooth(1.594, 1.568, y) * nose * bridge; d += 0.0030 * hump * g(x / 0.0062) * g((ny - 1.5555) / 0.0085); // arête, bosse ou creux
+    const ty = 1.5305 + tipUp * 0.002; d += (0.0122 + tipUp * 0.001) * nose * g(x / (0.0066 * noseW + (ny < 1.53 ? 0.001 : 0))) * (ny > ty ? g((ny - ty) / 0.0155) : g((ny - ty) / (0.0064 - tipUp * 0.001))); d += 0.0027 * g((ax - 0.0086 * noseW) / 0.0038) * g((ny - 1.5268) / 0.0054); // pointe, ailes
+    d -= 0.0015 * g((ax - 0.0165 * noseW) / 0.0045) * g((ny - 1.529) / 0.010); // sillon de l'aile
+    d -= 0.0056 * deep * g((ax - 0.033) / 0.0205) * g((y - 1.574) / 0.0135) + 0.0036 * deep * g((ax - 0.011) / 0.008) * g((y - 1.578) / 0.009); d += 0.0038 * brow * (0.6 + 0.4 * deep) * g((ax - 0.034) / 0.026) * g((y - 1.5955) / 0.0085); // orbite, arcade
+    d += 0.0036 * bone * g((ax - 0.046) / 0.017) * g((y - 1.547 - (ax - 0.046) * 0.45) / 0.0125) - (0.0004 + 0.0026 * hollow) * g((ax - 0.043) / 0.017) * g((y - 1.512) / 0.016); // pommette, creux de joue
+    d += 0.0020 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0058 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) * (1 - 0.16 * g(x / 0.0028)) + 0.0058 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0036 * g(x / 0.022) * g((my - 1.5018) / 0.0015) - 0.0012 * g(x / 0.0033) * g((my - 1.5148) / 0.005) - 0.0046 * g(x / 0.021) * g((my - 1.4874) / 0.0042) - 0.0014 * g((ax - 0.0225) / 0.004) * g((my - 1.5015) / 0.006);
+    d += 0.0058 * chin * g(x / (0.0150 * (look.chinW ?? 1))) * g((y - 1.4742) / 0.0082) - 0.0018 * cleft * g(x / 0.0022) * g((y - 1.4735) / 0.006); z += d * f;
   }
   if (ref) ref[0] = y; const L = (look.len ?? 1) * 0.965; if (L !== 1 && y < 1.56) y = 1.56 + (y - 1.56) * (1 + (L - 1) * smooth(0.08, 0.16, v)); out[0] = x; out[1] = y; out[2] = z; return out;
 }
@@ -81,7 +84,7 @@ export function skull(az, el, lift = 0) {
 // uE[2] regard x,y, rougeur, larmes ; uE[3..4] sourcils : hauteur, inclinaison, courbure, froncement ; uE[5] bouche : ouverture, largeur, sourire, moue ; uE[6] : asymétrie, dents, langue, tremblement.
 // uTrait[0] : pli de paupière (distance), paupière lourde, cils du bas, maturité ; [1] nez : hauteur, largeur, arête, retroussé ; [2] bouche : hauteur, arc de Cupidon, coins, lèvre du bas ; [3] sourcils : arche, chute, garniture ; creux des joues.
 export const FACE = /* glsl */`
-uniform vec4 uE[7];uniform vec4 uEye[4];uniform vec4 uTrait[4];uniform vec3 uIris,uIris2,uLash,uBrow,uLip,uShade;uniform vec4 uMake;
+uniform mat4 modelMatrix;varying vec3 vW;uniform vec4 uE[7];uniform vec4 uEye[4];uniform vec4 uTrait[4];uniform vec3 uIris,uIris2,uLash,uBrow,uLip,uShade;uniform vec4 uMake;
 float aa(float d){float w=max(fwidth(d),1e-4);return clamp(.5-d/w,0.,1.);}
 float soft(float d,float r){return smoothstep(r,-r,d);}
 float seg(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 q=p-a,e=b-a;float h=clamp(dot(q,e)/dot(e,e),0.,1.);return length(q-e*h)-mix(r0,r1,h);}
@@ -104,22 +107,25 @@ void drawEye(inout vec3 c,inout float lit,vec2 p,float side,vec3 skinC){
   float lid=step(up,q.y+.4)*smoothstep(1.3,.8,abs(t));
   c=mix(c,c*vec3(.90,.76,.75),lid*smoothstep(fd+.6,fd-.8,lidY)*.55);c+=lid*.055*exp(-pow((lidY-fd*.55)/(fd*.3+.4),2.)-pow((t-.05)/.5,2.))*vec3(1.,.93,.88);
   float sh=(1.-smoothstep(0.,6.5,lidY))*lid*smoothstep(-1.4,.6,t);c=mix(c,uShade,sh*uMake.x);
-  float fold=abs(q.y-(lidTop+fd));c=mix(c,c*vec3(.55,.36,.35),(1.-smoothstep(.1,.85,fold))*.8*smoothstep(1.02,.66,abs(t+.02))*step(.9,R0.x));
+  float fold=abs(q.y-(lidTop+fd));c=mix(c,c*vec3(.55,.36,.35),(1.-smoothstep(.1,.85,fold))*.92*smoothstep(1.02,.66,abs(t+.02))*step(.9,R0.x));c=mix(c,c*vec3(.80,.62,.60),smoothstep(2.6,0.,q.y-(lidTop+fd))*step(lidTop+fd,q.y)*.42*smoothstep(1.05,.6,abs(t+.1)));
   // Cerne léger et poche : l'âge se lit sans vieillir le trait.
   float bag=lo-2.6-R0.w*1.2+1.2*it*it;c=mix(c,c*vec3(.84,.70,.68),(1.-smoothstep(.2,1.5+R0.w,abs(q.y-bag)))*(.03+.13*R0.w)*smoothstep(1.,-.5,t)*smoothstep(-1.15,-.7,t));
   if(open>.04){
     vec2 gz=uE[2].xy*vec2(side*5.2,3.6);vec2 ic=vec2(uEye[2].z,uEye[1].x*.5-uEye[1].y*.5+1.1)+gz-vec2(0.,arc);
-    vec3 white=vec3(.95,.935,.95);white*=mix(vec3(1.),vec3(.88,.86,.92),smoothstep(.3,1.,abs(t)));white=mix(white,vec3(.90,.74,.74),smoothstep(.80,1.,abs(t))*.8);white=mix(white,vec3(.58,.53,.66),smoothstep(-7.,-1.2,lidY)*.92);
-    vec2 r=(q-ic)/vec2(uEye[2].x,uEye[2].y);float R=length(r),an=atan(r.y,r.x);
+    vec3 white=vec3(.95,.935,.95);white*=mix(vec3(1.),vec3(.88,.86,.92),smoothstep(.3,1.,abs(t)));white=mix(white,vec3(.90,.74,.74),smoothstep(.80,1.,abs(t))*.8);white*=1.-.20*smoothstep(.35,1.,length((q-ic)/vec2(W,W*.62)));white=mix(white,vec3(.50,.44,.57),smoothstep(-7.,-1.,lidY)*.95);
+    vec2 r=(q-ic)/vec2(uEye[2].x,uEye[2].y);float R=length(r);
+    // Cornée bombée : l'iris est au fond, il glisse quand on tourne autour du visage ; le reflet, lui, suit la lumière.
+    vec3 vh=normalize((cameraPosition-vW)*mat3(modelMatrix)),lh=normalize(uSunDir*mat3(modelMatrix));vec2 par=clamp(vh.xy/max(vh.z,.4),-.8,.8)*vec2(side,1.);vec2 rf=r;r+=par*.17*(1.-R*R*.75);float an=atan(r.y,r.x),Ri=length(r);
+    vec2 gl=vec2(-.30,.34)+clamp(lh.xy*step(0.,lh.z),-.6,.6)*vec2(.16,.12);gl.x*=side;
     // Iris : couronne claire autour de la pupille, fibres, cerne limbique, moitié haute dans l'ombre de la paupière.
     float fib=.5+.5*sin(an*31.+sin(an*9.+1.7)*2.4),fb2=.5+.5*sin(an*13.+4.*R);
     vec3 ir=mix(uIris2*1.12,uIris,smoothstep(-.80,.35,r.y));ir*=.86+.34*fib*smoothstep(.3,.55,R)*smoothstep(1.,.75,R)+.12*fb2;
-    ir=mix(ir,uIris2*1.05,.45*smoothstep(.62,.40,R)*(.55+.45*fib));ir=mix(ir,uIris*.20,smoothstep(-.10,.80,r.y)*.86);ir=mix(ir,uIris*.13,smoothstep(.79,.95,R));
-    ir+=uIris2*.8*exp(-pow((length(r-vec2(0.,.12))-.68)/.17,2.))*smoothstep(-.05,-.65,r.y);
+    ir=mix(ir,uIris2*1.05,.45*smoothstep(.62,.40,R)*(.55+.45*fib));ir=mix(ir,uIris*.20,smoothstep(-.10,.80,r.y)*.86);ir=mix(ir,uIris*.10,smoothstep(.76,.95,R));ir*=.80+.34*smoothstep(.95,.35,Ri)*(.6+.4*sin(an*47.+fb2*3.));
+    ir+=uIris2*.8*exp(-pow((length(r-vec2(0.,.12))-.66)/.17,2.))*smoothstep(-.05,-.65,r.y)*(1.+.5*clamp(-lh.x*r.x*2.,-1.,1.));
     float pu=.30*E.w;ir=mix(ir,vec3(.018,.010,.026)+uIris*.04,1.-smoothstep(pu-.02,pu+.07,length(r*vec2(1.12,1.))));
     c=mix(white,ir,aa((R-1.)*uEye[2].x));
-    c=mix(c,vec3(1.38),aa((length((r-vec2(-.33*side,.38))*vec2(1.,.82))-.245)*uEye[2].x));c=mix(c,vec3(1.15),aa((length((r-vec2(.36*side,-.46))*vec2(1.,1.2))-.135)*uEye[2].x)*.85);
-    c=mix(c,vec3(1.),aa((length(r-vec2(-.05*side,.60))-.06)*uEye[2].x)*.6);
+    c=mix(c,vec3(1.38),aa((length((rf-gl)*vec2(1.,.82))-.225)*uEye[2].x));c=mix(c,vec3(1.15),aa((length((rf+gl*1.25)*vec2(1.,1.2))-.12)*uEye[2].x)*.8);
+    c+=uIris2*.10*smoothstep(.95,.2,length(rf-vec2(.1*side,-.35)))*step(R,1.);
     c=mix(c,vec3(1.1),uE[2].w*aa((abs(q.y-lo-.9)-.7))*.7);
     // Bord humide de la paupière du bas et coin interne.
     c=mix(c,vec3(.98,.80,.78),aa(q.y-lo-.75)*.75);c=mix(c,vec3(.88,.58,.57),aa(length((q-vec2(-W*.93,it*.9+.1))/vec2(1.6,1.1))-1.)*.8);
@@ -143,7 +149,7 @@ vec3 face(vec3 o,vec3 skinC,inout float lit){
   vec3 c=skinC;vec2 p=vec2(o.x,o.y-1.5)*1000.;float ax=abs(p.x);vec4 N=uTrait[1],Q=uTrait[2];
   // Carnation : front clair, joues et nez chauds, tempes et mâchoire plus froides, creux sous la pommette.
   c*=mix(vec3(1.),vec3(.975,.945,.945),smoothstep(30.,-34.,p.y)*.8);c*=1.+.03*exp(-pow(length((p-vec2(0.,98.))/vec2(38.,20.)),2.));
-  c*=mix(vec3(1.),vec3(.90,.79,.77),exp(-pow(length((vec2(ax,p.y)-vec2(52.,14.)-vec2(1.,1.4)*0.)*mat2(.80,.6,-.6,.80)/vec2(23.,9.)),2.))*(.05+.34*uTrait[3].w));
+  c*=mix(vec3(1.),vec3(.90,.79,.77),exp(-pow(length((vec2(ax,p.y)-vec2(52.,14.)-vec2(1.,1.4)*0.)*mat2(.80,.6,-.6,.80)/vec2(23.,9.)),2.))*(.03+.20*uTrait[3].w));
   c*=1.+.05*exp(-pow(length((vec2(ax,p.y)-vec2(47.,50.))/vec2(15.,7.)),2.));
   float bl=exp(-pow(length((vec2(ax,p.y)-vec2(44.,41.))/vec2(16.,9.5)),2.));c=mix(c,c*vec3(1.06,.74,.72),bl*(.34+uMake.y+uE[2].z*.8));c=mix(c,c*vec3(1.03,.84,.82),exp(-pow(length((p-vec2(0.,N.x+2.))/vec2(9.,7.)),2.))*(.35+uE[2].z*.4));
   if(uE[2].z>.45){float hs=max(abs(fract((ax*.8+p.y*.45)*.32)-.5)-.12,length((vec2(ax,p.y)-vec2(44.,42.))/vec2(9.,4.))*3.-3.);c=mix(c,vec3(.80,.26,.30),aa(hs)*.4*(uE[2].z-.4));}
@@ -163,7 +169,7 @@ vec3 face(vec3 o,vec3 skinC,inout float lit){
   c*=mix(vec3(1.),vec3(.90,.80,.79),exp(-pow(p.x/2.4,2.)-pow((p.y-Q.x-11.)/3.2,2.))*.28);
   float bow=exp(-pow(m1/.15,2.)),mid=Q.x+sm*2.7*(m1*m1-.35)+Q.z*1.5*m1*m1-.38*bow+.34*exp(-pow((abs(m1)-.34)/.2,2.))+sin(mx*22.+uTime*30.)*X.w*.25;float op=M.x*13.5;
   float upIn=mid+op*.24*pow(e,.6),loIn=mid-op*.80*pow(e,.55);
-  float bowU=uEye[2].w*1.16*(1.+M.w*.45)*(pow(e,.80)*.68+.40*exp(-pow((abs(m1)-.24)/.23,2.))-.20*Q.y*bow)*(1.-max(0.,sm)*.18),fullL=uEye[2].w*1.68*Q.w*(1.+M.w*.45)*(pow(e,.78)*.72+.32*exp(-pow(m1/.42,2.)))*(1.-max(0.,sm)*.2);
+  float bowU=uEye[2].w*1.30*(1.+M.w*.45)*(pow(e,.80)*.68+.40*exp(-pow((abs(m1)-.24)/.23,2.))-.20*Q.y*bow)*(1.-max(0.,sm)*.18),fullL=uEye[2].w*1.92*Q.w*(1.+M.w*.45)*(pow(e,.78)*.72+.32*exp(-pow(m1/.42,2.)))*(1.-max(0.,sm)*.2);
   float uTop=upIn+bowU,lBot=loIn-fullL;
   if(abs(mx)<1.02){
     float lips=max(p.y-uTop,lBot-p.y),u=clamp((p.y-loIn+fullL)/max(fullL,.1),0.,1.),v=clamp((p.y-upIn)/max(bowU,.1),0.,1.);
