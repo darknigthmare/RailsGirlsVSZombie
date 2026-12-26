@@ -28,7 +28,7 @@ export class Stage {
     this.drop(this.fixed); const ink = this.fixed = new Ink(this.M); this.clue = ink.part(); this.spot(this.clue, 'clue'); CLUES[this.id].make(this.clue);
     const mode = game?.config?.mode ?? 'MODE001'; this.mode = mode; this.show = MODE_DECOR[mode] ?? null; if (this.show) { this.piece = ink.part(); if (this.spot(this.piece, 'mode')) this.show.make(this.piece, game); else this.show = null; } this.add(ink, 'indice et mode');
   }
-  wear() { const ink = this.days = new Ink(this.M); this.marks = []; this.ends = WHEN.map((d, i) => { const k = ink.part(); if (this.spot(k, 'days', i)) THINGS[DAYS[this.id][i]](k); this.marks.push(k); return { ...ink.n }; }); this.add(ink, 'jours'); }
+  wear() { const ink = this.days = new Ink(this.M); this.marks = []; this.ends = WHEN.map((d, i) => { const k = ink.part(); if (this.spot(k, 'days', i)) THINGS[DAYS[this.id][i]](k); this.marks.push(k); return { ...ink.n }; }); this.add(ink, 'jours'); for (const m of ink.group.children) m.castShadow = false; }
   ring(boss) { this.drop(this.fight); this.foe = boss; const ink = this.fight = new Ink(this.M); this.stakes = this.places.stakes.map((_, i) => { const k = ink.part(); this.spot(k, 'stakes', i); STAKES[this.arena.stake](k); return k; }); this.core = ink.part(); this.act = boss ? coreOf(boss, this.id) : null; if (this.act && this.spot(this.core, 'arena')) this.act.make(this.core); else this.core = null; this.add(ink, 'arène'); }
   update(t, calm, game) {
     if (!game?.phase) return; if (!this.fixed || this.mode !== (game.config?.mode ?? 'MODE001')) this.still(game); if (!this.days) this.wear();

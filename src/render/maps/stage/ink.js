@@ -18,8 +18,8 @@ export class Ink {
   box(c, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { return this.put(c, m => this.kit.box(m, w, h, d, x, y, z, rx, ry, rz, 0)); }
   rod(c, r, l, x, y, z, rx = 0, ry = 0, rz = 0, r2 = r, seg = 8) { return this.put(c, m => this.kit.add(new T.CylinderGeometry(r2, r, l, seg), m, x, y, z, rx, ry, rz)); }
   add(c, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { return this.put(c, m => this.kit.add(g, m, x, y, z, rx, ry, rz, sx, sy, sz)); }
-  ball(c, r, x, y, z, sx = 1, sy = 1, sz = 1) { return this.add(c, new T.SphereGeometry(r, 10, 7), x, y, z, 0, 0, 0, sx, sy, sz); }
-  tube(c, pts, r = 0.03, seg = 10) { return this.put(c, m => this.kit.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), seg, r, 5), m)); }
+  ball(c, r, x, y, z, sx = 1, sy = 1, sz = 1) { return this.add(c, new T.SphereGeometry(r, 8, 6), x, y, z, 0, 0, 0, sx, sy, sz); }
+  tube(c, pts, r = 0.03, seg = 10) { return this.put(c, m => this.kit.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), seg, r, 4), m)); }
   // Voyant réglable : garde sa plage de sommets. set(i, force, couleur).
   lamp(hex, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) { this.box([hex, 1], w, h, d, x, y, z, rx, ry, rz); this.lamps.push({ hex, at: this.last, k: 1 }); return this.lamps.length - 1; }
   set(i, k, hex = this.lamps[i]?.hex) { const l = this.lamps[i]; if (!l || (l.k === k && l.now === hex)) return; l.k = k; l.now = hex; C.set(hex).multiplyScalar(k); const a = this.colors; for (let j = l.at[0]; j < l.at[0] + l.at[1]; j++) a.setXYZ(j, C.r, C.g, C.b); a.needsUpdate = true; }
