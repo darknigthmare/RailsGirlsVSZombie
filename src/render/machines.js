@@ -5,6 +5,9 @@ import { edgeField } from './machines/edges.js';
 import { hotMetal, damagePaint, disposeMaterials } from './machines/mats.js';
 import { weaponPlan, weaponPaint, disposePlans, WEAPON_MODELS } from './machines/weapons.js';
 import { platformPlan, disposePlatforms, PLATFORM_MODELS, LIVERIES } from './machines/platforms.js';
+import { supportPlan, moveSupport, disposeSupports, SUPPORT_MODELS } from './machines/supports.js';
+import { postPlan, disposePosts, POSTS, POST_OF } from './machines/posts.js';
+export { SUPPORT_MODELS, POSTS, POST_OF };
 export { Generators, GEN_MODELS } from './machines/generators.js';
 export { Drones, DRONE_MODELS } from './machines/drones.js';
 export { PATTERNS } from './machines/mats.js';
@@ -33,15 +36,24 @@ export class Turret {
     this.root = new T.Group(); scene.add(this.root); this.gun = new T.Group(); this.gun.position.copy(GUN); this.gun.rotation.order = 'YXZ'; this.root.add(this.gun); this.hull = new T.Group(); this.root.add(this.hull); this.guns = []; this.side = []; this.wear = { armor: 1, engine: 1, power: 1, mount: 1 }; this.damageU = { value: 0 }; this.spin = 0; this.rolled = 0; this.lastX = null; this.fx = null; this.puff = 0; this.t = 0;
     this.lamp = new T.SpotLight(0xffe2bd, 210, 46, 0.42, 0.75, 1.45); this.lamp.position.set(0, 1.9, -0.9); this.root.add(this.lamp, this.lamp.target); this.lamp.target.position.set(0, 0.6, -18); this.platform('T001');
   }
-  // options : { paint: { base, accent, metal, pattern }, evolution: 'W001-E02' }.
+  // options : { paint: 'P001' | { base, accent, metal, pattern }, evolution: 'W001-E02' }.
   weapon(id, options = {}) {
     if (!WEAPON_MODELS[id]) id = 'W001'; const key = JSON.stringify([id, options.paint, options.evolution, this.twin]); if (key === this.key) return; this.key = key; this.current = id; this.options = options; for (const g of this.guns) g.dispose();
     this.guns = this.twin ? [-1, 1].map(s => { const g = new Gun(id, options), h = new T.Group(); h.position.x = s * this.twin; h.scale.setScalar(0.84); h.add(g.g); this.gun.add(h); g.holder = h; return g; }) : [new Gun(id, options)]; if (!this.twin) this.gun.add(this.guns[0].g); this.turnIndex = 0;
   }
-  // options : { livery: 'kawaii' | { base, accent, metal, pattern, livery } }.
-  platform(id, { livery } = {}) {
+  // options : { livery: 'LIV02' | 'kawaii' | { base, accent, metal, pattern, livery } }.
+  platform(id, options) {
+    const livery = this.livery = options ? (typeof options === 'string' ? options : options.livery) ?? null : this.livery ?? null;
     const key = JSON.stringify([id, livery]); if (key === this.wagonKey) return; this.wagonKey = key; if (this.wagon) { this.hull.remove(this.wagon.group); this.wagonPaint.dispose(); } const { plan, def, paint } = platformPlan(id, livery); this.wagonId = id; this.wagonPaint = damagePaint(paint, this.damageU); this.wagon = assemble(plan, paint, { paint: this.wagonPaint }); this.hull.add(this.wagon.group); this.mounts = def.mounts ?? MOUNTS; this.def = def;
-    for (const p of this.wagon.moving) p.rest = p.node.rotation.clone(); const twin = def.twin ?? 0; if (twin !== (this.twin ?? 0)) { this.twin = twin; if (this.current) { this.key = null; this.weapon(this.current, this.options); } } if (this.side.length) this.secondaries(this.side.map(s => s.spec));
+    for (const p of this.wagon.moving) p.rest = p.node.rotation.clone(); const twin = def.twin ?? 0; if (twin !== (this.twin ?? 0)) { this.twin = twin; if (this.current) { this.key = null; this.weapon(this.current, this.options); } } if (this.side.length) this.secondaries(this.side.map(s => s.spec)); if (this.supportId) this.support(this.supportId); this.seat(POST_OF[this.wagonId] ?? 'PO01');
+  }
+  // Poste de pilotage : il tourne avec la tourelle, sous les pieds de la pilote. tall : taille de la pilote (1 = morphologie de référence).
+  seat(id) { this.postId = id; this.cab?.group.removeFromParent(); this.cab = null; const plan = postPlan(id); if (!plan) return; this.cab = assemble(plan, platformPlan(this.wagonId, this.livery).paint, { paint: this.wagonPaint }); this.root.add(this.cab.group); this.place(); }
+  place() { const y = this.gun.rotation.y, g = this.cab.group; g.position.set(Math.sin(y) * 0.86, 0.722, -0.1 + Math.cos(y) * 0.86); g.rotation.y = y; g.scale.y = this.tall ?? 1; }
+  // Module de support : 'repair', 'cooling', 'shield' ou null.
+  support(id = null) {
+    this.supportId = id; this.aid?.group.removeFromParent(); this.aid = null; const plan = supportPlan(id); if (!plan) return;
+    this.aid = assemble(plan, platformPlan(this.wagonId, this.livery).paint, { paint: this.wagonPaint }); this.aid.group.position.set(...this.wagon.plan.rear); this.aid.group.scale.setScalar(1.15); this.hull.add(this.aid.group); this.busy = 0;
   }
   secondaries(list = []) {
     for (const s of this.side) { s.gun.dispose(); s.holder.removeFromParent(); s.post?.removeFromParent(); s.post?.geometry.dispose(); }
@@ -62,7 +74,13 @@ export class Turret {
     if (shot) { this.turnIndex = ((this.turnIndex ?? 0) + 1) % this.guns.length; this.guns[this.turnIndex].shoot(); } for (const w of this.guns) w.update(dt, this.t, info); if (game?.hull) this.damage(game.hull.states ?? game.hull);
     // Support abîmé : l'arme tremble et penche.
     const loose = (1 - this.wear.mount) * 0.03; if (aim) { const yaw = Math.atan2(-(aim.x - x), -(aim.z - GUN.z)), pitch = Math.atan2(aim.y - GUN.y, Math.hypot(aim.x - x, aim.z - GUN.z)), q = Math.min(1, dt * 24); this.gun.rotation.z = loose * 2; turnTo(this.gun.rotation, 'y', yaw + Math.sin(this.t * 31) * loose, q); this.gun.rotation.x += (pitch + Math.sin(this.t * 27) * loose - this.gun.rotation.x) * q; this.lamp.target.position.set((aim.x - x) * 0.8, 0.6, Math.min(-8, aim.z)); }
-    this.roll(dt, game); for (const [i, s] of this.side.entries()) { const live = game?.secondaries?.[i]; s.wait -= dt; if (live?.target?.hp > 0) { s.aim.set(live.target.x, (live.target.y ?? 0) + (live.target.h ?? 1.6) * 0.6, live.target.z); this.root.worldToLocal(s.aim); } else if (s.wait < 0) s.aim.set(s.holder.position.x * 2 + Math.sin(this.t * 0.5 + s.sweep) * 6, 1.3, -14); this.point(s, Math.min(1, dt * 9)); s.gun.update(dt, this.t, { firing: s.gun.age < 0.3, heat: 0, ammo: 1, form: info.form }); }
+    this.roll(dt, game); this.help(dt, game); if (this.cab) { this.place(); this.ws.t = this.t; move(this.cab, this.ws); } for (const [i, s] of this.side.entries()) { const live = game?.secondaries?.[i]; s.wait -= dt; if (live?.target?.hp > 0) { s.aim.set(live.target.x, (live.target.y ?? 0) + (live.target.h ?? 1.6) * 0.6, live.target.z); this.root.worldToLocal(s.aim); } else if (s.wait < 0) s.aim.set(s.holder.position.x * 2 + Math.sin(this.t * 0.5 + s.sweep) * 6, 1.3, -14); this.point(s, Math.min(1, dt * 9)); s.gun.update(dt, this.t, { firing: s.gun.age < 0.3, heat: 0, ammo: 1, form: info.form }); }
+  }
+  // Le module travaille : le bras quand un générateur est abîmé, l'échangeur quand l'arme chauffe, le bouclier quand il recharge ou tient.
+  help(dt, game) {
+    if (game && (game.support ?? null) !== (this.supportId ?? null)) this.support(game.support ?? null); if (!this.aid) return; const id = this.supportId, on = !game ? 0.5 : id === 'repair' ? (game.gens?.some(g => g.hp > 0 && g.hp < g.max) ? 1 : 0) : id === 'cooling' ? Math.min(1, (game.gun?.heat ?? 0) / 60) : game.pilot?.shield > 0 ? 1 : 0;
+    this.busy += (on - this.busy) * Math.min(1, dt * 3); moveSupport(this.aid, dt, this.t, this.wear.power, this.busy);
+    if (id === 'repair' && this.fx && this.busy > 0.5 && this.wear.power > 0.3 && Math.random() < dt * 7) { const q = this.aid.arm.localToWorld((this.v3 ??= new T.Vector3()).set(0, 0.24, -0.345)); this.fx.sparks(q.x, q.y, q.z, 2, 1.6, null, [0.8, 2.4, 1.3]); }
   }
   // Roues, capacité et modules du wagon.
   roll(dt, game) {
@@ -79,4 +97,4 @@ export class Turret {
   }
   dispose() { for (const g of this.guns) g.dispose(); this.secondaries([]); this.wagonPaint.dispose(); this.root.removeFromParent(); }
 }
-export function disposeMachines() { disposePlans(); disposePlatforms(); disposeMaterials(); }
+export function disposeMachines() { disposePlans(); disposePlatforms(); disposeSupports(); disposePosts(); disposeMaterials(); }
