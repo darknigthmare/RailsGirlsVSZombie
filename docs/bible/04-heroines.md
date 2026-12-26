@@ -57,9 +57,9 @@ Elle posait à côté de mitrailleuses dans les salons. Elle a appris à s'en se
 Dernière survivante d'une escouade de Black Shield abandonnée à la prison de Blackgate. L'ordre de repli venait de son propre commandement. Elle n'a plus reçu d'ordre depuis.
 
 - **Veut** : protéger une équipe jusqu'au bout. **Se trompe** : elle pense qu'il suffit d'encaisser seule.
-- **Passif — Mur porteur** : un générateur à moins de 6 m de sa plateforme subit 15 % de dégâts en moins.
-- **Active — Heavy Guard** (20 s) : 4 s de blindage frontal, immunité aux agrippes.
-- **Signature — Dark Reaper** : 5 s, chaque tir traverse trois cibles. Les plaques ne comptent plus.
+- **Passif — Mur porteur** : un générateur proche de sa plateforme (6 m de côté, 9,5 m en tout) subit 15 % de dégâts en moins.
+- **Active — Heavy Guard** (20 s) : 4 s de blindage : dégâts reçus −70 %, réseau −50 %, immunité aux agrippes, dégâts +50 %. Une onde repousse d'abord ce qui touche les générateurs.
+- **Signature — Dark Reaper** : 5 s, chaque tir traverse trois cibles et frappe 3,3 fois plus fort. Les plaques ne comptent plus.
 - **Défense** : Reaper Crossbow, un carreau très puissant (10 s).
 - **Voix** : basse, rare. *« Derrière moi. »* / Victoire : *« Tout le monde est là ? … Bien. »*
 - **Lien** : compte les présents après chaque mission. Ashley finit par compter avec elle.
@@ -71,9 +71,9 @@ Dernière survivante d'une escouade de Black Shield abandonnée à la prison de 
 Elle a volé les archives d'Aeternum trois mois avant la rupture et les a gardées pour négocier au lieu de les publier. Elle sait exactement combien de gens l'alerte aurait sauvés.
 
 - **Veut** : réparer par le code. **Se trompe** : elle présente sa faute comme un calcul raisonnable.
-- **Passif — Dissipation** : au-delà de 70 de chaleur, +20 % de dégâts d'énergie.
+- **Passif — Dissipation** : au-delà de 70 de chaleur, +20 % de dégâts, quelle que soit l'arme principale, et chaque tir marque d'électricité.
 - **Active — Energy Pulse** (15 s) : purge 50 de chaleur en onde électrique de 5 m.
-- **Signature — Neon Overclock** : 8 s, les armes secondaires tirent à pleine puissance.
+- **Signature — Neon Overclock** : 8 s, les armes secondaires tirent à pleine puissance. Sans secondaire, deux tourelles néon les remplacent.
 - **Défense** : Neon Pulse Glove (8 s).
 - **Voix** : rapide, ironique, termes techniques. *« Correctif en cours. Restez morts. »*
 - **Lien** : traite Aurora en égale avant tout le monde.
@@ -100,8 +100,8 @@ Elle entretenait la ligne sur laquelle Elysium a posé ses tourelles. C'est elle
 
 - **Veut** : que rien ne soit jeté. **Se trompe** : elle ne s'accorde pas ce qu'elle accorde aux moteurs.
 - **Passif — Main heureuse** : réparations −15 %.
-- **Active — Quick Repair** (20 s) : rend 15 % à un générateur visé, en plein combat.
-- **Signature — Mechanical Miracle** : remet debout un générateur détruit à 40 %. Une fois par partie.
+- **Active — Quick Repair** (20 s) : rend 15 % à un générateur visé, en plein combat. Puis 8 s de réglage : dégâts +85 %, refroidissement +40 %.
+- **Signature — Mechanical Miracle** : remet debout un générateur détruit à 40 %, une fois par partie. Sinon, rend 18 % à tout le réseau. Dans les deux cas, cadence +80 % pendant 8 s.
 - **Défense** : Mechanical Tool, clé à choc (7 s).
 - **Voix** : chaleureuse, maladroite. *« Tiens bon, ma grande… je parlais au moteur. »*
 - **Lien** : rivale et complice de Mei. L'une répare, l'autre remplace.
@@ -184,8 +184,8 @@ Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait
 
 - **Veut** : dire enfin quelque chose de vrai. **Se trompe** : elle croit que sa voix ne sait que vendre.
 - **Passif — Tempo** : tirer en rythme avec la musique donne jusqu'à +12 % de dégâts. Indicateur visuel pour jouer sans le son.
-- **Active — Battle Rhythm** (20 s) : 6 s où le combo ne retombe pas.
-- **Signature — Idol Encore** : relance immédiatement les actives de l'équipe. Seule : la sienne, deux fois.
+- **Active — Battle Rhythm** (20 s) : 6 s où le combo ne retombe pas, avec +25 % de dégâts et +40 % d'énergie.
+- **Signature — Idol Encore** : relance immédiatement les actives des deux pilotes. Seule : la sienne, deux fois, la seconde dès que la première s'achève. Pendant 12 s, dégâts +15 % et ondes sonores.
 - **Défense** : Idol Pulse, onde sonore (10 s).
 - **Voix** : lumineuse, puis sincère. *« Cette chanson, je l'ai écrite moi-même. »*
 - **Lien** : rivalité musicale avec Roxanne, qui l'a comprise en une note.
@@ -197,9 +197,9 @@ Une star à la carrière décidée par d'autres. Sa dernière tournée diffusait
 Sa famille a financé Aeternum pendant trois générations. Elle a ouvert les coffres à Elysium et brûlé le portrait de son grand-père. Elle a gardé le cadre.
 
 - **Veut** : solder une dette. **Se trompe** : elle croit pouvoir la payer seule et avec élégance.
-- **Passif — Intérêts** : une cible marquée rapporte +25 % de crédits.
+- **Passif — Intérêts** : une cible marquée rapporte +25 % de crédits. À sa mort, la marque passe à la plus proche.
 - **Active — Crimson Mark** (15 s) : la cible subit +25 % de dégâts pendant 6 s.
-- **Signature — Crimson Curse** : brume écarlate, la corrosion ignore les résistances 8 s.
+- **Signature — Crimson Curse** : brume écarlate qui ronge la foule et les plaques. Pendant 8 s, la corrosion de Scarlet ignore résistances et immunités.
 - **Défense** : Crimson Rapier (8 s).
 - **Voix** : précieuse, assassine. *« Quel manque de tenue. »*
 - **Lien** : Raven la méprise, jusqu'au jour où Scarlet lui rend le dossier de son escouade.
@@ -240,8 +240,8 @@ Elle a traversé trois pays en guerre pour livrer des médicaments, et gagné de
 
 - **Veut** : retrouver son frère. **Se trompe** : elle repart avant qu'on puisse l'aider.
 - **Passif — Tir en marche** : +12 % de dégâts en mouvement.
-- **Active — Rail Dash** (10 s) : traversée instantanée de 8 m, esquive.
-- **Signature — Wild Escape** : 8 s, vitesse ×2 et aucune chaleur en mouvement.
+- **Active — Rail Dash** (10 s) : traversée instantanée de 8 m, esquive. Le sillage bouscule l'infecté le plus menaçant, puis +50 % de dégâts pendant 3 s.
+- **Signature — Wild Escape** : 8 s, vitesse ×2. En mouvement : aucune chaleur, dégâts +100 %, esquive +50 %.
 - **Défense** : Explorer Staff (6 s).
 - **Voix** : solaire, pressée. *« Je conduis, tu tires. Ah non, je fais les deux. »*
 - **Lien** : course permanente avec Bianca, score tenu à la craie.
@@ -254,8 +254,8 @@ Elle a codirigé Genesis. Elle a signé l'essai de 2043, puis l'alerte de 2046, 
 
 - **Veut** : éteindre ce qu'elle a allumé. **Se trompe** : elle voudrait disparaître avec.
 - **Passif — Dossier ouvert** : chaque espèce éliminée 50 fois dans la partie subit +10 % de dégâts.
-- **Active — Bio Scanner** (20 s) : révèle PV, résistances et faiblesse.
-- **Signature — Genesis Breaker** : supprime mutations et régénération à l'écran.
+- **Active — Bio Scanner** (20 s) : pendant 8 s, révèle PV, résistances et faiblesse de la cible la plus proche du réticule, annule ses résistances partielles et donne +25 % de dégâts.
+- **Signature — Genesis Breaker** : supprime mutations et régénération à l'écran, et entame chaque infecté de 45 % de ses PV (élites 20 %, boss 500). Pendant 6 s, dégâts reçus de l'ennemi −40 %.
 - **Défense** : Bio Disruptor (8 s).
 - **Voix** : clinique, puis fissurée. *« Je connais cette mutation. J'en ai choisi le nom. »*
 - **Lien** : Rebecca refuse de lui serrer la main jusqu'à l'acte III.

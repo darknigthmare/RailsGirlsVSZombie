@@ -1,5 +1,7 @@
 // Journal d'une partie : graine, configuration, actions de menu et commandes de chaque pas. Rejoué, il redonne exactement la même partie.
 // Chaque pas tient sur 16 octets, suivis de 16 autres quand une deuxième joueuse commande sa tourelle (input.input2). La simulation reçoit la valeur arrondie du journal, donc le direct et la reprise lisent les mêmes nombres.
+// Une tranche finie est compressée (pack.js) et s'écrit « ~ » puis du base64 ; sans « ~ », c'est une tranche d'avant, telle quelle. Les deux se relisent.
+import { Packer, squeeze, expand } from './pack.js';
 const BITS = ['fire', 'precise', 'reload', 'skill', 'ultimate', 'defend', 'guard', 'super', 'duo', 'swap', 'dash', 'brake'], UP = 1 << 12, DOWN = 1 << 13, AIM = 1 << 14, TWO = 1 << 15, EDGE = 0b0111_1011_1100;
 export const VERSION = 2, LIMIT = 4_000_000;
 const short = v => Math.max(-32768, Math.min(32767, Math.round(v)));
@@ -18,24 +20,31 @@ export function decode(view, at, two = true) {
 }
 const to64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// Une tranche écrite, et ses octets. Lève une erreur si elle est abîmée.
+const part64 = packed => '~' + to64(packed);
+export const bytesOfPart = p => (p[0] === '~' ? expand(from64(p.slice(1))) : from64(p));
 // Empreinte de l'état : si la reprise n'y arrive pas exactement, on refuse au lieu d'inventer une partie.
 export const print = g => [g.phase, g.day, Math.round((g.time ?? 0) * 60), g.credits, +(g.charge ?? 0).toFixed(6), g.stats.shots, g.stats.kills, g.stats.hits, g.foes.length, g.gens.map(o => o.hp.toFixed(4)).join('/')].join('|');
 
 export class Journal {
-  constructor(config) { this.config = JSON.parse(JSON.stringify(config)); this.parts = []; this.size = 0; this.open(); }
-  open() { this.pair = -1; this.bytes = new Uint8Array(16384); this.view = new DataView(this.bytes.buffer); this.at = 0; }
-  close() { if (this.at) this.parts.push(this.bytes.subarray(0, this.at)); this.open(); }
+  constructor(config) { this.config = JSON.parse(JSON.stringify(config)); this.parts = []; this.size = 0; this.open(); } // size : ce que les tranches occupent une fois écrites, en caractères
+  open() { this.pair = -1; this.bytes = new Uint8Array(16384); this.view = new DataView(this.bytes.buffer); this.at = this.done = 0; this.packer = new Packer(); }
+  // Compresse au fil de l'eau tout ce qui ne changera plus : la dernière commande peut encore se répéter.
+  pack(end) { for (; this.done < end; this.done += 16) this.packer.add(this.view, this.done); }
+  push(part) { this.parts.push(part); this.size += part.length + 3; }
+  close() { if (this.at) { this.pack(this.at); this.push(part64(this.packer.end())); } this.open(); }
   act(name, ...args) { this.close(); this.parts.push([name, ...args]); this.size += 40; }
   // Enregistre un pas et rend les commandes telles que la reprise les lira.
   step(input) {
     if (this.at + 32 > this.bytes.length) this.close(); const { view: v, at } = this; encode(v, at, input);
-    if (input.input2) { v.setUint16(at, v.getUint16(at) | TWO); encode(v, at + 16, input.input2); this.at += 32; this.size += 43; this.pair = this.at; return decode(v, at); }
+    if (input.input2) { this.pack(at); v.setUint16(at, v.getUint16(at) | TWO); encode(v, at + 16, input.input2); this.at += 32; this.pair = this.at; return decode(v, at); }
     if (at >= 16 && this.pair !== at && !(v.getUint16(at) & EDGE) && v.getUint8(at - 13) < 255 && v.getUint16(at) === v.getUint16(at - 16) && v.getInt8(at + 2) === v.getInt8(at - 14) && v.getUint32(at + 4) === v.getUint32(at - 12) && v.getUint32(at + 8) === v.getUint32(at - 8) && v.getUint32(at + 12) === v.getUint32(at - 4)) v.setUint8(at - 13, v.getUint8(at - 13) + 1);
-    else { this.at += 16; this.size += 22; }
+    else { this.pack(at); this.at += 16; }
     return decode(v, at);
   }
-  get full() { return this.size > LIMIT; }
-  text(game, extra = {}) { this.close(); return JSON.stringify({ v: VERSION, config: this.config, parts: this.parts.map(p => (Array.isArray(p) ? p : to64(p))), print: print(game), day: game.day, phase: game.phase, ...extra }); }
+  get full() { return this.size + this.packer.io.out.length * 4 / 3 > LIMIT; }
+  get near() { return this.size > LIMIT * 0.85; } // la pause prévient avant
+  text(game, extra = {}) { this.close(); return JSON.stringify({ v: VERSION, config: this.config, parts: this.parts, print: print(game), day: game.day, phase: game.phase, ...extra }); }
 }
 // Rejoue un journal par tranches ; progress(0..1) laisse l'écran respirer. Lève une erreur claire si l'état obtenu diffère.
 // resolve(partie, valeur) redonne l'objet derrière un identifiant noté.
@@ -44,7 +53,7 @@ export async function replay(text, create, dt, progress = () => {}, resolve = (g
   for (const part of d.parts) {
     if (Array.isArray(part)) { const [name, ...args] = part; const run = commands[name] ?? (typeof game[name] === 'function' ? (g, ...a) => g[name](...a) : null); if (!run) throw new Error('version'); run(game, ...args.map(v => resolve(game, v))); journal.act(name, ...args); }
     else {
-      const bytes = from64(part), v = new DataView(bytes.buffer); journal.close(); journal.parts.push(bytes); journal.size += bytes.length * 4 / 3;
+      const bytes = bytesOfPart(part), v = new DataView(bytes.buffer); journal.close(); journal.push(part[0] === '~' ? part : part64(squeeze(bytes)));
       for (let at = 0; at < bytes.length; at += v.getUint16(at) & TWO ? 32 : 16) { for (let n = v.getUint8(at + 3); n--;) game.step(dt, decode(v, at)); game.events.length = 0; if (at % 8192 < 32) await progress((done + at / bytes.length) / d.parts.length); }
     }
     game.events.length = 0; done++;
