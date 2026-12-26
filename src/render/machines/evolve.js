@@ -1,4 +1,4 @@
-// Les 180 évolutions à l'écran. Chaque évolution est une liste de pièces choisies pour ce qu'elle fait : bouche qui perce, trépied qui stabilise, radiateur qui refroidit…
+// Les 240 évolutions à l'écran. Chaque évolution est une liste de pièces choisies pour ce qu'elle fait : bouche qui perce, trépied qui stabilise, radiateur qui refroidit…
 // Les pièces mesurent l'arme (probe) et se posent où il reste de la place : une évolution se reconnaît sans lire son nom.
 import * as T from 'three';
 import { around, circle } from './blueprint.js';
@@ -140,7 +140,28 @@ const L = {
   W057: ['b:couronne d:compteur orange', 'F:aimant c:anneaux foudre', 'b:etau F:bouclier vert'],
   W058: ['F:fioles b:trident rouge', 'd:mat F:hautparleur blanc', 'd:livret d:lunette vert'],
   W059: ['b:ogive F:bobine rouge', 'b:bobine F:reservoir glace', 'd:lunette f:gyro or'],
-  W060: ['b:piques F:grenades rouge', 'F:gyro d:radar foudre', 'F:reservoir d:coeur blanc']
+  W060: ['b:piques F:grenades rouge', 'F:gyro d:radar foudre', 'F:reservoir d:coeur blanc'],
+  // Alternatives W101 à W120.
+  W101: ['F:bande c:chemise or', 'b:couronne d:etoile rose', 'F:tambour c:anneaux foudre'],
+  W102: ['b:trident c:lame blanc', 'F:crochets c:masses glace', 'd:crete F:plaque rouge'],
+  W103: ['F:prises d:radar orange', 'F:grenades c:conduite rouge', 'd:mat F:ventilo vert'],
+  W104: ['d:etoile F:cartouches or', 'F:gyro d:lunette blanc', 'c:ailettes F:grenades feu'],
+  W105: ['F:tambour d:compteur orange', 'b:marteau c:masses rouge', 'F:outils c:conduite vert'],
+  W106: ['b:long d:compteur or', 'c:bipied F:gyro blanc', 'b:silence F:cartouches rouge'],
+  W107: ['F:reservoir c:conduite acide', 'c:ailettes F:ventilo vert', 'd:cheminees F:fioles orange'],
+  W108: ['F:ventilo c:ailettes feu', 'd:cheminees F:reservoir or', 'F:bouclier d:phare rouge'],
+  W109: ['F:fioles d:coeur vert', 'c:anneaux F:pile rose', 'd:dome F:plaque glace'],
+  W110: ['b:pince F:pile foudre', 'b:piques d:compteur or', 'c:masses F:bobine blanc'],
+  W111: ['F:hautparleur d:livret or', 'b:pavillon c:anneaux glace', 'd:etoile F:gyro rose'],
+  W112: ['b:piques F:fioles rouge', 'd:coeur c:lame rose', 'F:crochets c:chemise vert'],
+  W113: ['F:grenades d:compteur orange', 'F:aimant c:conduite foudre', 'd:phare F:plaque rouge'],
+  W114: ['c:ailerons d:losange glace', 'F:crochets d:radar foudre', 'F:reservoir c:lame blanc'],
+  W115: ['F:ventilo d:crete or', 'c:ailettes F:cartouches feu', 'F:radiateur d:phare orange'],
+  W116: ['F:fioles d:livret vert', 'b:long d:lunette glace', 'F:tirelire c:anneaux or'],
+  W117: ['d:radar F:cartouches rouge', 'd:mat F:grenades orange', 'c:viseur F:prises vert'],
+  W118: ['b:scie c:lame blanc', 'F:aimant d:losange rouge', 'F:gyro d:etoile or'],
+  W119: ['F:hautparleur d:compteur rouge', 'c:masses F:plaque orange', 'd:mat F:prises foudre'],
+  W120: ['b:prisme d:losange blanc', 'c:anneaux F:pile rose', 'b:lentille F:bobine foudre']
 };
 export const EVOLUTION_LOOKS = Object.fromEntries(Object.entries(L).flatMap(([w, list]) => list.map((t, i) => { const p = t.split(' '); return [`${w}-E0${i + 1}`, { glow: C[p.at(-1)], parts: p.slice(0, -1).map(q => q.split(':')) }]; })));
 

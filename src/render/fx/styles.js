@@ -1,4 +1,5 @@
 // Couleurs et natures de tir. Une ligne par arme : [nature, couleur, taille, douille, matière chaude]. Le violet reste réservé à Genesis et à Omega (page 12).
+import { TONE } from './alternates.js';
 export const ELEMENT = {
   Feu: { key: 'fire', color: [3, 1.1, 0.25] }, Glace: { key: 'frost', color: [0.8, 2, 3] }, Électricité: { key: 'electric', color: [1.3, 2.1, 3.6] }, Corrosion: { key: 'acid', color: [1.1, 2.6, 0.3] }, Plasma: { key: 'plasma', color: [3.2, 1.1, 2] }, Gravité: { key: 'gravity', color: [0.9, 1.2, 1.9] }, Sonique: { key: 'sonic', color: [1.9, 1.9, 1.5] }, Genesis: { key: 'genesis', color: [1.6, 0.8, 3.1] }
 };
@@ -17,6 +18,9 @@ export const WEAPON = {
   W055: w('onde', [1.8, 1.9, 1.7], 1.3, null, 'sonique'), W056: w('spore', [1.5, 0.8, 3], 1, null, 'spore'), W057: w('gravité', [1.8, 1.3, 0.6], 1.6, null, 'singularité', { hole: true }), W058: w('laser', [1.5, 0.9, 3], 1, 'cell', 'hélice', { helix: true }), W059: w('rail', [1.7, 2.5, 3.5], 1.5, 'cell', 'rail lourd'), W060: w('balle', [3.3, 2.6, 3.3], 1.4, 'casing', 'omega', { omega: true, spark: 'star' }),
   S001: w('choc', [3.4, 1.4, 2.4], 1.6, null, 'maillet', { spark: 'heart' }), S002: w('bulle', [1.8, 2.4, 2.9], 1.2, null, 'bulle'), S003: w('note', [3.3, 1.5, 2.6], 1.4, null, 'basse', { spark: 'note' }), S004: w('canard', [3.3, 2.7, 0.7], 1.1, null, 'canard')
 };
+// Armes alternatives : chacune a sa propre nature de tir (fx/alternates.js).
+const ALT = [['W101', 'confetti', 1.1, 'casing'], ['W102', 'carreau', 0.9, null, { quiet: true }], ['W103', 'nuée', 0.8, null], ['W104', 'salve', 1.6, 'casing'], ['W105', 'rivet', 1, null], ['W106', 'verdict', 1.4, 'casing', { quiet: true }], ['W107', 'averse', 1, null], ['W108', 'souffle', 1.5, null], ['W109', 'perfusion', 0.7, null], ['W110', 'poing', 1.3, 'cell'], ['W111', 'rappel', 1.2, null], ['W112', 'épine', 1, 'casing', { spark: 'petal' }], ['W113', 'pose', 0.9, null], ['W114', 'lance', 1.4, null], ['W115', 'bourrasque', 1.2, 'hull', { shellColor: 0xc08a4a }], ['W116', 'seringue', 0.8, null], ['W117', 'désignation', 0.6, null], ['W118', 'mille', 0.9, null], ['W119', 'mur', 1.5, null], ['W120', 'spectre', 0.8, null]];
+for (const [id, shape, size, shell, extra] of ALT) WEAPON[id] = w(shape, TONE[id], size, shell, shape, extra);
 // Formes du W060, une par jour, dans l'ordre et sous les noms de la simulation.
 const FORM = {
   Essaim: w('balle', [3, 2.9, 3.2], 1.2, 'casing', 'omega', { omega: true }), Arc: w('arc', [1.8, 2.5, 3.8], 1.2, 'cell', 'omega', { omega: true }), Obus: w('obus', [3.2, 3, 3.1], 1.7, 'casing', 'omega', { omega: true }), Prisme: w('faisceau', [2.3, 2.7, 3.4], 0.8, null, 'omega', { beam: 'omega' }),
