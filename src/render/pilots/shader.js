@@ -86,7 +86,7 @@ vec2 pattern(int k,vec3 o,vec2 u){ // x : motif, y : relief clair
   if(k==31){vec2 q=u*vec2(46.,46.),i=floor(q),f=fract(q)-.5;float h=h21(i),r=length(f-(vec2(h21(i+3.),h21(i+7.))-.5)*.6),t=.6+.4*sin(uTime*(.7+h)+h*40.);float d=step(.62,h)*smoothstep(.05+.13*fract(h*17.),.02,r)*t;vec2 g=u*17.;vec2 gi=floor(g),gf=fract(g)-.5;float big=step(.70,h21(gi+11.))*max(smoothstep(.022,.0,abs(gf.x)*(1.+abs(gf.y)*0.)+abs(gf.x*gf.y)*6.)*smoothstep(.34,.05,abs(gf.y)),smoothstep(.022,.0,abs(gf.y)+abs(gf.x*gf.y)*6.)*smoothstep(.34,.05,abs(gf.x)));return vec2(max(d,big*(.65+.35*sin(uTime*.9+h21(gi)*20.))),0.);}
   if(k==32){vec2 q=u*vec2(26.,11.);float i=floor(q.x),h=h11(i*1.7),x=abs(fract(q.x)-.5+.16*sign(sin(q.y*3.+h*20.)));float l=smoothstep(.085,.045,x)*step(.45,h),p=smoothstep(.72,1.,fract(q.y*.22+uTime*.16+h*7.));return vec2(l*(.16+.84*p),0.);}
   if(k==33){vec2 q=u*30.,i=floor(q),f=fract(q);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=vec2(float(x),float(y));float d=length(c+vec2(h21(i+c),h21(i+c+19.))-f);if(d<a){b=a;a=d;}else b=min(b,d);}float e=smoothstep(.10,.02,b-a);return vec2(e*.55,.35*(b-a)-.1);}
-  if(k==34){float n=fbm3(o*vec3(16.,12.,16.)-vec3(0.,uTime*.035,0.)),w=abs(n-.5),f=.62+.38*sin(uTime*.8+o.y*7.+o.x*5.);return vec2(smoothstep(.050,.012,w)*f,-.25*smoothstep(.10,.03,w));}
+  if(k==34){float n=fbm3(o*vec3(10.,7.5,10.)-vec3(0.,uTime*.035,0.)),w=abs(n-.5),f=smoothstep(.42,.60,n3(o*5.+3.))*(.62+.30*sin(uTime*.8+o.y*7.+o.x*5.));return vec2(smoothstep(.030,.007,w)*f,-.25*smoothstep(.10,.03,w));}
   return vec2(0.);
 }`;
 
@@ -148,7 +148,7 @@ export function clothMaterial(colors, state) {
           else if(gM==2)ink=.5+.5*sin((s2.x+s2.y)*760.),h+=ink*.00050*VU(120.),ink*=VU(120.);
           else if(gM==3){float a1=n3(vR*175.),a2=n3(vR*330.+5.);h+=a1*.00042*VU(140.)+a2*.00020*VU(260.);ink=.55*smoothstep(.36,.22,a1)*VU(140.);}
           else if(gM==8){float r=abs(sin(s2.x*330.)),v=.5+.5*sin(s2.y*620.+abs(fract(s2.x*105.)-.5)*5.);h+=(r*.0010+v*.0004)*VU(105.);ink=(1.-r)*VU(105.);}
-          else if(gM==9){vec2 g=abs(fract(s2*85.)-.5);ink=smoothstep(.40,.47,max(g.x,g.y))*VU(120.)*.6;h+=ink*.0005;}
+          else if(gM==9){vec2 g=abs(fract(s2*150.)-.5);ink=smoothstep(.34,.48,max(g.x,g.y))*VU(150.)*.42;h+=ink*.00016;}
           else if(gM==15){h+=n3(vR*vec3(120.,34.,120.))*.0050*VU(60.)+n3(vR*vec3(34.,16.,34.))*.007;}
           else if(gM==6)h+=n3(vec3(s2.x*24.,s2.y*3.2,2.))*.0032*far;
           diffuseColor.rgb*=1.-.26*ink*(gM==1||gM==14?0.:1.);
