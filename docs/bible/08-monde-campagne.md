@@ -199,7 +199,7 @@ Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-mode
 | Mur d’enceinte | M005 | Rempart | 16 m | 8 | 220 m | Échelles | Tours pleines, miradors, barbelés |
 | Passerelle du terminal | M006 | Viaduc | 20 m | 8 | 250 m | Monte-charges | Passerelle sur pilotis, tour de contrôle, avion accosté |
 | Pont ferroviaire | M007 | Viaduc | 24 m | 7 | 200 m | Échelles | Pont de bois à chevalets, téléphérique au-dessus de la foule |
-| Mezzanine de la grande gare | M008 | Toit ou galerie | 13 m | 6 | 150 m | Monte-charges | Balcon à balustres, colonnes, tableau des départs |
+| Mezzanine de la grande gare | M008 | Toit ou galerie | 13 m | 7 | 150 m | Monte-charges | Balcon à balustres, colonnes, tableau des départs |
 | Digue du grand collecteur | M009 | Barrage | 13 m | 7 | 160 m | Échelles | Tuyaux et cuves, deux conduites qui se déversent |
 | Passerelle des colonnes | M010 | Viaduc | 21 m | 8 | 200 m | Monte-charges | Passerelle d’acier ouverte, colonnes, torchère allumée |
 | Couronne du réacteur | M011 | Barrage | 22 m | 8 | 200 m | Monte-charges | Couronne de béton, tour de refroidissement, dôme |
