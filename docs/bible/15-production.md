@@ -2,12 +2,13 @@
 
 ## Où en est le jeu
 
-Version 0.80, le 23 décembre 2026. Toute la bible tourne dans le navigateur, entièrement faite par le code. Vérifié par `npm test` (parties, missions et duels de boss simulés jusqu'au bout), par des parties jouées dans Chromium au clavier, au tactile et à la manette simulée, et par des captures. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique, ni écoutée.**
+Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, entièrement faite par le code. Vérifié par `npm test` (parties, missions et duels de boss simulés jusqu'au bout), par des parties jouées dans Chromium au clavier, au tactile et à la manette simulée, et par des captures. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique, ni écoutée.**
 
 | Système | Dans le jeu | Statut |
 |---|---|---|
 | Rail, visée, tir, chaleur, recharge | Complet, zones de dégâts, membres, postures | tested |
-| Arsenal | 60 armes et 4 secrètes, 180 évolutions, armes secondaires, 20 plateformes | tested |
+| Arsenal | 60 armes classiques, 20 armes alternatives et 4 secrètes, 240 évolutions à silhouette propre, armes secondaires, 20 plateformes, supports, drones | tested |
+| Skins et livrées | 340 peintures et livrées, plus 40 skins à relief à gagner. Apparence seule, sans effet en combat | prototype |
 | Bestiaire | 80 infectés, mutations, élites, comportements propres | tested |
 | Boss | 30 boss et Omega, phases, points faibles, arènes | tested |
 | Générateurs | 12 types, placement libre, énergie, réparation | tested |
@@ -15,13 +16,19 @@ Version 0.80, le 23 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Super-armes | 10 super-armes et leurs variantes | tested |
 | Pilotes | 20 kits, compétences, signatures, défenses, duos | tested |
 | Modèles des pilotes | Corps, visages, 80 coiffures, expressions. Faits par le code, sans sculpture ni voix enregistrée | placeholder |
+| Gestes des héroïnes | 28 gestes par héroïne, 60 expressions, lèvres accordées aux paroles, produits par le code | prototype |
 | Tenues | 300 costumes, trois niveaux et version Tactical, à trouver en combat ou au QG | prototype |
-| Lieux | 20 cartes avec pièges, dégradation et météo propre | prototype |
+| Collection Legends | 20 tenues modelées, une par héroïne, toujours couvertes, à gagner. Matières et couleurs encore en reprise | prototype |
+| Créateur d'apparence | Trois modes, 66 réglages, 20 apparences gardées, code court à partager | prototype |
+| Vitrine | Armes alternatives, skins et Legends : aperçu, conditions, filtres, annonces. Cadrage encore en reprise | prototype |
+| Lieux | 20 cartes avec pièges, dégradation, trace des jours, arène par boss et météo propre | prototype |
+| Grand Siège | Version géante et en hauteur des 20 cartes, dans quatre modes : Classic Siege, Endless Survival, Night Siege, Daily Challenge. M009 reste trop dure | prototype |
 | Météo et heure | MET01 à MET10, effets sur les règles, cycle du jour | tested |
-| Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. La coopération est locale seulement (D43) | tested |
-| Elysium | QG visitable, affinité, romances facultatives, mini-jeux, photo | prototype |
-| Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie | tested |
-| Audio | Armes, horde, boss, météo, musique en couches, toutes synthétisées. Jamais écouté par une personne | prototype |
+| Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. À deux sur la même machine, ou à distance sans serveur ; le jeu à distance n'a jamais été essayé entre deux vrais appareils | tested |
+| Elysium | QG visitable, 36 salles, 20 appartements, affinité, romances facultatives, mini-jeux, festivals, missions de faction, photo dans 30 décors | prototype |
+| Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie. Un seul fichier de sauvegarde, quatre copies de secours | tested |
+| Audio | Armes, impacts par matière, douilles, horde, boss, météo, musique en couches, vocalises, modes nuit et mono. Tout est synthétisé et mesuré, jamais écouté par une personne. Les sons propres aux 20 armes alternatives restent à faire | prototype |
+| Répliques | 270 par héroïne et par langue, en texte avec un murmure synthétique. Aucune voix enregistrée | prototype |
 | Options et accessibilité | Français et anglais, commandes à redéfinir, trois palettes de couleurs, gore, tenue, mouvement, texte | prototype |
 | Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |
 
@@ -44,7 +51,7 @@ Chaque lot se termine par quelque chose qui tourne dans le navigateur.
 | Lot | Livrable | Terminé quand |
 |---|---|---|
 | L0 Assainir | Règles séparées, tests, vérification automatique | Fait en 0.70 |
-| L1 Preuve visuelle | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Deuxième version en 0.80. Reste à juger par vous et à mesurer sur un vrai PC |
+| L1 Preuve visuelle | Une rue, une minute : Ashley, M60, 30 infectés, crachin | Troisième version en 0.83. Reste à juger par vous et à mesurer sur un vrai PC |
 | L2 Tension | Équilibrage confronté à de vrais joueurs | Taux de victoire à ±15 points de la simulation |
 | L3 Ressenti | Impacts, recul, sons, corps qui tombent | Dix minutes de tir plaisent *sans* objectif |
 | L4 Décisions | Placement libre, 40 cartes, verrou | Deux joueurs font des parties visiblement différentes |
@@ -55,7 +62,7 @@ Chaque lot se termine par quelque chose qui tourne dans le navigateur.
 | L9 Test public | Dix testeurs, corrections | Critère de réussite atteint |
 | LU Unreal | Portage, quand le web aura prouvé le jeu | Une partie rejouée à l'identique dans les deux versions |
 
-En 0.80, le contenu des lots L4 à L8 et des vagues V1 à V4 existe dans une première version jouable. Ce qui manque est leur critère de fin : des joueurs, une vraie carte graphique, des modèles sculptés et des voix. Le chapitre dit donc « existe », pas « terminé ».
+En 0.83, le contenu des lots L4 à L8 et des vagues V1 à V4 existe dans une première version jouable. Ce qui manque est leur critère de fin : des joueurs, une vraie carte graphique, des modèles sculptés et des voix. Le chapitre dit donc « existe », pas « terminé ».
 
 **Porte.** L9 règle l'*ordre*, pas le contenu : la première partie complète doit être excellente avant qu'on en produise vingt. Rien n'est retiré de la 1.0.
 
