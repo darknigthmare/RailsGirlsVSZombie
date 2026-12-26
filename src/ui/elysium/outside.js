@@ -46,9 +46,9 @@ export function makeSky() {
 }
 
 function quadMesh(quads, mat, extra) {
-  const P0 = [], K = [], I = [], Z = D / 2 + extra;
-  for (const [x0, x1, y0, y1, k = 0] of quads) { const a = P0.length / 3; P0.push(x0, y0, Z, x1, y0, Z, x1, y1, Z, x0, y1, Z); K.push(k, k, k, k); I.push(a, a + 1, a + 2, a, a + 2, a + 3); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P0, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 1)); g.setIndex(I);
+  const P0 = [], K = [], E = [], I = [], Z = D / 2 + extra;
+  for (const [x0, x1, y0, y1, k = 0] of quads) { const a = P0.length / 3; P0.push(x0, y0, Z, x1, y0, Z, x1, y1, Z, x0, y1, Z); K.push(k, k, k, k); E.push(0, y1 - y0, 0, y1 - y0, y1 - y0, 0, y1 - y0, 0); I.push(a, a + 1, a + 2, a, a + 2, a + 3); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P0, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 1)); g.setAttribute('aE', new T.Float32BufferAttribute(E, 2)); g.setIndex(I);
   const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; return { mesh, dispose() { g.dispose(); mat.dispose(); } };
 }
 // La terre vue en coupe : strates, pierres, racines, et la lumière des salles qui déborde.
@@ -67,11 +67,25 @@ export function makeRock() {
   add(L, R, -90, top, 0);
   const m = new T.ShaderMaterial({
     side: T.DoubleSide, uniforms: { uTime: SHARED.uTime },
-    vertexShader: 'attribute float aK;varying vec3 vP;varying float vK;void main(){vP=position;vK=aK;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 vP;varying float vK;uniform float uTime;${NOISE}
+    vertexShader: 'attribute float aK;attribute vec2 aE;varying vec3 vP;varying float vK;varying vec2 vE;void main(){vP=position;vK=aK;vE=aE;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec3 vP;varying float vK;varying vec2 vE;uniform float uTime;${NOISE}
     float hgt(vec2 p){float s=fbm2(vec2(p.x*.22,p.y*.9+fbm2(p*.16)*3.)),st=n2(p*1.25+4.);return s+smoothstep(.74,.95,st)*.32;}
+    float coul(vec2 p){float v=abs(fract(p.x/2.4)-.5)*2.4,b=abs(fract(p.y*3.3)-.5);return fbm2(p*5.)*.020+n2(p*31.)*.004+n2(vec2(p.x*1.3,p.y*24.))*.006-.022*smoothstep(.03,.0,v)-.006*smoothstep(.06,.0,b)-.010*smoothstep(.86,.93,n2(p*13.7));}
     void main(){vec2 p=vP.xy;float d=max(abs(p.x)-23.,0.),dep=clamp(-p.y/38.,0.,1.);vec3 c;
-      if(vK>.5){float g=n2(p*vec2(9.,11.));c=vec3(.17,.15,.14)*(.75+.5*g);float seam=smoothstep(.02,.0,abs(fract(p.x*.5)-.5));c*=(1.-.35*seam)*(.42+.6*fbm2(p*.7));if(vK>1.5)c*=.75;}
+      if(vK>.5){float px=length(fwidth(p)),h=coul(p),e=max(.012,px);vec3 n=normalize(vec3(h-coul(p+vec2(e,0.)),h-coul(p+vec2(0.,e)),e*1.5));
+        c=vec3(.046,.043,.045)*(.62+.42*fbm2(p*1.7)+.22*n2(p*.31));c*=.86+.24*h21(floor(vec2(p.x/2.4,vK*3.+floor(p.y/4.5))));
+        vec2 hole=vec2(abs(fract(p.x/2.4)-.5)*2.4,min(vE.x,vE.y)-.22);c*=1.-.6*smoothstep(.032+px,.018,length(hole-vec2(.75,0.)));
+        c*=1.-.45*smoothstep(.62,.95,n2(vec2(p.x*2.3,p.y*.12)))*exp(-vE.y*.8);c=mix(c,vec3(.085,.036,.018),.5*smoothstep(.80,.95,n2(vec2(p.x*1.1+7.,p.y*.08)))*exp(-vE.y*1.1));
+        c=mix(c,vec3(.022,.036,.020),.6*smoothstep(.50,.78,fbm2(p*vec2(1.1,2.3)+9.))*exp(-vE.x*2.2));
+        float li=.35+1.05*max(dot(n,normalize(vec3(-.35,.62,.70))),0.);vec3 warm=vec3(1.,.72,.42);c*=li;
+        // Conduites posées en façade : cuivre et tôle verte, colliers, ombre portée, voyants.
+        if(vK>1.5&&vE.x+vE.y>.9){float mid=(vE.y-vE.x)*.5;for(int i=0;i<2;i++){float f=float(i),r=.085-.03*f,y=(mid-.13+.27*f)/r;c*=1.-.55*smoothstep(1.9,.7,abs(y-.75));
+          if(abs(y)<1.){float z=sqrt(1.-y*y),col=smoothstep(.055+px,.05,abs(fract(p.x/2.3+f*.4)-.5)*2.3);vec3 t=mix(vec3(.17,.075,.036),vec3(.032,.070,.058),f)*(.7+.6*n2(p*vec2(2.,9.)));t=mix(t,vec3(.085,.083,.08),col);
+            float sp=pow(max(-y*.62+z*.70,0.),26.);t*=.16+1.1*max(-y*.62+z*.62,0.);t+=sp*vec3(.75,.62,.48)*(.5+.5*n2(p*vec2(3.,1.)));c=mix(t,c,smoothstep(1.-px/r,1.,abs(y)));}}
+          vec2 q=vec2((fract(p.x/9.2+.21)-.5)*9.2,mid+.02);float d2=max(abs(q.x)-.20,abs(q.y)-.17);c=mix(vec3(.050,.058,.062)*(.8+.5*smoothstep(-.06,0.,d2)),c,smoothstep(0.,px+.004,d2));float id=floor(p.x/9.2+.21);
+          float led=smoothstep(.022+px,.012,length(q-vec2(-.1,.08))),on=step(.35,fract(uTime*.35+h11(id)*7.));c+=led*mix(vec3(.05,.9,.35),vec3(1.,.55,.08),step(.6,h11(id+3.)))*(.35+1.1*on);}
+        // Les salles éclairent le chant de la dalle.
+        c+=c*warm*(1.5*exp(-vE.x*5.)+2.1*exp(-vE.y*4.));c*=smoothstep(0.,.05,vE.x)*.35+.65;}
       else{float s=hgt(p),hx=hgt(p+vec2(.06,0.)),hy=hgt(p+vec2(0.,.06));vec3 n=normalize(vec3(s-hx,s-hy,.17)),l=normalize(vec3(-sign(p.x),.35,.75));float li=max(dot(n,l),0.);
         vec3 base=mix(vec3(.17,.115,.080),vec3(.085,.080,.10),dep);float band=n2(vec2(p.x*.05,p.y*.55));base=mix(base,base*vec3(1.5,1.1,.75),smoothstep(.55,.75,band));c=base*(.25+1.1*s)*(.35+li*1.1);
         float root=smoothstep(.035,.0,abs(n2(vec2(p.x*.9+n2(p*.8)*1.5,p.y*.22))-.5))*smoothstep(-7.,-.2,p.y);c=mix(c,vec3(.16,.10,.06)*(.5+li),root*.8);
