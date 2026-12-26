@@ -12,13 +12,13 @@ import { clothMaterial, clothLine, faceMaterial, hairMaterial, plainLine } from 
 import { HAIR } from './pilots/hair.js';
 import { POSES } from './pilots/poses.js';
 import { arch } from './pilots/pieces.js';
-import { COSTUMES, OUTFITS, LEVELS, palette, resolve } from './pilots/outfit.js';
+import { COSTUMES, LEGENDS, OUTFITS, LEVELS, palette, resolve } from './pilots/outfit.js';
 import { buildProp, stool } from './pilots/props.js';
 import { STYLE, GUARDS, actFor, mechanicOf, poseAt, stance } from './pilots/acts.js';
 import { formOf, lookKey } from './pilots/creator.js';
 import { Speech } from './pilots/speech.js';
 
-export { COSTUMES, OUTFITS, LEVELS, HAIR, EXPRESSIONS, MIMICS, POSES, HEROES as LOOKS };
+export { COSTUMES, LEGENDS, OUTFITS, LEVELS, HAIR, EXPRESSIONS, MIMICS, POSES, HEROES as LOOKS };
 const vec = (...a) => new T.Vector4(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
 const BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
 
