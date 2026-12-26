@@ -25,7 +25,7 @@ export function resolve(level, graphics) {
     cascades: g.shadows ? shade.cascades : 0, map: shade.map, pcf: shade.pcf, block: shade.block, locals: g.shadows && g.localShadows ? shade.locals : 0, contact: mrt && g.contact && g.shadows ? shade.contact : 0,
     ssgi: mrt && g.ssgi ? light.ssgi : null, ssr: mrt && g.ssr ? shine.ssr : 0, env: g.reflections ? shine.env : 0, volume: mrt && g.volumes ? fog.volume : null, march: fog.march,
     godrays: g.rays && (!menu || tier('volumes') > 0 || !n) ? l.godrays : 0, bloom: g.bloom ? l.bloom : 0, motionBlur: g.motionBlur ? l.motionBlur : 0, exposure: g.exposure && l.exposure, dof: !!g.dof, grain: num(g.grain), vignette: num(g.vignette), sharpen: num(g.sharpen), bloomPower: num(g.bloomPower),
-    look: l.look.map((v, i) => v * num([g.relief, g.ao, g.rim, g.skin][i])), caustics: l.caustics * num(g.caustics), blobs: l.blobs * num(g.blobs), glow: [num(g.glow), num(g.wash)], tone: g.tone === 'aces' ? 'aces' : 'agx'
+    look: l.look.map((v, i) => v * num([g.relief, g.ao, g.rim, g.skin][i])), caustics: l.caustics * num(g.caustics), blobs: l.blobs * num(g.blobs), glow: [1.7 * num(g.glow), num(g.wash)], tone: g.tone === 'aces' ? 'aces' : 'agx'
   };
 }
 

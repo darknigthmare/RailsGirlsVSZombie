@@ -124,14 +124,14 @@ export function pbr(opts = {}, detail = {}) {
         float upN=clamp(wn.y,0.,1.);gOut=1.-shelter(vW);gShade=mix(1.,cloudShade(vW),step(.01,uCloud));
         ${meso ? `// Ce que l'œil voit à quinze mètres : ondulation de la pose, auréoles et coulures qui descendent des appuis. Le grain fin, lui, ne se lit que de près.
         {float side=1.-smoothstep(.35,.7,abs(wn.y)),m0=n3(vW*vec3(1.05,.8,1.05)),m1=n3(vW*2.6+4.);float raw=smoothstep(.3,.75,roughness);gMeso=(m0*.62+m1*.38-.5)*mix(.45,1.,side)*raw;float along=abs(wn.x)>abs(wn.z)?vW.z:vW.x,run=n2(vec2(along*2.3,vW.y*.16+7.))*.6+n2(vec2(along*6.1,vW.y*.22))*.4;
-        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.75*uP.z*2.2-.34*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
+        float stain=smoothstep(.5,.78,run+(m0-.5)*.25)*side*mix(.35,1.,raw);diffuseColor.rgb*=1.+uLook.x*(gMeso*.75*uP.z*2.2-.42*stain*uP.w*2.);gDetail-=stain*.12;}` : ''}
         gWet=mix(min(uWet,.14),uWet,gOut)*uP2.x*(.45+.55*upN);
         ${color}
         ${fine && !matter ? MICRO : ''}
         ${crack ? `if(uDamage>.01){float ck=abs(fbm3(vW*.62+fbm3(vW*1.7)*.8)-.47),zone=smoothstep(.82-uDamage*.5,.9-uDamage*.42,n3(vW*.33+5.));float line=smoothstep(.02,.004,ck)*zone*uP2.z;float chip=smoothstep(.97-uDamage*.3,1.-uDamage*.28,n3(vW*1.15+2.)*.7+n3(vW*4.7)*.3)*uP2.z;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.15)*(.5+b),chip);diffuseColor.rgb*=1.-.85*line;gDetail-=line*1.6+chip*1.2;diffuseColor.rgb*=1.-.45*uDamage*smoothstep(.45,.8,fbm3(vW*.21+11.))*uP2.z;}` : ''}
         ${stamps ? `{float dr=gMicro,dm=0.,dw=gWet;${matter ? 'stamps(vW,wn,diffuseColor.rgb,gRough,gMetal,dw);' : 'float r0=.5,r1=.5;stamps(vW,wn,diffuseColor.rgb,r1,dm,dw);gMicro+=(r1-r0)*1.1;gEdge=max(gEdge,dm);'}}` : ''}
-        ${fine && world ? `{float ft=vW.y-uP2.w;gOcc*=mix(1.,.52+.48*smoothstep(-.02,.55,ft),(1.-smoothstep(.2,.6,abs(wn.y)))*step(-.05,ft));}` : ''}
+        ${fine && world ? `{float ft=vW.y-uP2.w;gOcc*=mix(1.,.5+.5*smoothstep(-.02,1.1,ft),(1.-smoothstep(.2,.6,abs(wn.y)))*step(-.05,ft));}` : ''}
         ${rain ? `{float run=smoothstep(.08,.6,max(uRain,uWet*.7-.25))*gOut*uP2.x*(1.-smoothstep(16.,34.,distance(cameraPosition,vW)));if(run>.01){int i=axis(wn);vec2 uv=axUv(vW,i,-1.)*3.1,ux=axUv(dFdx(vW),i,-1.)*3.1,uy=axUv(dFdy(vW),i,-1.)*3.1;float side=1.-smoothstep(.3,.75,upN);vec4 h=textureGrad(tHgt,vec3(uv,LDROPS),ux,uy);float rv=textureGrad(tMsk,vec3(uv+vec2(0.,uTime*.11),LDROPS),ux,uy).z*side;
           float dp=h.z*(1.-.6*side)*(1.-smoothstep(4.,12.,distance(cameraPosition,vW)));vec2 g=(h.xy*2.-1.)*60.*.0011*run;gD=gD*(1.-.5*run*step(.05,h.z))+vec2(dot(g,ux),dot(g,uy));gWet=max(gWet,run*max(rv,.3*smoothstep(.03,.12,dp)));}
           float mud=smoothstep(.62,.0,vW.y-uP2.w)*(1.-upN)*smoothstep(.1,.7,uWet)*gOut;mud*=smoothstep(.35,.7,n3(vW*vec3(9.,6.,9.))+mud*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.042,.03),mud*.55*uP2.x);}` : ''}
@@ -155,6 +155,8 @@ export function pbr(opts = {}, detail = {}) {
         ${matter ? '' : 'normal=bumpN(normal,-vViewPosition,gDetail*uP.y/(1.+vViewPosition.z*.07));'}
         ${meso ? 'normal=bumpN(normal,-vViewPosition,gMeso*.13*uLook.x*(1.-gCov)*(1.-smoothstep(40.,75.,vViewPosition.z)));' : ''}
         ${fine || rain ? 'normal=tiltN(normal,-vViewPosition,gD*uLook.x);' : ''}
+        // Le relief se lit même sans lampe : ce qui regarde le ciel est plus clair, ce qui regarde le sol plus sombre.
+        {float lift=dot(normal-gSmooth,normalize((viewMatrix*vec4(.35,1.,.25,0.)).xyz));diffuseColor.rgb*=clamp(1.+lift*uLook.x*.85,.45,1.7);}
         // Relief plus fin que le pixel (fissure, gravier) : il élargit le reflet au lieu de semer des points brillants colorés.
         {vec3 nx=dFdx(normal),ny=dFdy(normal);roughnessFactor=sqrt(sqrt(pow(roughnessFactor,4.)+min(.3*(dot(nx,nx)+dot(ny,ny)),.3)));}
         ${lobes && matter ? 'if(gL0.y>.01){vec3 pa=dFdx(-vViewPosition),pb=dFdy(-vViewPosition);gTan=pb*gUx.x-pa*gUy.x;gTan=normalize(gTan-gSmooth*dot(gTan,gSmooth)+vec3(1e-5));}' : ''}${lobes ? 'gSmooth=normalize(mix(gSmooth,normal,.22));gL0*=1.-gCov;' : ''}`)
