@@ -111,6 +111,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D127 | Expressions | 24 en jeu, 60 au studio, sans liste | 24 expressions de jeu, plus 36 nuances réservées au studio | Les nuances ne se lisent pas de loin | À confirmer |
 | D128 | Tenue à la tourelle | Bras tendus, jambes droites | Elle fléchit et s'appuie, coudes pliés ; la tête précède le canon de 0,1 s | Le poids de l'arme se voit, les mains restent sur les poignées | À confirmer |
 | D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. L'écran les montre par niveaux : simple, détaillé, expert. Une recrue remplace une héroïne à l'image seulement. La peau garde une carnation humaine | Chaque curseur retenu change quelque chose de visible | À confirmer |
+| D145 | Tenues spéciales des héroïnes | 300 costumes, aucun au-delà | Collection « Legends », C301 à C320, une par héroïne, comptée à part des 300 | Le registre reste stable ; ces tenues récompensent un exploit | À confirmer |
+| D146 | Niveau des tenues Legends | Quatre niveaux par tenue | Une seule version, couverte, identique à tous les niveaux | Le spectacle vient de la silhouette et de la lumière, pas de la peau | À confirmer |
+| D147 | Matières animées | Aucune étoffe ne bouge seule | Six motifs lents réservés aux Legends : veines, constellation, courant, givre, brasier, nacre | Distinctifs sans gêner la lecture du combat ni les joueurs photosensibles | À confirmer |
+| D148 | Rendu des pilotes | Aplats, un reflet par matière | Diffusion sous la peau, liseré de Fresnel, cheveux anisotropes, relief d'étoffe et de couture, métal qui reflète l'horizon | Visible dès la qualité Basse, sans appel de dessin de plus | À confirmer |
+| D149 | Carrure et menton | Épaules rondes, menton en retrait | Deltoïde plus fin, biceps et avant-bras dessinés, menton avancé et arrondi pour toutes | Bras en tube et menton pointu de trois quarts | À confirmer |
 
 ## Ce que cette édition a inventé
 

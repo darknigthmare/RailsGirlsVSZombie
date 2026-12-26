@@ -33,7 +33,7 @@ const LEG = curve([
   [0.76, 0.084, -0.001, 0.0825, 0.081, 0.082], [0.82, 0.0845, -0.004, 0.0825, 0.082, 0.086], [0.87, 0.084, -0.006, 0.074, 0.074, 0.08], [0.92, 0.08, -0.008, 0.056, 0.055, 0.06], [0.97, 0.08, -0.008, 0.03, 0.03, 0.03]]);
 export const legAxis = y => [LEG(y, 0), LEG(y, 1)];
 // Bras : rayon dans le plan, avant, arrière, en fonction de la distance à l'épaule.
-const ARM = curve([[-0.05, 0.02, 0.02, 0.02], [-0.02, 0.041, 0.041, 0.042], [0.015, 0.0465, 0.046, 0.0475], [0.05, 0.0445, 0.0435, 0.046], [0.1, 0.0385, 0.0395, 0.0415], [0.17, 0.035, 0.0375, 0.0375], [0.23, 0.0325, 0.034, 0.0345], [0.275, 0.0325, 0.032, 0.034], [0.315, 0.0345, 0.034, 0.0355], [0.36, 0.0325, 0.0345, 0.0345], [0.43, 0.026, 0.029, 0.029], [0.49, 0.0195, 0.0245, 0.0245], [0.525, 0.0175, 0.0245, 0.0245], [0.57, 0.017, 0.025, 0.025]]);
+const ARM = curve([[-0.05, 0.02, 0.02, 0.02], [-0.02, 0.037, 0.039, 0.039], [0.015, 0.0425, 0.0435, 0.0445], [0.05, 0.0425, 0.0415, 0.0435], [0.09, 0.0375, 0.0385, 0.0405], [0.14, 0.0375, 0.0415, 0.040], [0.2, 0.0332, 0.036, 0.0352], [0.25, 0.0298, 0.0305, 0.0322], [0.278, 0.0312, 0.0305, 0.034], [0.325, 0.0362, 0.035, 0.0355], [0.37, 0.0328, 0.0345, 0.0338], [0.43, 0.0252, 0.0285, 0.028], [0.49, 0.0195, 0.0245, 0.0245], [0.525, 0.0175, 0.0245, 0.0245], [0.57, 0.017, 0.025, 0.025]]);
 const TILT = 0.72, SA = Math.sin(TILT), CA = Math.cos(TILT);
 export const SHOULDER = [0.152, 1.366, -0.016], ARMDIR = [SA, -CA, 0], ARMUP = [CA, SA, 0], UPPER = 0.272, FORE = 0.25, WRIST = UPPER + FORE;
 export const armPoint = (u, up = 0, z = 0, side = 1) => [side * (SHOULDER[0] + SA * u + CA * up), SHOULDER[1] - CA * u + SA * up, SHOULDER[2] + z];
@@ -51,7 +51,7 @@ function torso(x, y, z) {
   }
   if (y < 1.02 && z < 0.03) d = smin(d, ball(x - 0.07, y - 0.876, z + 0.052, 0.074, 0.084, 0.07), 0.035);
   if (y > 1.3) {
-    d = smin(d, cone(x, y, z, [0.014, 1.428, -0.03], [0.125, 1.384, -0.022], 0.018, 0.0245), 0.034);
+    d = smin(d, cone(x, y, z, [0.014, 1.428, -0.03], [0.125, 1.384, -0.022], 0.0185, 0.0245), 0.052);
     if (z > -0.03) { d = smin(d, cone(x, y, z, [0.02, 1.386, 0.022], [0.135, 1.396, 0.004], 0.0075, 0.0065), 0.014); d += 0.0045 * gauss((x - 0.055) / 0.035) * gauss((y - 1.408) / 0.012) * smooth(-0.03, 0.01, z); d += 0.005 * gauss(x / 0.011) * gauss((y - 1.395) / 0.016) * smooth(0, 0.02, z); }
   }
   // Modelés fins : ligne du ventre, nombril, sillon du dos, omoplates, clavicules.
@@ -65,7 +65,8 @@ function leg(x, y, z) {
   if (y > 0.1 && y < 0.44 && dz > 0) d -= 0.0018 * gauss(dx / 0.012);
   return y > 0.93 ? Math.max(d, y - 0.96) : d;
 }
-function arm(x, y, z) { const [u, v, w] = armCoord(x, y, z); let d = oval(v, w, ARM(u, 0), w > 0 ? ARM(u, 1) : ARM(u, 2)); if (u < 0) d = Math.max(d, -u - 0.036); return u > 0.245 && u < 0.3 && v > 0 ? d - 0.002 * gauss(w / 0.012) * gauss((u - 0.276) / 0.014) : d; }
+// Bras asymétrique : biceps vers l'intérieur, long supinateur vers l'extérieur sous le coude. C'est ce décalage qui évite l'effet de tube.
+function arm(x, y, z) { let [u, v, w] = armCoord(x, y, z); v += 0.0036 * gauss((u - 0.15) / 0.06) - 0.0052 * gauss((u - 0.33) / 0.055); w -= 0.0035 * gauss((u - 0.15) / 0.06) - 0.003 * gauss((u - 0.31) / 0.05); let d = oval(v, w, ARM(u, 0), w > 0 ? ARM(u, 1) : ARM(u, 2)); if (u < 0) d = Math.max(d, -u - 0.036); return u > 0.245 && u < 0.3 && v > 0 ? d - 0.002 * gauss(w / 0.012) * gauss((u - 0.276) / 0.014) : d; }
 const part = { t: 0, l: 0, a: 0 };
 function body(x, y, z) {
   x = Math.abs(x); let d = 1; part.t = part.l = part.a = 1;
