@@ -33,6 +33,8 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Tactile, manette | Tactile et manette simulés seulement, jamais essayés sur un vrai appareil | prototype |
 | Équipement au combat | Modules, charges d'esquive, arme rangée, réserve du GEN10, boutons tactiles selon l'équipement. Décisions D188 à D192 à confirmer | prototype |
 | Usure de la tenue | Cinq états, de la poussière à la plaque fendue, sans jamais découvrir la peau | prototype |
+| Apparence à deux | Tenue, coiffure et skins de l'autre joueuse, transmis et vérifiés ; chacune garde son niveau de tenue | prototype |
+| Centre de l'écran | Viseur toujours libre, alertes et textes sans recouvrement, mesurés dans 60 cas | tested |
 | Boss à deux | Une cible de plus par équipière ; essayé seulement par des robots | prototype |
 
 ### Équilibre des héroïnes

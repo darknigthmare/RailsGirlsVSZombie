@@ -20,7 +20,7 @@ export default {
   U164: { needs: s => daily(s), on: { income: (s, c, r) => { c.credits += 30 * r; } } },
   U165: { needs: s => !!s.mode.bossDead, stats: { bossReward: 0.5 }, on: { bossKill: (s, c, r) => gain(s, 250 * r, 'boss') } },
   U166: { on: { kill: (s, c, r) => { if (s.combo >= 50 && once(s, 'U166')) gain(s, 60 * r, 'combo'); } } },
-  U167: { needs: s => seen(s, 'chest') || seen(s, 'elite') || s.rank('U172') > 0 || s.rules.events, on: { step: s => { for (const p of [...s.props]) if (/chest|cache|crate|supply|loot/.test(p.kind ?? '') && !p.keep) { p.seenAt ??= s.time; if (s.time - p.seenAt > 1) s.hitProp(p, 1e6); } } } },
+  U167: { needs: s => seen(s, 'chest') || seen(s, 'elite') || s.rank('U172') > 0 || s.rules.events && !s.rules.calendar, on: { step: s => { for (const p of [...s.props]) if (/chest|cache|crate|supply|loot/.test(p.kind ?? '') && !p.keep) { p.seenAt ??= s.time; if (s.time - p.seenAt > 1) s.hitProp(p, 1e6); } } } },
   U168: { needs: s => daily(s), on: { income: (s, c) => { if (s.credits < 100) c.credits += 150; } } },
   U169: {},
   U170: { needs: s => rewarded(s), stats: { craft: -0.1 } },
@@ -31,7 +31,7 @@ export default {
   } } },
   U173: { needs: s => daily(s), on: { income: (s, c) => { c.credits += Math.min(150, Math.floor(s.credits * 0.08)); } } },
   U174: { on: { cardTaken: (s, c) => { if (c.id === 'U174') s.prestige = 3; } } },
-  U175: { needs: s => seen(s, 'elite') || s.rules.events, on: { kill: (s, c) => { if (!elite(c.foe) || s.lootRandom() >= 0.1) return; gain(s, 500, 'jackpot'); if (s.fusions?.includes('F08')) s.bonusCards = (s.bonusCards ?? 0) + 1; } } }
+  U175: { needs: s => seen(s, 'elite') || s.rules.events && !s.rules.calendar, on: { kill: (s, c) => { if (!elite(c.foe) || s.lootRandom() >= 0.1) return; gain(s, 500, 'jackpot'); if (s.fusions?.includes('F08')) s.bonusCards = (s.bonusCards ?? 0) + 1; } } }
 };
 // Le prix repart de 50 après les renouvellements gratuits.
 function free(done, offered) { if (done < offered) return -1; const price = n => Math.min(data.reroll.cap, data.reroll.base + data.reroll.step * n); return price(done - offered) / price(done) - 1; }

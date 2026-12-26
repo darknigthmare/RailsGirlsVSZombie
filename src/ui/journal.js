@@ -3,7 +3,9 @@
 // Une tranche finie est compressée (pack.js) et s'écrit « ~ » puis du base64 ; sans « ~ », c'est une tranche d'avant, telle quelle. Les deux se relisent.
 import { Packer, squeeze, expand } from './pack.js';
 const BITS = ['fire', 'precise', 'reload', 'skill', 'ultimate', 'defend', 'guard', 'super', 'duo', 'swap', 'dash', 'brake'], UP = 1 << 12, DOWN = 1 << 13, AIM = 1 << 14, TWO = 1 << 15, EDGE = 0b0111_1011_1100;
-export const VERSION = 2, LIMIT = 4_000_000;
+export const VERSION = 3, READS = [2, 3], LIMIT = 4_000_000; // 2 : parties d'avant les événements des jours 5 et 8 en Classic Siege
+// Une partie enregistrée sous d'anciennes règles garde les siennes jusqu'à sa fin (D194).
+const dated = d => (d.v === 2 ? { ...d.config, calendar: false } : d.config);
 const short = v => Math.max(-32768, Math.min(32767, Math.round(v)));
 export function encode(view, at, i) {
   let flags = 0; BITS.forEach((k, n) => { if (i[k]) flags |= 1 << n; }); if (i.climb > 0) flags |= UP; if (i.climb < 0) flags |= DOWN; if (i.aim) flags |= AIM;
@@ -52,7 +54,7 @@ const clock = () => globalThis.performance?.now() ?? 0;
 // Rejoue un journal ; progress(part du temps de jeu déjà rejoué, { day, days }) laisse l'écran respirer dix fois par seconde. Lève une erreur claire si l'état obtenu diffère.
 // resolve(partie, valeur) redonne l'objet derrière un identifiant noté.
 export async function replay(text, create, dt, progress = () => {}, resolve = (g, v) => v, commands = {}) {
-  const d = JSON.parse(text); if (d.v !== VERSION) throw new Error('version'); const game = create(d.config), journal = new Journal(d.config), total = Math.max(1, d.parts.reduce((n, p) => n + (Array.isArray(p) ? 0 : stepsOf(p)), 0)); let done = 0, last = -Infinity;
+  const d = JSON.parse(text); if (!READS.includes(d.v)) throw new Error('version'); d.config = dated(d); const game = create(d.config), journal = new Journal(d.config), total = Math.max(1, d.parts.reduce((n, p) => n + (Array.isArray(p) ? 0 : stepsOf(p)), 0)); let done = 0, last = -Infinity;
   for (const part of d.parts) {
     if (Array.isArray(part)) { const [name, ...args] = part; const run = commands[name] ?? (typeof game[name] === 'function' ? (g, ...a) => g[name](...a) : null); if (!run) throw new Error('version'); run(game, ...args.map(v => resolve(game, v))); journal.act(name, ...args); }
     else {

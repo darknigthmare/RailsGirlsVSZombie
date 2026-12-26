@@ -11,10 +11,15 @@ const ramp = (s, w, shot) => (w.ramp && src(shot) === 'main' ? 1 + Math.min(w.ra
 
 // Assaut contre un boss (D69) : l'arène tient le boss entre 15 et 30 m. Une arme courte y porte jusqu'au bout, à 85 % de sa force au-delà de sa portée ; les plombs y gardent au moins 90 % et une gerbe plus serrée ; une explosion y pèse un quart de plus, faute de foule.
 const ARENA = 30, LONG = 0.85, GRAPE = 0.9, CHOKE = 0.55, LONE = 1.25;
+// Siège contre la horde (D144) : un Cracheur vise les générateurs du fond depuis 23,5 m. Une arme courte y porte aussi, à la moitié de sa force au-delà de sa portée, et n'y repousse rien. Le Grand Siège a ses propres portées ; une secondaire garde la sienne.
+// Même règle pour les plombs : gerbe resserrée, et au moins 80 % de leur force au loin.
+const FIELD = 25, TAIL = 0.5, SHOT = 0.8, TIGHT = 0.55;
+export const carry = (s, range) => (s.phase === 'combat' && !s.grand && range < FIELD ? FIELD : range);
+export const fade = (s, range, l) => (s.phase === 'combat' && l > range ? TAIL : 1);
 // Effets d'une arme sur la cible touchée, lus dans sa fiche. Appelé par le crochet 'hit' pour tout tir qui porte son arme.
 export function contact(s, c) {
   const w = c.weapon, f = c.foe; if (!w || (f.immune?.includes(w.element) && !(s.sum('ignoreResist', { foe: f, element: w.element }) > 0))) return;
-  if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
+  if (w.falloff && !c.area) c.value *= Math.max(s.phase === 'boss' ? GRAPE : s.phase === 'combat' && !s.grand && c.source === 'main' ? Math.max(SHOT, w.falloff[2]) : w.falloff[2], Math.min(1, 1 - (c.distance - w.falloff[0]) / (w.falloff[1] - w.falloff[0]) * (1 - w.falloff[2])));
   if (s.phase === 'boss' && w.radius && w.area && c.area && (f.boss || f.annexe)) c.value *= LONE;
   if (w.duel && s.phase === 'boss' && (f.boss || f.annexe || (w.duel > 1 && f.minion))) c.value *= w.duel;
   if (w.shieldBreak && f.shield > 0) f.shield = Math.max(0.01, f.shield - c.value * w.shieldBreak);
@@ -75,14 +80,14 @@ export function lob(s, aim, w, shot, more = {}) {
 // --- Formes continues ---------------------------------------------------------------------------
 // Tous les corps dans un cône partant de la plateforme.
 export function cone(s, aim, w, shot, { angle = w.angle, reach = w.range, k = 1, aside = 0, props = true } = {}) {
-  const own = reach; if (s.phase === 'boss') reach = Math.max(reach, ARENA);
+  const own = reach; if (s.phase === 'boss') reach = Math.max(reach, ARENA); else if (own === w.range && src(shot) === 'main') reach = carry(s, own);
   const from = muzzle(s, shot), to = aimPoint(s, aim, reach), d = turn(towards(from, to), aside), flat = Math.hypot(d.x, d.z) || 1, power = k * (w.share ?? 1) * ramp(s, w, shot), aimed = (w.kind === 'cone' || w.seeks) && !aside && src(shot) === 'main' ? shown(s, aim) : null; let count = 0;
   for (const f of [...s.foes]) {
     if (f.hp <= 0 || f.untouchable) continue; const dx = f.x - from.x, dz = f.z - from.z, l = Math.hypot(dx, dz); if (l > reach + f.r) continue;
     const cos = (dx * d.x + dz * d.z) / (l * flat || 1), open = angle + Math.atan2(f.r, l); if (cos < Math.cos(open)) continue; const y = from.y + d.y / flat * l;
       if (y > (f.y ?? 0) + f.h + 1.4 || y < (f.y ?? 0) - 1.8) continue;
-    const h = aimed?.foe === f ? aimed : null; count++; s.damage(f, h?.zone ?? 'torso', l < own * 0.75 ? 1 : reach > own ? LONG : 0.65, middle(f), d, l, { ...opt(w, shot, power), area: true, weapon: w, ...(h && { part: h.part }) });
-    if (w.push) s.push(f, d.x / flat * w.push, d.z / flat * w.push);
+    const h = aimed?.foe === f ? aimed : null; count++; s.damage(f, h?.zone ?? 'torso', l < own * 0.75 ? 1 : s.phase === 'boss' ? (reach > own ? LONG : 0.65) : l > own + f.r ? TAIL : 0.65, middle(f), d, l, { ...opt(w, shot, power), area: true, weapon: w, ...(h && { part: h.part }) });
+    if (w.push && l <= own + f.r) s.push(f, d.x / flat * w.push, d.z / flat * w.push);
   }
   if (props) for (const p of [...s.props]) { const l = Math.hypot(p.x - from.x, p.z - from.z); if (l < reach && ((p.x - from.x) * d.x + (p.z - from.z) * d.z) / (l * flat) > Math.cos(angle)) s.hitProp(p,
     w.damage * power); }
@@ -104,6 +109,8 @@ function lock(s, { o, d }, reach, open) {
   let best = null, score = Math.cos(open); for (const f of s.foes) { if (f.hp <= 0 || f.untouchable) continue; const m = middle(f), l = Math.hypot(m.x - o.x, m.y - o.y, m.z - o.z);
     if (l > reach) continue; const cos = ((m.x - o.x) * d.x + (m.y - o.y) * d.y + (m.z - o.z) * d.z) / l + Math.min(0.02, f.r / l * 0.05); if (cos > score) { score = cos; best = f; } } return best;
 }
+// L'arc cherche depuis l'appareil, 4 m derrière le canon : la portée de siège en tient compte.
+const reachOf = (s, w) => { const far = carry(s, w.range); return far > w.range ? far + 4 : w.range; };
 // Trait qui traverse tout. through : ignore aussi le décor.
 export function pierceAll(s, { o, d }, w, shot, { k = 1, most = 12, through = false, keep = 1 } = {}) {
   const struck = [], points = []; let power = 1, end = null, hit = false;
@@ -126,7 +133,7 @@ export const FIRE = {
   // Gerbe de plombs. Chaque plomb est une vraie balle.
   pellets(s, aim, w, shot) {
     const ends = [], seen = s.gun; let hit = false; seen.blastSet = new Set();
-    for (let i = 0; i < w.pellets; i++) { const r = s.hitscan({ o: aim.o, d: s.scatter(aim.d, w.pattern * (s.phase === 'boss' ? CHOKE : 1)) }, w, opt(w, shot, 1 / w.pellets)); hit ||= r.hit; ends.push(r.end); }
+    for (let i = 0; i < w.pellets; i++) { const r = s.hitscan({ o: aim.o, d: s.scatter(aim.d, w.pattern * (s.phase === 'boss' ? CHOKE : s.phase === 'combat' && !s.grand && src(shot) === 'main' ? TIGHT : 1)) }, w, opt(w, shot, 1 / w.pellets)); hit ||= r.hit; ends.push(r.end); }
     const r = { end: ends[0], ends, hit, targets: seen.blastSet.size }; seen.blastSet = null; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s, shot) }); return r;
   },
   shell(s, aim, w, shot) { return send(s, aim, w, shot); },
@@ -170,8 +177,8 @@ export const FIRE = {
     k)); return { ...r, beat: m.beat % 8, strong: k > 1 }; },
   arc(s, aim, w, shot) {
     const seen = shot.target ? null : shown(s, aim), from = muzzle(s, shot); if (seen?.zone === 'prop') { const end = along(aim.o, aim.d, seen.t); s.hitProp(seen.foe, w.damage * (shot.power ?? 1)); return { end, hit: true, arcs: [{ a: from, b: end }] }; }
-    const f = shot.target ?? seen?.foe ?? lock(s, aim, w.range, w.lock); if (!f) { const end = along(from, aim.d, 7); return { end, hit: false, arcs: [{ a: from, b: end }] }; }
-    const arcs = chain(s, from, f, { ...opt(w, shot), jumps: w.jumps, range: w.jump, fall: 0.6, weapon: w, at: seen }); for (const run of w.shot ?? []) run(s, { w, shot, m: mem(s, shot), foe: f });
+    const f = shot.target ?? seen?.foe ?? lock(s, aim, shot.source === 'secondary' ? w.range : reachOf(s, w), w.lock); if (!f) { const end = along(from, aim.d, 7); return { end, hit: false, arcs: [{ a: from, b: end }] }; }
+    const arcs = chain(s, from, f, { ...opt(w, shot, fade(s, w.range, Math.hypot(f.x - from.x, f.z - from.z) - f.r)), jumps: w.jumps, range: w.jump, fall: 0.6, weapon: w, at: seen }); for (const run of w.shot ?? []) run(s, { w, shot, m: mem(s, shot), foe: f });
       return { end: middle(f), hit: true, arcs, ends: arcs.map(a => a.b) };
   },
   // Lance : le premier appel charge, l'effet ARSENAL relâche (releaseLance). Une secondaire tire toujours à pleine charge.
