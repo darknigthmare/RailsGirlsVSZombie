@@ -19,7 +19,7 @@
 | Ciel et nuages | Nuages en volume, ombres au sol, étoiles, lune, éclairs dans la masse, trou de Judgment, cycle du jour | Nuages fins en qualité basse | Volumetric Cloud |
 | Brume | Nappes, rayons, volumes éclairés par les tirs | | Brouillard volumétrique |
 | Eau | Mer, bassins, eau qui monte, flaques, vrais reflets, écume, ondes, sillages, caustiques ; flaques et bassins répondent aux balles, aux corps, aux pas, à l'électricité, au froid, au feu et au sang ; rigoles sous la pluie | Simulation complète de fluide | Water |
-| Matières | Matières gravées par le code : usure, saleté, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
+| Matières | Matières gravées par le code : usure, enduit tombé, coulures, relief des sols, humidité, neige, intérieurs derrière les vitres | Textures sculptées à la main | Nanite |
 | Personnages | Peau, cheveux et tissus réalistes ou stylisés, visages animés, vêtements au vent | Modèles sculptés | Groom, Chaos Cloth |
 | Effets | Tirs, éléments, 28 réactions, super-armes, gore réglable, destruction par étapes ; souffle visible dans la pluie, poussière de dix secondes, lampes qui éclatent, traces dans la neige, haleine, racines Genesis | Destruction libre | Niagara, Chaos |
 | Image finale | HDR, reconstruction temporelle, flou réglable, étalonnage | | TSR |

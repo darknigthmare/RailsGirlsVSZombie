@@ -111,6 +111,8 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D127 | Expressions | 24 en jeu, 60 au studio, sans liste | 24 expressions de jeu, plus 36 nuances réservées au studio | Les nuances ne se lisent pas de loin | À confirmer |
 | D128 | Tenue à la tourelle | Bras tendus, jambes droites | Elle fléchit et s'appuie, coudes pliés ; la tête précède le canon de 0,1 s | Le poids de l'arme se voit, les mains restent sur les poignées | À confirmer |
 | D129 | Créateur | 173 paramètres | 56 curseurs et 10 couleurs, bornés sur des traits adultes. Le moteur existe, l'écran reste à faire | Chaque curseur retenu change quelque chose de visible | À confirmer |
+| D150 | Vieillissement des décors | Chaque carte vieillit ses murs à sa façon | Un vieillissement commun aux vingt cartes : enduit tombé par plaques, coulures sous les arêtes, pied humide, poussière sur les dessus, rouille sur la tôle. Neige, glace, sable et verre en sont exclus | Un même monde s'abîme partout de la même manière, et une surface neuve se voit tout de suite | À confirmer |
+| D151 | Relief des sols et du béton | Couleur et flaques | En qualité moyenne et au-dessus, chaque sol porte un relief choisi pour son lieu ; la qualité basse garde un sol lisse et propre. Gravats en blocs de dalle, murs en T et bordures de chantier remplacent les boîtes. Aucun obstacle ne change de place ni de gabarit de tir | La lumière rasante fait le travail, sans objet de plus | À confirmer |
 
 ## Ce que cette édition a inventé
 
