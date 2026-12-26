@@ -10,6 +10,7 @@ import { MODE002 } from './campaign.js';
 import { MODE011 } from './coop.js';
 import { finishRun } from './score.js';
 import { stepLights } from '../weather.js';
+import { wantsGrand } from '../grand/rules.js';
 
 export { scoreRun, rankOf, REASONS } from './score.js';
 export { chapterInfo, chapterMinutes } from './campaign.js';
@@ -29,4 +30,4 @@ const build = m => {
 };
 export const MODES = Object.fromEntries(Object.values(bible.modes).map(m => [m.id, build(m)]));
 // Configuration complète d'une partie (carte, pilote, arme imposées par le mode), à passer à l'interface avant de charger le décor.
-export function prepareConfig(config = {}) { const c = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', ...config }; MODES[c.mode]?.prepare?.(c, config); return c; }
+export function prepareConfig(config = {}) { const c = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', ...config }; MODES[c.mode]?.prepare?.(c, config); if (c.scale && !wantsGrand(c)) delete c.scale; return c; }

@@ -53,14 +53,14 @@ export function setupSecondaries(s, list = []) {
   const budget = energyBudget({ platform: s.platform, support: s.config.support, secondaries: list }, { secondaryEnergy: s.sum('secondaryEnergy') });
   s.wanted = list; s.energyBudget = budget; s.secondaries = list.slice(0, budget.allowed).map((o, i) => slot(typeof o === 'string' ? { weapon: o } : o, i, s));
 }
-function slot(o, i, s) { const w = weaponStats(o.weapon, null, s.day), order = ORDERS[o.order] ? o.order : 'Focus'; if (w.magazine <= 2) w.interval += w.reload / w.magazine;
+function slot(o, i, s) { let w = weaponStats(o.weapon, null, s.day); if (s.grand) w = s.grand.tune(w); const order = ORDERS[o.order] ? o.order : 'Focus'; if (w.magazine <= 2) w.interval += w.reload / w.magazine;
   return { cooldown: 0.3 * i, shots: 0, damage: 0, ...o, order, w: { ...w, damage: w.damage * 0.25 }, mem: {}, target: null, x: s.pilot.x, y: 1.9, z: s.pilot.z, yaw: 0 }; }
 export function setOrder(s, index, order) { const o = s.secondaries[index]; if (!o || !ORDERS[order]) return false; o.order = order;
   if (s.wanted?.[index]) s.wanted = s.wanted.map((w, i) => (i === index ? { ...(typeof w === 'string' ? { weapon: w } : w), order } : w)); o.target = null; o.think = 0;
   s.emit('order', { index, order }); return true; }
 
 const fair = (s, o) => f => f.hp > 0 && !f.untouchable && !f.aboard && !f.hidden && Math.hypot(f.x - o.x, f.z - o.z) < reach(o.w);
-const reach = w => w.range ?? 42;
+const reach = w => w.range ?? 42; // Le Grand Siège donne sa propre portée par `grand.tune`.
 const best = (list, score) => list.reduce((a, f) => { const v = score(f); return !a || v > a.v ? { f, v } : a; }, null)?.f ?? null;
 // Choix de la cible selon la consigne.
 const PICK = {

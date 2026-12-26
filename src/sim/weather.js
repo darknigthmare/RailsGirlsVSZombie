@@ -54,15 +54,15 @@ export function rollWeather(s, day) {
 export const visibility = s => Math.min(s.rules.sight ?? CLEAR, s.sight ?? CLEAR, s.rules.weather || ['EVH01', 'EVH05'].includes(s.dayEvent) ? SIGHT[s.weather] ?? CLEAR : CLEAR);
 // Une cible est visible si elle est proche, éclairée (lampe, fusée, générateur allumé) ou si ses yeux luisent.
 export function seen(s, f) {
-  const far = visibility(s), p = s.pilot, d = Math.hypot(f.x - p.x, f.z - p.z); if (d <= far || f.boss && !f.hidden || s.eyes) return true;
+  const far = visibility(s) * (s.grand ? 2.6 : 1), p = s.pilot, d = Math.hypot(f.x - p.x, f.z - p.z); if (d <= far || f.boss && !f.hidden || s.eyes) return true;
   if (s.lamp && lit(s.lamp, f)) return true;
   return (s.lights ?? []).some(l => Math.hypot(l.x - f.x, l.z - f.z) <= l.r) || s.gens.some(g => g.hp > 0 && !g.off && Math.hypot(g.x - f.x, g.z - f.z) <= 4);
 }
 const lit = (l, f) => { const x = f.x - l.x, z = f.z - l.z, d = Math.hypot(x, z) || 1; return d <= l.range && (x * l.dx + z * l.dz) / d >= l.cos; };
 // Lampe de la tourelle : elle suit la visée avec un léger retard.
 export function stepLamp(s, dt, input) {
-  const p = s.pilot, l = s.lamp ??= { x: p.x, z: p.z, dx: -Math.sin(p.yaw), dz: -Math.cos(p.yaw), range: 36, cos: 0.95 }; l.x = p.x; l.z = p.z;
+  const p = s.pilot, l = s.lamp ??= { x: p.x, z: p.z, dx: -Math.sin(p.yaw), dz: -Math.cos(p.yaw), range: s.grand ? 90 : 36, cos: 0.95 }; l.x = p.x; l.z = p.z;
   // La visée part de la caméra : on éclaire le point visé, vu de la plateforme.
-  if (input.aim) { const { o, d } = input.aim, t = d.y < -0.02 ? Math.min(40, -o.y / d.y) : 40, x = o.x + d.x * t - p.x, z = o.z + d.z * t - p.z, n = Math.hypot(x, z) || 1, k = Math.min(1, dt * 5); l.dx += (x / n - l.dx) * k; l.dz += (z / n - l.dz) * k; const m = Math.hypot(l.dx, l.dz) || 1; l.dx /= m; l.dz /= m; }
+  if (input.aim) { const { o, d } = input.aim, far = s.grand ? 90 : 40, t = d.y < -0.02 ? Math.min(far, -o.y / d.y) : far, x = o.x + d.x * t - p.x, z = o.z + d.z * t - p.z, n = Math.hypot(x, z) || 1, k = Math.min(1, dt * 5); l.dx += (x / n - l.dx) * k; l.dz += (z / n - l.dz) * k; const m = Math.hypot(l.dx, l.dz) || 1; l.dx /= m; l.dz /= m; }
 }
 export function stepLights(s, dt) { if (!s.lights?.length) return; for (const l of s.lights) l.left -= dt; s.lights = s.lights.filter(l => l.left > 0); }

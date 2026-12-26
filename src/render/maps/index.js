@@ -19,5 +19,9 @@
 // view : cadrages de la carte dans le repère de la plateforme, { shop: { pos, look }, title: { pos, look } }, si l'orbite par défaut traverse un mur.
 import { World } from '../world.js';
 
-const files = import.meta.glob('./M0*.js');
-export async function createMap(id, ctx) { const load = files[`./${id}.js`]; return load ? new (await load()).default(ctx) : new World(ctx.scene, ctx.renderer, ctx.quality); }
+// ctx.scale 'grand' : le même lieu en Grand Siège (./grand/). Une carte sans décor grand prend le décor commun de sa famille.
+const files = import.meta.glob('./M0*.js'), grand = import.meta.glob('./grand/*.js');
+export async function createMap(id, ctx) {
+  if (ctx.scale === 'grand') { const own = grand[`./grand/${id}.js`] ?? grand['./grand/common.js']; return new (await own()).default(ctx, id); }
+  const load = files[`./${id}.js`]; return load ? new (await load()).default(ctx) : new World(ctx.scene, ctx.renderer, ctx.quality);
+}
