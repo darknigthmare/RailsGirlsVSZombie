@@ -16,8 +16,8 @@ export const elite = f => f.tags.includes('Élites');
 export const set = (f, state) => { f.state = state; f.t = 0; };
 export const live = f => f.hp > 0;
 const FLOATS = new Set(['fly', 'dive', 'leap', 'burrow', 'climb', 'cling', 'perch', 'descend', 'swim', 'rise']);
-// Hauteur du sol : une carte à étages peut fournir map.floor(x, z).
-export const floor = (s, f) => s.map.floor?.(f.x, f.z) ?? f.land ?? 0;
+// Hauteur du sol : une carte à étages peut fournir map.floor(x, z). Grand Siège : qui grimpe (pile, échelle) garde sa hauteur.
+export const floor = (s, f) => (f.pile || f.rung ? f.y : null) ?? s.map.floor?.(f.x, f.z) ?? f.land ?? 0;
 // Sous terre ou sous l'eau : l'altitude suit le relief.
 // Capacité ou radar qui dévoile (statistiques reveal, radar), ou cible marquée par un tir : les invisibles et les cachés se voient. s.revealing est tenu par effects.js.
 export const shown = (s, f) => !!s.revealing || f.revealed > 0;

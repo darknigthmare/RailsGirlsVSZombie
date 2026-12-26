@@ -73,6 +73,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D100 | Composants visuels des armes | « 870 composants au catalogue » | 56 pièces rapportées, combinées en 180 évolutions distinctes ; aucune ne brille en violet | Le nombre 870 ne décrivait aucun choix du joueur ; la silhouette de chaque évolution en est un | À confirmer |
 | D101 | Postes de pilotage | Dix postes, « d'assis à holographique » | Dix postes réels, un par plateforme, réglés à la taille ; la pilote reste debout et s'appuie | Ses mains suivent la tourelle dans tous les angles ; assise, elle ne le pourrait pas | À confirmer |
 | D102 | Coupes fines | Seize points d'attache, effet de jeu à chaque perte | Bras et jambes changent le jeu en combat ; coudes, poignets et chevilles ne partent qu'à la mort | Seize pénalités seraient illisibles dans une foule | À confirmer |
+| D80 | Grand Siège | Une seule taille par carte | Chaque carte gagne une seconde version en hauteur, choisie par « Taille ». Trois règles propres : la pile, la porte, les échelles. Foule visible visée : 150 à 300. Records à part. La taille normale, par défaut, ne change d'aucun chiffre | Donner l'immensité demandée sans toucher au Classic Siege de référence | À confirmer : hauteurs, foule, points de vie, dégâts, portées et rythme sont des propositions réglées au robot, pas encore par des joueurs |
 
 ## Ce que cette édition a inventé
 

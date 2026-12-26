@@ -70,13 +70,13 @@ class App {
     this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.castShadow = true; const c = this.sun.shadow.camera; c.left = -26; c.right = 26; c.top = 26; c.bottom = -20; c.near = 1; c.far = 130; this.sun.shadow.mapSize.setScalar([1024, 2048, 4096][q]); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; scene.add(this.sun, this.sun.target);
     this.fill = new T.DirectionalLight(0x8fa6ff, 0.5); this.fill.position.set(-6, 9, 12); scene.add(this.fill); this.ambient = new T.HemisphereLight(0x9fb0e8, 0x4a3a44, 0.55); scene.add(this.ambient);
     this.key = new T.SpotLight(0xffe3d2, 0, 9, 0.5, 0.8, 1.6); this.key.position.set(-1.2, 2.5, 4.6); this.key.target.position.set(1.15, 1.25, 1.95);
-    await progress(28, t('load.map')); this.mapId = bible.maps[query.get('map')] ? query.get('map') : 'M001'; this.world = await createMap(this.mapId, { scene, renderer, quality: q });
+    await progress(28, t('load.map')); this.mapId = bible.maps[query.get('map')] ? query.get('map') : 'M001'; this.mapScale = query.get('scale') === 'grand' ? 'grand' : null; this.world = await createMap(this.mapId, { scene, renderer, quality: q, scale: this.mapScale });
     // Le streaming est facultatif : sans lui, warm() prépare les espèces et adapt() règle la finesse.
     const stream = Object.values(STREAM)[0]; if (stream) try { this.stream = new (await stream()).Stream(this); this.stream.enter(this.world); } catch (e) { console.warn('streaming', e); this.stream = null; }
     await progress(48, t('load.grid')); this.fx = new Fx(scene, q); this.carrier = new T.Group(); scene.add(this.carrier); this.carrier.add(this.key, this.key.target); this.turret = new Turret(this.carrier); this.gens = new Generators(scene, this.fx);
     await progress(60, t('load.pilot')); this.pilot = new Pilot(this.carrier); this.dress(); this.horde = new Horde(scene, this.fx, q);
     this.post = new Post(renderer, scene, this.camera, this.tier, this.graphics); this.comfort = new Comfort(this); this.stage = new Stage(this); for (const k of Object.keys(options)) this.option(k, options[k], true);
-    this.game = this.newGame({ map: this.mapId }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
+    this.game = this.newGame({ map: this.mapId, ...(this.mapScale && { scale: this.mapScale }) }); this.arm(this.game); this.setSky(1, 'MET03', true); this.bind(); await progress(88, t('load.last')); await renderer.compileAsync(scene, this.camera);
     this.home(); reveal(); this.last = performance.now(); if (!query.has('manual')) requestAnimationFrame(n => this.loop(n));
   }
   fail(e) { this.failed = true; if (e) console.error(e?.stack ?? e); curtain.hidden = false; curtain.className = ''; curtain.innerHTML = `<strong>${t('fail.title')}</strong><span>${t(e ? 'fail.start' : 'fail.lost')}</span>`; }
@@ -102,7 +102,7 @@ class App {
   // --- Déroulement ----------------------------------------------------------------------
   setMode(m) { this.mode = m; document.body.classList.toggle('fight', m === 'fight'); document.querySelector('#hud').hidden = m !== 'fight'; const tap = m === 'fight' && (touch || this.controls.device === 'touch'); document.querySelector('#touch').classList.toggle('on', tap); document.body.classList.toggle('touching', tap); this.renderer.domElement.style.cursor = m === 'fight' ? 'none' : ''; }
   scene3d(want) { if (want) this.stage.show(want); else this.stage?.hide(); }
-  home() { this.paused = false; this.later = null; this.controls.clear(); this.horde.clear(); this.fx.clear(); this.hole = 0; this.super = null; this.config = null; this.journal = null; this.ui.hud.reset(); this.dress(); this.game = this.newGame({ map: this.mapId }); this.arm(options); this.setSky(1, 'MET03'); this.setMode('title'); if (options.seen || query.has('manual') || query.has('debug')) this.ui.title(); else this.ui.go('first', {}, { reset: true }); }
+  home() { this.paused = false; this.later = null; this.controls.clear(); this.horde.clear(); this.fx.clear(); this.hole = 0; this.super = null; this.config = null; this.journal = null; this.ui.hud.reset(); this.dress(); this.game = this.newGame({ map: this.mapId, ...(this.mapScale && { scale: this.mapScale }) }); this.arm(options); this.setSky(1, 'MET03'); this.setMode('title'); if (options.seen || query.has('manual') || query.has('debug')) this.ui.title(); else this.ui.go('first', {}, { reset: true }); }
   newGame(config = {}) { return this.create(this.full(config)); }
   create(plain) { return new Siege(live(this.profile, plain)); }
   // Configuration complète d'une partie, faite de valeurs simples : elle suffit à la rejouer.
@@ -111,9 +111,9 @@ class App {
   // Lance une partie à partir d'une configuration de simulation (voir Siege.config).
   async start(config = {}) { const c = this.full(config); write(RUN, null); this.savedRun = undefined; this.journal = new Journal(c); return this.launch(c, this.create(c)); }
   async launch(config, game) {
-    this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || !this.ready?.has(config.map + config.mode));
-    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId) await this.loadMap(config.map); if (heavy) { const l = lookOf(this, game.hero); await sew(game.hero, l.costume, { hair: l.hair ?? undefined, level: l.level }); } this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
-    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
+    this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale || !this.ready?.has(config.map + config.mode + (config.scale ?? '')));
+    if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale) await this.loadMap(config.map, config.scale ?? null); if (heavy) { const l = lookOf(this, game.hero); await sew(game.hero, l.costume, { hair: l.hair ?? undefined, level: l.level }); } this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
+    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode + (config.scale ?? '')); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
   async warm(config, game) {
@@ -148,7 +148,7 @@ class App {
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
   setSky(day, weather, now) { setSky(this, day, weather, now); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
-  async loadMap(id) { if (id === this.mapId) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
+  async loadMap(id, scale = null) { if (id === this.mapId && scale === this.mapScale) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.mapScale = scale; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality, scale }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }
 
   // --- Commandes ----------------------------------------------------------------------------
