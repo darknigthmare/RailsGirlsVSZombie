@@ -61,7 +61,7 @@ let cutBody; const seam = p => cutBody ??= Float32Array.from(p.q, q => Math.max(
 
 // Bout de chaussure : les orteils disparaissent sous une forme lisse. th : tour du dessus, de 0 (extérieur) à π (intérieur).
 const toeTop = z => { const e = Math.max(0, (z - 0.092) / 0.065); return (0.0505 - 0.17 * Math.max(0, Math.min(z, 0.15) - 0.05)) * Math.sqrt(Math.max(0.0004, 1 - Math.min(1, e) ** 2.6)); };
-function toePoint(z, th, off, s) { const [w, c] = footAt(z), a = Math.cos(th), b = Math.sin(th), e = 1 / 1.25; return [s * (c + Math.sign(a) * Math.abs(a) ** e * (w + off)), Math.max(-0.002, Math.abs(b) ** e * (toeTop(z) + off * 0.8)), z]; }
+export function toePoint(z, th, off, s) { const [w, c] = footAt(z), a = Math.cos(th), b = Math.sin(th), e = 1 / 1.25; return [s * (c + Math.sign(a) * Math.abs(a) ** e * (w + off)), Math.max(-0.002, Math.abs(b) ** e * (toeTop(z) + off * 0.8)), z]; }
 function toeBlend(C, n, off, from) {
   for (let v = 0; v < n; v++) { const i = v * 3, z = C.rest[i + 2], k = smooth(from - 0.03, from, z); if (k <= 0) continue; const s = C.rest[i] < 0 ? -1 : 1, [w, c] = footAt(z), X = (C.rest[i] * s - c) / w, Y = Math.max(0, C.rest[i + 1]) / toeTop(z), q = toePoint(z, Math.atan2(Math.sign(Y) * Math.abs(Y) ** 1.25, Math.sign(X) * Math.abs(X) ** 1.25), off, s); for (let a = 0; a < 3; a++) C.pos[i + a] += (q[a] - C.pos[i + a]) * k; }
 }
@@ -106,11 +106,11 @@ export class Tailor {
     if (toe) toeCap(this, toe, toeFrom, { slot, mat, pat }); return this;
   }
   // Pièce libre. bind : os, 'auto' (peau la plus proche) ou fonction(x, y, z) → [[os, poids]…].
-  add(geo, { slot = 0, mat = 1, pat = 0, trim = -1, tw = 0, bind = 'auto', edge, sway, warp, stitch = 0, at, rot, scale, both = false, drape } = {}) {
+  add(geo, { slot = 0, mat = 1, pat = 0, trim = -1, tw = 0, bind = 'auto', edge, sway, warp, stitch = 0, at, rot, scale, both = false, drape, repli = 0 } = {}) {
     let g = geo.isBufferGeometry ? { pos: geo.attributes.position.array, nor: geo.attributes.normal?.array, idx: geo.index ? geo.index.array : Array.from({ length: geo.attributes.position.count }, (_, i) => i), uv: geo.attributes.uv?.array, own: true } : geo;
     g = { ...g, pos: Float32Array.from(g.pos), nor: g.nor ? Float32Array.from(g.nor) : normals(g.pos, g.idx) };
     if (at || rot || scale) { const M = new T.Matrix4().compose(new T.Vector3(...(at ?? [0, 0, 0])), rot?.isQuaternion ? rot : new T.Quaternion().setFromEuler(new T.Euler(...(rot ?? [0, 0, 0]))), scale === undefined ? new T.Vector3(1, 1, 1) : typeof scale === 'number' ? new T.Vector3(scale, scale, scale) : new T.Vector3(...scale)), N = new T.Matrix3().getNormalMatrix(M), a = new T.Vector3(); for (let i = 0; i < g.pos.length; i += 3) { a.set(g.pos[i], g.pos[i + 1], g.pos[i + 2]).applyMatrix4(M); g.pos[i] = a.x; g.pos[i + 1] = a.y; g.pos[i + 2] = a.z; a.set(g.nor[i], g.nor[i + 1], g.nor[i + 2]).applyMatrix3(N).normalize(); g.nor[i] = a.x; g.nor[i + 1] = a.y; g.nor[i + 2] = a.z; } }
-    const put = (m, side) => this.free.push({ ...m, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, bind: typeof bind === 'string' && bind !== 'auto' && BONE[bind] === undefined ? bind + (side < 0 ? 'R' : 'L') : bind, warp, edge, sway, drape });
+    const put = (m, side) => this.free.push({ ...m, slot, mat, pat, trim: trim < 0 ? slot : trim, tw: trim < 0 ? 0 : tw, stitch, bind: typeof bind === 'string' && bind !== 'auto' && BONE[bind] === undefined ? bind + (side < 0 ? 'R' : 'L') : bind, warp, edge, sway, drape, repli });
     put(g, 1); if (both) { const pos = g.pos.slice(), nor = g.nor.slice(), idx = Array.from(g.idx); for (let i = 0; i < pos.length; i += 3) { pos[i] *= -1; nor[i] *= -1; } for (let i = 0; i < idx.length; i += 3) { const a = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = a; } put({ ...g, pos, nor, idx }, -1); }
     return this;
   }
@@ -192,7 +192,8 @@ export class Tailor {
     for (let v = 0; v < n; v++) {
       const x = f.pos[v * 3], y = f.pos[v * 3 + 1], z = f.pos[v * 3 + 2];
       if (f.bind === 'auto') { const [p, k] = nearest(x, y, z); for (let c = 0; c < 4; c++) { si[v * 4 + c] = p.si[k * 4 + c]; sw[v * 4 + c] = p.sw[k * 4 + c]; } } else if (typeof f.bind === 'function') write(si, sw, v, f.bind(x, y, z)); else { si[v * 4] = BONE[f.bind]; sw[v * 4] = 1; }
-      if (f.warp) write(wi, ww, v, f.warp(x, y, z)); mat[v * 4] = f.slot; mat[v * 4 + 1] = f.mat; mat[v * 4 + 2] = f.pat; mat[v * 4 + 3] = f.trim + 0.25; edge[v * 4] = f.edge ? f.edge[v] : 0; edge[v * 4 + 1] = f.edge ? f.tw : 0; edge[v * 4 + 2] = f.edge ? f.stitch : 0;
+      if (f.warp) write(wi, ww, v, f.warp(x, y, z)); mat[v * 4] = f.slot; mat[v * 4 + 1] = f.mat; mat[v * 4 + 2] = f.pat; mat[v * 4 + 3] = f.trim + 0.25 * (1 + f.repli); // quart : pièce libre ; demi : pièce dorsale ; trois quarts : cape. Les deux dernières se replient au poste de tir.
+      edge[v * 4] = f.edge ? f.edge[v] : 0; edge[v * 4 + 1] = f.edge ? f.tw : 0; edge[v * 4 + 2] = f.edge ? f.stitch : 0;
       if (f.sway) { sway[v * 2] = f.sway[v * 2]; sway[v * 2 + 1] = f.sway[v * 2 + 1]; }
     }
     return { pos: f.pos, nor: f.nor, rest: Float32Array.from(f.pos), mat, edge, sway, uv, si, sw, wi, ww, idx: f.idx, n };

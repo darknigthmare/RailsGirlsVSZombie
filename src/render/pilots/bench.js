@@ -12,9 +12,16 @@ let last = null;
 export function fitOf(hero, look) { const key = hero + shapeKey(look, 'body'); if (last?.key !== key) { const h = formOf(hero, look); last = { key, fit: morph({ ...figure(h), height: h.height }) }; } return last.fit; }
 
 const pack = list => Object.fromEntries(list.map(([n, array, size]) => [n, { array, size }]));
+// Regroupe les sommets proches et de même orientation : un tiers des triangles, même silhouette. Sert au trait et aux ombres.
+export function coarse(A, index, cell = 0.0105) {
+  const P = A.position.array, N = A.normal.array, M = A.aMat.array, B = A.skinIndex.array, n = P.length / 3, map = new Uint32Array(n), cells = new Map(); for (let v = 0; v < n; v++) { const c = i => Math.floor(P[v * 3 + i] / cell) + 200, k = ((c(0) * 512 + c(1)) * 512 + c(2)) * 8 + (N[v * 3] > 0 ? 1 : 0) + (N[v * 3 + 1] > 0 ? 2 : 0) + (N[v * 3 + 2] > 0 ? 4 : 0), id = `${k}|${M[v * 4]}|${M[v * 4 + 3]}|${B[v * 4]}`, e = cells.get(id); if (e === undefined) { cells.set(id, v); map[v] = v; } else map[v] = e; }
+  const turned = (a, b, c) => { a *= 3; b *= 3; c *= 3; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; return (uy * vz - uz * vy) * (N[a] + N[b] + N[c]) + (uz * vx - ux * vz) * (N[a + 1] + N[b + 1] + N[c + 1]) + (ux * vy - uy * vx) * (N[a + 2] + N[b + 2] + N[c + 2]) <= 0; };
+  const out = [], seen = new Set(); for (let i = 0; i < index.length; i += 3) { const a = map[index[i]], b = map[index[i + 1]], c = map[index[i + 2]]; if (a === b || b === c || a === c || turned(a, b, c)) continue; const m = Math.min(a, b, c), k = m === a ? `${a}|${b}|${c}` : m === b ? `${b}|${c}|${a}` : `${c}|${a}|${b}`; if (seen.has(k)) continue; seen.add(k); out.push(a, b, c); }
+  return Uint32Array.from(out);
+}
 export function outfit({ hero, id, level, look }) {
   const t = tailorFor(id, level, hero), g = t.build(fitOf(hero, look)), attributes = {}; for (const [n, a] of Object.entries(g.attributes)) attributes[n] = { array: a.array, size: a.itemSize };
-  return { geo: { attributes, index: g.index.array }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt };
+  return { geo: { attributes, index: g.index.array, low: coarse(attributes, g.index.array) }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt };
 }
 export function hair({ cut, hat }) {
   const H = buildHair(cut, { hat }), p = H.pos, low = new Array(9).fill(9), f = a => (ArrayBuffer.isView(a) ? a : Float32Array.from(a));
