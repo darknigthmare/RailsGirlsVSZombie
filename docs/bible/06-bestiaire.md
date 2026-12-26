@@ -184,11 +184,19 @@ Seize points d'attache par humanoïde : le corps peut perdre une épaule, un cou
 
 Débris : 180 au plus. Corps persistants : 40 au niveau Compact, 150 au-dessus, puis fondu au sol. Aucun infecté actif n'est jamais supprimé pour des raisons de performance.
 
+## Ce qu'il reste d'eux
+
+Quinze infectés portent la trace de leur vie d'avant (D175) : costume d'enterrement (Z006), baudrier et corde (Z007), chemise craquée et os à la ceinture (Z009), appareil respiratoire (Z018), panneau tordu en épaulière (Z021), veste rongée (Z022), maillot de coureur (Z025), bleu de travail (Z029), cuissardes d'égoutier (Z043), chemise fondue (Z046), peaux cousues de plusieurs teintes (Z053), cravate et manchettes (Z055), panneaux de série (Z057), collier et sangles rompues (Z067), fer et cicatrices (Z072). Les plaies suivent le réglage de gore ; les vêtements ne changent pas.
+
+De loin, un infecté garde ses deux points de lumière, sa bouche et sa posture.
+
 ## État de l'apparence
 
 | Sujet | État | Preuve |
 |---|---|---|
 | 80 infectés, variantes, trois niveaux de détail | fait | `render/creatures/roster-*.js`, `tests/creatures*` |
+| Restes de métier et plaies de quinze infectés | fait | `render/creatures/worn.js`, `tests/creatures-usure` |
+| Corps lointain pour les foules | proposé, non branché | `render/creatures/far.js` |
 | Signaux d'attaque : une pose par état de la simulation | fait | aucun état sans dessin dans `render/creatures` |
 | Signes des huit mutations | fait | `render/creatures/signs.js` |
 | Mimic à l'ombre fausse | fait | la caisse projette une silhouette debout (`shade`) |

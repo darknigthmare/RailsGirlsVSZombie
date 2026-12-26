@@ -163,7 +163,14 @@ La priorité d'affichage et les limites de flash de la [page 12](12-direction-ar
 
 Son spatial 3D, réverbération calculée selon la géométrie, occlusion par les murs, pluie qui change de timbre selon la surface touchée, tonnerre retardé par la distance. Règle inchangée : l'alerte perce tout.
 
-Dans la version web, au statut `prototype` et sans aucune écoute humaine : gauche et droite par panoramique, l'arrière plus sourd, réverbération réglée à la main pour chaque carte et non calculée sur sa géométrie, occlusion par les obstacles de la carte, pluie et impacts selon la surface, tonnerre retardé puis étouffé par la distance, front du lendemain audible quarante secondes avant la nuit.
+Dans la version web, au statut `prototype` et sans aucune écoute humaine :
+
+- **Distance** : plus loin veut dire plus faible, plus sourd, et davantage entendu par la salle.
+- **Hauteur** : un volant s'éclaircit au-dessus de la pilote, la plaine du Grand Siège perd ses aigus en contrebas.
+- **Obstacle** : un mur retient le son selon sa hauteur ; du haut d'un rempart, le bord cache ce qui est collé au pied.
+- **Casque** : une tête modélisée rend le haut, le bas et l'arrière, pour douze voix au plus. Sur haut-parleurs, panoramique ([D196](17-decisions.md)).
+- **Réverbération** : calculée sur la forme du lieu (dehors, cour, hall, tunnel), ses matières et ses ouvertures. L'écho glisse quand le rail change d'espace ([D197](17-decisions.md)).
+- Pluie et impacts selon la surface, tonnerre retardé puis étouffé, front du lendemain audible quarante secondes avant la nuit.
 
 ## Budgets de la version Unreal
 
