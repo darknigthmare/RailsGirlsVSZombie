@@ -13,7 +13,7 @@ Un dépôt ferroviaire de l'Aorte, six niveaux sous la ville. Les murs portent e
 | −4 Loisirs | Q19 dressing, Q20 boutique, Q21 coiffure, Q22 beauté, Q23 studio photo, Q24 piscine, Q25 spa, Q26 sources thermales, Q27 fitness, Q28 arcade, Q29 karaoké, Q30 nightclub, Q31 maid café, Q32 casino d'arcade, Q33 jardin, Q34 trophées, Q35 cinéma |
 | −5 | Q36 réacteur secret |
 
-**Prototype** : commandement, garage, dressing, salon, arcade. Le déplacement libre est facultatif : un menu rapide mène partout en deux clics.
+**Prototype** : commandement, garage, dressing, salon, arcade. Le déplacement libre est facultatif : un menu rapide mène partout en deux clics : « Salles » liste les 36 pièces, étage par étage, et dit qui s'y trouve.
 
 Le réacteur du −5 est celui d'Aeternum, encore tiède. C'est là que se prend la décision de la fin.
 
@@ -119,7 +119,7 @@ Les cinq qui comptent le plus :
 - **Director Voss**, convaincu de sauver l'humanité. Il ne ment jamais ; c'est ce qui le rend dangereux.
 - **Father Ash**, ancien secouriste, premier à avoir entendu le Collectif lui répondre.
 
-Civils sauvés, techniciens, médecins et gardes remplissent Elysium et améliorent ses services. 100 archétypes modulaires complètent les nommés.
+Civils sauvés, techniciens, médecins et gardes remplissent Elysium et améliorent ses services : à 100, 400, 900 et 1 500 personnes sauvées, l'atelier, la pharmacie, le mobilier coûtent moins et l'entraînement rapporte plus. Rien de cela n'entre dans un siège ([D97](17-decisions.md)). 100 archétypes modulaires complètent les nommés.
 
 ## Économie permanente
 
@@ -134,16 +134,31 @@ Trois bourses qui ne se mélangent jamais : mission (temporaire), progression, c
 | R05 | Électronique | Modules, drones |
 | R06 | Jetons d'arcade | Lots de mini-jeux |
 | R07 | Coupons glamour | Costumes, décoration |
-| R08 | Médailles | Prestige |
+| R08 | Médailles | Peintures de Prestige |
 
+- **Médailles** : trois donnent une peinture de Prestige au choix ([D95](17-decisions.md)).
 - **Gain** = (100 × journées tenues + 2 × éliminations + 150 × générateurs + 1000 si boss vaincu) × multiplicateur de crise. Ferraille = éliminations ÷ 10 + 5 × journées.
 - **Repères** : une arme standard (1 500) en une bonne partie, une plateforme lourde (12 000) en quatre à six.
 - **Prix** : armes 1 500 / 4 000 / 8 000 / 15 000, plateformes 5 000 / 12 000 / 25 000, costumes 750 / 1 500 / 5 000, mobilier 200 à 2 000.
 - **Fabrication** : amélioration garantie de +0 à +10, sans échec ni casse. Recyclage à 40–70 %. Objets uniques protégés.
 - **Recherche** : 60 projets en six branches (anatomie, mutations, cryogénie, énergie, robotique, médecine). Jamais d'attente en temps réel.
 
-Douze commerces : arsenal Vincent, garage Bruno, atelier Elena, pharmacie Alice, laboratoire Weiss, uniformes Grant, glamour Rose, coiffure Hana, beauté Ruby, mobilier Amara, arcade Mia, marché rare Dimitri.
+Douze commerces : arsenal Vincent, garage Bruno, atelier Elena, pharmacie Alice, laboratoire Weiss, uniformes Grant, glamour Rose, coiffure Hana, beauté Ruby, mobilier Amara, arcade Mia, marché rare Dimitri. Dimitri tient le sien à l'entrepôt, Q08 ([D99](17-decisions.md)).
 
 ## Festivals
 
-Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
+Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), change la musique de ces lieux, du cinéma et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
+
+## État
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 36 salles qui grandissent avec la campagne | Fait | `tests/elysium.test.mjs`, `tools/qa/elysium.mjs` |
+| Trois moments par soirée, affinité A0 à A5, 200 événements, « la suite » | Fait | `tests/elysium.test.mjs` |
+| 12 mini-jeux, contenus et difficultés de la table | Fait | `tests/elysium-*.test.mjs` |
+| 40 habitants, 100 silhouettes, 12 commerces, 60 recherches | Fait | `src/data/elysium`, `src/meta` |
+| Marcus lit les trains chaque matin | Fait : trois par matin, huit matins pour la grille | `src/data/elysium/trains.js` |
+| Rescapés qui améliorent les services | Fait | `src/meta/refuge.js` |
+| Décor des quatre festivals | Fait dans trois salles ; guirlandes dans huit | `src/ui/elysium/fetes.js` |
+| Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
+| Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

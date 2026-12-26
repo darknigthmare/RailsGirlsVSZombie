@@ -21,7 +21,8 @@ export function drawSpectacle(app, step) {
 
 // Arme, plateforme, tourelles annexes et état des modules : suit la simulation, même après un échange en plein combat.
 function syncMachine(app, g) {
-  if (app.mode !== 'fight') return; const { turret } = app, own = app.profile?.data ?? {}, s = app.shown ??= {}, livery = g.config?.livery ?? own.platforms?.[g.platform]?.livery, paint = own.weapons?.[g.weapon]?.paint;
+  if (app.mode !== 'fight') return; const { turret } = app, own = app.profile?.data ?? {}, s = app.shown ??= {}, livery = g.config?.livery ?? own.platforms?.[g.platform]?.livery ?? own.livery, paint = own.weapons?.[g.weapon]?.paint;
+  turret.tall = app.pilot?.fit?.S ?? 1;
   if (s.w !== g.weapon || s.e !== g.evolution || s.p !== paint) { s.w = g.weapon; s.e = g.evolution; s.p = paint; turret.weapon(g.weapon, { evolution: g.evolution ?? undefined, paint }); } if (g.platform && (s.t !== g.platform || s.l !== livery)) { s.t = g.platform; s.l = livery; turret.platform(g.platform, { livery }); }
   const list = (g.secondaries ?? []).map(o => o.weapon ?? o.id).join(); if (s.s !== list) { s.s = list; turret.secondaries((g.secondaries ?? []).map(o => ({ ...o, weapon: o.weapon ?? o.id }))); } if (g.hull) turret.damage(g.hull); app.gens.focus = g.pilot;
 }
