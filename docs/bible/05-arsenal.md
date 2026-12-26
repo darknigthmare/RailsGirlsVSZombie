@@ -169,6 +169,18 @@ Vingt armes de plus, une par héroïne ([D140](17-decisions.md)). Chacune descen
 
 Elles se gagnent par l'histoire de l'héroïne, mission ou affinité, puis servent à toutes ([D141](17-decisions.md)). Elles ne se vendent pas, ne se tirent pas au sort dans les modes à arme imposée et ne comptent pas dans « L'arsenal entier ». Maîtrise, évolutions et peintures fonctionnent comme pour les autres.
 
+## Jouer autrement — *un conseil sur la fiche*
+
+Quelques armes ne se jouent pas comme une mitrailleuse. Leur fiche le dit en une phrase, au choix de l'arme et dans la bibliothèque.
+
+| Conseil | Armes |
+|---|---|
+| Arme courte, pleine force de près : laissez approcher, glissez en face de la menace | W041, W042, W043, W044, W046, W055, W108, W110, W111, W115 |
+| Un coup à la fois : cherchez les infectés alignés, surveillez la chaleur avant de tirer | W023, W059 |
+| Un coup à la fois : cherchez les infectés alignés, gardez la charge en changeant de cible | W053, W106 |
+
+**Portée de siège** ([D144](17-decisions.md)) : contre la horde, hors Grand Siège, une arme principale à flammes, à ondes, à nuage ou à arc dont la portée est inférieure à 25 m porte jusqu'à 25 m. Au-delà de sa portée, elle garde la moitié de sa force et ne repousse plus. Sans cela, un Cracheur restait hors d'atteinte de tout le rail. Une arme secondaire garde sa portée propre.
+
 ## Skins d'arme — *gagnés, jamais vendus*
 
 Quarante skins, dix familles de quatre. Apparence seule, aucun bonus. Un skin gagné va sur toute arme du catalogue, sauf Project Omega qui change déjà chaque jour ([D142](17-decisions.md)).

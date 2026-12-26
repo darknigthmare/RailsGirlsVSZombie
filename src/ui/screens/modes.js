@@ -114,7 +114,7 @@ export const loadout = {
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
       const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
-      return h`<h2>${w.name}</h2><p>${w.text}.</p>${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3>${evolutions(ui, id, 'evolve', o.weapon === id ? o.evolution : null, o.weapon === id)}`}${buyBox(ui, 'weapons', id)}`;
+      return h`<h2>${w.name}</h2><p>${w.text}.</p>${w.tip && h`<p class="note">${w.tip}.</p>`}${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3>${evolutions(ui, id, 'evolve', o.weapon === id ? o.evolution : null, o.weapon === id)}`}${buyBox(ui, 'weapons', id)}`;
     }
     if (p.tab === 'support') { const e = energy(geared(o)), id = noSupport(o.platform) ? null : o.support; return h`<h2>${supportName(id)}</h2><p>${id ? tr(`support.${id}.x`) ?? SUPPORTS[id].text : t('support.none')}</p>${facts([[t('support.cost'), t('support.points', { n: id ? SUPPORTS[id].energy : 0 })], [t('support.free'), t('support.points', { n: Math.max(0, e.max - e.used) })]])}<p class="note">${t('support.weak')}</p>`; }
     const kind = KIND[p.tab]; if (!kind) return h`<h2>${crisisName(o.crisis)}</h2><p>${t('crisis.who.' + o.crisis)}</p><dl class="facts"><div><dt>${t('crisis.threat')}</dt><dd>×${dec(data.crisis[o.crisis])}</dd></div><div><dt>${t('crisis.gain')}</dt><dd>×${dec({ 0: 0.8, I: 1, II: 1.25, III: 1.6, IV: 2.2 }[o.crisis])}</dd></div></dl>`;

@@ -90,6 +90,7 @@ for (const id in LEGEND_SAID) put('voices', id, 'legend', LEGEND_SAID[id], 0, LE
 table('heroes', B.HEROES, bible.heroes, ['job', 'verb', 'story', 'wants', 'wrong', 'passive.name', 'passive.text', 'active.text', 'signature.text', 'defense', 'voice', 'lines[]', 'bond']);
 table('weapons', B.WEAPONS, bible.weapons, ['text', 'evolutions[].text']);
 // Skins et tenues Legends : la phrase montrée à l'écran vient de src/meta/feats.js.
+table('tips', B.TIPS, Object.fromEntries(Object.entries(bible.weapons).filter(([, w]) => w.tip)), ['tip']);
 table('skins', B.SKINS, bible.skins, ['name', 'feat']);
 for (const f of Object.values(FEATS)) { const s = PAIRS.filter(p => p.box === bible.skins[f.id]); put('feats', f.id, 'text', f, 'text', f.kind === 'skins' ? s[1]?.en : `${f.hero} at level ${LEGEND_LEVEL}, and ${bible.bosses[f.boss].name} defeated with her`); if (f.kind === 'skins') put('feats', f.id, 'name', f, 'name', s[0]?.en); }
 table('platforms', B.PLATFORMS, bible.platforms, ['text', 'drawback']);

@@ -104,6 +104,23 @@ W118|Five blades in a fan that turn in mid-air towards the reticle|two more blad
 W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
 W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
 `;
+// Conseil de jeu.
+export const TIPS = `
+W023|One shot at a time: look for infected in line, mind the heat before you fire
+W041|Short-range weapon, full force up close: let them come, slide to face the threat
+W042|Short-range weapon, full force up close: let them come, slide to face the threat
+W043|Short-range weapon, full force up close: let them come, slide to face the threat
+W044|Short-range weapon, full force up close: let them come, slide to face the threat
+W046|Short-range weapon, full force up close: let them come, slide to face the threat
+W053|One shot at a time: look for infected in line, hold the charge while changing targets
+W055|Short-range weapon, full force up close: let them come, slide to face the threat
+W059|One shot at a time: look for infected in line, mind the heat before you fire
+W106|One shot at a time: look for infected in line, hold the charge while changing targets
+W108|Short-range weapon, full force up close: let them come, slide to face the threat
+W110|Short-range weapon, full force up close: let them come, slide to face the threat
+W111|Short-range weapon, full force up close: let them come, slide to face the threat
+W115|Short-range weapon, full force up close: let them come, slide to face the threat
+`;
 // Skins d’arme : nom, exploit demandé.
 export const SKINS = `
 SK01|Ember Dragon|Defeat 5 different bosses
