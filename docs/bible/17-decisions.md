@@ -158,6 +158,7 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D201 | Usure de la tenue | Cinq états, sans dire ce qui les cause | Coups reçus depuis le début du siège pour deux tiers, armure entamée pour un tiers. Se soigner ne nettoie pas, réparer l'armure nettoie un peu, un nouveau siège repart à neuf | Se voit au fil d'un siège, sans jamais toucher à la couverture | À confirmer |
 | D202 | Gouttes et givre sur l'écran | « Désactivables », sans réglage | Un interrupteur à part, page Mouvement, actif au départ. La pluie et le froid restent dans la rue | Gêne visuelle distincte du brouillard | À confirmer |
 | D203 | Objectifs de plus à deux face à un boss | « Plus d'objectifs simultanés », sans chiffre | Un appendice par équipière toutes les 17 s, 600 PV, 10 s pour l'abattre avant 30 dégâts à son générateur. Rien en solo | On se partage le travail au lieu de tirer à deux sur la même barre | À confirmer |
+| D209 | Fréquence de calcul des ennemis | 20 Hz de près, 5 Hz au loin | 60 Hz pour tous dans la version web | Le jeu tient déjà ainsi ; espacer les calculs changerait les parties sauvegardées, le jeu à deux et l'équilibre, sans rien montrer de plus | À confirmer |
 
 ## Ce que cette édition a inventé
 
