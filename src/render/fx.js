@@ -59,7 +59,7 @@ export class Fx {
   decal(kind, x, y, z, size, color, alpha) { this.decals.add(kind, x, y, z, size, color, alpha); }
   // Trace d'impact, seulement si le point touche le sol.
   mark(p, kind, size, color, alpha = 0.85) { const f = this.floor(p.x, p.z, p.y); if (Math.abs(p.y - f) < 0.12) this.decals.add(kind, p.x, f, p.z, size, color, alpha); }
-  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
+  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { if (!this.level && color[0] > color[1] * 3) return; this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
 
   // Chair. Au niveau réduit, une poussière claire remplace le sang ; aux niveaux 2 et 3, il y en a davantage et il reste plus longtemps.
   drip(p) { if (this.level) this.add('blood', p.x, p.y, p.z, { g: 9, life: 0.8, s0: 0.1, s1: 0.06, r: 0.13, gr: 0.004, b: 0.006, pr: 3, y0: this.floor(p.x, p.z, p.y), stain: q => Math.random() < 0.4 && this.stain(q.x, q.z, 0.3 + Math.random() * 0.4) }); }
