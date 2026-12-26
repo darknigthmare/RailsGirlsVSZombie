@@ -4,6 +4,8 @@ import { GENERATORS } from '../generators.js';
 import { MUTATIONS } from '../mutations.js';
 import { HOLD, add, curve, holdDays, notice, pick, rnd, shuffle, mutate } from './tools.js';
 import { stepLamp } from '../weather.js';
+// Les tirages au sort gardent les soixante armes du catalogue : une même graine donne toujours la même partie (D141).
+const CLASSICS = Object.keys(bible.weapons).filter(id => !bible.weapons[id].alt);
 
 export const WORLD = { weather: true, events: true, fullRoster: true, superCharge: 0.1 }; // le monde complet : météo, événements, bestiaire, super-arme en combat
 const range = n => Array.from({ length: n }, (_, i) => i + 1), scale = (list, k) => list.map(v => Math.round(v * k));
@@ -34,7 +36,7 @@ export const MODE004 = {
   options: [], effects: [{ id: 'MODE004', stats: { cardChoices: 1 } }],
   prepare(c) {
     const r = rng(c.seed ^ 0x40004), kinds = ['GEN01', 'GEN02', 'GEN03', 'GEN04', 'GEN05', 'GEN06', 'GEN07', 'GEN08']; let gens; do { gens = range(5).map(() => pick(kinds, r())); } while (gens.reduce((n, id) => n + GENERATORS[id].charge, 0) < 6.5);
-    Object.assign(c, { hero: pick(heroes, r()), weapon: pick(Object.keys(bible.weapons), r()), platform: pick(Object.keys(bible.platforms), r()), evolution: null, gens });
+    Object.assign(c, { hero: pick(heroes, r()), weapon: pick(CLASSICS, r()), platform: pick(Object.keys(bible.platforms), r()), evolution: null, gens });
   },
   rules: c => ({ ...WORLD, gens: c.gens, startCredits: 600, threat: scale(data.threat, 0.75) })
 };
@@ -79,9 +81,9 @@ export const MODE017 = {
 
 // L'arme du lendemain est annoncée au bilan.
 export const MODE023 = {
-  options: [], prepare(c) { c.weapon = pick(Object.keys(bible.weapons), rng(c.seed ^ 0x23023)()); c.evolution = null; }, rules: () => ({ ...WORLD, threat: scale(data.threat, 0.8) }),
+  options: [], prepare(c) { c.weapon = pick(CLASSICS, rng(c.seed ^ 0x23023)()); c.evolution = null; }, rules: () => ({ ...WORLD, threat: scale(data.threat, 0.8) }),
   setup(s) { s.used = [s.weapon]; },
-  dayOver(s) { const left = Object.keys(bible.weapons).filter(id => !s.used.includes(id)), id = pick(left, rnd(s)); s.used.push(id); s.phase = 'shop'; s.setLoadout(null, id); notice(s, bible.weapons[id].name, 'Votre arme de demain'); return false; }
+  dayOver(s) { const left = CLASSICS.filter(id => !s.used.includes(id)), id = pick(left, rnd(s)); s.used.push(id); s.phase = 'shop'; s.setLoadout(null, id); notice(s, bible.weapons[id].name, 'Votre arme de demain'); return false; }
 };
 
 const MARATHON = [['B001', 30000], ['B006', 40000], ['B029', 50000]];

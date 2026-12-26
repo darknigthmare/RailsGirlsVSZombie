@@ -83,6 +83,69 @@ W057|Miniature black hole|final explosion~pulls from further away~returns spit
 W058|Cuts regeneration and links|5%/s on mutants~scatters packs~full file
 W059|Magnetic rail|pierces scenery~trail of frost~headshot = reload
 W060|Changes shape every day|damage~control~support
+W101|Bands of colour: every tenth round bounces to the nearest head|bounces every 5 rounds~the bounce marks and slows~kill by bounce = 6 rounds back
+W102|Silent bolts that pin, then return through the target|return +60%~pins for 2 s~kill on return = bolt back
+W103|Drones steered by the reticle, three stings each, to be relaunched|a fourth sting~jams abilities~drone home = −4 heat
+W104|Three shells marked on the ground first, fired in a single salvo|a fourth shell in the centre~the marks slow~3 kills = 1 shell back
+W105|Rivets stack up, the fourth blows them all|blows at the third~each rivet slows~the burst tears off 60 points of plating
+W106|Charged shot, +40% on a target that has not seen you|+80% instead of 40~neighbours lose their target~surprise kill = round back
+W107|A lobbed jet; the puddle eats through armour|puddle twice as strong~the puddle slows~+50% scrap
+W108|Draws in the fire around, then returns it in one breath|swallowed fire counts double~pulls in and swallows enemy shots~each fire swallowed cools the gun
+W109|A clinging beam: hurts an infected, repairs a generator at 4 HP/s|a jolt every 2 s~slows the target~each kill heals the most damaged generator
+W110|A short arc that grows with every hit on the same rhythm|the tenth hit strikes three times as hard~stuns and pushes back~the streak survives a pause
+W111|Three waves in a fan, +30% on the beat|+60% on the beat~on the beat, pushes back and slows~on the beat, no heat
+W112|Thorns mark; shooting a mark makes them all bloom|bloom +50%~a mark slows~kill by bloom = round back
+W113|Four mines in a row, set off in order|six mines~stuns~untouched row = shot back
+W114|An ice spear that returns and strikes twice|return +60%~leaves a trail of frost~spear caught = −12 heat
+W115|A cloud of shot that slows and pushes back|one more bite~blinds and pushes harder~swallows enemy shots
+W116|Syringes: each dose adds 3% damage against that species, 30% at most|up to 55%~drowsy steps~elite killed = sample
+W117|Marks a line; a flyby rakes it|a return pass~the blast stuns and pushes back~4 kills in one pass = 30 credits
+W118|Five blades in a fan that turn in mid-air towards the reticle|two more blades~each blade picks its own target~5 blades lost = shot back
+W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
+W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
+`;
+// Skins d’arme : nom, exploit demandé.
+export const SKINS = `
+SK01|Ember Dragon|Defeat 5 different bosses
+SK02|Jade Dragon|Defeat 15 different bosses
+SK03|Ivory Dragon|Defeat 25 different bosses
+SK04|Storm Dragon|Win a Boss Rush
+SK05|Ruby Rose Window|Finish chapter 5
+SK06|Sapphire Nave|Finish chapter 10
+SK07|Golden Harvest|Finish chapter 15
+SK08|Winter Garden|Finish the campaign
+SK09|Ice Floe|Mastery 10 with W017
+SK10|Northern Lights|Mastery 10 with W051
+SK11|Black Glacier|Mastery 10 with W038
+SK12|Pink Frost|Mastery 10 with W030
+SK13|Living Reef|Win 5 minigame challenges
+SK14|Lagoon|Win 15 minigame challenges
+SK15|Abyss|Win 30 minigame challenges
+SK16|Pink Pearl|Win a challenge in each of the 12 minigames
+SK17|Queen of Hearts|Affinity A3 with 1 heroine
+SK18|Silver and Turquoise|Affinity A3 with 5 heroines
+SK19|Enamelled Copper|Affinity A3 with 10 heroines
+SK20|Black Gold|Affinity A3 with 20 heroines
+SK21|Ink and Paper|A combo of 50
+SK22|Lemon Pop|A combo of 100
+SK23|Blue Plate|A combo of 200
+SK24|Pink Chapter|A score of 100
+SK25|Mother Rust|5,000 kills
+SK26|Verdigris|20,000 kills
+SK27|Lichen|50,000 kills
+SK28|Sleeping Ember|Win a Grand Siege
+SK29|Cyan Sign|Win a Night Siege
+SK30|Quayside Pink|Win a Last Generator
+SK31|Night Amber|Win a Blackout
+SK32|Arcade Green|Win an Apocalypse Marathon
+SK33|Reliquary|Win in Crisis II
+SK34|Blackened Bone|Win in Crisis III
+SK35|Ram|Win in Crisis IV
+SK36|Moon Bone|Win a Hardcore siege
+SK37|Brass Astrolabe|Collect 30 archives
+SK38|Night Planisphere|Bring down 40 species
+SK39|Lunar Clock|Collect 90 archives
+SK40|Copper Sun|Bring down 80 species
 `;
 export const PLATFORMS = `
 T001|Nothing to learn: the benchmark|No particular strength

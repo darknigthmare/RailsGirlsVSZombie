@@ -23,7 +23,7 @@ const priced = (s, base, kind) => Math.max(10, round(base * (1 + Math.max(-0.4, 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 // Valeur d'une arme entre 0 et 1, d'après ses trois indices.
 const worth = w => clamp((w.power * 0.6 + w.rate * 0.2 + w.control * 0.2 - 58) / 30, 0, 1);
-const arsenal = s => Object.values(bible.weapons).filter(w => w.id !== s.weapon && w.id !== s.stowed?.weapon && !s.secondaries.some(o => o.weapon === w.id) && (s.config.arsenal ? s.config.arsenal.includes(w.id) : true) && (s.config.campaignDone || !/Omega/.test(w.name)));
+const arsenal = s => Object.values(bible.weapons).filter(w => w.id !== s.weapon && w.id !== s.stowed?.weapon && !s.secondaries.some(o => o.weapon === w.id) && (s.config.arsenal ? s.config.arsenal.includes(w.id) : !w.alt) && (s.config.campaignDone || !/Omega/.test(w.name)));
 const dps = w => Math.round(w.damage / w.interval);
 
 const MAKE = {

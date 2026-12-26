@@ -56,7 +56,7 @@ test('coffres : toutes les collections, aucun doublon, puis des coupons ; tenue 
 
 test('tout le catalogue a une source atteignable, et chaque tenue une source hors des coffres', () => {
   const p = rich(), c = catalog(), known = new Set(['start', 'chapter', 'recruit', 'affinity', 'heroLevel', 'mastery', 'boss', 'minigame', 'event', 'mission', 'festival', 'platform', 'research', 'campaign', 'shop', 'chest']);
-  assert.deepEqual(Object.values(c).map(l => Object.keys(l).length), [60, 20, 10, 10, 300, 80]);
+  assert.deepEqual(Object.values(c).map(l => Object.keys(l).length), [80, 20, 10, 10, 300, 80]);
   for (const list of Object.values(c)) for (const e of Object.values(list)) { assert.ok(e.sources.length, e.id); for (const s of e.sources) { assert.ok(known.has(s.type), s.type); assert.ok(s.text && !/undefined|null/.test(s.text), e.id + s.text); assert.ok(!/€|\$|euro/i.test(JSON.stringify(s))); } }
   for (const e of Object.values(c.costumes)) { assert.ok(e.sources.some(s => s.type === 'chest')); assert.ok(e.sources.some(s => s.type !== 'chest')); }
   // Profil de fin de campagne et très riche : tout s'obtient, par condition ou en boutique.
@@ -71,7 +71,8 @@ test('prix de la page 11, remises plafonnées, recyclage sans profit', () => {
   const p = rich(); assert.deepEqual([...new Set(Object.values(catalog().weapons).map(w => w.price?.R01).filter(Boolean))].sort((a, b) => a - b), [1500, 4000, 8000, 15000]); assert.deepEqual([...new Set(Object.values(catalog().platforms).map(w => w.price?.R01).filter(Boolean))].sort((a, b) => a - b), [5000, 12000, 25000]);
   assert.deepEqual([...new Set(Object.values(catalog().costumes).map(w => w.price?.R07).filter(Boolean))].sort((a, b) => a - b), [750, 1500, 5000]); for (const f of eco.FURNITURE) assert.ok(f.cost.R07 >= 200 && f.cost.R07 <= 2000);
   for (const f of Object.keys(p.data.factions)) p.data.factions[f] = 100;
-  for (const id of Object.keys(bible.weapons)) if (!isOmega(id) && !p.has('weapons', id)) { const cost = eco.offer(p, 'weapons', id).cost.R01; assert.ok(eco.buy(p, 'weapons', id)); for (let i = 0; i < 10; i++) assert.equal(eco.craft(p, id).upgrade, i + 1); assert.equal(eco.craft(p, id), null); const v = eco.sellValue(p, 'weapons', id); assert.ok(v.R01 < cost, id); }
+  for (const w of Object.values(bible.weapons).filter(w => w.alt)) { assert.equal(eco.offer(p, 'weapons', w.id), null, w.id); assert.ok(!eco.buy(p, 'weapons', w.id)); } // gagnées, jamais vendues (D141)
+  for (const id of Object.keys(bible.weapons)) if (!bible.weapons[id].alt && !isOmega(id) && !p.has('weapons', id)) { const cost = eco.offer(p, 'weapons', id).cost.R01; assert.ok(eco.buy(p, 'weapons', id)); for (let i = 0; i < 10; i++) assert.equal(eco.craft(p, id).upgrade, i + 1); assert.equal(eco.craft(p, id), null); const v = eco.sellValue(p, 'weapons', id); assert.ok(v.R01 < cost, id); }
   const w = p.data.weapons.W021; w.level = 12; eco.sell(p, 'weapons', 'W021'); assert.ok(!p.has('weapons', 'W021')); eco.buy(p, 'weapons', 'W021'); assert.equal(p.data.weapons.W021.level, 12); assert.equal(p.data.weapons.W021.upgrade, 0); assert.equal(eco.sell(p, 'weapons', 'W001'), null);
   assert.equal(eco.SHOPS.length, 12); for (const s of eco.SHOPS) { const list = eco.stock(p, s.id); assert.ok(list.length >= 5, s.id); for (const o of list) assert.ok(o.name && Object.values(o.cost).every(v => v > 0), `${s.id} ${o.id}`); }
 });

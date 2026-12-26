@@ -6,6 +6,7 @@ import { BEAUTY, CRAFT_STEPS, FESTIVALS, FURNITURE, LIVERIES, PACKS, PAINTS, SHO
 import { TROPHIES } from '../../../meta/trophies.js';
 import { TIERS, FACTION_EFFECTS } from '../../../meta/factions.js';
 import { SECRET_WEAPONS, catalog } from '../../../meta/catalog.js';
+import { FEATS, LEGEND_LEVEL } from '../../../meta/feats.js';
 import { CHOICES, ENDINGS } from '../../../meta/campaign.js';
 import { RESEARCH } from '../../../meta/research.js';
 import { MISSIONS, FESTIVAL_MISSIONS, FACTION_MISSIONS } from '../../../meta/missions.js';
@@ -86,6 +87,9 @@ const by = (list, key = 'id') => Object.fromEntries([...list].map(o => [o[key], 
 for (const id in HOME) HOME_EN[id].split('\n').forEach((row, i) => row.split('|').forEach((en, n) => put('voices', id, SAID[i], HOME[id][SAID[i]], n, en)));
 table('heroes', B.HEROES, bible.heroes, ['job', 'verb', 'story', 'wants', 'wrong', 'passive.name', 'passive.text', 'active.text', 'signature.text', 'defense', 'voice', 'lines[]', 'bond']);
 table('weapons', B.WEAPONS, bible.weapons, ['text', 'evolutions[].text']);
+// Skins et tenues Legends : la phrase montrée à l'écran vient de src/meta/feats.js.
+table('skins', B.SKINS, bible.skins, ['name', 'feat']);
+for (const f of Object.values(FEATS)) { const s = PAIRS.filter(p => p.box === bible.skins[f.id]); put('feats', f.id, 'text', f, 'text', f.kind === 'skins' ? s[1]?.en : `${f.hero} at level ${LEGEND_LEVEL}, and ${bible.bosses[f.boss].name} defeated with her`); if (f.kind === 'skins') put('feats', f.id, 'name', f, 'name', s[0]?.en); }
 table('platforms', B.PLATFORMS, bible.platforms, ['text', 'drawback']);
 table('infected', B.INFECTED, bible.infected, ['text', 'counter']);
 table('cards', B.CARDS, bible.cards, ['text']);
