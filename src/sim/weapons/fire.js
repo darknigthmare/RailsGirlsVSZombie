@@ -203,8 +203,8 @@ function hop(s, p, f, h) {
 }
 // Fin de charge : puissance selon le temps tenu.
 export function releaseLance(s, aim) {
-  const g = s.gun, w = s.base, q = g.lance.t / w.full, shot = { power: g.lance.power * (w.over && g.lance.t >= 2 ? w.over : q >= (w.snap ?? 1) ? 1 : Math.max(0.25, q)) },
-    full = g.lance.t >= 2 && w.over; g.lance = null;
+  const g = s.gun, w = s.base, q = g.lance.t / w.full, shot = { power: g.lance.power * (w.over && q >= 1 ? 1 + (w.over - 1) * Math.min(1, (g.lance.t - w.full) / (w.hold - w.full)) : q >= (w.snap ?? 1) ? 1 : Math.max(0.25, q)) },
+    full = w.over && g.lance.t >= w.hold; g.lance = null;
   const r = pierceAll(s, aim, w, shot, { most: w.most ?? 14 }); r.width = full ? 0.35 : 0.14; if (r.hit) s.stats.hits++; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s) });
     s.emit('fire', { ...r, weapon: s.weapon, kind: w.kind, released: Math.min(1, q), power: shot.power });
 }

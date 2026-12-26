@@ -196,6 +196,10 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D229 | W035-E03 Sorting | « évite les générateurs », sans effet visible : aucun tir ne blesse le réseau | Le texte dit ce que fait l'arme : les fragments cherchent ceux qui menacent un générateur | Une évolution doit dire ce qu'elle donne | À confirmer |
 | D230 | Vêtements des habitants vus de près | Un corps lisse et des pièces plates posées dessus | Quinze coupes selon le métier (tunique, tailleur, manteau, blouse, chemise, blouson, tablier, tenue de soin, gilet, sweat à capuche, robe longue, bure, robe, service, porte-plaques), cousues en épaisseurs qui suivent le buste : cols, revers, boutonnières, poches, plis. Épaules plus étroites et tombantes, cou modelé, cheveux en larges mèches. Même budget | On lit un métier au vêtement, et la scène à deux ne coûte pas plus cher | À confirmer |
 | D231 | Fête : musique et budget | Musique au quai, à la cantine, au salon, au cinéma ; jusqu'à 64 000 triangles au quai | Musique dans les onze salles décorées et la vue d'ensemble ; chaque salle en fête sous 45 000 triangles | Le décor et le son disent la même chose, et la fête reste légère | À confirmer |
+| D238 | W053-E01 Overcharge | 2 s pour ×2,5 : gâchette tenue, un tiers de moins que l'arme nue | 1 s pour ×2,5, et la charge compte dès qu'elle dépasse la pleine puissance | Une évolution n'affaiblit jamais l'arme : les 240 sont mesurées contre l'arme nue | À confirmer |
+| D239 | Reprise d'une partie | La barre avance sans dire où elle en est | « On reprend : jour x sur y » pendant la relecture | Une longue reprise doit se lire | À confirmer |
+| D240 | Plan de la boutique | Cases posées à l'échelle exacte, qui se recouvrent sur téléphone | Les cases trop proches s'écartent juste assez pour ne jamais se recouvrir ; le générateur fantôme les suit | Toucher la bonne case compte plus que l'échelle | À confirmer |
+| D241 | Étals et noms en anglais | Offres, avant/après et « Le Dernier » restés en français | Traduits à l'affichage ; la partie enregistrée ne change pas | Une langue choisie vaut partout | À confirmer |
 
 ## Ce que cette édition a inventé
 
