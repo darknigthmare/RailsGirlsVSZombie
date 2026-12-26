@@ -33,3 +33,16 @@ test('Legends : matières animées sobres, connues du nuanceur', () => {
   assert.ok(all.filter(l => piecesOf(l.id, 0, l.hero).some(a => live.has(a.pat))).length >= 14);
   for (const c of Object.values(COSTUMES)) assert.ok(!/\b(veines|constellation|courant|givre|brasier|nacre)\b/.test(c.recipe), c.id);
 });
+
+test('au poste de tir, capes et pièces dorsales sont marquées pour se replier ; trait et ombres sont allégés', () => {
+  for (const [hero, id, kinds] of [['Raven', 'C302', [3]], ['Victoria', 'C304', [2, 3]], ['Ashley', 'C301', [2]]]) {
+    const { geo } = outfit({ hero, id, level: 0 }), M = geo.attributes.aMat.array, seen = new Set(); for (let i = 3; i < M.length; i += 4) seen.add(Math.floor((M[i] + 0.01) % 1 * 4));
+    for (const k of kinds) assert.ok(seen.has(k), `${id} : repli ${k}`);
+    assert.ok(geo.low.length < geo.index.length * 0.6, `${id} : trait trop lourd`); const n = geo.attributes.position.array.length / 3; assert.ok(geo.low.every(v => v < n));
+  }
+});
+
+test('un plastron Legends est une plaque : sa face avant ne se creuse pas entre les seins ni dessous', () => {
+  const { geo } = outfit({ hero: 'Ashley', id: 'C301', level: 0 }), R = geo.attributes.aRest.array, front = y => { let z = -1; for (let i = 0; i < R.length; i += 3) if (Math.abs(R[i]) < 0.03 && Math.abs(R[i + 1] - y) < 0.012) z = Math.max(z, R[i + 2]); return z; };
+  const a = front(1.17), b = front(1.25), c = front(1.33); assert.ok(b >= (a + c) / 2 - 0.004, `${a} ${b} ${c}`);
+});
