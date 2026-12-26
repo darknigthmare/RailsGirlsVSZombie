@@ -488,7 +488,7 @@ jupe fendue fx=0.9 longue|AA8AAA___f_b
 jupe fendue fx=0.9 sirene|AA8AAA___f_b|AA8AAA___b_b
 jupe fendue fx=1.1 sirene|AA8AAA___f_f|AA8AAA___f_b
 jupe fendue fx=1.3 longue y=0.99|AAAAAA______
-jupe fendue len=0.5 tulipe|AA8AAA___fAA|AAcAAA___bAA|AAcAAA___LAA
+jupe fendue len=0.5 tulipe|AA8AAA___fAA|AAcAAA___bAA|AA8AAA___LAA
 jupe fendue len=0.9 longue|AAcAAA___f_7|AAcAAA___f_b
 jupe fendue longue|AAcAAA___f_b
 jupe fendue sirene|AA8AAA___b_7|AA8AAA___b_b

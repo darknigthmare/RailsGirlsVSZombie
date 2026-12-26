@@ -1,4 +1,5 @@
 // Tous les réglages : valeurs de départ, bornes et rangement par page. L'écran d'options se construit d'ici.
+import { lang } from './text.js';
 export const LEVELS = ['Tactical', 'Glamour', 'Ecchi', 'Ecchi accentué'], OPEN_LEVELS = LEVELS.slice(0, 2); // les deux premiers sont ouverts à tous
 export const GORE = ['reduced', 'standard', 'gore', 'extreme'];
 // Image : un niveau global (auto, 0 basse, 1 moyenne, 2 haute, 3 ultra), puis des réglages séparés. 'auto' suit le niveau global.
@@ -61,10 +62,12 @@ export const ACTIONS = {
   skill: ['KeyE', 'Pad5'], defend: ['KeyV', 'Pad1'], signature: ['KeyX', 'Pad10+11'], super: ['KeyF', 'Pad0'], duo: ['KeyC', 'Pad3'], swap: ['KeyQ', 'Pad14'], dash: ['ShiftLeft', 'Pad15'], order: ['KeyG', 'Pad8'], pause: ['Escape', 'Pad9']
 };
 export const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
+const ENGLISH = { Space: 'Space', Mouse0: 'Left click', Mouse1: 'Wheel', Mouse2: 'Right click', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5', ShiftLeft: 'Shift', ShiftRight: 'Right Shift', Escape: 'Esc', Enter: 'Enter' };
 const FRENCH = { KeyA: 'Q', KeyQ: 'A', KeyW: 'Z', KeyZ: 'W', Semicolon: 'M', KeyM: ',' };
 export function keyName(code, layout = 'azerty') {
   if (!code) return '–'; if (layout === 'azerty' && FRENCH[code]) return FRENCH[code]; if (/^Key/.test(code)) return code.slice(3); if (/^Digit/.test(code)) return code.slice(5);
   if (/^Pad/.test(code)) return code.slice(3).split('+').map(n => PAD_NAMES[n] ?? n).join('+');
+  const en = lang() === 'en'; if (en && ENGLISH[code]) return ENGLISH[code];
   return { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: layout === 'azerty' ? 'Espace' : 'Space', Mouse0: 'Clic G', Mouse1: 'Molette', Mouse2: 'Clic D', Mouse3: 'Souris 4', Mouse4: 'Souris 5', ShiftLeft: 'Maj', ShiftRight: 'Maj D', ControlLeft: 'Ctrl', Escape: 'Échap', Enter: 'Entrée' }[code] ?? code;
 }
 export const bindingsOf = o => Object.fromEntries(Object.entries(ACTIONS).map(([a, d]) => [a, o.bindings[a] ?? d]));

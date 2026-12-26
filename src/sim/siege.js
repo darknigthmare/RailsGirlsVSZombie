@@ -310,8 +310,8 @@ export class Siege {
     c.value = damage * power * (main ? 1 + this.modules.power * data.modules.power.bonus : 1) * Math.max(0, 1 + this.sum('damage', c)) * zoneFactor * (c.critical ? 2 + this.sum('critDamage', c) : 1);
     if (element) { const free = this.sum('ignoreResist', c) > 0, e = !free && f.immune?.includes(element) ? 0 : 1 + this.sum('elementDamage', c) - (free ? 0 : f.resist?.[element] ?? 0); c.value *= Math.max(0, e); }
     this.fx.run('hit', c); BEHAVIOURS[f.id]?.hit?.(this, f, c); if (f.mutation) MUTATIONS[f.mutation].hit?.(this, f, c); if (f.boss) BOSSES[f.id].hit?.(this, f, c);
-    // Plaque : absorbe 70 % jusqu'à rupture. f.plate en points, sur le torse ou une partie marquée 'plate'.
-    if (f.plate > 0 && !(this.sum('ignorePlates') > 0) && (zone === 'plate' || zone === 'torso')) { const eaten = c.value * 0.7; f.plate -= eaten * (1 + this.sum('plateDamage', c)); c.value -= eaten; c.zone = 'plate'; if (f.plate <= 0) { f.plate = 0; this.emit('plateBreak', { foe: f, p }); } }
+    // Plaque : absorbe 70 % jusqu'à rupture ; platePierce en laisse passer une part, l'usure reste la même. f.plate en points, sur le torse ou une partie marquée 'plate'.
+    if (f.plate > 0 && !(this.sum('ignorePlates') > 0) && (zone === 'plate' || zone === 'torso')) { const eaten = c.value * 0.7; f.plate -= eaten * (1 + this.sum('plateDamage', c)); c.value -= eaten * Math.max(0, 1 - this.sum('platePierce', c)); c.zone = 'plate'; if (f.plate <= 0) { f.plate = 0; this.emit('plateBreak', { foe: f, p }); } }
     if (f.boss && !f.open && !c.silent) c.value *= 0.4;
     if (element && c.value >= 0) this.element(f, element, { source, p, d, area });
     if (c.silent) return 0; return this.hurt(f, c.value, c);

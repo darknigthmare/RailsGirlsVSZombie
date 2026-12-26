@@ -1,6 +1,6 @@
 // Les 24 modes et leurs options, puis l'équipement.
 import { h, raw, button, choice, meter, tabs, facts } from '../dom.js';
-import { t, tr, dec, num, lang, say } from '../text.js';
+import { t, tr, dec, num, lang, say, colon } from '../text.js';
 import { icon } from '../icons.js';
 import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
 import { bible, data } from '../../sim/core.js';
@@ -53,7 +53,7 @@ const sizeOption = map => ({ key: 'scale', type: 'choice', value: 'normale', val
 
 // Ce que la date impose à tout le monde : carte, taille, pilote, arme, contraintes et objectifs.
 const imposed = id => briefing(prepareConfig({ mode: id, date: today() }));
-const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name} : ${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
+const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.partner'), b.partner ?? t('none')], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name}${colon()}${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
 
 export const modes = {
   id: 'modes', title: 'menu.modes',

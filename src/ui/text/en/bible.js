@@ -57,7 +57,7 @@ W031|Bouncing pellets|3 bounces~energy net~lost pellets returned
 W032|Dragon's breath|stacking burn~wall of fire~overheating heals 5%
 W033|A cylinder of grenades|3 blasts in a line~sticks to targets~misses returned
 W034|Steered by reticle|+40% blast~tight guidance~triple kill = +30 credits
-W035|Cluster warheads|+4 fragments~fragments lie in wait~avoids generators
+W035|Cluster warheads|+4 fragments~fragments lie in wait~fragments seek generator threats
 W036|Lobbed fire|burning crater~pulls in before impact~shows the trajectory
 W037|Electric pulse|damage to implants ×2~stuns for 1.5 s~shields a generator for 3 s
 W038|Icy area|4 impacts~area +50%~+4 s
@@ -411,7 +411,7 @@ U156|Resupply −25%
 U157|Sell a generator back at 60%
 U158|Drone: collects +10% credits
 U159|+120 credits, right now
-U160|+1 stall tomorrow
+U160|+1 stall from tomorrow on
 U161|1 free reroll per day
 U162|Rarity +1 step, 1 draw per day
 U163|4 free cards to choose from instead of 3

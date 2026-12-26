@@ -1831,7 +1831,7 @@
     {
      "id": "W035-E03",
      "name": "Sorting",
-     "text": "évite les générateurs"
+     "text": "fragments vers les menaces des générateurs"
     }
    ]
   },
@@ -5812,7 +5812,7 @@
    "name": "Merchant Contact",
    "family": "Économie",
    "rarity": "peu commune",
-   "text": "+1 étal demain",
+   "text": "+1 étal dès demain",
    "ranks": 2
   },
   "U161": {

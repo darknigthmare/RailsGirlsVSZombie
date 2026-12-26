@@ -28,4 +28,6 @@ export const t = (key, v) => tr(key, v) ?? key;
 // Espace fine entre les milliers en français, virgule en anglais.
 // Nombre décimal écrit selon la langue : 1,9 en français, 1.9 en anglais. Le signe moins est typographique.
 export const dec = v => { const s = String(v).replace('-', '−'); return at ? s : s.replace('.', ','); };
+// Ponctuation : « a : b » et « 60 % » en français, « a: b » et « 60% » en anglais.
+export const colon = () => (at ? ': ' : ' : '), pct = n => `${num(n)}${at ? '%' : ' %'}`;
 export const num = n => Math.floor(Number(n) || 0).toLocaleString(at ? 'en-GB' : 'fr-FR');
