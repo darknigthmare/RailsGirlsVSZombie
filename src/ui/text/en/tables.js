@@ -8,7 +8,7 @@ import { TIERS, FACTION_EFFECTS } from '../../../meta/factions.js';
 import { SECRET_WEAPONS, catalog } from '../../../meta/catalog.js';
 import { CHOICES, ENDINGS } from '../../../meta/campaign.js';
 import { RESEARCH } from '../../../meta/research.js';
-import { MISSIONS, FESTIVAL_MISSIONS } from '../../../meta/missions.js';
+import { MISSIONS, FESTIVAL_MISSIONS, FACTION_MISSIONS } from '../../../meta/missions.js';
 import { ECHOES, STORY } from '../../../meta/story.js';
 import { ARCHIVES } from '../../../meta/archives.js';
 import { CARDS, FUSIONS, METRICS, WRITING } from '../../../sim/cards.js';
@@ -45,6 +45,15 @@ import { AFTERMATH } from '../../../sim/modes/aftermath.js';
 import { AFTERMATH_EN, ECHOES_EN, EPILOGUE_EN } from './aftermath.js';
 import { AMBIENT_EN } from './elysium-ambiance.js';
 import { bindScenes } from './elysium-scenes.js';
+import { HOME, KINDS as SAID } from '../../../data/voices/home-fr.js';
+import { HOME_EN } from '../../../data/voices/home-en.js';
+import { PATHS } from '../../../data/elysium/chemins.js';
+import { PATHS_EN } from '../../../data/elysium/en/chemins.js';
+import { DATES, ANSWERS, THEME } from '../../../data/elysium/monde.js';
+import { DATES_EN, ANSWERS_EN, THEME_EN } from '../../../data/elysium/en/monde.js';
+import { TRAINS } from '../../../data/elysium/trains.js';
+import { TRAINS_EN } from '../../../data/elysium/en/trains.js';
+import { TRADES } from '../../../meta/refuge.js';
 
 const rows = text => text.trim().split('\n').map(l => l.split('|'));
 export const PAIRS = []; // { table, id, path, box, key, fr, en }
@@ -71,6 +80,7 @@ function table(name, text, objects, paths) {
 }
 const by = (list, key = 'id') => Object.fromEntries([...list].map(o => [o[key], o]));
 
+for (const id in HOME) HOME_EN[id].split('\n').forEach((row, i) => row.split('|').forEach((en, n) => put('voices', id, SAID[i], HOME[id][SAID[i]], n, en)));
 table('heroes', B.HEROES, bible.heroes, ['job', 'verb', 'story', 'wants', 'wrong', 'passive.name', 'passive.text', 'active.text', 'signature.text', 'defense', 'voice', 'lines[]', 'bond']);
 table('weapons', B.WEAPONS, bible.weapons, ['text', 'evolutions[].text']);
 table('platforms', B.PLATFORMS, bible.platforms, ['text', 'drawback']);
@@ -100,6 +110,13 @@ table('beauty', M.BEAUTY, by(BEAUTY), ['name', 'text']);
 table('craft', M.CRAFT, Object.fromEntries(CRAFT_STEPS.map((o, i) => [i, o])), ['text']);
 table('festivals', M.FESTIVALS, by(FESTIVALS), ['season', 'text']);
 table('festivalMissions', M.FESTIVAL_MISSIONS, Object.fromEntries(FESTIVALS.map(f => [f.id, f.mission])), ['text', 'goal', 'rule.label']);
+table('factionMissions', M.FACTION_MISSIONS, by(FACTION_MISSIONS), ['text', 'goal', 'rule.label']);
+table('refuge', M.TRADES, by(TRADES), ['name', 'texts']);
+table('dates', DATES_EN, by(DATES), ['when', 'text']);
+table('answers', ANSWERS_EN, by(ANSWERS), ['ask', 'text']);
+table('theme', THEME_EN, by([THEME]), ['title', 'text']);
+table('trains', TRAINS_EN, by(TRAINS), ['text']);
+for (const [n, list] of Object.entries(PATHS)) list.forEach((_, i) => put('chemins', n, String(i), list, i, PATHS_EN[n]?.[i]));
 table('furniture', M.FURNITURE, by(FURNITURE), ['name', 'text']);
 table('liveries', M.LIVERIES, by(LIVERIES), ['name', 'text', 'source.text']);
 table('packs', M.PACKS, by(PACKS), ['name']);

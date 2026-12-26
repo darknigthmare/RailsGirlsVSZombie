@@ -102,7 +102,7 @@ R29|Dernier rappel|126|42|mineur|0 2 6 3 0 2 5 6|0/3 2/3 4/2 4/3 3/3 2/2 6/3 5/3
 R30|La cinquième note|112|38|mineur|0 5 2 3 0 5 3 0|0/4 2/4 4/4 3/4 0/2 2/2 4/2 3/2 7/8|piano:etoile|reese:octave|rock:route|power:contretemps|choir|strings
 `;
 Object.assign(FIGURES, { sixArp: '0.2.4.7.4.2.', sixVagues: '0..4..7..4..', sixRonde: '0-----------', sixCroche: '0...4...7...', sixCoup: '....0-..0-..', septArp: '0.2.4.7.4.2.4.', septCroche: '0..0..0.4.0...', septCoup: '0-......0-0-..', cinqArp: '0.2.4.7.9.7.4.2.4.2.', cinqCroche: '0-----4-0-..7---4-..', cinqCoup: '....0-......0-..0-..', tangoA: '0.....7.4...2...' });
-const parse = m => m.split(' ').map(t => { const [d, n] = t.split('/'); return [d === '_' ? null : Number(d), Number(n)]; }), KIND = { M: 'carte', B: 'boss', E: 'elysium', N: 'menu', R: 'rythme', F: 'fin' };
+const parse = m => m.split(' ').map(t => { const [d, n] = t.split('/'); return [d === '_' ? null : Number(d), Number(n)]; }), KIND = { M: 'carte', B: 'boss', E: 'elysium', N: 'menu', R: 'rythme', F: 'fin', P: 'fete' };
 const read = raw => Object.fromEntries(raw.trim().split('\n').map(line => { const [id, title, bpm, key, scale, chords, motif, pulse, bass, drums, guitar, voice, strings] = line.split('|'), two = s => s.split(':'), [kit, groove] = two(drums); return [id, { id, title, kind: KIND[id[0]], bpm: Number(bpm), key: Number(key), scale, chords: chords.split(' ').map(Number), motif: parse(motif), steps: GROOVES[groove][0].length, pulse: two(pulse), bass: two(bass), kit, groove, guitar: two(guitar), voice, strings }]; }));
 export const TRACKS = read(RAW);
 // Les cinq fins de campagne, hors des 80 morceaux : même écriture. La cinquième note du thème y sonne enfin, sauf dans Omega Awakening, où personne ne répond.
@@ -114,7 +114,16 @@ F04|Martha rallume une rue|92|45|majeur|0 3 0 4 5 3 4 0|0/4 2/4 4/6 5/2 4/4 2/4 
 F05|Une chaise vide, ou non|66|40|dorien|0 6 3 0 5 6 3 0|4/8 3/4 2/4 0/12 _/4|piano:trois|upright:ronde|taiko:tenu|cello:tenue|choir|strings
 `);
 const FIN = { omega: 'F01', elysium: 'F02', genesis: 'F03', humanity: 'F04', lasthope: 'F05' };
-export const trackOf = id => TRACKS[id] ?? FINALES[id];
+// Les quatre festivals d'Elysium, instruments choisis d'après decor.music (src/meta/economy.js).
+export const FETES = read(`
+P01|Parasols sur le quai|110|40|majeur|0 3 0 4 5 3 1 4|4/3 5/3 4/2 2/4 4/4 7/3 6/3 4/2 2/8|clean:perle|upright:contre|latin:bossa|clean:rouleau|ooh|accordion
+P02|L'orgue de Martha a pris l'eau|94|38|diminue|0 2 0 3 0 5 3 2|0/3 2/3 3/6 5/3 3/3 2/6|organ:sixVagues|upright:sixRonde|taiko:valse|organ:sixCoup|choir|theremin
+P03|Vingt et un cadeaux|88|43|majeur|0 3 0 4 5 3 4 0|4/6 5/3 4/3 2/12 _/8|bell:perle|upright:blanche|brush:tenu|choir:blanche|choir|bell
+P04|Des tables pour deux|84|41|majeur|0 5 3 4 2 5 1 4|4/8 2/4 5/8 4/4|piano:sixCroche|upright:sixRonde|brush:valse|strings:sixCoup|aah|strings
+`);
+FETES.P02.sour = 24; // orgue désaccordé : une note sur deux tire vers le haut, l'autre vers le bas, en centièmes de demi-ton
+const FETE = { FEST01: 'P01', FEST02: 'P02', FEST03: 'P03', FEST04: 'P04' };
+export const trackOf = id => TRACKS[id] ?? FINALES[id] ?? FETES[id];
 // La chanson d'une héroïne : R01 à R20, dans l'ordre H001 à H020.
 export const songOf = hero => TRACKS['R' + String(hero ?? '').slice(2)] ?? null;
 
@@ -124,4 +133,4 @@ export const BOSS_THEME = { B001: 'B01', B002: 'B01', B003: 'B02', B011: 'B05', 
 const ROOMS = [['E01', [1, 13, 15, 16, 31]], ['E02', [2, 3, 8, 20]], ['E03', [4, 5, 6, 7]], ['E04', [9, 11]], ['E05', [24, 25, 26, 27]], ['E06', [29, 30, 32]], ['E07', [14, 17, 18, 34, 35]], ['E08', [10, 28]], ['E09', [33]], ['N02', [19, 21, 22, 23]], ['E10', [12, 36]]];
 const ROOM = Object.fromEntries(ROOMS.flatMap(([t, l]) => l.map(n => ['Q' + String(n).padStart(2, '0'), t])));
 const MENU = { title: 'N01', home: 'N01', menu: 'N01', wardrobe: 'N02', dressing: 'N02', creator: 'N02', campaign: 'N03', map: 'N03', briefing: 'N03', loadout: 'N03', photo: 'N02', shop: 'N04', market: 'N04', credits: 'N05', victory: 'N05', elysium: 'E01', hub: 'E01' };
-export const trackFor = id => TRACKS[id] || FINALES[id] ? id : /^end:/.test(id) ? FIN[id.slice(4)] ?? null : TRACKS[String(id).replace(/^MUS[-_:]?/, '')] ? String(id).replace(/^MUS[-_:]?/, '') : BOSS_THEME[id] ?? ROOM[id] ?? MENU[id] ?? null;
+export const trackFor = id => trackOf(id) ? id : FETE[id] ? FETE[id] : /^end:/.test(id) ? FIN[id.slice(4)] ?? null : TRACKS[String(id).replace(/^MUS[-_:]?/, '')] ? String(id).replace(/^MUS[-_:]?/, '') : BOSS_THEME[id] ?? ROOM[id] ?? MENU[id] ?? null;

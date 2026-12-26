@@ -26,7 +26,7 @@ const inKey = (tr, hero) => { const song = songOf(hero); return song && song !==
 // Notes d'une mesure : { at (secondes), layer, inst, midi, long (secondes), v } ; percussions : { at, layer, kit, piece, v }.
 export function bar(tr, index, { ending = false, hero = null, quote = tr.kind === 'carte' || tr.kind === 'boss' || tr.kind === 'fin' || tr.id === 'N01' } = {}) {
   const S = tr.steps, beat = 60 / tr.bpm, s16 = beat / 4, out = [], swing = ['lofi', 'brush', 'trap'].includes(tr.kit) ? 0.16 : 0, time = i => (i + (i % 2 ? swing : 0)) * s16, b = index % 8, phrase = Math.floor(index / 8), last = b === 7, bridge = phrase % 4 === 2;
-  const degree = tr.chords[(bridge ? b + 2 : b) % tr.chords.length], root = tr.key + pitch(tr, degree), push = (layer, inst, midi, step, n, v) => out.push({ at: time(step), layer, inst, midi, long: Math.max(0.09, n * s16 * 0.94), v });
+  const sour = midi => (tr.sour ? { cents: midi % 2 ? tr.sour : -tr.sour } : {}), degree = tr.chords[(bridge ? b + 2 : b) % tr.chords.length], root = tr.key + pitch(tr, degree), push = (layer, inst, midi, step, n, v) => out.push({ at: time(step), layer, inst, midi, ...(inst === 'organ' ? sour(midi) : {}), long: Math.max(0.09, n * s16 * 0.94), v });
   for (const [i, d, n] of figure(tr.pulse[1], S)) push(0, tr.pulse[0], into(tr.key + pitch(tr, degree + d + (phrase % 2 && d ? 2 : 0)) + 24, 57, 88), i, n, 0.62 + (i % 4 ? 0 : 0.25));
   for (const [i, d, n] of figure(tr.bass[1], S)) push(1, tr.bass[0], into(tr.key + pitch(tr, degree + d), 28, 52), i, n, i % 4 ? 0.8 : 1);
   const [k, s, h, p] = GROOVES[tr.groove], hit = (piece, step, v) => out.push({ at: time(step), layer: 2, kit: tr.kit, piece, v });
@@ -43,7 +43,7 @@ export function bar(tr, index, { ending = false, hero = null, quote = tr.kind ==
   return out.sort((x, y) => x.at - y.at);
 }
 export const barTime = tr => tr.steps * 60 / tr.bpm / 4;
-export const keyOf = n => (n.kit ? `d:${n.kit}:${n.piece}` : noteKey(n.inst, n.midi, n.long)), rateOf = n => (n.kit ? 1 : 2 ** ((n.midi - sample(n.midi)) / 12));
+export const keyOf = n => (n.kit ? `d:${n.kit}:${n.piece}` : noteKey(n.inst, n.midi, n.long)), rateOf = n => (n.kit ? 1 : 2 ** ((n.midi - sample(n.midi) + (n.cents ?? 0) / 100) / 12));
 // Prises nécessaires, dans l'ordre où l'oreille en a besoin : d'abord les couches du bas.
 export function keysOf(tr, count = PHRASE, options) { const seen = new Map(); for (let i = 0; i < count; i++) for (const n of bar(tr, i, options)) { const k = keyOf(n); if (!seen.has(k) || seen.get(k) > n.layer) seen.set(k, n.layer); } return [...seen].sort((a, b) => a[1] - b[1]).map(e => e[0]); }
 

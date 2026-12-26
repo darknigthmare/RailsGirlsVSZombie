@@ -1,5 +1,6 @@
 // Répliques sous-titrées : par héroïne et par situation, moins de 1,8 s à dire, fidèles à la page 04. Aucune voix enregistrée : le texte s'affiche, une vocalise discrète l'accompagne.
 import { bible } from '../sim/core.js';
+import { MORE, RANGS } from '../data/voices/combat-fr.js';
 
 // combat, kill (élimination), reload, skill (compétence), signature, overheat (surchauffe), alert (générateur en danger), hurt (touchée), boss, combo, day (début de journée), victory, defeat
 export const SITUATIONS = ['combat', 'kill', 'reload', 'skill', 'signature', 'overheat', 'alert', 'hurt', 'boss', 'combo', 'day', 'victory', 'defeat'];
@@ -266,6 +267,8 @@ Nous avons gagné. J'ai dit nous.|Je voudrais rester.|C'est donc ça, la joie.
 Je n'avais pas de bonne réponse.|Ils sont si nombreux…|Demandez-moi encore mon avis.`,
 };
 export const LINES = Object.fromEntries(Object.entries(RAW).map(([id, text]) => [id, Object.fromEntries(text.split('\n').map((row, i) => [SITUATIONS[i], row.split('|')]))]));
+export const extend = (id, kind, more) => more[id].split('\n')[RANGS.indexOf(kind)]?.split('|') ?? [];
+for (const id in LINES) for (const k of RANGS) LINES[id][k].push(...extend(id, k, MORE));
 const SAME = { fight: 'combat', perfect: 'reload', reloaded: 'reload', active: 'skill', ultimate: 'signature', critical: 'alert', genDown: 'alert', genOff: 'alert', pilotHit: 'hurt', bossStage: 'boss', win: 'victory', lose: 'defeat', death: 'kill', start: 'day' };
 export const heroId = hero => (LINES[hero] ? hero : Object.values(bible.heroes).find(h => h.name === hero)?.id ?? 'H001');
 // Durée à dire : syllabes (groupes de voyelles, « e » muet final écarté) à 6,8 par seconde, plus une courte pause par ponctuation intérieure.

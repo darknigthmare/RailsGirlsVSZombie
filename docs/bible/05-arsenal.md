@@ -119,7 +119,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 
 ## Apparence des armes
 
-340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. 870 composants visuels au catalogue. Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
+340 peintures sans bonus : standard 60, militaire 60, kawaii 60, gothique 40, cyber 40, glamour 40, prestige 40. Chaque évolution a sa propre silhouette : 56 pièces rapportées, combinées en 180 assemblages, sans violet, réservé à Genesis (D100). Armes secrètes humoristiques, trouvées par secrets et jamais vendues : Kawaii Hammer, Bubble Blaster, Idol Bass, Duck Launcher.
 
 ---
 
@@ -154,4 +154,17 @@ Une plateforme change la **façon de se déplacer**, pas la puissance de feu. In
 
 **Dégâts par module** : intact, dégradé, critique, hors service. Moteur : vitesse. Alimentation : secondaires. Support : dispersion. Blindage : absorption. Réparation partielle en combat, complète au bilan. La plateforme immobilisée tire toujours.
 
-**Dix postes de pilotage**, d'assis à holographique, validés sur les huit morphologies. Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
+**Dix postes de pilotage** : selle, harnais, accoudoirs, marchepied, cerceau, pupitre, périscope, cuirasse, exo-bras, holographique. Chaque plateforme a le sien ; il tourne avec la tourelle et se règle à la taille de la pilote. Elle reste debout : la selle est un appui assis-debout (D101). Livrées : militaire, kawaii, gothique, cyber, rétro, bunny, maid, été, prestige, récupération.
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| 60 armes, 4 secrètes | fait | planches de l'arsenal, `tests/arsenal-apparence` |
+| 180 évolutions visibles | fait | `machines/evolve.js`, trois formes différentes par arme |
+| 340 peintures, motif et finition | fait | `machines/mats.js`, chaque peinture testée |
+| 11 livrées et leurs ornements | fait | `machines/liveries.js`, Warden Black comprise |
+| 20 plateformes, modules en quatre états | fait | fumée du moteur, étincelles de l'alimentation, tôles qui tombent |
+| Modules de support (D64) | fait | `machines/supports.js`, ils bougent quand ils travaillent |
+| Dix postes de pilotage | fait, sauf la pose assise | `machines/posts.js` |
+| Drones, un modèle par métier | fait | `machines/drones.js` |

@@ -4,6 +4,7 @@ import { el, button, icon } from '../dom.js';
 import * as life from '../life.js';
 import { W, H, blank } from './kit.js';
 import { L, num } from '../../text.js';
+import { remark } from '../../said.js';
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', Enter: 'ok', NumpadEnter: 'ok', ShiftLeft: 'alt', ShiftRight: 'alt' }, LANES = { 4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], 6: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'] };
 const BUZZ = { dart: [35, 0.4], ball: [35, 0.4], claw: [70, 0.5], camera: [40, 0.3], coin: [25, 0.25], no: [90, 0.7], win: [160, 0.7], crowd: [120, 0.5], superReady: [90, 0.5], reload: [30, 0.3] };
 const EDGE = 96;
@@ -43,15 +44,17 @@ export class Shell {
   // Touches quand la partie est arrêtée : tout passe par les boutons du panneau.
   key(k) { if (this.running) return true; const f = document.activeElement; if (k === 'back') { this.over ? this.stop() : this.resume(); return true; } if (k === 'ok' && f && this.cover.contains(f)) { f.click(); return true; } return false; }
   async begin() {
-    const M = this.mod; this.input = blank(); this.over = false; this.running = false; this.loading = true; this.play = new M.Play({ level: this.level, variant: this.variant, seed: 1 + Math.floor(Math.random() * 1e6), who: this.who }); this.paint(); const run = this.run = Symbol('partie'), r = this.hub.app.sound?.rhythm, song = M.music?.(this.variant, this.level); this.tuned = false;
-    if (song && r) { this.show(el('p', {}, 'Les musiciens s’accordent…')); try { this.tuned = !!(await Promise.race([r.play(song.rhythm, 2.6), wait(12000)])) || r.playing(); } catch { this.tuned = false; } if (this.run !== run || this.gone) return; if (!this.tuned) r.stop(); }
-    const own = !this.tuned && !this.hub.instant && this.play.count > 0; if (own) this.play.count = 0; if (!this.tuned && !(await this.count(run))) return; if (own) this.hub.play('whistle'); this.loading = false; this.show(null); this.running = true; this.canvas.focus?.();
+    const M = this.mod; this.input = blank(); this.over = false; this.running = false; this.loading = true; this.play = new M.Play({ level: this.level, variant: this.variant, seed: 1 + Math.floor(Math.random() * 1e6), who: this.who }); this.paint(); const word = this.line('start'), run = this.run = Symbol('partie'), r = this.hub.app.sound?.rhythm, song = M.music?.(this.variant, this.level); this.tuned = false;
+    if (song && r) { this.show(el('p', {}, 'Les musiciens s’accordent…'), word); try { this.tuned = !!(await Promise.race([r.play(song.rhythm, 2.6), wait(12000)])) || r.playing(); } catch { this.tuned = false; } if (this.run !== run || this.gone) return; if (!this.tuned) r.stop(); }
+    const own = !this.tuned && !this.hub.instant && this.play.count > 0; if (own) this.play.count = 0; if (!this.tuned && !(await this.count(run, word))) return; if (own) this.hub.play('whistle'); this.loading = false; this.show(null); this.running = true; this.canvas.focus?.();
   }
   // Trois temps avant de jouer, avec les commandes sous les yeux. En musique, l'intro du morceau en tient lieu.
-  async count(run) {
-    if (this.hub.instant) return true; const n = el('div.big', { role: 'status' }), v = this.mod.variants[this.variant]; this.show(el('h2', {}, v.name), n, this.legend()); this.cover.classList.add('light');
+  async count(run, word) {
+    if (this.hub.instant) return true; const n = el('div.big', { role: 'status' }), v = this.mod.variants[this.variant]; this.show(el('h2', {}, v.name), n, word, this.legend()); this.cover.classList.add('light');
     for (const s of [3, 2, 1]) { n.textContent = String(s); this.hub.play('ui'); await wait(620); if (this.run !== run || this.gone) { this.cover.classList.remove('light'); return false; } } this.cover.classList.remove('light'); return true;
   }
+  // Celle qui joue le dit à voix haute : au départ, puis selon le résultat.
+  line(kind) { const text = remark(this.who, kind); if (!text) return null; this.hub.voice(this.who, text); return el('p.gsaid', {}, el('b', {}, this.who), ' ', text); }
   legend() { return el('div.gkeys', {}, controls(this.mod, this.device, this.level).map(([k, n]) => el('span', {}, el('kbd', {}, k), ' ', el('span', {}, n)))); }
   // Un petit choc dans la manette ou le téléphone, sauf si les mouvements sont réduits.
   buzz(ms = 40, force = 0.4) { if ((this.hub.app.options?.motion ?? 1) < 0.5) return; if (this.device === 'touch') navigator.vibrate?.(Math.round(ms / 2)); else if (this.device === 'pad') { const g = navigator.getGamepads?.().find(q => q?.connected); g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: force, weakMagnitude: Math.min(1, force * 1.4) })?.catch?.(() => {}); } }
@@ -76,7 +79,7 @@ export class Shell {
   result() {
     if (this.gone || this.over) return; this.over = true; this.running = false; const { hub, play: p, id, variant, level, partner } = this, r = hub.p.minigame(id, { score: p.score, won: p.won, level }), gain = partner && !this.shared ? life.activity(hub.p, partner) : null; this.shared = true; life.keepScore(hub.p, id, variant, level, p); const news = p.prizes?.() ?? [], box = life.book(hub.p).claw, fresh = news.filter(n => !box.includes(n)); box.push(...new Set(fresh)); hub.p.save(); hub.refresh();
     const coins = Object.entries(r.resources).filter(([, v]) => v).map(([k, v]) => `${v} ${bible.resources[k].name}`).join(', '), next = this.mod.variants[variant + 1];
-    this.show(el('div.stars', { role: 'img', 'aria-label': L`${p.stars} étoiles sur 3` }, [1, 2, 3].map(n => { const s = icon('star'); if (n <= p.stars) s.classList.add('on'); return s; })), el('h2', {}, ['Presque', 'Réussi', 'Très bien', 'Magistral'][p.stars]), el('div.big', {}, num(p.score)), r.record ? el('p.warn', {}, 'Nouveau record') : null, el('p', {}, coins ? L`Gagné : ${coins}.` : ''), fresh.length ? el('p.good', {}, L`${fresh.length} objet${fresh.length > 1 ? 's' : ''} de plus dans la collection, ${box.length} sur 40.`) : null, gain ? el('p.good', {}, L`${partner} : affinité +${gain.gain}`) : null, button('Rejouer', () => this.begin(), { cls: 'main', icon: 'play', first: true }), next ? button(L`Suivant : ${next.name}`, () => { this.variant++; this.begin(); }, { icon: 'flag' }) : null, button('Retour', () => this.stop(), { icon: 'back' }));
+    this.show(el('div.stars', { role: 'img', 'aria-label': L`${p.stars} étoiles sur 3` }, [1, 2, 3].map(n => { const s = icon('star'); if (n <= p.stars) s.classList.add('on'); return s; })), el('h2', {}, ['Presque', 'Réussi', 'Très bien', 'Magistral'][p.stars]), this.line(r.record && p.stars ? 'record' : p.stars ? 'win' : 'lose'), el('div.big', {}, num(p.score)), r.record ? el('p.warn', {}, 'Nouveau record') : null, el('p', {}, coins ? L`Gagné : ${coins}.` : ''), fresh.length ? el('p.good', {}, L`${fresh.length} objet${fresh.length > 1 ? 's' : ''} de plus dans la collection, ${box.length} sur 40.`) : null, gain ? el('p.good', {}, L`${partner} : affinité +${gain.gain}`) : null, button('Rejouer', () => this.begin(), { cls: 'main', icon: 'play', first: true }), next ? button(L`Suivant : ${next.name}`, () => { this.variant++; this.begin(); }, { icon: 'flag' }) : null, button('Retour', () => this.stop(), { icon: 'back' }));
     if (gain?.up) hub.toast(L`Nouveau palier avec ${partner} : A${gain.level}`); for (const u of r.unlocks ?? []) hub.toast(L`Nouveau : ${u.name ?? u.id}`);
   }
   stop() { if (this.gone) return; this.gone = true; this.running = false; this.run = null; removeEventListener('blur', this.blur); this.freeze(false); this.hush(); this.mute(); this.play?.end?.(); if (this.hub.gameNow === this) this.hub.gameNow = null; if (!this.hub.closed) { this.hub.layer(null); this.hub.draw(); } }
