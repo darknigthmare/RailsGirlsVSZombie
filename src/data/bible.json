@@ -9775,7 +9775,7 @@
    "id": "MET04",
    "name": "Pluie",
    "look": "Rideaux, ruissellement, flaques qui grandissent",
-   "text": "Celui d'EVH05 : électricité +25 %, feu −25 %",
+   "text": "Électricité +25 %, feu −25 %",
    "solar": 1
   },
   "MET05": {
@@ -9789,7 +9789,7 @@
    "id": "MET06",
    "name": "Brouillard",
    "look": "Nappes volumétriques trouées par les tirs",
-   "text": "Celui d'EVH01 : visibilité à 20 m, silhouettes en contre-jour",
+   "text": "Visibilité à 20 m, silhouettes en contre-jour",
    "solar": 0.5
   },
   "MET07": {

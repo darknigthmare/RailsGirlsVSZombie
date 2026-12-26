@@ -15,6 +15,7 @@ import * as missionrules from '../src/meta/missionrules.js';
 import * as factions from '../src/meta/factions.js';
 import * as trophies from '../src/meta/trophies.js';
 import * as archives from '../src/meta/archives.js';
+import * as practice from '../src/meta/practice.js';
 import * as story from '../src/meta/story.js';
 import { provide, prepare, live } from '../src/ui/meta.js';
 import { TEXT, t, setLang } from '../src/ui/text.js';
@@ -27,7 +28,7 @@ import { SETS } from '../src/ui/sets.js';
 import { FILTERS } from '../src/ui/filters.js';
 import { traits, filtered } from '../src/ui/screens/style.js';
 
-for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story })) provide(k, m);
+for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story, practice })) provide(k, m);
 const sources = ['../src/main.js', ...readdirSync(new URL('../src/ui', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'text.js').map(f => '../src/ui/' + f), ...readdirSync(new URL('../src/ui/screens', import.meta.url)).map(f => '../src/ui/screens/' + f)].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
 
 test('chaque texte existe en français et en anglais, avec les mêmes variables', () => {
