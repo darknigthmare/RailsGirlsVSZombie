@@ -39,13 +39,13 @@ export class Crowd {
     this.flush(); this.air.geometry.instanceCount = a; this.air.visible = a > 0; if (a) { this.pos.needsUpdate = true; this.kind.needsUpdate = true; }
   }
   // Un corps de plus. Renvoie sa place, ou −1 si la série est pleine.
-  put(f, walk) {
+  put(f, walk, lie) {
     const [near, back] = this.sets, u = f.uid, s = -f.z > FAR && back.n < back.max ? back : near; if (s.n >= s.max) return -1; const n = s.n++, k = this.k = f.h / 1.8 * swell(-f.z), wide = Math.max(1, f.r / 0.42), h = this.warm[u & 8191];
-    O.position.set(f.x, f.y ?? 0, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(this.t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walk, C.r * (1 + h * 1.1), C.g * (1 + h * 0.42), C.b * (1 + h * 0.05)); return n;
+    O.position.set(f.x, f.y ?? 0, f.z); O.rotation.set(0, (f.heading || 0) + Math.sin(this.t * 0.4 + u) * 0.12, 0); O.scale.set(k * (0.92 + (u * 0.37 % 1) * 0.2) * wide, k, k * wide); if (lie !== undefined) { O.position.y = lie + 0.2 * k; O.rotation.set(-1.5, f.seed * 6.28, 0, 'YXZ'); } else O.rotation.order = 'XYZ'; O.updateMatrix(); s.mesh.setMatrixAt(n, O.matrix); C.set(CLOTH[u % CLOTH.length]); s.gait.setXYZW(n, walk, C.r * (1 + h * 1.1), C.g * (1 + h * 0.42), C.b * (1 + h * 0.05)); return n;
   }
   flush() { for (const s of this.sets) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) { s.mesh.instanceMatrix.needsUpdate = true; s.gait.needsUpdate = true; } } }
   // Vrais infectés trop petits à l'écran pour mériter leur maillage (src/render/stream/foes.js) : ajoutés à la foule de l'image en cours.
-  join(list) { if (!list.length) return; for (const [f, walk] of list) this.put(f, walk); this.flush(); }
+  join(list) { if (!list.length) return; for (const q of list) this.put(...q); this.flush(); }
 }
 // Phase de marche : sur place, un simple balancement ; en route, les jambes suivent la distance parcourue.
 export const walkOf = (f, t) => (f.speed > 0.2 ? Math.hypot(f.x - f.x0, f.z - f.z0) * 3.6 + f.seed * 6 : Math.sin(t * (0.6 + f.seed * 0.5) + f.uid) * 0.35);

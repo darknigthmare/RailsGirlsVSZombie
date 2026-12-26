@@ -1,6 +1,6 @@
 // Budget de dessin, carte par carte, en combat : node tools/qa/budget.mjs [--q 1] [--maps M001,M007,M009,M014,M018] [--foes 12] [--boss] [--frames 24] [--detail 12] [--bodies] [--out f.json] [--shots dossier] [--strict] [--scale grand]
 // Chaque appel et chaque triangle est attribué à une passe (image, reflet, ombres…) et à une famille (décor, infectés, plateforme…). Les dessins sont comptés mais pas exécutés, sauf pour les vues demandées par --shots.
-// En --scale grand, la mesure se fait après 28 s de vraie bataille, foule comprise.
+// En --scale grand, la mesure se fait après 28 s de vraie bataille, foule et cadavres compris.
 // Une ligne « charge » s'ajoute sur la première carte : 40 infectés et un boss. Sort 1 si BUDGET (src/render/stream/limits.js) est dépassé avec --strict. JEU=<dossier> mesure une version déjà compilée.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ const setup = () => {
   window.scene = async (map, count, boss) => {
     window.dry = true; a.home(); await a.start({ map, seed: 11, ...(window.scale && { scale: window.scale }) }); const g = a.game; g.phase = 'shop'; g.day = 4; g.nextWeather = 'MET04'; a.next(); a.setSky(5, 'MET04', true); g.queue = []; for (const x of g.gens) x.hp = x.max = 1e9; g.pilot.hp = g.pilot.max = 1e9; if (boss) g.startBoss();
     const ids = ['Z001', 'Z002', 'Z021', 'Z022'], cols = 8; for (let i = 0; i < count; i++) { const f = g.spawn(ids[i % 4], (i % cols - (cols - 1) / 2) * 2.4, -7 - Math.floor(i / cols) * 6 - (i % 3)); if (f) f.hp = f.max = 1e9; } if (g.grand) { // vraie bataille : la foule du jour marche depuis 28 secondes, des dizaines d'infectés sont au pied du mur
-      for (const f of g.foes.splice(0)) f.gone = true; if (!boss) { a.setMode('fight'); for (let t = 0; t < 28; t += 0.05) { a.advance(0.05); if (Math.round(t * 20) % 40 === 0) await wait(0); } } }
+      for (const f of g.foes.splice(0)) f.gone = true; if (!boss) { a.setMode('fight'); for (let t = 0; t < 28; t += 0.05) { a.advance(0.05); if (Math.round(t * 20) % 40 === 0) { for (const f of g.foes.filter(f => !f.boss).slice(-3)) g.hurt(f, 1e6, { zone: 'torso' }); await wait(0); } } } }
     a.consume(); a.setMode('fight'); a.ui.hide(); await S.settled;
     window.wantPhotos = [...ids, ...new Set([...g.foes].map(f => f.id))];
     // Tout ce qui s'affine en arrière-plan doit être arrivé : corps complets, niveaux de détail, sondes.

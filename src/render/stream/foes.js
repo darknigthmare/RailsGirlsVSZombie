@@ -9,7 +9,7 @@ import { forging } from './foundry.js';
 import { REFLET } from './layers.js';
 
 const sphere = new T.Sphere(), at = new T.Vector3(), FAR = [40, 30, 22, 15]; // pixels de haut sous lesquels un imposteur suffit, par niveau de foule
-const MASS = [50, 46, 34, 26], RAW = 95, SHADE = 70; // Grand Siège : sous MASS pixels un vrai infecté rejoint la foule simplifiée ; sous RAW si ses niveaux ne sont pas prêts ; sous SHADE il ne porte ni ombre ni reflet
+const MASS = [50, 46, 34, 26], RAW = 95, SHADE = 70, LAID = 34, BITS = 30; // Grand Siège : sous MASS pixels un vrai infecté rejoint la foule simplifiée ; sous RAW si ses niveaux ne sont pas prêts ; sous SHADE il ne porte ni ombre ni reflet ; sous LAID un mort tombé devient un corps simple couché ; les morceaux ne se voient plus à BITS mètres
 // Sauter une pose garde l'image d'avant : le squelette n'est ni recalculé ni renvoyé, mais le corps continue d'avancer avec son support.
 const still = mesh => {
   if (mesh.userData.still !== undefined) return; mesh.userData.still = false; const move = mesh.updateMatrixWorld, sk = mesh.skeleton, up = sk.update;
@@ -49,9 +49,10 @@ export class Foes {
       // Sa doublure prend sa place dans les flaques, et pour les ombres au-delà de la première cascade.
       if (double && d < 90) { if (!f?.hidden) imp.put(double, p.x, p.y, p.z, scale, e.holder.rotation.y, e.walk ?? 0, 1, e.state?.x ?? 0, e.state?.y ?? 1, 0, 1); this.doubled.push(m); } m.layers.mask = covered || s.far > 0.5 ? 0 : double ? 1 : near; if (s.far > 0.5) { S.far++; return; }
       // Vu du rempart, un infecté debout fait quelques dizaines de pixels : la foule simplifiée le dessine en série, sans attendre ni photo ni niveaux.
-      if (high && !boss && !dead && f && !f.hidden) {
+      if (high && !boss && f && !f.hidden) {
         if (px < SHADE) { if (m.castShadow) { m.castShadow = false; this.doubled.push(m); } m.layers.mask &= 1; }
-        const raw = m.geometry.index?.count > 24000 || e.s?.draft, limit = raw ? RAW : MASS[this.tier]; s.mass = e.s?.J?.legL && !f.crawl && px < limit * (s.mass ? 1.12 : 1);
+        if (dead) { if (px < LAID && e.t > 1.1 && !e.burn && !e.own?.die) { m.layers.mask = 0; if (seen && !covered && p.y > -0.3) mass.push([f, 0, p.y]); return; } }
+        const raw = m.geometry.index?.count > 24000 || e.s?.draft, limit = raw ? RAW : MASS[this.tier]; s.mass = !dead && e.s?.J?.legL && !f.crawl && px < limit * (s.mass ? 1.12 : 1);
         if (s.mass) { m.layers.mask = 0; if (seen && !covered) mass.push([f, e.walk ?? 0]); S.far++; if (this.levels && !e.s?.draft) levelsOf(s.base); return; }
       }
       if (this.levels && (boss || px < 420) && !e.s?.draft) { const L = levelsOf(s.base); s.list = L.list; if (L.state === 'prêt' && L.list.length) { const n = px >= 420 ? 0 : boss ? Math.min(1, pickLevel(L.errors, px / h * scale, s.level, 0.5)) : pickLevel(L.errors, px / h * scale, s.level, this.sharp ?? 0.9); if (n !== s.level) { s.level = n; this.swap(m, n ? L.list[n - 1] : s.base, px); }
@@ -59,7 +60,7 @@ export class Foes {
         const at = cm => Math.max(n, pickLevel(L.errors, 100 * scale / cm, 0, 1)), a = at(1), b = at(4); if (b > n) casters.push({ m, now: m.geometry, near: a ? L.list[a - 1] : s.base, far: L.list[b - 1] }); } }
       if (seen && !covered) S[s.level ? 'simple' : 'full']++;
     };
-    for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); if (high) high.join(mass); Object.assign(stats, S);
+    for (const e of horde.live.values()) visit(e, false); for (const e of horde.corpses) visit(e, true); imp?.end(); if (high) { high.join(mass); for (const q of horde.pieces ?? []) { const o = q.m.position; q.m.visible = Math.hypot(o.x - ex, o.y - ey, o.z - ez) < BITS; } } Object.assign(stats, S);
   }
   // Corps bâti sur mesure (boss, cent mille triangles et plus) : niveau simplifié seulement si l'écart tient sous un demi-point d'image ; son ombre se contente d'un maillage plus simple encore.
   lighten(e, casters, pixels) {
