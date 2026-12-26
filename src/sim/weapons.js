@@ -1,5 +1,6 @@
 // Armes : fiches de tir, natures de tir, évolutions. Règles pures ; le détail vit dans weapons/ :
 //   table.js (identité de chaque arme), fire.js (une fonction par nature de tir), evolutions.js (180 évolutions), effect.js (effet permanent), tools.js (états et explosions).
+//   alternates.js, alternatefire.js, alternateups.js : les mêmes trois rôles pour les armes alternatives W101 à W120, réunies ici aux autres.
 //
 // POUR LE RENDU — weaponStats(id, evolution) donne :
 //   kind   nature de tir : bullet, pellets, shell, grenade, rocket, seeker, mortar, orb, blade, balls, cone, wave, beam, pulse, arc, lance, rail, hammer, bubble
@@ -16,6 +17,9 @@ import { TABLE, OMEGA_FORMS, SECRETS } from './weapons/table.js';
 import { EVOLUTIONS } from './weapons/evolutions.js';
 import { FIRE } from './weapons/fire.js';
 import { ARSENAL } from './weapons/effect.js';
+import { ALT_FIRE } from './weapons/alternatefire.js';
+import { ALT_EVOLUTIONS } from './weapons/alternateups.js';
+Object.assign(FIRE, ALT_FIRE); for (const [id, o] of Object.entries(ALT_EVOLUTIONS)) Object.assign(EVOLUTIONS[id], o);
 export { FIRE, EVOLUTIONS, OMEGA_FORMS };
 
 // Par famille : recharge (s), durée d'un chargeur (s), chaleur par seconde de tir.

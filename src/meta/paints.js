@@ -17,9 +17,10 @@ const FAMILIES = {
 const label = (family, tint, suffix) => (family === 'standard' ? tint + suffix : family === 'militaire' ? `${suffix} ${tint}` : `${suffix} ${tint}`);
 let n = 0;
 export const PAINTS = Object.entries(FAMILIES).flatMap(([family, f]) => f.tints.flatMap(([tint, a, b, c, glow = null]) => f.patterns.map(([pattern, suffix]) => ({ id: 'P' + String(++n).padStart(3, '0'), name: label(family, tint, suffix), family, colors: [a, b, c, glow], pattern, scale: 0.6 + (n * 7 % 9) / 10, finish: f.finish, price: f.price ?? null, shop: f.shop ?? null }))));
-const prestige = PAINTS.filter(p => p.family === 'prestige'), weaponIds = Object.keys(bible.weapons);
+const prestige = PAINTS.filter(p => p.family === 'prestige'), weaponIds = Object.keys(bible.weapons).filter(id => !bible.weapons[id].alt);
 // Maîtrise 20 : chaque arme remet une peinture prestige. 60 armes pour 40 peintures : les vingt dernières donnent un second chemin.
-export const prestigePaint = weapon => prestige[weaponIds.indexOf(weapon) % prestige.length].id;
+// Une arme alternative remet la peinture de l'arme dont elle descend.
+export const prestigePaint = weapon => prestige[weaponIds.indexOf(bible.weapons[weapon]?.base ?? weapon) % prestige.length].id;
 for (const p of PAINTS) p.source = p.shop ? { type: 'shop', shop: p.shop, cost: p.price, text: 'En boutique' } : { type: 'mastery', level: 20, weapons: weaponIds.filter(w => prestigePaint(w) === p.id), text: 'Maîtrise 20 : ' + weaponIds.filter(w => prestigePaint(w) === p.id).map(w => bible.weapons[w].name).join(' ou ') };
 export const paintById = Object.fromEntries(PAINTS.map(p => [p.id, p]));
 

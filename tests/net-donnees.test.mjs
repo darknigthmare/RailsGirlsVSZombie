@@ -9,7 +9,7 @@ import { MODES } from '../src/sim/modes/index.js';
 
 test('catalogue : identifiants uniques et clé égale à l’identifiant', () => {
   for (const [kind, o] of Object.entries(bible)) { const list = Object.values(o).filter(x => x?.id); assert.equal(new Set(list.map(x => x.id)).size, list.length, kind); if (!Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (v?.id) assert.equal(k, v.id, kind); }
-  const evolutions = Object.values(bible.weapons).flatMap(w => w.evolutions.map(e => e.id)); assert.equal(evolutions.length, 180); assert.equal(new Set(evolutions).size, 180); assert.equal(new Set(RESEARCH.map(r => r.id)).size, RESEARCH.length);
+  const evolutions = Object.values(bible.weapons).flatMap(w => w.evolutions.map(e => e.id)); assert.equal(evolutions.length, 240); assert.equal(new Set(evolutions).size, 240); assert.equal(new Set(RESEARCH.map(r => r.id)).size, RESEARCH.length);
 });
 test('catalogue : chaque renvoi mène quelque part', () => {
   /* Stalker Prime (D15) : variante de Z076, hors des trente fiches. */ const names = new Set(Object.values(bible.heroes).map(h => h.name)), bosses = new Set(Object.values(bible.bosses).map(b => b.name)), ok = (table, id, where) => assert.ok(bible[table][id], `${where} : ${id}`);
