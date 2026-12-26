@@ -59,7 +59,7 @@ export const ALT_FIRE = {
     const r = send(s, aim, w, shot, { blast: 0, count: 0, rest: 0, onEnd: () => {}, step(s, p, dt) {
       if (p.rest > 0 && (p.rest -= dt) <= 0) { p.struck = []; alt(s, 'relaunch', w, { ...point(p), to: p.goal?.hp > 0 ? middle(p.goal) : undefined }); }
       // Face à un boss, l'essaim ne pique que ce qu'on lui a montré : ni otage, ni passant. Gâchette relâchée, il attend.
-      if (p.sworn && s.phase === 'boss' && !(p.rest > 0)) { const free = p.source === 'main', calm = free && !s.gun.firing && !s.gun.locked && !(s.gun.reload > 0); if (free && s.aimPoint?.foe && s.aimPoint.foe !== p.goal) { p.goal = s.aimPoint.foe; p.mark = null; } p.struck = s.foes.filter(f => calm || f !== p.goal); }
+      if (p.sworn && s.phase === 'boss' && !(p.rest > 0)) { const free = p.source === 'main', calm = free && !s.gun.pulled; if (free && s.aimPoint?.foe && s.aimPoint.foe !== p.goal) { p.goal = s.aimPoint.foe; p.mark = null; } p.struck = s.foes.filter(f => calm || f !== p.goal); }
       const free = p.source === 'main' ? s.aimPoint : null, to = p.mark && p.goal?.hp > 0 && !p.mark.off ? s.local(p.goal, p.mark.x, p.mark.y, p.mark.z) : p.goal?.hp > 0 && !p.goal.untouchable ? middle(p.goal) : free; if (!(p.goal?.hp > 0)) { p.goal = closest(near(s, free?.x ?? p.x, free?.z ?? p.z, 4), p.x, p.z); p.mark = null; }
       if (to && !(p.rest > 0.12)) head(p, to, Math.min(1, w.homing * dt)); if (p.y < 0.35) p.vy = Math.abs(p.vy) + 1;
     }, onHit(s, p, f, h) {
