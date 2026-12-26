@@ -4,6 +4,8 @@ import { bible, heroByName } from '../sim/core.js';
 import { LEVELS, OPEN_LEVELS } from './settings.js';
 import { drawn } from '../meta/form.js';
 import { LEGENDS } from '../data/legends.js';
+import { MATURE, MATURE_ONLY } from '../data/mature.js';
+import { adult, composed, isComposed } from '../render/pilots/compose.js';
 
 const pick = name => P[name];
 // La pose de défaite n'est pas proposée au studio : elle appartient au combat perdu, jamais à une image de tenue.
@@ -13,15 +15,9 @@ export const costumes = () => (sewn ??= { ...(pick('COSTUMES') ?? bible.costumes
 export const list = v => (!v ? [] : Array.isArray(v) ? v.map((o, i) => (typeof o === 'string' ? { id: o, name: o } : { id: o.id ?? String(i), ...o, name: o.name ?? o.id ?? String(i) })) : Object.entries(v).map(([id, o]) => ({ id, ...(typeof o === 'object' ? o : {}), name: o?.name ?? id })));
 export const standard = hero => { const name = heroByName(hero)?.outfits[0]; return Object.values(bible.costumes).find(c => c.name === name)?.id ?? 'C001'; };
 export const signatures = hero => (heroByName(hero)?.outfits ?? []).map(n => Object.values(bible.costumes).find(c => c.name === n)?.id).filter(Boolean);
-// Contenu adulte (D65) : ces collections gardent leur version couverte tant que le joueur n'a pas confirmé ses 18 ans.
-export const MATURE = ['Bikini Squad', 'Monokini', 'Glamour Lingerie', 'Bunny Squadron', 'Nightwear'];
-// Même règle pour ces tenues d'autres collections : au niveau Glamour, leur coupe est celle d'un body, d'un maillot, ou d'un bandeau avec short ou jupe. tests/ui-adulte.test.mjs relit les recettes et tient la liste à jour.
-export const MATURE_ONLY = [
-  'C021', 'C024', 'C025', 'C029', 'C030', 'C031', 'C033', 'C038', 'C042', 'C044', 'C056', 'C062', 'C063', 'C066', 'C067', 'C075', 'C078', 'C082',
-  'C083', 'C086', 'C091', 'C093', 'C095', 'C098', 'C108', 'C117', 'C211', 'C212', 'C229',
-  'C257', 'C259', 'C260', 'C262', 'C265', 'C300'
-];
-export const mature = id => MATURE.includes(bible.costumes[id]?.collection) || MATURE_ONLY.includes(id);
+// Contenu adulte (D65) : les collections et la liste sont dans data/mature.js. Une tenue composée en relève si l'étoffe qui l'habille en vient.
+export { MATURE, MATURE_ONLY };
+export const mature = id => (isComposed(id) ? composed(id)?.adult !== false : adult(id));
 // Niveaux proposés au joueur, puis niveau réellement affiché pour une tenue. Tout affichage d'une tenue passe par levelFor.
 export const levelsFor = options => (options?.adult === true ? LEVELS : OPEN_LEVELS);
 export function levelFor(options, costumeId) {

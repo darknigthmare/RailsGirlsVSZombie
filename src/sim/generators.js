@@ -47,10 +47,14 @@ export function refreshGens(s) { for (const g of s.gens) { const max = GENERATOR
 export const footprint = (id, turn = 0) => { const [w, d] = GENERATORS[id].cells.split('×').map(n => Number(n) * CELL); return turn % 2 ? [d, w] : [w, d]; };
 const overlap = (a, ia, ta, b, ib, tb) => { const [wa, da] = footprint(ia, ta), [wb, db] = footprint(ib, tb); return Math.abs(a.x - b.x) < (wa + wb) / 2 - 0.6 && Math.abs(a.z - b.z) < (da + db) / 2 - 0.6; };
 export const locked = (s, id) => id === 'GEN12' && !s.config.campaignDone;
+// Ce que la partie vend : un générateur qui ne fait que réparer n'a rien à faire où la réparation est interdite.
+export const useless = (s, id) => id === 'GEN06' && s.rules.repair === false;
+export const onSale = (s, id) => !!GENERATORS[id] && s.genPrice(id) > 0 && !locked(s, id) && !useless(s, id);
 // { ok, reason } : emplacement tenu, chevauchement, rail gêné, ou dernier chemin de la horde fermé.
 export function placement(s, id, slot, turn = 0) {
   const at = s.map.slots[slot]; if (!GENERATORS[id] || !at) return { ok: false, reason: 'Emplacement inconnu' };
   if (locked(s, id)) return { ok: false, reason: 'Réservé à la campagne terminée' };
+  if (useless(s, id)) return { ok: false, reason: 'Réparation interdite : il ne servirait à rien' };
   const others = s.gens.filter(g => g.hp > 0); if (others.some(g => g.slot === slot)) return { ok: false, reason: 'Emplacement occupé' };
   if (others.some(g => overlap(at, id, turn, g, g.id, g.turn))) return { ok: false, reason: 'Pas assez de place à côté' };
   const [w, d] = footprint(id, turn), half = (turn % 2 ? Math.max(w, d) : Math.min(w, d)) / 2; for (const t of s.map.tracks) for (let i = 0; i <= 40; i++) { const p = t.at(t.min + (t.max - t.min) * i / 40); if (Math.abs((p.y ?? 0) - (at.y ?? 0)) < 2 && gap(p, at) < half + 0.6) return { ok: false, reason: 'Le rail doit rester libre' }; }
@@ -72,7 +76,7 @@ function closes(s, id, at, others, turn) { const before = [...(s.map.obstacles ?
 
 // --- Améliorations et revente -------------------------------------------------------------------------
 const find = (s, gen) => (typeof gen === 'object' ? gen : s.gens.find(g => g.uid === gen));
-const discount = s => 1 + Math.max(-0.4, s.sum('shopPrice'));
+const discount = s => 1 + Math.max(-0.4 - s.cap, s.sum('shopPrice'));
 export function upgradePrice(s, gen, branch) { const g = find(s, gen); if (!g || g.hp <= 0 || !BRANCHES[branch] || g.rank >= UPGRADE.length || (g.branch && g.branch !== branch) || (branch === 'utility' && !hasUtility(g.id)) || (branch === 'production' && !g.charge)) return null; return Math.round(GENERATORS[g.id].price * UPGRADE[g.rank] * discount(s)); }
 export function upgradeGen(s, gen, branch) { const g = find(s, gen), price = upgradePrice(s, g, branch); if (!s.canBuild || !s.rules.build || price === null || !s.pay(price)) return false; g.branch = branch; g.rank++; refreshGens(s); s.emit('upgrade', { gen: g }); return true; }
 // Ce qu'une branche apporterait, en clair.

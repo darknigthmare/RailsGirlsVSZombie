@@ -42,10 +42,26 @@ export function bar(tr, index, { ending = false, hero = null, quote = tr.kind ==
   else for (const [i, d, n] of melody(tr)[b]) push(4, tr.voice, into(tr.key + 24 + pitch(tr, d), 58, 81), i, n, 0.9);
   return out.sort((x, y) => x.at - y.at);
 }
+// Le combo ajoute ses propres parties, par-dessus les cinq couches : une par palier, chacune dans son registre pour s'entendre même quand tout joue déjà.
+// 1 : charley ouvert à contretemps et percussion ; 2 : arpège une octave au-dessus ; 3 : cuivres en contrechant ; 4 : chœur, voix scandées et cymbale.
+export const COMBO = [10, 25, 50, 100], tierOf = combo => COMBO.filter(n => combo >= n).length;
+export function comboBar(tr, index) {
+  const S = tr.steps, s16 = 15 / tr.bpm, b = index % 8, bridge = Math.floor(index / 8) % 4 === 2, degree = tr.chords[(bridge ? b + 2 : b) % tr.chords.length], out = [], tone = (d, lo, hi) => into(tr.key + pitch(tr, degree + d), lo, hi), arp = ['saw8', 'pulse'].includes(tr.pulse[0]) ? 'marimba' : 'saw8';
+  const push = (tier, inst, midi, step, n, v) => out.push({ at: step * s16, layer: 4 + tier, tier, inst, midi, long: Math.max(0.09, n * s16 * 0.94), v }), hit = (tier, piece, step, v, kit = tr.kit) => out.push({ at: step * s16, layer: 4 + tier, tier, kit, piece, v }), soft = tr.kit === 'brush';
+  // Les balais frottent déjà partout : leur palier prend une petite peau à la place.
+  for (let i = 0; i < S; i++) { if (i % 4 === 2) hit(1, 'o', i, soft ? 1.9 : 1); if (i % 8 === 3 || i % 8 === 6) hit(1, 'p', i, soft ? 1.2 : 0.8, soft ? 'latin' : tr.kit); }
+  for (let i = 0; i < S; i += 2) push(2, arp, tone([0, 2, 4, 7, 4, 2][(i / 2) % 6], 74, 95), i, 2, i % 4 ? 0.8 : 1);
+  const half = S > 12 ? S / 2 : S; for (let i = 0; i < S; i += half) { push(3, 'brass', tone(i ? 2 : 4, 60, 72), i, half - 1, 1); push(3, 'brass', tone(i ? 4 : 0, 55, 67), i, half - 1, 0.7); }
+  push(4, 'choir', tone(0, 64, 76), 0, S, 1); push(4, 'choir', tone(4, 64, 76), 0, S, 0.8); for (let i = 4; i < S; i += 8) push(4, 'hey', tone(0, 64, 76), i, 2, 1); if (b % 2 === 0) hit(4, 'c', 0, 0.8);
+  return out;
+}
 export const barTime = tr => tr.steps * 60 / tr.bpm / 4;
 export const keyOf = n => (n.kit ? `d:${n.kit}:${n.piece}` : noteKey(n.inst, n.midi, n.long)), rateOf = n => (n.kit ? 1 : 2 ** ((n.midi - sample(n.midi) + (n.cents ?? 0) / 100) / 12));
 // Prises nécessaires, dans l'ordre où l'oreille en a besoin : d'abord les couches du bas.
 export function keysOf(tr, count = PHRASE, options) { const seen = new Map(); for (let i = 0; i < count; i++) for (const n of bar(tr, i, options)) { const k = keyOf(n); if (!seen.has(k) || seen.get(k) > n.layer) seen.set(k, n.layer); } return [...seen].sort((a, b) => a[1] - b[1]).map(e => e[0]); }
+
+// Prises des parties du combo, du premier palier au dernier.
+export const comboKeys = tr => { const seen = new Map(); for (let i = 0; i < PHRASE; i++) for (const n of comboBar(tr, i)) { const k = keyOf(n); if (!(seen.get(k) <= n.tier)) seen.set(k, n.tier); } return [...seen].sort((a, b) => a[1] - b[1]).map(e => e[0]); };
 
 // ——— Rythme : arrangement complet et partition.
 // Sections : [mesures, couches présentes].

@@ -37,7 +37,7 @@ export const medal = v => v && h`<span class="medal ${v}">${t('medal.' + v)}</sp
 
 // Budget d'énergie et supports d'une plateforme : l'arsenal décide ; à défaut, la règle de base de la page 05.
 const LIGHT = ['T003', 'T004', 'T010', 'T012', 'T013', 'T016'];
-export const mounts = platform => Arms.secondarySlots?.(platform) ?? (LIGHT.includes(platform) ? 1 : ['T006', 'T018'].includes(platform) ? 3 : 2);
+export const mounts = platform => Arms.secondarySlots?.(platform) ?? (LIGHT.includes(platform) ? 1 : platform === 'T018' ? 3 : 2);
 export function energy(c) {
   const r = Arms.energyBudget?.(c); if (r) return { ...r, max: r.total, ok: r.ok ?? r.used <= r.total };
   const max = 100 + (c.platform === 'T006' ? 30 : c.platform === 'T015' ? -15 : 0), used = 40 + 20 * (c.secondaries?.length ?? 0) + (c.platform === 'T018' ? 0 : 5); return { used, max, ok: used <= max };

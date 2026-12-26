@@ -1,15 +1,19 @@
 // Interface de combat. Tout ce qui concerne la seconde en cours tient dans 80 px autour du réticule ; le reste vit sur les bords.
 import { h, $, $$, clamp } from './dom.js';
-import { say, t, num, tr, lang, dec } from './text.js';
+import { say, t, num, tr, lang, dec, colon } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
 import { Tutorial } from './tutorial.js';
-import { duoFor } from '../sim/duos.js';
+import { duoOf } from '../sim/duos.js';
+import { dashOf, modulesOf, stowOf, touchKeys, vaultOf } from './equip.js';
 import { bible } from '../sim/core.js';
 import { heroId } from '../audio/lines.js';
 import { meta } from './meta.js';
 import { tempoOf } from '../audio/space.js';
-import { spread } from './spread.js';
+import { place } from './spread.js';
+import { fit, halo, lowBox, merge, touching } from './room.js';
 import { captionFor } from '../audio/captions.js';
+import { goalList, goalKey, aim } from './goals.js';
+import { drawScan } from './scan.js';
 
 const ring = (id, r, extra = '') => `<circle id="${id}" r="${r}" pathLength="100" ${extra}/>`, TAU = Math.PI * 2;
 // Formes du réticule. Chacune garde un centre net.
@@ -26,7 +30,7 @@ export class Hud {
       <div class="h-mid"><div class="h-charge" id="h-c"><span></span><div class="bar"><i></i></div></div><div class="h-goal" id="h-goal" hidden></div>
         <div class="h-boss" id="h-boss" hidden><b></b><div class="bar"><i></i></div><small></small></div></div>
       <div class="h-cr"><span id="h-cr"></span><small id="h-crl"></small><b id="h-co"></b></div></header>
-    <div id="h-say" role="status"></div><div id="h-hint" role="status"></div><div id="h-subs"></div><div id="h-edge" aria-hidden="true"></div>
+    <div id="h-say" role="status"></div><div id="h-low"><div id="h-hint" role="status"></div><div id="h-subs"></div></div><div id="h-edge" aria-hidden="true"></div>
     <div class="h-gens" id="h-gens" role="list"></div><div class="h-skills" id="h-skills"></div>
     <div id="cross" aria-hidden="true"><svg viewBox="-90 -90 180 180" fill="none">
       ${ring('x-back', 31)}${ring('x-heat', 31, 'transform="rotate(-90)"')}${ring('x-win', 31, 'transform="rotate(-90)"')}<g id="x-aim"></g><path id="x-lock" d="M-21-21 21 21"/><path id="x-mark" d="M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10"/>
@@ -40,14 +44,14 @@ export class Hud {
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
   mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.classList.add('on', kind); }
-  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
   fly(p, text) { if (!p || p.behind || this.app.options.hud === 'minimal') return; const n = document.createElement('div'); n.className = 'fly'; n.textContent = text; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; this.root.append(n); setTimeout(() => n.remove(), 700); }
   reset() { this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly', this.root).forEach(n => n.remove()); }
 
   // --- Alertes : une flèche au bord, un repère court contre le réticule ------------------------------
   alert({ kind = 'event', label = '', x, y = 2, z, foe = null, seconds = 1.8, level = 'warn' }) {
     if (foe && this.alerts.some(a => a.foe === foe)) return; if (this.alerts.length > 6) this.drop(this.alerts[0]);
-    const n = document.createElement('div'); n.className = 'edge ' + level; n.innerHTML = h`${icon(kind)}<span>${label}</span>`.raw; this.el['h-edge'].append(n); this.alerts.push({ kind, x, y, z, foe, left: seconds, n, level });
+    const n = document.createElement('div'); n.className = 'edge ' + (level === 'danger' ? 'alarm' : level); n.innerHTML = h`${icon(kind)}<span>${label}</span><em></em>`.raw; this.el['h-edge'].append(n); this.alerts.push({ kind, label, x, y, z, foe, left: seconds, n, level });
   }
   drop(a) { a.n.remove(); this.alerts = this.alerts.filter(o => o !== a); }
   // Ancienne porte d'entrée, gardée pour les autres modules : ignorée si l'événement vient d'être annoncé.
@@ -59,7 +63,7 @@ export class Hud {
   // --- Sous-titres et radar des sons -------------------------------------------------------------------
   subtitle({ who = '', text, x = null, seconds = Math.max(2, text.length * 0.065) }) {
     if (!this.app.options.subtitles || !text) return; const last = this.subs.at(-1); if (last && last.text === text && last.left > 0.3) return; const n = document.createElement('p'), dir = x == null ? '' : { left: '◀ ', right: '', front: '' }[this.side(x)], end = x != null && this.side(x) === 'right' ? ' ▶' : '';
-    n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); while (this.subs.length > 3) this.subs.shift().n.remove();
+    n.innerHTML = h`${dir}${who && h`<b>${who}</b> `}${text}${end}`.raw; n.className = 'wait'; this.el['h-subs'].append(n); this.subs.push({ text, left: seconds, n }); this.lowT = 0; while (this.subs.length > 3) this.subs.shift().n.remove();
   }
   heard(name, x = 0) {
     const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
@@ -82,7 +86,7 @@ export class Hud {
       case 'propIn': if (e.prop.kind === 'chest') this.alert({ kind: 'chest', label: e.prop.label ?? '', x: e.prop.x, y: e.prop.y, z: e.prop.z, seconds: 3, level: 'good' }); break;
       case 'loot': this.app.ui.toast(t('hud.loot'), 'good'); break;
       case 'objective': this.say(e.line, '', 1.6); break;
-      case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name} : ${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)} : ${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; break; }
+      case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name}${colon()}${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)}${colon()}${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; if (ev) this.say(`${t('day', { n: g.day })}, ${tr('EVH.' + ev.id) ?? ev.name}`, `${t(ev.weight === 'Majeur' ? 'event.major' : 'event.minor')}${colon()}${tr('EVHx.' + ev.id) ?? ev.text}`, 4); break; }
       case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
       case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: say(e.text), x: e.x, z: e.z ?? 0 }); break;
       case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
@@ -96,14 +100,15 @@ export class Hud {
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + (s.site?.sky ?? s.weather)) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
     const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
-    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
+    this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.low(dt); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }
   meter(s, goal, target) {
-    const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
+    const list = goal?.list; if (list) goal = null; const { el } = this, c = el['h-c'], fill = goal?.progress ?? (goal?.goal > 0 ? (goal.value ?? 0) / goal.goal : null), showCharge = target < 1e6 && s.rules.gens.length && s.phase !== 'boss'; if (showCharge && goal?.goal === 100 && goal.unit === '%' && Math.abs(goal.value - s.charge / target * 100) <= 1.5) goal = null; // la jauge de charge le dit déjà
     c.hidden = !showCharge && fill === null;
     if (showCharge) { this.text(c.children[0], t('hud.charge', { n: Math.floor(s.charge / target * 100) })); c.querySelector('i').style.width = clamp(s.charge / target, 0, 1) * 100 + '%'; }
-    const text = goal ? (typeof goal === 'string' ? goal : `${goal.text ?? ''}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? ` : ${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + goal.unit : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
+    if (list) { el['h-goal'].hidden = false; this.html('h-goal', goalKey(list) + lang(), () => goalList(list)); return; }
+    const text = goal ? (typeof goal === 'string' ? aim(goal) : `${aim(goal)}${goal.goal > 0 && !/\d/.test(goal.text ?? '') ? `${colon()}${num(goal.value ?? 0)} / ${num(goal.goal)}${goal.unit ? ' ' + say(goal.unit) : ''}` : ''}`) : ''; if (goal && !showCharge && fill !== null) { this.text(c.children[0], text); c.querySelector('i').style.width = clamp(fill, 0, 1) * 100 + '%'; el['h-goal'].hidden = true; } else { el['h-goal'].hidden = !text; this.text(el['h-goal'], text); }
   }
   // Les défaites s'annoncent avant d'arriver : dernier générateur debout, dernier jour sans assez de charge. L'enrage du boss a déjà son annonce, trente secondes avant.
   stakes(s) {
@@ -120,7 +125,7 @@ export class Hud {
     const { el, app } = this, heat = el['x-heat'], reload = g.reload > 0, v = reload ? 1 - g.reload / (g.reloadFull || s.reloadTime) : g.heat / 100; heat.style.strokeDasharray = `${clamp(v, 0, 1) * 100} 100`; const cls = reload ? 'reload' : g.locked || g.heat > 80 ? 'hot' : g.heat > 50 ? 'warm' : ''; if (cls !== this.last.heat) { this.last.heat = cls; heat.setAttribute('class', cls); }
     const half = 0.1 * (1 + s.sum('perfectWindow')) / (g.reloadFull || 1); el['x-win'].style.strokeDasharray = reload ? `0 ${50 - half * 100} ${half * 200} 100` : '0 100'; const inside = reload && Math.abs(v - 0.5) <= half; el['x-win'].classList.toggle('now', inside);
     el['x-lock'].style.visibility = g.locked || s.jam > 0 || s.aimPoint?.barred ? 'visible' : 'hidden'; const low = g.ammo <= s.magazine * 0.2; const text = reload ? (inside ? t('hud.now', { key: app.controls.key('reload') }) : t('hud.reload')) : g.locked ? t('hud.hot') : s.jam > 0 ? t('hud.jam') : `${g.ammo} / ${s.magazine}`; this.set('x-ammo', text); el['x-ammo'].classList.toggle('low', low && !reload);
-    const duo = s.partner && duoFor(s.hero, s.partner) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
+    const duo = duoOf(s) && !s.duoUsed, pips = [['E', s.active.cooldown <= 0, 0], ['X', s.energy >= 100, 1], ['C', duo && s.duo >= 100, 2], ['F', s.rules.superCharge && s.superCharge >= 100, 3]], key = pips.map(p => (p[1] ? 1 : 0)).join('');
     this.html('x-pips', key, () => pips.map(([, on, i]) => (on ? `<path class="p${i}" d="M-4 0 0-4 4 0 0 4z" transform="translate(${-21 + i * 14} 64)"/>` : '')).join(''));
   }
   gens(s) {
@@ -129,23 +134,45 @@ export class Hud {
   }
   skills(s, less) {
     const c = this.app.controls, hero = s.kit, list = [['skill', hero.active.name, s.active.left > 0 ? 1 : 1 - s.active.cooldown / hero.active.cooldown, s.active.left > 0], ['signature', hero.signature.name, s.signature > 0 ? 1 : s.energy / 100, s.signature > 0]];
-    if (s.defendCooldown != null || s.guard != null) list.push(['defend', t('act.defend'), 1 - (s.defendCooldown ?? 0) / (s.defendFull ?? 8)]); const duo = s.partner && duoFor(s.hero, s.partner); if (duo && !s.duoUsed) list.push(['duo', duo.name, s.duo / 100, s.duoLeft > 0]); if (s.rules.superCharge) list.push(['super', bible.supers[s.superweapon].name, s.superCharge / 100, !!s.super]);
-    const key = list.map(l => l[0] + Math.round(clamp(l[2], 0, 1) * 50) + (l[3] ? 'a' : '')).join() + Math.ceil(s.pilot.hp) + (s.secondaries?.length ?? 0) + c.device + s.weapon; this.html('h-skills', key, () => h`${list.map(([a, name, v, on]) => h`<div class="skill ${v >= 1 ? 'ready' : ''} ${on ? 'on' : ''}"><span>${less ? '' : name}</span><div class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></div><kbd>${c.key(a)}</kbd></div>`)}
-      <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>`);
+    if (s.defendCooldown != null || s.guard != null) list.push(['defend', t('act.defend'), 1 - (s.defendCooldown ?? 0) / (s.defendFull ?? 8)]); const duo = duoOf(s); if (duo && !s.duoUsed) list.push(['duo', duo.name, s.duo / 100, s.duoLeft > 0]); if (s.rules.superCharge) list.push(['super', bible.supers[s.superweapon].name, s.superCharge / 100, !!s.super]);
+    // Équipement : ces lignes n'existent que si la pilote a de quoi s'en servir.
+    const dash = dashOf(s), rack = stowOf(s), vault = vaultOf(s), worn = modulesOf(s); if (dash) list.push(['dash', dash.max > 1 ? t('hud.dash.n', { n: dash.n, max: dash.max }) : t('act.dash'), dash.fill]); if (rack) list.push(['swap', t('hud.rack', { name: rack.name }), rack.ammo / rack.max, false, true]);
+    const key = list.map(l => l[1] + l[0] + Math.round(clamp(l[2], 0, 1) * 50) + (l[3] ? 'a' : '')).join() + Math.ceil(s.pilot.hp) + (s.secondaries?.length ?? 0) + c.device + s.weapon + (vault ? `v${Math.floor(vault.kept)}/${vault.size}${vault.ready}` : '') + worn.map(m => m.module + m.state); this.html('h-skills', key, () => h`${list.map(([a, name, v, on, calm]) => h`<div class="skill ${v >= 1 && !calm ? 'ready' : ''} ${on ? 'on' : ''}"><span>${less ? '' : name}</span><div class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></div><kbd>${c.key(a)}</kbd></div>`)}
+      <div class="skill armor ${s.pilot.hp < s.pilot.max * 0.35 ? 'low' : ''}"><span>${less ? '' : t('hud.armor')}</span><div class="bar"><i style="width:${s.pilot.hp / s.pilot.max * 100}%"></i></div><b>${Math.ceil(s.pilot.hp)}</b></div>${worn.length > 0 && h`<div class="worn" role="status">${worn.map(m => h`<span class="w${m.state}"><i aria-hidden="true">${['✕', '!!', '!'][m.state]}</i> ${t('mod.' + m.module)}<em class="sr"> ${t('mod.state.' + m.state)}</em></span>`)}</div>`}${vault && h`<div class="skill keep ${vault.ready ? 'ready' : ''}"><span>${t(vault.ready ? 'hud.vault.go' : 'hud.vault')}</span><div class="bar"><i style="width:${clamp(vault.kept / 10, 0, 1) * 100}%"></i></div>${vault.ready ? h`<kbd>${c.key('super')}</kbd>` : h`<b>${t('hud.vault.n', { n: Math.floor(vault.kept), max: Math.max(10, vault.size) })}</b>`}</div>`}`);
+    this.touch(s);
+  }
+  // Tactile : « Arme » et « Esquive » apparaissent dès qu'elles servent, y compris après un achat ou une carte.
+  touch(s) {
+    const [swap, dash] = this.keys ??= ['swap', 'dash'].map(n => $(`#touch [data-do=${n}]`)); if (!swap || !dash) return; const k = touchKeys(s), n = k.charges === null ? '' : String(k.charges);
+    if (swap.hidden === k.swap) swap.hidden = !k.swap; if (dash.hidden === k.dash) dash.hidden = !k.dash; dash.classList.toggle('spent', k.spent); if (dash.dataset.n !== n) dash.dataset.n = n;
   }
   // Flèches au bord de l'écran, puis repères à 66 px du réticule quand la menace est hors du regard.
   // Messages à ne jamais recouvrir. Relevés cinq fois par seconde : lire la mise en page à chaque image coûterait trop.
   blocks(dt) {
     if ((this.blockT = (this.blockT ?? 0) - dt) > 0 && this.held) return this.held; this.blockT = 0.2;
-    return (this.held = ['h-hint', 'h-say', 'h-subs', 'h-boss', 'h-goal', 'h-gens', 'h-skills'].filter(id => id !== 'h-say' || this.el[id].classList.contains('on')).map(id => this.el[id].getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+    return (this.held = [...this.boxes('#h-say.on, #h-hint:not(.wait), #h-c, #h-boss, #h-goal, #h-gens, #h-skills'), ...this.boxes('#h-subs p:not(.wait), #touch.on button:not([hidden]), #mate, .toast')]);
+  }
+  boxes(query) { return $$(query).map(n => n.getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: r.x, y: r.y, w: r.width, h: r.height })); }
+  // Aide, sous-titres et annonces : une seule pile, sous le viseur, entre les panneaux du bas. Ce qui n'y tient pas attend son tour au lieu de recouvrir.
+  low(dt) {
+    if ((this.lowT = (this.lowT ?? 0) - dt) > 0) return; this.lowT = 0.2; const { el } = this, w = innerWidth, k = innerHeight, say = el['h-say'], hint = el['h-hint'], on = say.classList.contains('on');
+    // Le viseur suit la main : la pile se règle sur sa hauteur, sans jamais descendre sous le milieu de l'écran. S'il passe sur elle, elle s'efface à moitié.
+    const eye = halo(this.x, Math.min(this.y, k * 0.5), k), roof = Math.max(...this.boxes('#h-c, #h-boss, #h-goal').map(r => r.y + r.h), 0) + 8, box = lowBox(w, k, eye.y + eye.h + 6, this.boxes('#h-gens, #h-skills, #touch.on button:not([hidden]), .toast'), { want: 640 * this.app.options.text / 100 }) ?? { x: 12, w: w - 24, bottom: k - 12, top: eye.y + eye.h };
+    const low = el['h-low'], sky = on && lowBox(w, eye.y - 6, roof, this.boxes('#h-skills, #touch.on button:not([hidden]), .h-day, .h-cr'), { want: 704 * this.app.options.text / 100, margin: 0, need: 30 }); let up = false;
+    // L'annonce tient au-dessus du viseur si elle y a la place, sans mordre sur les panneaux du haut ; sinon elle passe en tête de la pile.
+    if (on) { if (say.parentNode !== this.root) this.root.prepend(say); say.classList.remove('under'); if (sky) { say.style.left = sky.x + sky.w / 2 + 'px'; say.style.width = sky.w + 'px'; up = say.offsetHeight <= sky.bottom - sky.top; } } low.style.left = box.x + 'px'; low.style.width = box.w + 'px'; low.style.bottom = k - box.bottom + 'px'; if (on) { const home = up ? this.root : low; if (say.parentNode !== home) home.prepend(say); say.classList.toggle('under', !up); if (up) say.style.top = sky.bottom - say.offsetHeight + 'px'; else { say.style.width = ''; say.style.left = ''; } }
+    const got = fit(box.bottom - box.top, { say: on && !up ? say.offsetHeight : 0, hint: hint.textContent ? hint.offsetHeight : 0, subs: this.subs.map(u => u.n.offsetHeight) }); hint.classList.toggle('wait', !got.hint); this.subs.forEach((u, i) => u.n.classList.toggle('wait', !got.subs[i])); this.held = null;
+    const mine = halo(this.x, this.y, k); low.classList.toggle('faint', [...this.boxes('#h-low > :not(.wait):not(#h-subs), #h-subs p:not(.wait)')].some(r => touching(r, mine)));
   }
   edges(dt) {
     const dirs = [], shown = []; for (const a of [...this.alerts]) {
       if ((a.left -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) { this.drop(a); continue; } const at = a.foe ? { x: a.foe.x, y: (a.foe.y ?? 0) + (a.foe.h ?? 2), z: a.foe.z } : a, { q, a: angle } = this.angle(at), off = q.behind || q.x < 70 || q.x > innerWidth - 70 || q.y < 90 || q.y > innerHeight - 110;
-      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger' }); if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push(`<path class="${a.level}" d="M58-7 72 0 58 7z" transform="rotate(${(angle * 180 / Math.PI).toFixed(0)})"/>`);
+      a.n.classList.toggle('off', off); a.n.classList.toggle('flip', q.x > innerWidth / 2); const x = clamp(q.x, 70, innerWidth - 70), y = clamp(q.y - (off ? 0 : 30), 96, innerHeight - 120); if (!a.w || a.view !== innerWidth) { a.w = a.n.offsetWidth; a.high = a.n.offsetHeight; a.view = innerWidth; } shown.push({ a, px: x, x: q.x > innerWidth / 2 ? x + 16 - a.w : x - 16, y: y - 16, w: a.w, h: a.high, danger: a.level === 'danger', key: a.kind + a.label, side: a.kind === 'grip' && a.foe?.side ? Math.sign(a.foe.side) : Math.sign(q.x - this.x) || 1 }); if (a.kind === 'grip') { const o = shown.at(-1); o.key += o.side; o.pack = true; } if (off || a.level === 'danger' || Math.hypot(q.x - this.x, q.y - this.y) > innerWidth * 0.25) dirs.push({ level: a.level, deg: angle * 180 / Math.PI });
     }
-    if (shown.length) spread(shown, this.blocks(dt), { top: 80, bottom: innerHeight - 80 }).forEach((y, i) => { const { a, px } = shown[i]; a.n.classList.toggle('tucked', y === null); a.n.style.transform = `translate(${px}px,${(y ?? shown[i].y) + 16}px)`; });
-    this.html('x-dirs', dirs.join(''), () => dirs.join(''));
+    // Deux alertes de même sens qui se touchent n'en font qu'une, avec leur nombre.
+    if (shown.length) { const one = merge(shown), list = one.map(o => shown[o.i]); for (const o of shown) if (!list.includes(o)) o.a.n.classList.add('tucked'); place(list, this.blocks(dt), { top: 80, bottom: innerHeight - 80, clear: halo(this.x, this.y, innerHeight), width: innerWidth }).forEach((p, i) => { const { a, px, x, y } = list[i], n = one[i].n; a.n.classList.toggle('tucked', !p); if (a.count !== n) { a.count = n; a.n.lastChild.textContent = n > 1 ? `×${n}` : ''; a.w = 0; } a.n.style.transform = `translate(${px + (p ? p.x - x : 0)}px,${(p ? p.y : y) + 16}px)`; }); }
+    const seen = []; const svg = dirs.sort((a, b) => (b.level === 'danger') - (a.level === 'danger')).filter(o => { const far = seen.every(v => Math.abs(((o.deg - v + 540) % 360) - 180) > 14); if (far) seen.push(o.deg); return far; }).map(o => `<path class="${o.level}" d="M58-7 72 0 58 7z" transform="rotate(${o.deg.toFixed(0)})${Math.sin(o.deg * Math.PI / 180) > 0.62 ? ' translate(14)' : ''}"/>`).join(''); // vers le bas, la flèche passe sous les munitions
+    this.html('x-dirs', svg, () => svg);
   }
   radar(dt) { const list = []; for (const s of [...this.sounds]) { if ((s.left -= dt) <= 0) { this.sounds = this.sounds.filter(o => o !== s); continue; } const { a } = this.angle({ x: s.x, y: 1.5, z: s.z }), w = 0.26, r = 80, p = k => `${(Math.cos(a + k) * r).toFixed(1)} ${(Math.sin(a + k) * r).toFixed(1)}`; list.push(`<path class="${s.tone}" style="opacity:${s.left.toFixed(1)}" d="M${p(-w)}A${r} ${r} 0 0 1 ${p(w)}"/>`); } this.html('x-sound', list.join(''), () => list.join('')); }
   grip(s) {
@@ -168,6 +195,7 @@ export class Hud {
       if (f.tags?.includes('Élites')) point(f.x, (f.y ?? 0) + f.h + 0.35, f.z, v => { ctx.fillStyle = rose; ctx.fillRect(v.x - 15, v.y, 30 * clamp(f.hp / f.max, 0, 1), 3); diamond({ x: v.x, y: v.y - 9 }, 5, rose); });
     }
     for (const p of s.props) if (p.kind === 'chest' || p.goal || p.kind === 'objective' || p.kind === 'beacon') point(p.x, p.y + 0.8, p.z, v => diamond({ x: v.x, y: v.y - 8 * pulse }, 7, p.kind === 'chest' ? rose : amber));
+    drawScan(ctx, s, (x, y, z) => app.project(x, y, z), { x: this.x, y: this.y, width: w, height: k, text: app.options.text, font: css.getPropertyValue('--ui'), ink: css.getPropertyValue('--txt').trim(), line: mint });
     // Repères du mode : à abattre, à rejoindre, à garder ou à épargner. La forme et le mot disent quoi faire.
     ctx.font = `700 ${13 * this.app.options.text / 100}px ${css.getPropertyValue('--ui')}`; ctx.textAlign = 'center'; for (const m of s.markers ?? []) point(m.x, (m.y ?? 0) + 1.6, m.z, v => { const save = m.kind === 'épargner' || m.kind === 'garder', color = save ? mint : amber; if (save) { ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(v.x, v.y, 8, 0, TAU); ctx.stroke(); } else diamond(v, 8, color); if (m.text) { ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(say(m.text), v.x, v.y - 15); ctx.fillStyle = '#fff'; ctx.fillText(say(m.text), v.x, v.y - 15); } });
     if (s.super || s.phase === 'judgment') { const b = s.beam; if (b) point(b.x, 0.1, b.z, v => { ctx.strokeStyle = rose; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(v.x, v.y, 46, 16, 0, 0, TAU); ctx.stroke(); }); }

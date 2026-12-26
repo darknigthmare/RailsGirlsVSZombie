@@ -17,6 +17,6 @@ const profile = a => {
   return { ...a, text: extra.say, effects: [{ id: a.id, stats: { pilotDamage: (s, c) => -a.resist * (0.25 + 0.75 * integrity(s)) + (own?.(s, c) ?? 0), railSpeed: a.mobility }, on: { ...extra.on, pilotHit: (s, c) => { s.armorHp = Math.max(0, (s.armorHp ?? 100) - c.value * 0.6); } } }] };
 };
 export const ARMORS = Object.fromEntries(Object.values(bible.armors).map(a => [a.id, profile(a)]));
-export const armorRepairCost = s => (s.armor ? Math.ceil((100 - (s.armorHp ?? 100)) * data.repairCostPerPoint * (1 + Math.max(-0.4, s.sum('repairPrice')))) : 0);
+export const armorRepairCost = s => (s.armor ? Math.ceil((100 - (s.armorHp ?? 100)) * data.repairCostPerPoint * (1 + Math.max(-0.4 - s.cap, s.sum('repairPrice')))) : 0);
 export function repairArmor(s) { const cost = armorRepairCost(s); if (!s.canBuild || !s.rules.repair || !cost || !s.pay(cost)) return false; s.armorHp = 100; s.emit('armor', { id: s.armor }); return true; }
 export function wearArmor(s, id) { s.armor = id; s.armorHp = 100; s.fx.set('armor', ARMORS[id].effects); s.emit('armor', { id }); }
