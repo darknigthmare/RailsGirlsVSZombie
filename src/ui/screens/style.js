@@ -122,7 +122,7 @@ export const photo = {
     for (const [k, v] of Object.entries({ at: 0, set: 'dock', filter: 'none', lamp: 'key', tab: 'group' })) p[k] ??= v; this.apply(p, ui);
   },
   leave(ui) { ui.app.renderer.domElement.style.filter = ''; document.querySelector('#over')?.remove(); },
-  stage(ui, p) { place(p); return { kind: 'pilot', free: true, set: p.set, lights: p.lights, list: p.list, margin: p.bare ? {} : { left: Math.min(440, innerWidth * 0.4) }, viewKey: 'photo', glide: true, view: { yaw: 0.2, pitch: 0.03, dist: 4.4, y: 1.05, x: 0, fov: 32 } }; },
+  stage(ui, p) { place(p); return { kind: 'pilot', free: true, set: p.set, lights: p.tuned ? p.lights : null, list: p.list, margin: p.bare ? {} : { left: Math.min(440, innerWidth * 0.4) }, viewKey: 'photo', glide: true, view: { yaw: 0.2, pitch: 0.03, dist: 4.4, y: 1.05, x: 0, fov: 32 } }; },
   // Aperçu : le filtre d'image est posé par le navigateur, les surimpressions sur un calque.
   apply(p, ui) {
     const f = filterOf(p.filter), el = ui.app.renderer.domElement; el.style.filter = f.css === 'none' ? '' : f.css; let c = document.querySelector('#over'); if (!f.over) { c?.remove(); return; }
@@ -146,7 +146,7 @@ export const photo = {
   set: (ui, p) => grid(SETS, 'set', p.set),
   filter: (ui, p) => grid(FILTERS, 'filter', p.filter),
   light(ui, p) {
-    const l = p.lights[p.lamp]; return h`${radios(t('photo.light'), 'lamp', ['key', 'fill', 'rim'].map(k => [k, t('lamp.' + k)]), p.lamp)}<label class="field"><span class="name">${t('lamp.color')}</span><input type="color" data-in="l:color" value="${l.color}"></label>
+    if (!p.tuned) p.lights = structuredClone(ui.app.stage?.set?.light ?? p.lights); const l = p.lights[p.lamp]; return h`${radios(t('photo.light'), 'lamp', ['key', 'fill', 'rim'].map(k => [k, t('lamp.' + k)]), p.lamp)}<label class="field"><span class="name">${t('lamp.color')}</span><input type="color" data-in="l:color" value="${l.color}"></label>
       ${slide('l:power', t('lamp.power'), 0, 6, 0.1, l.power)}${slide('l:angle', t('lamp.angle'), -180, 180, 2, l.angle, '°')}${slide('l:height', t('lamp.height'), 0.6, 4.5, 0.1, l.height, ' m')}${button('relight', t('photo.relight'))}`;
   },
   frame(ui, p) {
@@ -157,7 +157,7 @@ export const photo = {
   redo(ui, p) { ui.app.scene3d(this.stage(ui, p)); ui.draw(); },
   on: {
     tab(ui, k, el, p) { p.tab = k; ui.draw(); }, at(ui, i, el, p) { p.at = Number(i); ui.draw(); }, bare(ui, a, el, p) { p.bare = !p.bare; photo.redo(ui, p); }, lamp(ui, k, el, p) { p.lamp = k; ui.draw(); }, set(ui, id, el, p) { p.set = id; photo.redo(ui, p); }, size(ui, v, el, p) { p.size = v; ui.draw(); },
-    filter(ui, id, el, p) { p.filter = id; photo.apply(p, ui); ui.draw(); }, relight(ui, a, el, p) { p.lights = structuredClone(DEFAULT_LIGHTS); photo.redo(ui, p); },
+    filter(ui, id, el, p) { p.filter = id; photo.apply(p, ui); ui.draw(); }, relight(ui, a, el, p) { p.tuned = false; photo.redo(ui, p); },
     add(ui, a, el, p) {
       if (p.list.length >= 4) return; const n = Object.values(bible.heroes).map(x => x.name).find(x => !p.list.some(e => e.hero === x)); for (const e of p.list) { delete e.dx; delete e.dz; delete e.dt; }
       p.list.push({ hero: n, look: lookOf(ui.app, n), pose: null, expression: null }); p.at = p.list.length - 1; photo.redo(ui, p);
@@ -166,7 +166,7 @@ export const photo = {
     input(ui, k, v, el, p) {
       const [a, b] = k.split(':'), e = p.list[p.at], s = ui.app.stage, out = el.parentNode.querySelector('output'), n = Number(v); if (out) out.textContent = `${dec(v)}${el.dataset.unit ?? ''}`;
       if (a === 'hero') { e.hero = v; e.look = lookOf(ui.app, v); photo.redo(ui, p); } else if (a === 'costume') { e.look = { ...e.look, costume: v, colors: null }; photo.redo(ui, p); }
-      else if (a === 'l') { p.lights[p.lamp][b] = b === 'color' ? v : n; s.lights(p.lights); } else if (a === 'v') s.view = boundView({ ...s.view, [b]: ['yaw', 'pitch'].includes(b) ? n / DEG : n }, true);
+      else if (a === 'l') { p.tuned = true; p.lights[p.lamp][b] = b === 'color' ? v : n; s.lights(p.lights); } else if (a === 'v') s.view = boundView({ ...s.view, [b]: ['yaw', 'pitch'].includes(b) ? n / DEG : n }, true);
       else if (a === 's') { e[{ x: 'dx', z: 'dz', turn: 'dt' }[b]] = b === 'turn' ? n / DEG : n; place(p); const o = s.pilots[p.at].holder; o.position.set(e.x, 0, e.z); o.rotation.y = Math.PI + e.turn; }
     },
     export(ui, a, el, p) {
