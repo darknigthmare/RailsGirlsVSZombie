@@ -283,7 +283,7 @@ export function hairMaterial(u, state) {
         float az=atan(vR.x,vR.z+.012),wv=n2(vec2(az*2.6+4.,1.7))-.5,fb=n2(vec2(az*46.,vR.y*3.))-.5,sH=clamp((uSunDir*mat3(modelMatrix)).y,-.2,1.),saz=dot(normalize(vec2(vR.x,vR.z+.012)),normalize((uSunDir*mat3(modelMatrix)).xz+1e-4)),br=smoothstep(.30,.72,n2(vec2(gPh*.9+vH.w*5.,vH.w*13.))),rt=vR.y-1.640-.020*sH+.05*(vR.z-.05)*step(0.,vR.z)-.022*wv-.010*(fract(vH.w*23.7)-.5),rh=.0068*(.62+.9*n2(vec2(az*3.7,9.)))*(1.-.35*vQ.z*vQ.z);
         float up=smoothstep(rh+.0016+.005*fb,rh*.55,rt),dn=smoothstep(-rh*1.5-.007-.016*fb,-rh*.4,rt),ring=up*dn*smoothstep(.22,.62,ndv)*step(vQ.w,.5)*step(vH.x,.5)*smoothstep(4.,2.2,vViewPosition.z*.35)*(.25+.75*smoothstep(-.35,.75,saz))*(.22+.78*br);outgoingLight+=ring*(diffuseColor.rgb*.72+.11)*(gSun*.9+.05)*.82;}
         // Tranche des mèches : les flancs vus de biais ne font qu'un pixel et scintillaient en pointillés ; ils se fondent dans la teinte sombre de la mèche. Envers de la chevelure : dans l'ombre.
-        if(vQ.w<.5){vec3 deep=diffuseColor.rgb*(.10+.34*diffuseColor.rgb)*(.35+.65*gSun);outgoingLight=mix(deep,outgoingLight,gl_FrontFacing?.22+.78*smoothstep(.05,.42,ndv):0.);}
+        if(vQ.w<.5){vec3 deep=diffuseColor.rgb*(.10+.62*diffuseColor.rgb)*(.35+.65*gSun);outgoingLight=mix(deep,outgoingLight,gl_FrontFacing?.35+.65*smoothstep(.03,.30,ndv):0.);}
         outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.3,gGl*.85);
         ${OUT}`).replace('#include <fog_fragment>', '');
   };

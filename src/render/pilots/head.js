@@ -35,7 +35,7 @@ export function headPoint(v, a, look = {}, out = [], ref) {
     d += 0.0020 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0058 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) * (1 - 0.16 * g(x / 0.0028)) + 0.0058 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0036 * g(x / 0.022) * g((my - 1.5018) / 0.0015) - 0.0012 * g(x / 0.0033) * g((my - 1.5148) / 0.005) - 0.0046 * g(x / 0.021) * g((my - 1.4874) / 0.0042) - 0.0014 * g((ax - 0.0225) / 0.004) * g((my - 1.5015) / 0.006);
     d += 0.0058 * chin * g(x / (0.0150 * (look.chinW ?? 1))) * g((y - 1.4742) / 0.0082) - 0.0018 * cleft * g(x / 0.0022) * g((y - 1.4735) / 0.006); z += d * f;
   }
-  if (ref) ref[0] = y; const L = (look.len ?? 1) * 0.945; if (L !== 1 && y < 1.56) y = 1.56 + (y - 1.56) * (1 + (L - 1) * smooth(0.08, 0.16, v)); out[0] = x; out[1] = y; out[2] = z; return out;
+  if (ref) ref[0] = y; const L = (look.len ?? 1) * 0.965; if (L !== 1 && y < 1.56) y = 1.56 + (y - 1.56) * (1 + (L - 1) * smooth(0.08, 0.16, v)); out[0] = x; out[1] = y; out[2] = z; return out;
 }
 const AN = u => { const t = u * 2 - 1; return Math.PI * (0.62 * t + 0.38 * t * t * t * (0.6 + 0.4 * t * t)); };
 export function headGeometry(look) {
