@@ -29,7 +29,7 @@ export class Foes {
     const release = horde.release; horde.release = function (e) { me.reset(e); return release.call(this, e); };
   }
   get on() { return this.levels; }
-  reset(e) { this.whole(e); const s = e.st; if (!s) return; if (e.mesh) { e.mesh.layers.mask = 1; e.mesh.castShadow = true; e.mesh.userData.still = false; if (s.base && e.mesh.geometry !== s.base && s.level) e.mesh.geometry = s.base; } e.st = null; }
+  reset(e) { this.whole(e); const s = e.st; if (!s) return; if (e.rats) { e.rats.geometry = e.s.geometry; e.rats.castShadow = e.rats.visible = true; } if (e.mesh) { e.mesh.layers.mask = 1; e.mesh.castShadow = true; e.mesh.userData.still = false; if (s.base && e.mesh.geometry !== s.base && s.level) e.mesh.geometry = s.base; } e.st = null; }
   // Une fois par image, après horde.update et avant le rendu.
   update(camera, dt, view) {
     const { horde, stats } = this; if (!horde) return; const { height, occlusion, frustum } = view, imp = this.impostors, S = { full: 0, simple: 0, far: 0, hidden: 0 }, k = camera.projectionMatrix.elements[5] * height / 2, eye = at.setFromMatrixPosition(camera.matrixWorld), ex = eye.x, ey = eye.y, ez = eye.z; this.fades.step(dt); this.frame++; imp?.begin(); this.doubled ??= []; for (const m of this.doubled) m.castShadow = true; this.doubled.length = 0; const casters = this.casters ??= []; casters.length = 0; const high = this.high, mass = this.mass ??= []; mass.length = 0;
@@ -51,7 +51,8 @@ export class Foes {
       // Vu du rempart, un infecté debout fait quelques dizaines de pixels : la foule simplifiée le dessine en série, sans attendre ni photo ni niveaux.
       if (high && !boss && f && !f.hidden) {
         if (px < SHADE) { if (m.castShadow) { m.castShadow = false; this.doubled.push(m); } m.layers.mask &= 1; }
-        if (dead) { if (px < LAID && e.t > 1.1 && !e.burn && !e.own?.die) { m.layers.mask = 0; if (seen && !covered && p.y > -0.3) mass.push([f, 0, p.y]); return; } }
+        if (dead && !e.rats) { if (px < LAID && e.t > 1.1 && !e.burn && !e.own?.die) { m.layers.mask = 0; if (seen && !covered && p.y > -0.3) mass.push([f, 0, p.y]); return; } }
+        if (e.rats) { const L = levelsOf(e.s.geometry), n = L.state === 'prêt' ? pickLevel(L.errors, px / h * scale, 0, 1.6) : 0; e.rats.geometry = n ? L.list[n - 1] : e.s.geometry; e.rats.castShadow = px >= SHADE; e.rats.visible = seen && !covered && !(dead && e.t > 4); S.simple++; return; }
         const raw = m.geometry.index?.count > 24000 || e.s?.draft, limit = raw ? RAW : MASS[this.tier]; s.mass = !dead && e.s?.J?.legL && !f.crawl && px < limit * (s.mass ? 1.12 : 1);
         if (s.mass) { m.layers.mask = 0; if (seen && !covered) mass.push([f, e.walk ?? 0]); S.far++; if (this.levels && !e.s?.draft) levelsOf(s.base); return; }
       }
