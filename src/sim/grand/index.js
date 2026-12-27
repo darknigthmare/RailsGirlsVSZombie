@@ -18,6 +18,9 @@ const special = id => INFECTED[id].cost >= 4;
 // Ce qui dépasse devant un boss, en mètres, parmi ses parties plus hautes que `low` × sa taille.
 const ahead = (b, low) => Math.max(b.r, ...(b.parts ?? []).filter(p => !p.off && p.y + p.r > b.h * low).map(p => p.z + p.r));
 
+// Tête derrière un bouclier encore levé : ce boss attend de l'avoir baissé pour s'agripper, sinon rien ne serait à viser contre le mur.
+const veiled = b => { const h = b.parts?.find(p => p.zone === 'head' && !p.off); return !!h && b.parts.some(p => p.zone === 'plate' && !p.off && p.z >= h.z && p.r > h.r * 1.5 && Math.hypot(p.x - h.x, p.y - h.y) < p.r); };
+
 export class Grand {
   constructor(s) {
     this.s = s; this.map = s.map; this.sheet = s.map.grand; this.crowd = []; this.inside = []; this.ladders = []; this.falling = []; this.fallen = { mark: 0, list: [] }; this.wave = -1;
@@ -178,15 +181,22 @@ export class Grand {
   // --- Boss à la taille du mur -------------------------------------------------------------------
   // Agrandi avant sa mise en place : assez haut pour poser les mains sur le chemin de ronde.
   scale(b) { const k = clamp(Math.min((this.map.H + T.boss.over) / b.h, T.boss.long / ahead(b, 0)), 1.3, T.boss.most); b.h *= k; b.r *= k; b.head *= k; b.giant = k; for (const key of ['parts', 'weak']) if (b[key]) b[key] = b[key].map(p => ({ ...p, x: p.x * k, y: p.y * k, z: p.z * k, r: p.r * k })); }
+  // Distance au rail d'où tout se lit : le corps entier devant le mur, têtes et points faibles par-dessus les consoles des générateurs. Fixée une fois, pour que le boss ne saute pas quand une partie s'ouvre.
+  sight(b) {
+    const M = this.map, C = T.boss, low = [...(b.parts ?? []), ...(b.weak ?? [])].filter(p => p.zone === 'weak' || p.zone === 'head').map(p => (M.H + C.eye - p.y - p.r * 0.5) / C.slope - 4.2 + Math.max(0, p.z));
+    return clamp(Math.max(0, ...low), M.foot + C.stand + b.r, M.foot + C.stand + Math.max(b.r, 24));
+  }
   // À intervalles, un boss debout se hisse contre le mur et s'y agrippe quelques secondes : un décalage ajouté après sa pensée et retiré avant, sans effet sur ses attaques.
   // b.hold = { y, z, k } : hauteur et place du parapet, et force de la prise (lu par l'image).
   grasp(b, dt) {
     const M = this.map, C = T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
-    if (free) g.t += dt; const on = free && g.t % C.every > C.every - C.hold; if (on && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
-    g.k = clamp(g.k + (on ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), rear = g.rear ??= Math.asin(clamp((M.H + 1.5 - b.h * 0.9 - M.H * C.lift) / ahead(b, 0), 0, 0.85)), want = M.line(b.x) - Math.max(CREST + b.r * 0.9, M.foot * 0.5, CREST + 0.8 + ahead(b, 0.5) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4);
+    // Trop court pour ce mur, même dressé : contre lui, il disparaîtrait sous le parapet. Il reste à distance, bien en vue.
+    g.short ??= b.h + Math.min(ahead(b, 0), 15) * 0.85 * (b.h < M.H) < M.H - 4;
+    const start = C.every - C.hold, wait = g.short || (veiled(b) && (g.t + dt) % C.every > start); if (free && !wait) g.t += dt; const hold = free && !wait && g.t % C.every > start; if (hold && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
+    g.k = clamp(g.k + (hold ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), rear = g.rear ??= Math.asin(clamp((M.H + 1.5 - b.h * 0.9 - M.H * C.lift) / ahead(b, 0), 0, 0.85)), want = M.line(b.x) - Math.max(CREST + b.h * C.reach, C.clear + ahead(b, 0.3) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4), low = clamp(1 - ((b.y ?? 0) - 1) / 4, 0, 1), rest = b.z + Math.min(0, M.line(b.x) - (g.far ??= this.sight(b)) - b.z) * low;
     // Un corps long et bas se dresse contre le mur ; les tirs suivent la même inclinaison (local, dans siege.js).
     b.rear = rear * e;
-    g.z = Math.max(0, want - b.z) * e; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
+    g.z = rest + Math.max(0, want - rest) * e - b.z; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
     b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: e };
   }
   // B001 raisonne en coordonnées de rue : on lui prête son repère, décalé du pied du mur.

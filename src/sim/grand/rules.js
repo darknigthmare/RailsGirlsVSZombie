@@ -14,7 +14,8 @@ export const TUNING = {
   crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
   crisis: k => 1 + Math.max(0, k - 1) * 0.9, // points de vie en plus aux Crises II à IV : le nombre seul, tassé au-delà de 260, ne suffisait pas
   reserve: day => Math.min(780, 560 + day * 22), creep: { v: 0.45, far: 22 }, watch: 300, // foule visible dès l'aube ; la réserve avance à petits pas ; spectateurs du boss
-  boss: { over: 3, most: 9, long: 15, every: 15, hold: 7, rise: 1.4, lift: 0.16 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois et sans avancer de plus de `long` mètres ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
+  boss: { over: 3, most: 9, long: 15, every: 15, hold: 7, rise: 1.4, lift: 0.05, stand: 6, reach: 0.5, clear: 9, eye: 5.2, slope: 0.79 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois et sans avancer de plus de `long` mètres ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
+  // Place à l'image : hors prise, il reste à `stand` m du pied du mur, ou plus loin si une tête ou un point faible bas se cachait derrière les consoles (œil à H + `eye`, pente `slope` par-dessus leur bord). Agrippé, il tend les bras : `reach` x sa taille depuis le parapet, et rien de lui à moins de `clear` m du rail.
   mass: { cost: 2, share: 0.74, hp: 0.28, dps: 0.8 }, heavy: { hp: 0.62 },
   pile: { need: H => Math.round(Math.min(20, 11 + H * 0.4)), rise: 2.6 },
   ladder: { from: 3, hp: 260, step: 30, warn: 2.6, life: 20, rise: 2.4, gap: 0.6 },
