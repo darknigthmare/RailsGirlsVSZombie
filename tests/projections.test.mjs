@@ -6,6 +6,7 @@ import { Fx } from '../src/render/fx.js';
 import { G } from '../src/render/env.js';
 import { DROP, CAP, Spray, landing } from '../src/render/fx/spray.js';
 import { JET, SURFACE, jet, coat, propMatter } from '../src/render/fx/impacts.js';
+import { HOLES, HOLE } from '../src/render/fx/holes.js';
 import { facade, FACADES } from '../src/render/fx/facades.js';
 import { pane, landed } from '../src/sim/maps/murs.js';
 import { Siege } from '../src/sim/siege.js';
@@ -86,4 +87,18 @@ test('bus et baril : la balle et le projectile lancé en arrachent la matière',
 test('un projectile qui touche une cible ou s’éteint en vol n’arrache ni sang ni béton de plus', () => { const s = ready('M008'), fx = make(), { app } = stage(s, fx); handle(app, [{ type: 'impact', projectile: { x: 0, y: 1, z: -6, vx: 0, vy: 0, vz: -20, weapon: 'W001' } }]); assert.equal(fx.spray.count, 0); assert.equal(fx.decals.n, 0); fx.dispose(); });
 test('Judgment : la cendre retombe pendant le rayon et après lui', () => {
   const fx = make(), s = { app: { shake: 0 }, u: {}, b: { x: 0, z: -14 }, p: { x: 0, z: 0 }, gens: [], foes: [], k: 1, t: 1, dt: 1 / 30 }; for (let i = 0; i < 60; i++) SUPER.SW01.step(fx, s); const during = kinds(fx).flake; assert.ok(during > 20, String(during)); fx.clear(); SUPER.SW01.end(fx, s); for (let i = 0; i < 100; i++) { G.uTime.value += 1 / 30; fx.update(1 / 30, G.uTime.value, 0); } assert.ok(kinds(fx).flake > 60, String(kinds(fx).flake)); fx.dispose();
+});
+
+test('traces de balles : une forme par matière, posée selon la normale, en un seul appel plafonné', () => {
+  assert.deepEqual(HOLES, [64, 160, 320]); assert.equal(new Set(['concrete', 'brick', 'glass', 'metal', 'wood'].map(m => HOLE[m])).size, 5);
+  for (const q of [0, 1, 2]) {
+    const fx = make(q), h = fx.holes, [A, N, K] = h.arr; assert.equal(h.mesh.visible, false); fx.map = 'M001';
+    for (let i = 0; i < 400; i++) fx.shoot({ x: 0, y: 1.8, z: -1 }, { x: 70, y: 9, z: -20 - i % 7, miss: true, ground: false }, 'W001', {});
+    assert.equal(h.n, 400); assert.equal(h.g.instanceCount, HOLES[q]); assert.equal(fx.scene.children.filter(o => o.name === 'traces de balles').length, 1); assert.ok(fx.hidden.includes(h.mesh)); assert.ok(N.getX(0) === -1 && N.getY(0) === 0 && Math.abs(A.getX(0) - 17.96) < 0.1); assert.ok([1, 0, 2, 4].includes(K.getX(0)));
+    for (let i = 0; i < 90; i++) h.update(1 / 30); assert.ok(h.head.value > 399.9, 'les plus anciennes finissent de s’effacer'); fx.clear(); assert.equal(h.g.instanceCount, 0); assert.equal(h.mesh.visible, false); fx.dispose();
+  }
+});
+test('traces de balles : rien sur un corps ni au sol ; un objet détruit emporte les siennes', () => {
+  const fx = make(), h = fx.holes, foe = { name: 'Rôdeur', tags: [] }; fx.hit({ x: 0, y: 1, z: -8 }, D, foe, 'W001'); fx.hit({ x: 0, y: 1, z: -8 }, D, foe, 'W001', { plate: true }); fx.shoot({ x: 0, y: 1.8, z: -1 }, { x: 0, y: 1, z: -8 }, 'W001', {}); fx.shoot({ x: 0, y: 1.8, z: -1 }, { x: 0, y: 0, z: -8, miss: true, ground: true }, 'W001', {}); assert.equal(h.n, 0);
+  fx.shoot({ x: 0, y: 1.8, z: -1 }, { x: 2, y: 1, z: -8, prop: 'bus' }, 'W001', {}); assert.equal(h.n, 1); assert.equal(h.arr[2].getX(0), HOLE.metal); assert.ok(h.arr[1].getZ(0) > 0.9, 'face au tir'); h.free({ x: 9, z: -8 }, 1); assert.ok(h.arr[0].getY(0) > 0); EVENTS.propOut({ fx }, { prop: { x: 2, z: -8.5, r: 1 } }); assert.ok(h.arr[0].getY(0) < -50); fx.dispose();
 });

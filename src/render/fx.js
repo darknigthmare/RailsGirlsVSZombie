@@ -8,6 +8,7 @@ import { near, lightFrom, free } from './fx/near.js';
 import { Lines } from './fx/lines.js';
 import { Debris } from './fx/debris.js';
 import { Decals } from './fx/decals.js';
+import { Holes } from './fx/holes.js';
 import { Areas, zoneStyle, GLYPH } from './fx/areas.js';
 import { Volumes } from './fx/volumes.js';
 import { Lights } from './fx/lights.js';
@@ -21,14 +22,14 @@ const rnd = a => (Math.random() - 0.5) * 2 * a, len = d => Math.hypot(d.x, d.y ?
 export class Fx {
   constructor(scene, quality = 1) {
     this.scene = scene; this.quality = quality; this.scale = [0.5, 1, 1.5][quality]; this.level = 1; this.calm = false; this.wind = 0.6; this.map = 'M001'; this.time = 0; this.quiet = false;
-    this.particles = new Particles(scene, quality); this.soft = this.particles.soft; this.hot = this.particles.hot; this.spray = new Spray(scene, CAP[quality], 8); this.lines = new Lines(scene, quality); this.debris = new Debris(scene, quality); this.decals = new Decals(scene, quality); this.areas = new Areas(scene, quality); this.volumes = new Volumes(scene); this.lights = new Lights(scene, quality);
+    this.particles = new Particles(scene, quality); this.soft = this.particles.soft; this.hot = this.particles.hot; this.spray = new Spray(scene, CAP[quality], 8); this.lines = new Lines(scene, quality); this.debris = new Debris(scene, quality); this.decals = new Decals(scene, quality); this.holes = new Holes(scene, quality); this.areas = new Areas(scene, quality); this.volumes = new Volumes(scene); this.lights = new Lights(scene, quality);
     // fx.light(x, y, z, couleur, puissance, rayon, secondes) : seul point d'entrée des lumières brèves. fx.lights.list les garde pour la lumière globale.
     this.light = (x, y, z, color, power, radius, seconds) => this.lights.add(x, y, z, color, power * (this.calm ? 0.55 : 1), radius, seconds); Object.assign(this.light, { intensity: 0, position: new T.Vector3(), color: new T.Color() }); this.boom = this.lights.brightest;
     this.timers = []; this.streamers = []; this.flying = new Map(); this.models = {}; this.held = {}; this.heats = []; this.spears = [];
     // Pluie : rideaux de gouttes autour de la caméra, entièrement sur GPU.
     const n = [900, 2200, 4200][quality], rg = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)), seed = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seed[i] = Math.random(); rg.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 4)); rg.instanceCount = n;
     this.rain = new T.Mesh(rg, new T.ShaderMaterial({ uniforms: { ...G, uWind: { value: 0.6 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec4 aSeed;uniform float uTime,uWind;varying float a;varying vec2 q;void main(){vec3 box=vec3(34.,17.,34.);vec3 b=aSeed.xyz*box;b.y-=uTime*(17.+aSeed.w*7.);b.x+=uTime*uWind*2.;vec3 o=cameraPosition-vec3(box.x*.5,5.,box.z*.88);vec3 p=o+mod(b-o,box);vec3 dir=normalize(vec3(uWind*.11,-1.,0.));vec3 r=normalize(cross(dir,cameraPosition-p));p+=r*position.x*.011+dir*position.y*(.5+aSeed.w*.45);q=uv;a=smoothstep(.4,3.,distance(p,cameraPosition))*smoothstep(26.,8.,distance(p,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;varying vec2 q;uniform float uRain,uFlashLight;uniform vec3 uFogTint,uFogSun;void main(){float e=sin(q.y*3.14)*sin(q.x*3.14);gl_FragColor=vec4((uFogTint*1.1+uFogSun*.22+.05+uFlashLight*.5)*e*a*uRain*.5,1.);}' })); this.rain.frustumCulled = false; this.rain.renderOrder = 10; scene.add(this.rain);
-    this.hidden = [this.rain, this.decals.mesh, this.areas.mesh, this.soft.mesh, this.spray.mesh];
+    this.hidden = [this.rain, this.decals.mesh, this.areas.mesh, this.soft.mesh, this.spray.mesh, this.holes.mesh];
   }
   // Violence visible : accepte aussi l'ancien réglage oui ou non.
   set gore(v) { this.level = v === true ? 1 : v === false ? 0 : Math.max(0, Math.min(3, Number(v) || 0)); }
@@ -94,7 +95,7 @@ export class Fx {
   // Tir complet : bouche, trajet, impact. o : { end, hit, foe, prop, launched, power, form, eject, key }.
   shoot(at, end, weapon, o = {}) {
     this.struck = null; if (!o.launched && !o.foe) { if (end.solid) o = { ...o, matter: o.matter ?? end.matter }; else if (end.prop) o = { ...o, matter: o.matter ?? propMatter({ kind: end.prop }) }; else if (end.miss && !o.prop) { const w = this.wall(at, end); if (w) { end = { ...w, solid: true }; o = { ...o, matter: w.matter }; this.struck = w; } }
-      if (o.pellets) { let n = 0; o = { ...o, pellets: o.pellets.map(p => { const w = p.solid ? p : p.miss ? this.wall(at, p) : null; if (w && n++ < 3) jet(this, w.matter, w, { x: -w.n.x, z: -w.n.z }, 0.4); return w ?? p; }) }; } }
+      if (o.pellets) { let n = 0; o = { ...o, pellets: o.pellets.map(p => { const w = p.solid ? p : p.miss ? this.wall(at, p) : null; if (w && n++ < 3) jet(this, w.matter, w, { x: -w.n.x, z: -w.n.z }, 0.4); if (w) this.holes.add(w, null, w.matter, 0.75); return w ?? p; }) }; } }
     const st = weaponStyle(weapon, o.kind, o.element, o.form), skin = o.tint ? null : this.skins?.[weapon], color = o.tint ?? skin?.tracer ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
     // Skin d'arme : la gerbe de bouche et la douille suivent sa couleur.
     if (skin && o.eject && Math.random() < 0.6) this.burstOf(skin.spark, at.x, at.y, at.z, 2, 1.5, skin.tracer, { life: 0.5, s0: 0.13, s1: 0.05, vx: d.x * 5, vy: 0.4, vz: d.z * 5 });
@@ -103,8 +104,8 @@ export class Fx {
   }
   // Projectile arrivé : p.on dit ce qui l'a arrêté (mur, objet, sol), rien pour une cible ou une fin de vol. Une explosion garde sa propre gerbe ; contre un mur, elle arrache aussi la matière.
   land(p, weapon, element) {
-    const on = p.on, m = on?.solid ? on.matter : on?.prop ? propMatter({ kind: on.prop }) : on?.ground ? this.surface : null, l = Math.hypot(p.vx ?? 0, p.vy ?? 0, p.vz ?? 0) || 1, d = { x: (p.vx ?? 0) / l, y: (p.vy ?? 0) / l, z: (p.vz ?? 0) / l }, at = { x: p.x, y: p.y, z: p.z, n: on?.n };
-    if (p.radius > 0) { if (on?.solid) jet(this, m, at, d, 1.8); return; } const st = weaponStyle(weapon, null, element); impact(this, at, d, m ?? 'none', st, st.color);
+    const on = p.on, m = on?.solid ? on.matter : on?.prop ? propMatter({ kind: on.prop }) : on?.ground ? this.surface : null, l = Math.hypot(p.vx ?? 0, p.vy ?? 0, p.vz ?? 0) || 1, d = { x: (p.vx ?? 0) / l, y: (p.vy ?? 0) / l, z: (p.vz ?? 0) / l }, at = { x: p.x, y: p.y, z: p.z, n: on?.n, prop: on?.prop };
+    if (p.radius > 0) { if (on?.solid) { jet(this, m, at, d, 1.8); this.holes.add(at, d, m, 2.2); } return; } const st = weaponStyle(weapon, null, element); impact(this, at, d, m ?? 'none', st, st.color);
   }
   muzzle(at, end, weapon, signature) { return this.shoot(at, end, weapon, { tint: signature ? [4.2, 1, 2.4] : undefined }); }
   // Impact sur un infecté ; plate : blindage touché.
@@ -158,10 +159,10 @@ export class Fx {
     let n = 0; for (const s of this.streamers) { s.t += dt; if (s.t > s.life) continue; s.vy -= 10 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < 0.05) { s.y = 0.05; s.vy = Math.abs(s.vy) * 0.3; s.vx *= 0.5; s.vz *= 0.5; } if ((s.n -= dt) < 0 && dt) { s.n = 0.035; const k = 1 - s.t / s.life; if (s.kind === 'fire') this.add('ball', s.x, s.y, s.z, { life: 0.4, s0: 0.35 * k + 0.1, s1: 0.2, in: 40, pr: 2, y0: -9 }); this.add('smoke', s.x, s.y, s.z, { vy: 0.4, w: 0.6, life: 1.1, s0: 0.12, s1: 0.7, a: 0.35 * k, r: 0.12, gr: 0.11, b: 0.11, pr: 3, y0: -9 }); } this.streamers[n++] = s; } this.streamers.length = n;
     n = 0; for (const s of this.spears) { s.t += dt; if (s.t > 5) { s.g.removeFromParent(); this.models.rod.push(s.g); continue; } s.g.position.y = s.y + Math.max(0, 0.07 - s.t) * 400 - Math.max(0, s.t - 4) * 4; this.spears[n++] = s; } this.spears.length = n;
     n = 0; for (const h of this.heats) if ((h.t += dt) < h.seconds) this.heats[n++] = h; this.heats.length = n;
-    this.lights.update(dt); const top = this.boom; this.light.intensity = top.intensity; this.light.position.copy(top.position); this.light.color.copy(top.color); this.particles.update(dt, this.wind); this.spray.update(); this.lines.update(dt); this.debris.update(dt); this.volumes.update(dt); this.areas.end(dt); this.areas.begin();
+    this.lights.update(dt); const top = this.boom; this.light.intensity = top.intensity; this.light.position.copy(top.position); this.light.color.copy(top.color); this.particles.update(dt, this.wind); this.spray.update(); this.holes.update(dt); this.lines.update(dt); this.debris.update(dt); this.volumes.update(dt); this.areas.end(dt); this.areas.begin();
   }
-  clear() { this.particles.clear(); this.spray.clear(); this.lines.clear(); this.debris.clear(); this.decals.clear(); this.areas.clear(); this.volumes.clear(); this.lights.clear(); this.timers.length = this.streamers.length = this.heats.length = 0; for (const s of this.spears) { s.g.removeFromParent(); this.models.rod.push(s.g); } this.spears.length = 0; this.held = {}; for (const [p, v] of this.flying) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); } G.uScorch.value.set(0, 0, 0, 0); }
-  dispose() { this.clear(); free(); for (const o of [this.particles, this.spray, this.lines, this.debris, this.decals, this.areas, this.volumes, this.lights]) o.dispose(); for (const l of Object.values(this.models)) for (const g of l) g.traverse(m => m.geometry?.dispose()); disposeShots(); this.rain.removeFromParent(); this.rain.geometry.dispose(); this.rain.material.dispose(); }
+  clear() { this.particles.clear(); this.spray.clear(); this.lines.clear(); this.debris.clear(); this.decals.clear(); this.holes.clear(); this.areas.clear(); this.volumes.clear(); this.lights.clear(); this.timers.length = this.streamers.length = this.heats.length = 0; for (const s of this.spears) { s.g.removeFromParent(); this.models.rod.push(s.g); } this.spears.length = 0; this.held = {}; for (const [p, v] of this.flying) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); } G.uScorch.value.set(0, 0, 0, 0); }
+  dispose() { this.clear(); free(); for (const o of [this.particles, this.spray, this.lines, this.debris, this.decals, this.holes, this.areas, this.volumes, this.lights]) o.dispose(); for (const l of Object.values(this.models)) for (const g of l) g.traverse(m => m.geometry?.dispose()); disposeShots(); this.rain.removeFromParent(); this.rain.geometry.dispose(); this.rain.material.dispose(); }
 }
 // Ce qui flotte au-dessus de chaque zone. n : nombre moyen de particules à créer ; at() : point au hasard dedans.
 const some = (n, f) => { for (; n > 0; n--) if (Math.random() < n) f(); };

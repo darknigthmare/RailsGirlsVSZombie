@@ -247,6 +247,7 @@ Numéros absents : D253 à D259 n'ont pas été utilisés. Un numéro ne se réa
 | D272 | EVH07, ravitaillement | Page 10 : 10 % de chance d'un coffre | Ajouté aux 200 crédits. Journal de partie en version 6 : une partie commencée avant garde l'ancienne règle | La page 10 le promettait | À confirmer |
 | D273 | Croix de touche | Page 03 : croix rose à la tête. Tête et point faible partageaient l'ambre | Tête : croix rose. Point faible : losange ambre ouvert | La forme suffit, sans voir les couleurs | À confirmer |
 | D274 | Provenance | Page 12 : un manifeste. Aucun n'existait | [docs/provenance.md](../provenance.md) déclare fichiers, images, polices et bibliothèques ; un test signale tout ce qui n'y est pas. Le jeu construit porte la licence de three dans `licences.txt`. Il reste à choisir la licence du projet et à vérifier celle de six fiches de consignes | La licence MIT demande que son texte suive chaque copie | À confirmer |
+| D275 | Traces de balles et relais des ombres | Page 19 : aucun trou ne restait sur un mur. Les cascades d'ombre se refaisaient toutes dans la même image à chaque pas de l'astre | Une trace par matière sur murs pleins, façades et objets, 64, 160 ou 320 selon la qualité, un seul appel, les plus anciennes en fondu. Chaque cascade lointaine suit l'astre à son tour | Un mur garde la mémoire du siège, sans effet sur la partie. Pic de triangles en combat chargé : 1,32 M ramené à 1,15 M | À confirmer |
 
 ## Ce que cette édition a inventé
 
