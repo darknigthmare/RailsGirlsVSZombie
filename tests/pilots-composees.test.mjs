@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
-import { SLOTS, SOURCES, FABRICS, COVERING, check, composed, coverage, dye, fabricsFor, gather, goes, grown, adult, held, idOf, isComposed, kinds, open, piecesAt, refusals, sourceAt, swap } from '../src/render/pilots/compose.js';
+import { SLOTS, SOURCES, TORN, FABRICS, COVERING, check, composed, coverage, dye, fabricAt, fabricsFor, fabricsShown, gather, goes, grown, adult, held, idOf, isComposed, kinds, open, piecesAt, refusals, sourceAt, swap } from '../src/render/pilots/compose.js';
 import { LEGENDS, piecesOf, resolve, palette, tailorFor } from '../src/render/pilots/outfit.js';
 import { PIECES } from '../src/render/pilots/pieces.js';
 import { baseBody } from '../src/render/pilots/body.js';
@@ -56,10 +56,14 @@ test('encolure plongeante sans la veste qui la complétait : refusée, le buste 
   const id = 'T1.AO4IBQCPBwAmCgA6DABKDQBKEAAmEf__EwAf'; assert.deepEqual(check(open(id)), { why: 'bare', zone: 0, level: 1 }); assert.equal(composed(id), null); for (const s of ids) assert.equal(check({ base: s, swaps: { gants: ids.find(o => o !== s && piecesAt(o, 'gants').length) }, mats: {} })?.why === 'bare', false, s);
 });
 
+test('matière : celle que l’on porte est toujours marquée, écrite ou donnée d’office, et l’on peut y revenir', () => {
+  for (const id of ids) for (const s of SLOTS) { const c = open(id), l = fabricsShown(c, s); if (!l.length) continue; const own = fabricAt(c, s); assert.ok(l.includes(own), `${id} ${s} : ${own}`); assert.equal(new Set(l).size, l.length); const other = fabricsFor(c, s).find(f => f !== own); if (!other) continue; const r = dye(c, s, other); if (r.no) continue; assert.equal(fabricAt(r.c, s), other, `${id} ${s}`); assert.ok(fabricsShown(r.c, s).includes(own)); assert.equal(idOf(dye(r.c, s, null).c), id); }
+});
+
 test('refus : une identité trafiquée, coupée en deux ou trop découverte n’habille personne', () => {
   const T = c => idOf(c), bad = [T({ base: 'C001', swaps: { haut: null, veste: null }, mats: {} }), T({ base: 'C001', swaps: { haut: 'C006' }, mats: {} }), T({ base: 'C001', swaps: {}, mats: { sousHaut: 'dentelle' } }), T({ base: 'C001', swaps: {}, mats: { haut: 'dentelle' } }), 'T1.', 'T1.AAAA', 'T1.AAEA', 'T1.__________', 'T1.<b>', 'T1.' + 'A'.repeat(400)];
   for (const id of bad) { assert.equal(composed(id), null, id); assert.notEqual(resolve('Raven', id, 1).id, id); } assert.equal(check(open(bad[0])).why, 'bare'); assert.equal(check({ base: 'C001', swaps: { haut: 'C006' }, mats: {} }).why, 'split');
   for (const v of [null, undefined, 4, {}, [], '__proto__', 'constructor']) { assert.equal(open(v), null); assert.equal(composed(v), null); }
   for (const l of Object.values(LEGENDS)) { assert.equal(open(l.id), null); assert.equal(check({ base: 'C001', swaps: { haut: l.id }, mats: {} }).why, 'base'); } // une Legends reste entière
-  const r = refusals(); for (const [a, l] of Object.entries(r)) for (const b of l) assert.ok(r[b].includes(a), `${a} et ${b}`); assert.ok(r.plastron.includes('veste') && r.jupe.includes('short')); assert.ok(!r.jupe.includes('jambarts'));
+  const r = refusals(); for (const [a, l] of Object.entries(r)) for (const b of l) assert.ok(r[b].includes(a), `${a} et ${b}`); assert.ok(r.plastron.includes('veste') && r.jupe.includes('short')); assert.ok(!r.jupe.includes('jambarts')); for (const p of TORN) { const [a, b] = p.split('+'); assert.ok(r[a].includes(b), p); }
 });

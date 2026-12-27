@@ -10,6 +10,7 @@ import { tiled } from '../skins.js';
 import { windows } from '../story.js';
 import { BASTION, CREST } from '../../../sim/grand/place.js';
 import { GrandDecor } from './base.js';
+import { lampPool, wash } from './relief.js';
 
 const PLAIN = /* glsl */`
   vec2 p=vW.xz;big=fbm2(p*.035+6.);float mid=fbm2(p*.21+2.),fine=n2(p*6.);
@@ -58,12 +59,13 @@ export default class extends GrandDecor {
     const fence = q => { for (const x of [-2, 2]) q.rod(M.steel, 0.05, 4, x, 2, 0, 0, 0, 0, 0.05, 6); q.rod(M.steel, 0.035, 4, 0, 3.9, 0, 0, 0, Math.PI / 2, 0.035, 5); q.rod(M.steel, 0.035, 4, 0, 0.2, 0, 0, 0, Math.PI / 2, 0.035, 5); q.add(new T.PlaneGeometry(4, 3.7), net, 0, 2.05, 0); }; for (const p of [panels[0], panels[1]]) this.many(fence, p, { cast: false }); this.many(fence, down, { cast: false }); this.many(q => razor(q, M.steel, 4, 0.3), [...panels[0], ...panels[1]].map(([x, , z, ry]) => [x, 3.95, z, ry]), { cast: false });
     // Parking : rangées de voitures, abandonnées de travers, brûlées par endroits.
     const kinds = [M.blue, M.cream, M.red, M.olive, M.burnt], cars = kinds.map(() => []); for (let row = 0; row < 5; row++) for (let i = 0; i < 36; i++) { const x = -48 + i * 3 + 1.5, z = -(F + 38) - row * 11 - (row % 2) * 3; if (R() < 0.62 || Math.abs(x - 6) < 8 || Math.abs(x + 36) < 8 || Math.abs(x - 46) < 8) continue; cars[Math.floor(R() * R() * 1.4 * kinds.length) % kinds.length].push([x, 0, z, Math.PI / 2 + (R() - 0.5) * 0.3 + (R() < 0.5 ? Math.PI : 0)]); }
-    cars.forEach((list, i) => autos(this, kinds[i], list)); for (const [x, d, ry] of [[4, 58, 0.5], [-33, 40, 2.3], [43, 66, 1.1], [9, 88, 2.8]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
+    autos(this, cars.flatMap((list, i) => list.map(([x, y, z, ry]) => [x, y, z, ry, 1, kinds[i]]))); for (const [x, d, ry] of [[4, 58, 0.5], [-33, 40, 2.3], [43, 66, 1.1], [9, 88, 2.8]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
     // Fourgon cellulaire renversé, bus, barrières, projecteurs du parking.
     for (const [x, d, ry, rz] of [[-18, 52, 0.7, Math.PI / 2], [30, 74, -0.4, 0], [58, 50, 1.3, 0]]) { const q = placed(k, ...this.at(x, F + d, rz ? 1.35 : 0), ry), y = rz ? 0 : 1.75; q.box(M.cream, 11, 2.7, 2.6, 0, y, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.12); q.box(M.blue, 11.05, 0.4, 2.64, 0, y - 0.3, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.02); q.box(M.glass, 9.6, 0.75, 2.66, -0.2, y + 0.55, 0, rz ? Math.PI / 2 : 0, 0, 0, 0.02); for (const wx of [-3.6, 3.4]) for (const wz of [-1.2, 1.2]) q.rod(M.rubber, 0.5, 0.35, wx, rz ? wz : 0.5, rz ? -1.4 : wz, rz ? 0 : Math.PI / 2, 0, 0, 0.5, 14); }
     const block = []; for (const r of m.grand.roads) for (let i = -2; i <= 2; i++) if (R() < 0.75) block.push([r + i * 3.2, 0, m.line(r) - F - 35 - Math.abs(i) * 1.4, (R() - 0.5) * 0.5]); for (let i = 0; i < 14; i++) block.push([(R() - 0.5) * 100, 0, -(F + 44 + R() * 60), R() * 3]); this.many(q => jersey(q, M.concrete), block);
-    const poles = []; for (const x of [-46, -20, 20, 34, 60]) for (const d of [48, 78, 104]) poles.push([x, 0, -(F + d), 0]); this.many(q => { q.rod(M.dark, 0.13, 13, 0, 6.5, 0, 0, 0, 0, 0.2, 8); q.box(M.dark, 3.4, 0.14, 0.14, 0, 13, 0); for (const e of [-1.4, -0.5, 0.5, 1.4]) q.box(M.lampOff, 0.6, 0.12, 0.4, e, 12.86, 0.12, 0.4); }, poles);
+    const poles = []; for (const x of [-46, -20, 20, 34, 60]) for (const d of [48, 78, 104]) poles.push([x, 0, -(F + d), 0]); this.many(q => { q.rod(M.dark, 0.13, 13, 0, 6.5, 0, 0, 0, 0, 0.2, 8); q.box(M.dark, 3.4, 0.14, 0.14, 0, 13, 0); for (const e of [-1.4, -0.5, 0.5, 1.4]) q.box(this.parkLamp ??= glow(0xffdca8, 5), 0.6, 0.12, 0.4, e, 12.86, 0.12, 0.4); }, poles);
     for (const [x, d, r, n] of [[-52, 20, 5, 60], [54, 26, 6, 70], [-14, 8, 2.6, 30], [27, 10, 3, 34]]) heap(k, R, [M.concrete, M.concrete, M.dark, M.rust], x, m.line(x) - F - d, r, n, 1.7);
+    wash(this, [...poles.filter((_, i) => i % 3 < 2 && i < 13).map(([x, , z]) => lampPool(this, x, -z - F, 9, 0xffdca8, { size: 28, k: 2.6, power: 70 })), ...[[-34, 41], [31, 74], [11, 88], [-56, 96]].map(([x, d]) => lampPool(this, x, d, 3, 0xff8a3c, { size: 22, k: 3 }))]);
     for (const [x, d, y, z] of [[-34, 41, 1, 1.6], [31, 74, 2.2, 2.4], [11, 88, 0.6, 1.5], [-56, 96, 0, 3.4], [66, 112, 0, 4]]) { const p = this.at(x, F + d, y); this.fires.push([...p, z]); this.fires.push([p[0], y + z, p[2], z * 2.2, 1]); }
   }
   far() {

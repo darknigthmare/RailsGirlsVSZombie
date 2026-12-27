@@ -9285,11 +9285,9 @@
    "effect": "Change le décor sans prévenir l'œil, mais l'oreille oui",
    "interaction": "Décrocher un wagon",
    "weather": [
-    "MET01",
-    "MET04",
     "MET07"
    ],
-   "weatherText": "MET01, 04, 07, selon la région traversée",
+   "weatherText": "MET07 en forêt, MET01 sur le viaduc, MET04 en ville ; le ciel change à la sortie du tunnel (D208)",
    "shot": "Sortie de tunnel en pleine neige"
   },
   "M008": {
