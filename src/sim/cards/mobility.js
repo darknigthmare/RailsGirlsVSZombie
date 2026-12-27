@@ -19,7 +19,7 @@ export default {
   U112: { gun: 1, on: { step: s => { const k = K(s), way = moving(s) ? Math.sign(s.pilot.v) : 0; if (way && k.way && way !== k.way) k.drift = 3; if (way) k.way = way; }, hit: (s, c) => { const k = K(s); if (k.drift > 0 && c.source === 'main') { k.drift--; if (!c.critical) { c.critical = true; c.value *= 2 + s.sum('critDamage', c); } } } } },
   U113: { gun: 1, stats: { damage: s => Math.min(0.2, 0.02 * (K(s).run ?? 0)) }, on: { step: (s, { dt }) => { const k = K(s); k.run = moving(s) ? (k.run ?? 0) + Math.abs(s.pilot.v) * dt : s.pilot.still > 0.15 ? 0 : k.run ?? 0; } } },
   U114: { stats: { noGrip: (s, c, r) => (s.combatRandom() < 0.2 * r ? 1 : 0) } },
-  U115: { needs: s => seen(s, 'jam') || s.rules.events, on: { step: (s, { dt }) => { if (s.railJam > 0) s.railJam = Math.max(0, s.railJam - dt); for (const p of s.props) if (/wreck|epave|barrier|rail/.test(p.kind ?? '') && p.hp > 0 && gap(p, s.pilot) < 6) s.hitProp(p, 12 * dt); } } },
+  U115: { needs: s => seen(s, 'jam') || s.rules.events && !s.rules.calendar, on: { step: (s, { dt }) => { if (s.railJam > 0) s.railJam = Math.max(0, s.railJam - dt); for (const p of s.props) if (/wreck|epave|barrier|rail/.test(p.kind ?? '') && p.hp > 0 && gap(p, s.pilot) < 6) s.hitProp(p, 12 * dt); } } },
   U116: { needs: climbs },
   U117: { on: { step: (s, { input }) => { const m = input.move ?? 0, v = s.pilot.v; if (m && v && Math.sign(m) !== Math.sign(v) && !(s.railJam > 0)) s.pilot.v = s.railSpeed * m; } } },
   U118: { gun: 1, stats: { cooling: (s, c, r) => (moving(s) ? 0.15 * r : 0) } },

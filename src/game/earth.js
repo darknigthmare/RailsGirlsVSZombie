@@ -69,7 +69,7 @@ export function earth(app, g, fx, step) {
   dark.root = app.world?.root ?? null; pulse(app.sound?.beat?.(), app.time ?? 0, fx.calm); blow(step);
   // Dernier acte : Genesis affleure sous le terrain.
   const late = (g.day ?? 1) >= 7 && !!surface(app) && app.mode === 'fight'; if (late && !S.roots.length) S.roots = BEDS.map(([x, z, r]) => S.soil.add(ROOTS, x, z, r, 0.55 + 0.15 * (g.day - 7), Infinity)); if (!late && S.roots.length) { S.roots.forEach(o => o && S.soil.remove(o)); S.roots = []; }
-  if (app.scene) { if (S.contact?.of !== app.scene) { S.contact?.dispose(); S.contact = new Contact(app.scene); S.contact.of = app.scene; } S.contact.update(app.mode === 'fight' ? g.foes ?? [] : [], (x, z, y) => fx.floor(x, z, y), app.post?.cfg?.blobs ?? 0); }
+  if (app.scene) { if (S.contact?.of !== app.scene) { S.contact?.dispose(); S.contact = new Contact(app.scene); S.contact.of = app.scene; } S.contact.update(app.mode === 'fight' ? [...(g.gens ?? []).map(o => ({ x: o.x, y: o.y ?? 0, z: o.z, r: 1.05, hp: 1 })), ...g.foes ?? []] : [], (x, z, y) => fx.floor(x, z, y), app.post?.cfg?.blobs ?? 0); }
   S.soil.update(step);
   const cover = Math.max(G.uSnow.value, G.uSand.value, G.uAsh.value), wet = G.uWet.value > 0.2; walk(app, g, S, step, cover, wet); S.tread.update(step, cover, Math.max(G.uSnowFall.value, G.uSandFall.value, G.uAshFall.value));
   // Coin de rue d'un générateur mort.

@@ -1,6 +1,6 @@
 // Les 24 modes et leurs options, puis l'équipement.
 import { h, raw, button, choice, meter, tabs, facts } from '../dom.js';
-import { t, tr, dec, num, lang, say } from '../text.js';
+import { t, tr, dec, num, lang, say, colon } from '../text.js';
 import { icon } from '../icons.js';
 import { head, energy, mounts, ORDERS, SUPPORTS, supportName, noSupport, bars, has, buyBox, buy, crisisName, ARMS, armsOf, beside } from './common.js';
 import { bible, data } from '../../sim/core.js';
@@ -53,7 +53,7 @@ const sizeOption = map => ({ key: 'scale', type: 'choice', value: 'normale', val
 
 // Ce que la date impose à tout le monde : carte, taille, pilote, arme, contraintes et objectifs.
 const imposed = id => briefing(prepareConfig({ mode: id, date: today() }));
-const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name} : ${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
+const sheet = b => h`${facts([[t('map'), bible.maps[b.map].name], [t('opt.scale'), t(b.scale ? 'scale.grand' : 'scale.normale')], [t('load.hero'), b.hero], [t('load.partner'), b.partner ?? t('none')], [t('load.weapon'), ARMS[b.weapon].name], [t('goals.twists'), b.twists.map(x => `${x.name}${colon()}${x.text}`).join('. ')]])}${b.objectives.length > 0 && h`<h3>${t('goals.title')}</h3>${goalList(b.objectives)}`}`;
 
 export const modes = {
   id: 'modes', title: 'menu.modes',
@@ -121,7 +121,7 @@ export const loadout = {
     }
     if (p.tab === 'weapon' || p.tab === 'secondaries') {
       const id = k ?? (p.tab === 'weapon' ? o.weapon : o.secondaries[0]?.weapon) ?? 'W001', w = ARMS[id], own = d.weapons[id], level = own?.level ?? 0;
-      return h`<h2>${w.name}</h2><p>${w.text}.</p>${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3>${evolutions(ui, id, 'evolve', o.weapon === id ? o.evolution : null, o.weapon === id)}`}${buyBox(ui, 'weapons', id)}`;
+      return h`<h2>${w.name}</h2><p>${w.text}.</p>${w.tip && h`<p class="note">${w.tip}.</p>`}${bars([[t('stat.power'), w.power], [t('stat.rate'), w.rate], [t('stat.control'), w.control]])}${p.tab === 'weapon' && h`<h3>${t('load.evolution')}</h3>${evolutions(ui, id, 'evolve', o.weapon === id ? o.evolution : null, o.weapon === id)}`}${buyBox(ui, 'weapons', id)}`;
     }
     if (p.tab === 'support') { const e = energy(geared(o)), id = noSupport(o.platform) ? null : o.support; return h`<h2>${supportName(id)}</h2><p>${id ? tr(`support.${id}.x`) ?? SUPPORTS[id].text : t('support.none')}</p>${facts([[t('support.cost'), t('support.points', { n: id ? SUPPORTS[id].energy : 0 })], [t('support.free'), t('support.points', { n: Math.max(0, e.max - e.used) })]])}<p class="note">${t('support.weak')}</p>`; }
     const kind = KIND[p.tab]; if (!kind) return h`<h2>${crisisName(o.crisis)}</h2><p>${t('crisis.who.' + o.crisis)}</p><dl class="facts"><div><dt>${t('crisis.threat')}</dt><dd>×${dec(data.crisis[o.crisis])}</dd></div><div><dt>${t('crisis.gain')}</dt><dd>×${dec({ 0: 0.8, I: 1, II: 1.25, III: 1.6, IV: 2.2 }[o.crisis])}</dd></div></dl>`;

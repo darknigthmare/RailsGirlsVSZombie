@@ -57,7 +57,7 @@ W031|Bouncing pellets|3 bounces~energy net~lost pellets returned
 W032|Dragon's breath|stacking burn~wall of fire~overheating heals 5%
 W033|A cylinder of grenades|3 blasts in a line~sticks to targets~misses returned
 W034|Steered by reticle|+40% blast~tight guidance~triple kill = +30 credits
-W035|Cluster warheads|+4 fragments~fragments lie in wait~avoids generators
+W035|Cluster warheads|+4 fragments~fragments lie in wait~fragments seek generator threats
 W036|Lobbed fire|burning crater~pulls in before impact~shows the trajectory
 W037|Electric pulse|damage to implants ×2~stuns for 1.5 s~shields a generator for 3 s
 W038|Icy area|4 impacts~area +50%~+4 s
@@ -75,7 +75,7 @@ W049|Soft lock|+2 jumps~holds the 1st one hit~speeds up gadgets
 W050|Plasma blades|cuts in a line~orbiting blade~−3 heat per kill
 W051|Gradual freeze|frozen targets take +40%~links the frozen~never overheats
 W052|Cuts shields|shield = damage~blocks abilities~targeted generator +2 HP/s
-W053|Charges, then pierces|2 s = ×2.5~wounding trail~half-charge is effective
+W053|Charges, then pierces|1 s = ×2.5~wounding trail~half-charge is effective
 W054|The finishing stroke|width ×3~automatic sweep~heat ÷2 below 50
 W055|Waves in a cone|plating ×2~blocks Screamers~the wave comes back
 W056|Turns the mutation around|mutants explode~1 infected fights for 6 s~+1 sample per elite
@@ -103,6 +103,23 @@ W117|Marks a line; a flyby rakes it|a return pass~the blast stuns and pushes bac
 W118|Five blades in a fan that turn in mid-air towards the reticle|two more blades~each blade picks its own target~5 blades lost = shot back
 W119|A wall of sound that advances, crosses everything and pushes back|plating ×2.5~the wall comes back~stops projectiles
 W120|A beam that lays crystals and splits on each one|five crystals~the shards slow~each crystal cools the gun
+`;
+// Conseil de jeu.
+export const TIPS = `
+W023|One shot at a time: look for infected in line, mind the heat before you fire
+W041|Short-range weapon, full force up close: let them come, slide to face the threat
+W042|Short-range weapon, full force up close: let them come, slide to face the threat
+W043|Short-range weapon, full force up close: let them come, slide to face the threat
+W044|Short-range weapon, full force up close: let them come, slide to face the threat
+W046|Short-range weapon, full force up close: let them come, slide to face the threat
+W053|One shot at a time: look for infected in line, hold the charge while changing targets
+W055|Short-range weapon, full force up close: let them come, slide to face the threat
+W059|One shot at a time: look for infected in line, mind the heat before you fire
+W106|One shot at a time: look for infected in line, hold the charge while changing targets
+W108|Short-range weapon, full force up close: let them come, slide to face the threat
+W110|Short-range weapon, full force up close: let them come, slide to face the threat
+W111|Short-range weapon, full force up close: let them come, slide to face the threat
+W115|Short-range weapon, full force up close: let them come, slide to face the threat
 `;
 // Skins d’arme : nom, exploit demandé.
 export const SKINS = `
@@ -411,7 +428,7 @@ U156|Resupply −25%
 U157|Sell a generator back at 60%
 U158|Drone: collects +10% credits
 U159|+120 credits, right now
-U160|+1 stall tomorrow
+U160|+1 stall from tomorrow on
 U161|1 free reroll per day
 U162|Rarity +1 step, 1 draw per day
 U163|4 free cards to choose from instead of 3
@@ -649,7 +666,7 @@ EVH04|Elite reinforcement|One elite, bounty ×2|Save your ammo
 EVH05|Rain|Electricity +25%, fire −25%|Change element
 EVH06|Blackout|Night, glowing eyes|Aim for the eyes
 EVH07|Supply drop|A crate to guard for 20 s|+200 credits
-EVH08|Mutation|A quarter of the infected mutate|See page 06
+EVH08|Mutation|A quarter of the infected mutate|Drop the mutants first
 EVH09|Blocked rail|Half the rail cut for 25 s|Shoot the wreck
 EVH10|Lull|−30% threat, −30% income|Build
 `;

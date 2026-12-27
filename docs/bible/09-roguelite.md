@@ -228,7 +228,7 @@ Posséder les ingrédients au rang maximal propose la fusion à la boutique suiv
 | U157 | Recycler | Peu commune | Revendre un générateur à 60 % | 1 |
 | U158 | Salvage Drone | Rare | Drone : ramasse +10 % de crédits | 2 |
 | U159 | Supply Cache | Commune | +120 crédits, tout de suite | 1 |
-| U160 | Merchant Contact | Peu commune | +1 étal demain | 2 |
+| U160 | Merchant Contact | Peu commune | +1 étal dès demain | 2 |
 | U161 | Free Reroll | Commune | 1 renouvellement gratuit par jour | 2 |
 | U162 | Lucky Choice | Peu commune | Raretés +1 cran, 1 tirage par jour | 2 |
 | U163 | Extra Choice | Rare | 4 cartes gratuites au choix au lieu de 3 | 1 |

@@ -10,8 +10,8 @@ const run = (s, seconds, input = {}) => { for (let t = 0; t < seconds && s.fight
 const during = (id, { day = 8, more, calm = true } = {}) => { const s = full(more); s.phase = 'shop'; s.day = day - 1; s.nextEvent = id; if (DAY_EVENTS[id].sky) s.nextWeather = DAY_EVENTS[id].sky; s.startDay(); if (calm) s.queue = []; return s; };
 const dry = s => { s.hurtGen = () => {}; return s; };
 
-test('le Classic Siege de référence n’a ni météo active, ni événement, ni visibilité réduite', () => {
-  for (let seed = 1; seed < 40; seed++) { const s = new Siege({ seed }); assert.equal(s.rules.weather, false); assert.equal(s.rules.events, false); assert.equal(s.visibility, 99); assert.ok(['MET01', 'MET02', 'MET03'].includes(s.weather)); assert.equal(s.fx.groups.get('weather').length, 0); }
+test('le Classic Siege de référence n’a ni météo active, ni événement hors des jours 5 et 8, ni visibilité réduite', () => {
+  for (let seed = 1; seed < 40; seed++) { const s = new Siege({ seed }); assert.equal(s.rules.weather, false); assert.deepEqual(s.rules.calendar, [5, 8]); for (const d of [2, 3, 4, 6, 7, 9, 10]) assert.equal(rollDayEvent(s, d), null); assert.equal(s.visibility, 99); assert.ok(['MET01', 'MET02', 'MET03'].includes(s.weather)); assert.equal(s.fx.groups.get('weather').length, 0); }
 });
 test('chaque carte tire sa météo dans sa liste, la veille', () => {
   for (const m of Object.values(bible.maps)) for (let seed = 1; seed < 12; seed++) {

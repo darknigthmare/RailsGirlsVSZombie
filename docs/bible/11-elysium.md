@@ -147,7 +147,7 @@ Douze commerces : arsenal Vincent, garage Bruno, atelier Elena, pharmacie Alice,
 
 ## Festivals
 
-Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), puis de huit salles de passage : couloir des appartements, boutique, piscine, arcade, nightclub, salon de thé, serre et cinéma. Il tend des guirlandes d'ampoules dans quatorze salles et sur le toit, change la musique de ces lieux, du cinéma et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
+Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Chacun change la décoration du quai, de la cantine et du salon (parasols et cocotiers en tôle, citrouilles et faux tombeaux, sapins et cadeaux, boîte aux lettres géante et ballons), puis de huit salles de passage : couloir des appartements, boutique, piscine, arcade, nightclub, salon de thé, serre et cinéma. Il tend des guirlandes d'ampoules dans quatorze salles et sur le toit, change la musique des onze lieux décorés et de la vue d'ensemble, ajoute une mission et une collection. Rejouables toute l'année depuis le cinéma.
 
 ## État
 
@@ -162,7 +162,7 @@ Summer Paradise, Halloween Nightmare, Christmas Siege, Valentine Apocalypse. Cha
 | Murs, lambris, usure et dalles techniques ([D158](17-decisions.md)) | Fait | `src/ui/elysium/matter.js`, `src/ui/elysium/outside.js` |
 | Activités propres à chaque salle, objets en main, ombre de contact ([D170](17-decisions.md)) | Fait : les 36 salles réglées une à une ; les treize dernières ont leurs gestes et leurs objets ([D198](17-decisions.md)) | `src/ui/elysium/figures.js`, `src/ui/elysium/shade.js` |
 | Air éclairé, profondeur et reflet au sol ([D171](17-decisions.md)) | Fait ; reflet et air éclairé absents en Basse | `src/ui/elysium/matter.js`, `src/ui/elysium/scene.js` |
-| Habitants détaillés en tête-à-tête : visage, mains, cheveux, regard qui cligne | Fait, plus simples encore que l'héroïne | `src/ui/elysium/visage.js`, `tests/elysium-vie.test.mjs` |
+| Habitants détaillés en tête-à-tête : visage, mains, cheveux, regard qui cligne | Fait : quinze coupes de vêtement cousues selon le métier ([D230](17-decisions.md)), plus simples encore que l'héroïne | `src/ui/elysium/visage.js`, `src/ui/elysium/habit.js`, `tests/elysium-vie.test.mjs` |
 | Décor des quatre festivals | Fait dans onze salles ; guirlandes dans quatorze ([D199](17-decisions.md)) | `src/ui/elysium/fetes.js` |
 | Musique propre à chaque festival | Fait : quatre morceaux, mesurés, jamais écoutés | `src/audio/tracks.js`, `tests/audio-play.test.mjs` |
 | Tout ci-dessus | Vérifié en rendu logiciel seulement | Pas de vraie carte graphique ici |

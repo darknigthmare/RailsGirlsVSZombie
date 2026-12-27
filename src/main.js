@@ -31,7 +31,7 @@ import { ARMS } from './ui/screens/common.js';
 import { live, prepare, meta } from './ui/meta.js';
 import { Profile } from './meta/profile.js';
 import { consume } from './game/events.js';
-import { setSky, stepAtmosphere } from './game/atmosphere.js';
+import { setSky, crossSky, stepAtmosphere } from './game/atmosphere.js';
 import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
@@ -136,18 +136,18 @@ class App {
   finish() { if (this.game.settled) return this.gains; this.game.settled = true; write(RUN, null); this.savedRun = undefined; try { this.game.assisted = assisted(options); this.gains = (meta('campaign').settle ?? ((p, g) => p.finish(g)))(this.profile, this.game) ?? {}; } catch (e) { console.error(e); this.gains = {}; } return this.gains; }
 
   // --- Reprise ----------------------------------------------------------------------------
-  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { write(RUN, null); this.savedRun = undefined; this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
+  store() { const g = this.game, j = this.journal; if (!j || !g || ['victory', 'defeat'].includes(g.phase)) return; if (j.full) { this.tooLong = true; return; } const text = j.text(g, { hero: g.hero, map: this.config.map, mode: this.config.mode, name: bible.maps[this.config.map].name }); this.tooLong = !write(RUN, text); this.savedRun = undefined; }
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start({ quality: this.quality }); this.ui.close(); await progress(5, t('load.replay'));
     try {
-      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
+      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, (v, at) => progress(5 + v * 50, t('load.replay.at', at)), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
-    } catch (e) { console.warn('reprise', e); write(RUN, null); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.refused'), 'bad'); return false; }
+    } catch (e) { console.warn('reprise', e); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.kept'), 'bad'); return false; }
   }
 
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
-  setSky(day, weather, now) { setSky(this, day, weather, now); }
+  setSky(day, weather, now) { setSky(this, day, weather, now); } crossSky(day, weather, strike) { crossSky(this, day, weather, strike); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
   async loadMap(id, scale = null) { if (id === this.mapId && scale === this.mapScale) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.mapScale = scale; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality, scale }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }

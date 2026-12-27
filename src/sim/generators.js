@@ -11,7 +11,8 @@ const UPGRADE = [0.25, 0.5, 0.75];
 export const hasUtility = id => id in RANGE || id === 'GEN10';
 // Portée utile d'un générateur, améliorations comprises.
 export const reach = (s, g, base = RANGE[g.id] ?? 0) => base + (g.branch === 'utility' ? g.rank * CELL : 0) + (g.id === 'GEN05' && s.rank('U145') ? 2 * CELL : 0);
-export const solar = s => bible.weather[s.phase === 'shop' ? s.nextWeather : s.weather]?.solar ?? 1.5;
+// Un lieu qui traverse plusieurs ciels dans la journée (M007) en rend la moyenne.
+export const solar = s => (s.rules.weather && s.map.skies && !s.rules.forcedWeather ? s.map.skies.reduce((n, id) => n + (bible.weather[id]?.solar ?? 1.5), 0) / s.map.skies.length : bible.weather[s.phase === 'shop' ? s.nextWeather : s.weather]?.solar ?? 1.5);
 export const vaultSize = s => alive(s).filter(g => g.id === 'GEN10').reduce((n, g) => n + 10 + (g.branch === 'utility' ? 2 * g.rank : 0), 0);
 const strong = (s, v) => v * (1 + s.sum('install'));
 export const GENERATOR_EFFECTS = [
@@ -46,10 +47,14 @@ export function refreshGens(s) { for (const g of s.gens) { const max = GENERATOR
 export const footprint = (id, turn = 0) => { const [w, d] = GENERATORS[id].cells.split('×').map(n => Number(n) * CELL); return turn % 2 ? [d, w] : [w, d]; };
 const overlap = (a, ia, ta, b, ib, tb) => { const [wa, da] = footprint(ia, ta), [wb, db] = footprint(ib, tb); return Math.abs(a.x - b.x) < (wa + wb) / 2 - 0.6 && Math.abs(a.z - b.z) < (da + db) / 2 - 0.6; };
 export const locked = (s, id) => id === 'GEN12' && !s.config.campaignDone;
+// Ce que la partie vend : un générateur qui ne fait que réparer n'a rien à faire où la réparation est interdite.
+export const useless = (s, id) => id === 'GEN06' && s.rules.repair === false;
+export const onSale = (s, id) => !!GENERATORS[id] && s.genPrice(id) > 0 && !locked(s, id) && !useless(s, id);
 // { ok, reason } : emplacement tenu, chevauchement, rail gêné, ou dernier chemin de la horde fermé.
 export function placement(s, id, slot, turn = 0) {
   const at = s.map.slots[slot]; if (!GENERATORS[id] || !at) return { ok: false, reason: 'Emplacement inconnu' };
   if (locked(s, id)) return { ok: false, reason: 'Réservé à la campagne terminée' };
+  if (useless(s, id)) return { ok: false, reason: 'Réparation interdite : il ne servirait à rien' };
   const others = s.gens.filter(g => g.hp > 0); if (others.some(g => g.slot === slot)) return { ok: false, reason: 'Emplacement occupé' };
   if (others.some(g => overlap(at, id, turn, g, g.id, g.turn))) return { ok: false, reason: 'Pas assez de place à côté' };
   const [w, d] = footprint(id, turn), half = (turn % 2 ? Math.max(w, d) : Math.min(w, d)) / 2; for (const t of s.map.tracks) for (let i = 0; i <= 40; i++) { const p = t.at(t.min + (t.max - t.min) * i / 40); if (Math.abs((p.y ?? 0) - (at.y ?? 0)) < 2 && gap(p, at) < half + 0.6) return { ok: false, reason: 'Le rail doit rester libre' }; }

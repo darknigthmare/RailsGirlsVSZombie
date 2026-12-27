@@ -1,13 +1,15 @@
-// La mesure propre de chacune des 200 cartes, au rang maximal : CHECKS[id](id) rend vrai si l'effet annoncé se produit. Lue par build-cards et regles-cartes.
+// La mesure propre de chacune des 200 cartes, au rang maximal, ou à celui de level.rank : CHECKS[id](id) rend vrai si l'effet annoncé se produit. Lue par build-cards et regles-cartes.
 import { bible } from '../src/sim/core.js';
 import { CARDS, cardById } from '../src/sim/cards.js';
 import { arc, freeze, ignite, interrupt } from '../src/sim/cards/tools.js';
 import { harvestBonus } from '../src/sim/drones.js';
 import { powerLoad } from '../src/sim/cards/base.js';
-import { Siege, STEP, aim, ctx, endDay, field, finite, give, hit, near, run, still } from './build-kit.mjs';
+import { Siege, STEP, aim, ctx, endDay, field, finite, give, hit, near, ranksOf, run, setting, still } from './build-kit.mjs';
 
-const R = id => cardById[id].ranks, stat = (key, value, more, setup) => id => { const s = field({}, id); setup?.(s); return near(s.sum(key, ctx(s, more)), value * R(id), 1e-9); };
+const R = ranksOf, stat = (key, value, more, setup) => id => { const s = field({}, id); setup?.(s); return near(s.sum(key, ctx(s, more)), value * R(id), 1e-9); };
 const big = (s, x = 0, z = -14, more = {}) => still(s, 'Z021', x, z, { hp: 5000, ...more });
+// En coopération, les tourelles alliées tirent aussi sur la cible : la carte ne peut plus être lue qu'au moins.
+const dealt = (f, want, e) => near(f.max - f.hp, want, e) || (setting.mode === 'MODE011' && f.max - f.hp >= want - e);
 const elite = { foe: { id: 'Z071', hp: 50, max: 700, tags: ['Élites'], marks: {}, x: 0, z: -14 } };
 const from = (key, id, value) => c => { const s = field({}, c), g = s.gens[0]; return near(s.sum('pilotDamage', { from: { id } }), value * R(c), 1e-9) && near(s.sum('genDamage', { gen: g, from: { id } }), value * R(c), 1e-9) && s.sum('pilotDamage', { from: { id: 'Z001' } }) === 0; };
 const shot = (s, more = {}) => s.fx.run('shot', { ammo: 1, heat: 1, last: false, extra: 0, power: 1, ...more });
@@ -19,10 +21,10 @@ const rail = { U105: [{ track: 0, u: 0, to: 0, toU: 2 }] };
 export const CHECKS = {
   U001: stat('damage', 0.08), U002: stat('crit', 0.05), U003: stat('damage', 0.1, { zone: 'head' }), U004: stat('limbs', 0.1 / 0.35),
   U005: id => { const s = field({}, id); s.gun.ammo = 10; const f = still(s, 'Z001', 0, -12); hit(s, f, { zone: 'head', damage: 999 }); return s.gun.ammo === 10 + 3 * R(id); },
-  U006: stat('pierce', 1), U007: stat('ricochet', 0.15), U008: id => { const s = field({}, id); let n = 0; for (let i = 0; i < 60; i++) n += shot(s).extra; return n === 60 / (15 - 3 * R(id)); },
+  U006: stat('pierce', 1), U007: stat('ricochet', 0.15), U008: id => { const s = field({}, id); let n = 0; for (let i = 0; i < 72; i++) n += shot(s).extra; return n === 72 / (15 - 3 * R(id)); },
   U009: stat('damage', 0.12, { foe: { hp: 1, max: 600, tags: [], x: 0, z: 0 } }), U010: stat('damage', 0.15, elite), U011: stat('execute', 0.08), U012: stat('damage', 0.2, { foe: { hp: 100, max: 100, tags: [], x: 0, z: 0 } }),
   U013: id => shot(field({}, id), { last: true }).power === 4, U014: stat('plateDamage', 0.2),
-  U015: id => { const s = field({}, id), a = still(s, 'Z001', 0, -12), b = big(s, 2, -12); kill(s, a); return b.max - b.hp > 34 * 0.25; },
+  U015: id => { const s = field({}, id), a = still(s, 'Z001', 0, -12), b = big(s, 2, -12); kill(s, a); return near(b.max - b.hp, 34 * 0.25 * R(id), 0.01); },
   U016: id => { const s = field({}, id); for (let i = 0; i < 3; i++) kill(s, still(s, 'Z001', i * 3, -20)); return near(s.sum('damage', ctx(s)), 0.15 * R(id)); },
   U017: id => { const s = field({}, id); s.combo = 25; const a = s.sum('damage', ctx(s)); s.combo = 999; return near(a, 0.05) && near(s.sum('damage', ctx(s)), 0.3); },
   U018: stat('damage', 0.15, { foe: { hp: 1, max: 9, tags: ['Mutants'], x: 0, z: 0 } }), U019: stat('damage', 0.15, { distance: 5 }), U020: stat('damage', 0.15, { distance: 25 }),
@@ -47,31 +49,31 @@ export const CHECKS = {
   U048: id => { const s = field({}, id); s.gun.ammo = 1; s.gun.heat = 90; kill(s, still(s, 'Z071', 0, -20)); return s.gun.ammo === s.magazine && s.gun.heat === 0; }, U049: id => { const s = field({}, id); s.gun.ammo = 5; return near(s.sum('fireRate'), 0.3); },
   U050: id => { const s = field({}, id); s.gun.ammo = 0; run(s, STEP); return s.gun.ammo === s.magazine && near(s.sum('heat'), 0.4); },
   U051: id => { const s = luck(field({}, id), 0.01), f = big(s); hit(s, f); return f.burn?.left === 3; },
-  U052: id => { const s = field({}, id), a = big(s), b = big(s, 2), c = big(s, -2); ignite(s, a, 10, 9); run(s, 0.6); return b.burn && c.burn; },
+  U052: id => { const s = field({}, id), a = big(s), b = big(s, 2), c = big(s, -2); ignite(s, a, 10, 9); run(s, 0.6); return !!b.burn + !!c.burn === R(id); },
   U053: id => { const s = field({}, id), t = field(), f = big(s), g = big(t); ignite(s, f, 20, 3); ignite(t, g, 20, 3); run(s, 1); run(t, 1); return near((f.max - f.hp) / (g.max - g.hp), 1 + 0.4 * R(id), 0.01); },
   U054: id => { const s = luck(field({}, id), 0.01), f = big(s); hit(s, f); return f.slow > 0 && f.slowBy >= 0.25; },
   U055: id => { const s = field({ weapon: 'W017' }, id), f = big(s); for (let i = 0; i < 3; i++) hit(s, f, { element: 'Glace' }); return f.stun >= 1 && f.frozenUntil > s.time; },
   U056: id => { const s = field({}, id), f = big(s); freeze(s, f, 2); return near(s.sum('damage', ctx(s, { foe: f })), 0.3 * R(id)); },
   U057: id => { const s = luck(field({}, id), 0.01), a = big(s), b = big(s, 3); hit(s, a); return b.hp < b.max; },
   U058: id => { const s = field({}, id), f = [0, 3, 6, 9].map(x => big(s, x)); return arc(s, f[0], { damage: 5 }).length === 1 + R(id); },
-  U059: id => { const s = field({}, id), f = big(s); const e = run(s, 10.2); return f.max - f.hp >= 250 * R(id) * 0.99 && e.some(i => i.type === 'lightning'); },
-  U060: id => { const s = luck(field({}, id), 0.01), f = big(s); f.plate = 500; hit(s, f); return f.plate <= 500 - 60 * R(id); },
-  U061: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20)); const f = big(s, 0, -20); run(s, 1); return f.hp < f.max; },
+  U059: id => { const s = field({}, id), f = big(s); const e = run(s, 10.2); return dealt(f, 250 * R(id), 2.5 * R(id)) && e.some(i => i.type === 'lightning'); },
+  U060: id => { const s = luck(field({}, id), 0.01), f = big(s); f.plate = 500; hit(s, f); return f.plate <= 500 - 60 * R(id) && f.plate > 500 - 60 * R(id) - 34; },
+  U061: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20)); const f = big(s, 0, -20); run(s, 3); return dealt(f, 36 * R(id), 6 * R(id)); },
   U062: id => { const s = field({}, id), f = Array.from({ length: 8 }, (_, i) => big(s, i * 2 - 8)); const e = run(s, 8), v = f[0].max - f[0].hp; run(s, 10); return e.some(i => i.type === 'rain') && v > 80 && near(v, f[0].max - f[0].hp); },
   U063: id => { const s = field({}, id), f = big(s, 0, -14, {}); hit(s, f, { element: 'Plasma', damage: 1 }); const before = f.hp; f.resist = { Plasma: 0.9 }; run(s, 3.2); return near(before - f.hp, 45 * R(id), 4); },
   U064: id => { const s = field({}, id), a = big(s), b = big(s, 1.5); s.buff('t', 9, { id: 't', stats: { crit: 1 } }); luck(s, 0.5); hit(s, a); return b.hp < b.max; },
   U065: id => { const s = field({}, id), f = big(s); f.shield = 100; hit(s, f, { element: 'Électricité', damage: 50 }); return f.shield <= 100 - 50 * 0.2 * R(id) + 1e-6; },
-  U066: id => { const s = field({}, id), a = still(s, 'Z001', 0, -20), b = still(s, 'Z001', 2.5, -20); kill(s, a); return b.x < 2.4; },
+  U066: id => { const s = field({}, id), a = still(s, 'Z001', 0, -20), b = still(s, 'Z001', 2, -20), far = still(s, 'Z001', 0, -20 - 2 * R(id) - 0.8); kill(s, a); return b.x < 1.9 && far.z === -20 - 2 * R(id) - 0.8; },
   U067: id => { const s = field({}, id), f = [0, 1, 2].map(x => big(s, x)); return near(s.sum('damage', ctx(s, { foe: f[1] })), 0.08 * R(id)); },
   U068: id => { const s = field({}, id), f = big(s); s.k.well = 20; hit(s, f); return s.zones.some(z => z.kind === 'well' && z.pull > 0); },
-  U069: id => { const s = field({}, id), f = still(s, 'Z001', 0, -3); s.fx.run('reloaded', {}); return f.z < -3.5; },
+  U069: id => { const s = field({}, id), f = still(s, 'Z001', 0, -3); const far = still(s, 'Z001', 0, -17); s.fx.run('reloaded', {}); return near(f.z, -3 - 1.5 * R(id), 0.05) && far.z === -17; },
   U070: id => { const s = field({}, id), f = big(s); f.casting = true; interrupt(s, f); return near(f.max - f.hp, 100 * R(id), 1); }, U071: stat('shock', 0.15), U072: stat('arcJumps', 2, {}, s => { s.reacting = true; }),
   U073: id => { const s = field({}, id), f = big(s); s.zone({ kind: 'toxic', x: 0, z: -14, r: 2, life: 9, element: 'Corrosion' }); ignite(s, f, 1, 5); run(s, 0.6); return f.max - f.hp > 100 && s.zones.length === 0; }, U074: stat('reactionCooldown', -0.8),
   U075: id => { const s = field({}, id), f = big(s, 0, -14, { hp: 1e6 }); const all = new Set(); for (let i = 0; i < 120; i++) { hit(s, f); for (const k in f.marks) all.add(k); } return all.size === 8; },
   U076: id => near(field({}, id).pilot.max, 100 * (1 + 0.12 * R(id)), 1e-6), U077: stat('pilotDamage', -0.06),
   U078: id => { const s = field({}, id); s.pilot.hp = 20; run(s, STEP); const a = s.pilot.shield; s.hurtPilot(10); return near(a, 40 * R(id)) && s.pilot.hp === 20; },
   U079: id => { const s = field({}, id), f = still(s, 'Z001', 0, -2, { hp: 500 }); s.hurtPilot(5); return f.z < -4; }, U080: id => { const s = field({}, id); s.pilot.hp = 50; run(s, 2); return near(s.pilot.hp, 50 + R(id), 0.05); },
-  U081: id => { const s = field({}, id); s.gens[2].hp = 40; run(s, 12); return s.drones[0].kind === 'repair' && s.gens[2].hp > 40 + 6 * R(id); }, U082: id => { const s = field({}, id); s.pilot.hp = 50; s.armorHp = 40; run(s, 2); const h = s.pilot.hp; endDay(s); return h > 52 && near(s.armorHp, 40 + 10 * R(id)); },
+  U081: id => { const s = field({}, id); s.gens[2].hp = 40; run(s, 3); const a = s.gens[2].hp; run(s, 3); return s.drones[0].kind === 'repair' && near(s.gens[2].hp - a, 3 * R(id), 0.4 * R(id)); }, U082: id => { const s = field({}, id); s.pilot.hp = 50; s.armorHp = 40; run(s, 2); const h = s.pilot.hp; endDay(s); return near(h, 50 + 2 * R(id), 0.1) && near(s.armorHp, 40 + 10 * R(id)); },
   U083: id => { const s = field({}, id); s.gens.slice(1).forEach(g => { g.hp = 0; }); return near(s.sum('damage', ctx(s)), 0.3); }, U084: id => { const s = field({}, id); s.hurtGen(s.gens[0], 999); const a = s.gens[0].hp; s.hurtGen(s.gens[0], 999); return a === 50 && s.gens[0].hp === 0; },
   U085: id => { const s = field({}, id); return near(s.fx.run('genHit', { gen: s.gens[0], value: 10, from: { charging: true } }).value, 10 * (1 - 0.2 * R(id))); },
   U086: from('', 'Z041', -0.15), U087: from('', 'Z042', -0.15), U088: stat('outage', -0.25), U089: from('', 'Z022', -0.15), U090: id => { const s = field({}, id); run(s, 1.2); const v = s.sum('pilotDamage'); run(s, 0.3, { move: 1 }); return near(v, -0.15 * R(id)) && s.sum('pilotDamage') === 0; },
@@ -87,7 +89,7 @@ export const CHECKS = {
   U110: stat('recoil', -0.15), U111: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('damage', ctx(s)), 0.06 * R(id)); }, U112: id => { const s = field({}, id), f = big(s); run(s, 0.4, { move: 1 }); run(s, 0.6, { move: -1 }); luck(s, 0.99); const v = [1, 2, 3, 4].map(() => hit(s, f)); return near(v[0], 68) && near(v[2], 68) && near(v[3], 34); },
   U113: id => { const s = field({}, id); run(s, 1, { move: 1 }); const v = s.sum('damage', ctx(s)); run(s, 0.5); return v > 0.08 && s.sum('damage', ctx(s)) === 0; }, U114: id => { const s = luck(field({}, id), 0.2 * R(id) - 0.01), a = s.board(still(s, 'Z001', 0, -2)); luck(s, 0.2 * R(id) + 0.01); return !a && s.board(still(s, 'Z001', 0, -2)); },
   U115: id => { const s = field({}, id); s.railJam = 2; run(s, 1.05); return s.railJam === 0; }, U116: id => { const s = field({}, id); s.pilot.y = 5; s.fx.run('switch'); return s.railJam === 0.3; }, U117: id => { const s = field({}, id); run(s, 0.5, { move: 1 }); run(s, 2 * STEP, { move: -1 }); return near(s.pilot.v, -6, 0.5); },
-  U118: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('cooling'), 0.15 * R(id)); }, U119: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('evade'), 0.15 * R(id)); }, U120: id => { const s = field({}, id); s.queue = [{ id: 'Z001', at: s.dayTime + 1.9, x: 0, z: -38 }]; return run(s, 0.05).some(e => e.type === 'incoming' && e.seconds > 1.8); },
+  U118: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('cooling'), 0.15 * R(id)); }, U119: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('evade'), 0.15 * R(id)); }, U120: id => { const s = field({}, id); s.queue = [{ id: 'Z001', at: s.dayTime + R(id) - 0.1, x: 0, z: -38 }, { id: 'Z001', at: s.dayTime + R(id) + 0.2, x: 0, z: -38 }]; const l = run(s, 0.05).filter(e => e.type === 'incoming'); return l.length === 1 && l[0].seconds > R(id) - 0.2; },
   U121: id => { const s = field({}, id), f = still(s, 'Z001', 0.8, 0, { hp: 900 }); run(s, 0.3, { move: 1 }); return near(900 - f.hp, 60 * R(id), 1); }, U122: id => { const s = field({}, id); s.pilot.v = 5; return near(s.sum('reload'), -0.15 * R(id)); }, U123: stat('moveSpread', -1),
   U124: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20)); const a = s.sum('railSpeed'); s.time += 9; return near(a, 0.3) && s.sum('railSpeed') === 0; }, U125: id => { const s = field({}, id); const e = run(s, STEP, { dash: true }), on = s.heatPerShot; run(s, 6.1); return e.some(i => i.type === 'flight') && on === 0 && s.heatPerShot > 0; },
   U126: id => { const s = field({}, id); return s.gens.every(g => near(g.max, 100 * (1 + 0.1 * R(id))) && near(g.hp, g.max)); }, U127: id => { const s = field({}, id); return near(s.genCharge(s.gens[0]), 1.5 * (1 + 0.04 * R(id))); }, U128: id => { const s = field({}, id); s.hurtGen(s.gens[0], 999); return near(income(s).gained, 1.5 * 0.3 * R(id)); }, U129: id => field({}, id).gens.filter(g => g.id === 'GEN03').length === 1,
@@ -99,7 +101,7 @@ export const CHECKS = {
   U148: id => { const s = field({}, id); s.dual = s.gens[3].uid; return near(s.genCharge(s.gens[3]), 2.25) && s.genCharge(s.gens[0]) === 1.5; }, U149: id => income(field({}, id)).gained === 6, U150: id => { const s = field({}, id); s.charge = 90; return s.canLaunch; },
   U151: stat('credits', 0.08), U152: id => { const s = field({}, id); kill(s, still(s, 'Z001', 0, -20, { armored: true })); return near(s.stats.scrap, 1 + 0.15 * R(id)); }, U153: id => luck(field({}, id), 0).sum('credits', ctx({ pilot: { x: 0 } })) === 2, U154: stat('shopPrice', -0.08), U155: stat('repairPrice', -0.12), U156: stat('supplyPrice', -0.25),
   U157: id => { const s = field({}, id); endDay(s); const c = s.credits; return s.sellGen(s.gens[0]) && s.credits === c + 240 && s.gens.length === 4; }, U158: id => near(harvestBonus(field({}, id)), 0.1 * R(id)), U159: id => new Siege().credits + 120 === give(new Siege(), id).credits, U160: stat('stalls', 1),
-  U161: id => { const s = field({}, id); endDay(s); const p = []; for (let i = 0; i < 3; i++) { p.push(s.rerollPrice); s.credits = 999; s.reroll(); } return p.join() === '0,0,50'; }, U162: stat('rarity', 1), U163: id => { const s = field({}, id); endDay(s); return s.offers.length === 4; }, U164: id => income(field({}, id)).credits === 30 * R(id), U165: id => { const s = field({}, id), c = s.credits; s.fx.run('bossKill', {}); return s.credits === c + 250 * R(id) && near(s.sum('bossReward'), 0.5 * R(id)); },
+  U161: id => { const s = field({}, id); endDay(s); const p = []; for (let i = 0; i <= R(id); i++) { p.push(s.rerollPrice); s.credits = 999; s.reroll(); } return p.join() === [...Array(R(id)).fill(0), 50].join(); }, U162: stat('rarity', 1), U163: id => { const s = field({}, id); endDay(s); return s.offers.length === 4; }, U164: id => income(field({}, id)).credits === 30 * R(id), U165: id => { const s = field({}, id), c = s.credits; s.fx.run('bossKill', {}); return s.credits === c + 250 * R(id) && near(s.sum('bossReward'), 0.5 * R(id)); },
   U166: id => { const s = field({}, id); s.combo = 49; const c = s.credits; for (let i = 0; i < 3; i++) kill(s, still(s, 'Z001', 0, -20, { free: true })); return s.credits === c + 60 * R(id); }, U167: id => { const s = field({}, id); s.dropChest(0, -10, 'test'); run(s, 1.2); return s.found.length === 1 && !s.props.some(p => p.kind === 'chest'); }, U168: id => { const s = field({}, id); s.credits = 50; const a = income(s).credits; s.credits = 500; return a === 150 && income(s).credits === 0; },
   U169: id => { const s = field({}, id); endDay(s); return s.lockStall(s.stalls[0].id) && s.lockStall(s.stalls[1].id) && !s.lockStall(s.stalls[2].id); }, U170: stat('craft', -0.1), U171: id => { const s = field({}, id); kill(s, still(s, 'Z071', 0, -20)); return near(s.stats.samples, 1 + 0.15 * R(id)); }, U172: id => { const s = field({}, id), p = s.props.find(o => o.kind === 'cache'), c = s.credits; s.hitProp(p, 5); return s.credits === c + 80; },
   U173: id => { const s = field({}, id); s.credits = 1000; const a = income(s).credits; s.credits = 9999; return a === 80 && income(s).credits === 150; }, U174: id => { const s = field({}, id); endDay(s); return s.offers.some(c => c.rarity === 'légendaire'); }, U175: id => { const s = field({}, id), c = s.credits; s.lootRandom = () => 0.05; kill(s, still(s, 'Z071', 0, -20, { free: true })); return s.credits === c + 500; },

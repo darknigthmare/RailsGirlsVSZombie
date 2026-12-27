@@ -2,7 +2,10 @@
 import { Siege, STEP } from '../src/sim/siege.js';
 import { cardById } from '../src/sim/cards.js';
 export { Siege, STEP };
-export const give = (s, id, rank = cardById[id].ranks) => { for (let i = 0; i < rank; i++) s.addCard(id); return s; };
+// Rang auquel give() pose une carte sans rang précisé : le plus haut, sauf quand un test mesure chaque rang.
+export const level = { rank: Infinity };
+export const ranksOf = id => Math.min(cardById[id].ranks, level.rank);
+export const give = (s, id, rank = ranksOf(id)) => { for (let i = 0; i < rank; i++) s.addCard(id); return s; };
 // Réglages communs à toutes les parties d'un test : le mode, par exemple.
 export const setting = {};
 export function field(config = {}, cards = []) {

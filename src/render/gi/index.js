@@ -6,6 +6,7 @@
 //   object.userData.noGI = true   → objet absent de la scène simplifiée (il bouge, ou il est minuscule).
 //   gi.add({ x, y, z, color: [r, g, b], range })   → une lampe pour cette image seulement (tir, étincelle).
 //   gi.chunk, gi.uniforms         → pour une ShaderMaterial : vec3 giLight(vec3 position, vec3 normale) donne tout l'éclairement local et indirect, en unité de couleur diffuse.
+import { BUDGET } from '../stream/limits.js';
 import * as T from 'three';
 import { G } from '../env.js';
 import { U, state, track } from './inject.js';
@@ -42,7 +43,7 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
     const sun = app.sun ?? this.findSun(scene), focus = this.focus(app), base = app.carrier?.position.y ?? 0, t = app.time ?? state.frame / 60; if (sun && sun !== this.shadows?.sun) { this.shadows?.dispose(); this.shadows = new Shadows(sun, c); }
     if (sun) { sun.getWorldPosition(this.sunDir).sub(sun.target.getWorldPosition(V)).normalize(); this.sunE.copy(sun.color).multiplyScalar(sun.intensity * this.sunGain); U.uGiSoft.value = 0.011 + 0.05 * Math.max(0, 1 - (app.air?.dull ?? 1)) + (app.air?.fog ?? 0) * 0.3; }
     for (const l of [app.fx?.light, app.fx?.boom, ...(app.fx?.lights?.lamps ?? [])]) if (l?.isLight) l.userData.transient = true;
-    this.grid.base = base; const list = this.grid.update(scene, focus, t); if (this.shadows) { this.shadows.publish(); if (this.shadows.shadow) { const s = this.shadows.shadow; s.eye = s.view = camera; s.renderer = renderer; s.toSun.copy(this.sunDir); } this.shadows.pick(list, focus, dt); } this.grid.flush();
+    this.grid.base = base; const list = this.grid.update(scene, focus, t); if (this.shadows) { this.shadows.publish(); if (this.shadows.shadow) { const s = this.shadows.shadow; s.eye = s.view = camera; s.renderer = renderer; s.toSun.copy(this.sunDir); const last = app.stream?.last; s.limit = app.mode === 'fight' ? BUDGET[Math.min(BUDGET.length - 1, app.graphics?.tier ?? app.quality ?? 1)] : null; s.rest = last && s.end ? { calls: Math.max(0, last.calls - s.end.calls), triangles: Math.max(0, last.triangles - s.end.triangles) } : null; } this.shadows.pick(list, focus, dt); } this.grid.flush();
     // Une seule mise à jour des ombres par image, faite par l'image principale ; le reflet du sol lit celles de l'image d'avant.
     if (this.shadows?.shadow) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
     if (this.probes) {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
 import { Sound } from '../src/audio/audio.js';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 import { occlusion, tempoOf } from '../src/audio/space.js';
 import { Chatter } from '../src/audio/chatter.js';
 import { captionFor, FOE, BOSS } from '../src/audio/captions.js';
@@ -13,7 +13,7 @@ import { TRACKS, FINALES, trackFor } from '../src/audio/tracks.js';
 import { bar, keysOf, barTime } from '../src/audio/compose.js';
 import { localVoice, manner } from '../src/audio/speech.js';
 
-const boot = (quality = 1) => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const boot = (quality = 1) => { const c = fake(), s = steady(new Sound()); s.start({ context: c, worker: false, quality }); return { c, s }; };
 const world = (more = {}) => ({ phase: 'combat', day: 4, lastDay: 10, left: 90, time: 0, hero: 'Ashley', weapon: 'W001', weather: 'MET02', combo: 0, gun: { heat: 0 }, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: [{ id: 'GEN01', slot: 0, x: 2, z: -8, hp: 100, max: 100, off: 0 }], foes: [], map: { obstacles: [] }, ...more });
 const run = (s, c, g, n, o = {}) => { for (let i = 0; i < n; i++) { s.update({ foes: g?.foes?.length ?? 0, level: 1, playing: true, mode: 'fight', map: 'M001', game: g, ...o }); s.bank.idle(400); c.advance(0.05); if (g) { g.time += 0.05; } } };
 const made = (s, act) => { const old = new Set(s.mixer.voices); act(); return [...s.mixer.voices].filter(v => !old.has(v)); };
@@ -82,6 +82,6 @@ test('quatre festivals, quatre morceaux fidèles à leur décor, joués dans les
   const want = { FEST01: ['clean', 'upright'], FEST02: ['organ'], FEST03: ['choir', 'bell'], FEST04: ['piano', 'strings'] }, ids = FESTIVALS.map(f => trackFor(f.id)); assert.equal(new Set(ids).size, 4);
   for (const f of FESTIVALS) { const tr = FETES[trackFor(f.id)], notes = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => bar(tr, i)); for (const inst of want[f.id]) assert.ok(notes.some(n => n.inst === inst), f.id + inst); assert.ok(notes.every(n => Number.isFinite(rateOf(n)))); assert.equal(/valse/.test(f.decor.music), tr.groove === 'valse' && tr.bpm < 90 && !tr.sour, f.id); }
   const off = bar(FETES.P02, 0).filter(n => n.inst === 'organ'); assert.ok(off.some(n => n.cents > 0) && off.some(n => n.cents < 0)); assert.ok(bar(TRACKS.B03, 0).every(n => n.cents === undefined));
-  const heard = [], p = new Profile(), hub = Object.assign(Object.create(Hub.prototype), { p, app: { sound: { scene: id => heard.push(id) } } }); life.book(p).festival = 'FEST03'; for (const id of [null, 'Q17', 'Q29']) hub.sound(id); life.book(p).festival = null; hub.sound('Q17'); assert.deepEqual(heard, ['FEST03', 'FEST03', 'Q29', 'Q17']);
+  const heard = [], p = new Profile(), hub = Object.assign(Object.create(Hub.prototype), { p, app: { sound: { scene: id => heard.push(id) } } }); life.book(p).festival = 'FEST03'; for (const id of [null, 'Q17', 'Q29', 'Q24', 'Q14']) hub.sound(id); life.book(p).festival = null; hub.sound('Q17'); assert.deepEqual(heard, ['FEST03', 'FEST03', 'Q29', 'FEST03', 'FEST03', 'Q17']);
   const { s, c } = boot(); s.scene('FEST04'); run(s, c, null, 200, { mode: 'hub' }); assert.equal(s.stats().music, 'P04'); s.dispose();
 });

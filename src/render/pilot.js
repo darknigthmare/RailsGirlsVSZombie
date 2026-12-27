@@ -78,7 +78,7 @@ export class Pilot {
     if (old.outfit) { outfits.drop(old.outfit); hairs.drop(old.hair); heads.drop(old.head); }
     if (this.hairKey !== kH || fresh) { this.hairKey = kH; for (const o of this.st.hang.value) o.set(0, 0, 0); this.strands = new Strands(H.chains, this.st.hang); }
     this.paint(h, palette(want.id, hero, colors, h), H);
-    const J = fit.joints.footL, f = arch(out.heel.h), a = J[1] * Math.cos(f) + (0.085 * fit.S - J[2]) * Math.sin(f) + out.heel.th; this.heel = { lift: Math.max(0, a - J[1]), ankle: Math.max(a, J[1]), pitch: f / D }; this.shown = null; if (fresh) { this.was = null; this.snap = true; this.playing = null; } return this;
+    this.rig.guard.pad = out.pad; const J = fit.joints.footL, f = arch(out.heel.h), a = J[1] * Math.cos(f) + (0.085 * fit.S - J[2]) * Math.sin(f) + out.heel.th; this.heel = { lift: Math.max(0, a - J[1]), ankle: Math.max(a, J[1]), pitch: f / D }; this.shown = null; if (fresh) { this.was = null; this.snap = true; this.playing = null; } return this;
   }
   // Changement sans à-coup : l'image reste fluide, l'ancienne tenue tient jusqu'à ce que la nouvelle soit cousue. Le dernier appel gagne. Rend une promesse.
   async change(hero, costume, o = {}) {

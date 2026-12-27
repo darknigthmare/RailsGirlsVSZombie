@@ -84,7 +84,7 @@ export function ignite(s, f, dps, seconds, { spread = false } = {}) {
 export function chill(s, f, amount, seconds) { if (f.hp <= 0 || f.immune?.includes('Glace')) return; s.element(f, 'Glace', { source: 'card', slow: amount }); s.slow(f, amount, seconds); s.fx.run('chill', { foe: f }); }
 export function freeze(s, f, seconds) {
   if (f.hp <= 0 || f.immune?.includes('Glace')) return; if (f.boss || f.noStun) { s.slow(f, 0.6, seconds); return; }
-  f.frozenUntil = Math.max(f.frozenUntil ?? 0, s.time + seconds); s.element(f, 'Glace', { source: 'card' }); if (f.hp <= 0) return; s.stun(f, seconds); s.emit('freeze', { foe: f, seconds });
+  f.frozenUntil = Math.max(f.frozenUntil ?? 0, s.time + seconds); f.frozen = Math.max(f.frozen ?? 0, seconds); s.element(f, 'Glace', { source: 'card' }); if (f.hp <= 0) return; s.stun(f, seconds); s.emit('freeze', { foe: f, seconds });
 }
 // Gelé : figé, ou ralenti d'au moins 40 % par le froid (Cryo Cannon compris).
 export const frozen = (s, f) => (f.frozenUntil ?? 0) > s.time || f.frozen > 0 || (f.slow > 0 && f.slowBy >= 0.4 && f.marks?.Glace > 0);

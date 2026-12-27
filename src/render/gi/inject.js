@@ -29,7 +29,7 @@ uniform vec4 uGiUnder[3];
 float giUnder(vec3 w,vec3 n){float u=1.;vec4 a=uGiUnder[0],b=uGiUnder[1],c=uGiUnder[2];float gap=b.z-w.y;
   if(b.w>0.&&gap>0.){vec2 d=w.xz-a.xy;d=abs(vec2(d.x*a.z-d.y*a.w,d.x*a.w+d.y*a.z))-b.xy;float e=length(max(d,0.))+min(max(d.x,d.y),0.);u-=b.w*(1.-smoothstep(-.5,.3+gap*1.5,e))*smoothstep(0.,.12,gap)*(.55+.45*n.y);}
   if(c.w>0.){vec2 d=w.xz-c.xz;u*=1.-c.w*exp(-dot(d,d)*7.)*smoothstep(.12,.03,abs(w.y-c.y))*smoothstep(.3,.8,n.y);}return u;}
-vec3 giN=vec3(0.,1.,0.);vec2 giRM=vec2(1.,0.);float giContact=1.;
+vec3 giN=vec3(0.,1.,0.);vec2 giRM=vec2(1.,0.);float giContact=1.,giDark=0.;
 // Image précédente, au même endroit de la surface : rebond, reflets et ombres de contact n'ont qu'une image de retard.
 vec4 giScreen(float layer,vec4 off){if(vGiP.w<=0.)return off;vec2 q=vGiP.xy/vGiP.w*.5+.5;vec2 e=min(q,1.-q);return e.x<.002||e.y<.002?off:texture(tGiScreen,vec3(q,layer));}
 // Reflet de l'environnement corrigé par la boîte de la rue : une vitrine reflète la façade d'en face, pas l'infini.
@@ -53,7 +53,9 @@ for(int giK=0;giK<16;giK++){uint id=giId(giIds,giK);if(id==0u)break;vec3 gd;floa
 `;
 const INDIRECT = /* glsl */`
 {vec3 nw=inverseTransformDirection(geometryNormal,viewMatrix),e=vec3(0.);giN=nw;float f=0.;if(uGiOn.x>0.)f=giProbe(vGiW,nw,e)*uGiOn.x;
-vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);float under=giUnder(vGiW,nw);s.a*=under;
+vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);float under=giUnder(vGiW,nw);s.a*=under;reflectedLight.directDiffuse*=mix(1.,s.a,.5);
+// À l'ombre du soleil, le ciel proche du soleil manque aussi : l'ambiance baisse, d'autant plus que le soleil est fort.
+if(giDark>0.)s.a*=1.-.5*giDark/(giDark+dot(irradiance,vec3(.27))+1e-4);
 #if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
 iblIrradiance=mix(iblIrradiance,e,f)*s.a;irradiance=irradiance*mix(1.,uGiKeep.x,f)*s.a+s.rgb;
 #elif defined( RE_IndirectDiffuse )
@@ -102,7 +104,7 @@ function patchVertex(v) {
 // Lumières de three.js : la première reçoit nos cascades et l'ombre de contact, les suivantes (appoint) s'effacent quand les sondes éclairent.
 function patchLights(f) {
   f = f.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin);
-  const at = f.indexOf('getShadow( directionalShadowMap'); if (at > 0) { const a = f.lastIndexOf('\n', at), b = f.indexOf('\n', at); f = f.slice(0, a) + '\n\t\tdirectLight.color *= receiveShadow ? mix( 1.0, giSun( vGiW, inverseTransformDirection( geometryNormal, viewMatrix ), gl_FragCoord.xy ) * giContact, uGiKeep.w ) : 1.0;' + f.slice(b); }
+  const at = f.indexOf('getShadow( directionalShadowMap'); if (at > 0) { const a = f.lastIndexOf('\n', at), b = f.indexOf('\n', at); f = f.slice(0, a) + '\n\t\t{ float giS = receiveShadow ? mix( 1.0, giSun( vGiW, inverseTransformDirection( geometryNormal, viewMatrix ), gl_FragCoord.xy ) * giContact, uGiKeep.w ) : 1.0; giDark += ( 1.0 - giS ) * dot( directLight.color, vec3( .3333 ) ); directLight.color *= giS; }' + f.slice(b); }
   f = f.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#if ( UNROLLED_LOOP_INDEX > 0 )\ndirectLight.color*=uGiKeep.y;\n#endif');
   f = f.replace('IncidentLight directLight;', 'IncidentLight directLight;\nif(uGiOn.w>0.)giContact=mix(1.,giScreen(2.,vec4(1.)).r,uGiOn.w);');
   return f.replace('#include <lights_fragment_maps>', `${LOCAL}\n#include <lights_fragment_maps>\n${INDIRECT}`);

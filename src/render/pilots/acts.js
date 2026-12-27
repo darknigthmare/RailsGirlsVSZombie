@@ -105,7 +105,7 @@ const OUT = { // gestes communs, teintés par le style
   joie: () => [K(0, '-', '-'), K(0.2, '-', '-', [[4, 0, 0], [4, 0, 0], [3, 0, 0]], { h: -0.022 }), K(0.4, '-', '-', [[-3, 0, 2], [-3, 0, 2], [-3, 0, 4]], { h: 0.01 }), K(0.62, '-', '-', [[4, 0, 0], [3, 0, 0], [3, 0, 0]], { h: -0.016 }), K(0.8, '-', '-', [[-2, 0, -2], [-2, 0, -2], [-2, 0, -4]], { h: 0.008 }), K(1, '-', '-')],
   defaite: () => [K(0, '-', '-', [[4, 0, 0], [6, 0, 0], [8, 0, 0]], { pose: 'Repos' }), K(0.22, 'ventre', '-', [[10, -6, -4], [12, -4, -4], [18, 0, 0]], { pose: 'Repos', h: -0.05, x: 'Douleur' }), K(0.5, 'genou', '-', [[16, 0, 0], [14, 0, 0], [16, 0, 0]], { pose: 'Repos', h: -0.22, at: [0, -0.04] }), K(0.74, '-', '-', [[8, 0, 0], [6, 0, 0], [8, 0, 0]], { h: -0.012 }), K(1, '-', '-')]
 };
-A.ventre = { at: [0.02, -0.2, 0.17], pole: [0.9, -0.3, 0], f: [-0.9, 0.05, 0.1], p: [0, 0, -1], hand: 'plat' };
+A.ventre = { at: [0.06, -0.125, 0.165], pole: [0.9, -0.3, 0], f: [-0.9, 0.05, 0.1], p: [0, 0, -1], hand: 'plat' };
 
 const one = (map, hero) => map[hero] ?? map.Ashley, made = new Map(), keep = (k, f) => { let v = made.get(k); if (!v) made.set(k, v = f()); return v; };
 // Durées en secondes ; rank : un geste n'est coupé que par un rang au moins égal ; soft : le tir l'arrête.

@@ -1,5 +1,5 @@
 // Mesure la difficulté de chaque mode, chapitre et mission avec le robot tireur.
-// Usage : node tools/balance/modes.mjs [modes|chapitres|missions|MODE013|7] [parties=6] [crise=I] [bon|regulier|passif]
+// Usage : node tools/balance/modes.mjs [modes|chapitres|missions|MODE013|7] [parties=6] [crise=I] [bon|regulier|debutant|passif]
 import { play } from './robot.mjs';
 import { MODES, MISSION_TYPES } from '../../src/sim/modes/index.js';
 const [what = 'modes', runs = 6, crisis = 'I', skill = 'bon'] = process.argv.slice(2), chapter = n => ({ mode: 'MODE002', chapter: n });

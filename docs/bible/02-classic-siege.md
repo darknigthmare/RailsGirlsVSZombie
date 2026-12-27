@@ -123,6 +123,17 @@ Deux temps chaque soir :
 
 Ces taux portent sur 150 parties simulées par arme, avec un tireur théorique et sans arme secondaire ni défense personnelle. Ils disent que la courbe a une forme saine, pas que le jeu est équilibré. Deux points à surveiller en test réel : la marche entre I et II est raide pour un joueur régulier, et la Cryo seule s'effondre en III faute de dégâts de zone.
 
+**Mesure dans le vrai jeu** ([D242 à D244](17-decisions.md)) : robot tireur, seul, Ashley, M001, 40 graines par case, `tools/balance/robot.mjs`.
+
+| Crise | Débutant (M60) | Régulier (M60) | Régulier (Minigun) | Régulier (Cryo) | Bon (M60) |
+|---|---:|---:|---:|---:|---:|
+| 0 | 10 % | 100 % | 98 % | 73 % | |
+| I | 0 % | 70 % | 38 % | 40 % | |
+| II | | 23 % | | | 100 % |
+| III | | | | | 100 % |
+
+Une case vaut à environ 15 points près. La main compte beaucoup : en Crise I, avec la M60, une erreur de visée de 1°, 1,2° (régulier) ou 1,4° donne 100, 70 ou 28 %. Le robot n'a ni arme secondaire ni défense achetée. Restent sous la cible en Crise I : Minigun et Cryo.
+
 La crise change le *nombre* d'infectés, jamais leurs points de vie en cachette.
 
 ## Assaut final
@@ -142,7 +153,13 @@ Bilan : rang, précision, générateurs sauvés, meilleur combo, cause de la dé
 
 ## Événements de journée
 
-Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la boutique la veille.
+Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la boutique la veille, avec leur poids et la réponse possible, puis rappelés en grand à l'aube du jour même.
+
+**Dans Classic Siege**, un événement mineur tombe au jour 5 et un majeur au jour 8, sans rien cocher ; les autres jours n'en ont pas ([D193](17-decisions.md)). Le ciel n'y compte toujours pas, sauf la pluie et le brouillard quand ils sont l'événement du jour ([D42](17-decisions.md)). Le jour de brouillard, les deux projecteurs sont déjà allumés et le restent la moitié du jour.
+
+**« Siège complet »** ajoute, sur la même partie : un ciel dont la pluie, le vent et la brume comptent chaque jour ; un événement possible tous les jours à partir du 5, deux fois sur trois ; le bestiaire entier au lieu des quatre espèces du tableau. La super-arme se choisit dans les deux cas.
+
+**Ailleurs** : le Daily Challenge a déjà les événements de Siège complet, rien n'y change. Le Grand Siège n'a ces événements qu'avec « Siège complet » : sa courbe a été réglée sans eux. Une partie enregistrée avant ce changement se termine sans événement, telle qu'elle a commencé ([D194](17-decisions.md)). Les huit mutations sont en [page 06](06-bestiaire.md).
 
 | ID | Événement | Poids | Effet | Réponse possible |
 |---|---|---|---|---|
@@ -153,6 +170,6 @@ Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la
 | EVH05 | Pluie | Mineur | Électricité +25 %, feu −25 % | Changer d'élément |
 | EVH06 | Blackout | Majeur | Nuit, yeux luisants | Viser les yeux |
 | EVH07 | Ravitaillement | Mineur | Caisse à garder 20 s | +200 crédits |
-| EVH08 | Mutation | Majeur | Un quart des infectés mute | Voir [page 06](06-bestiaire.md) |
+| EVH08 | Mutation | Majeur | Un quart des infectés mute | Abattre les mutants en premier |
 | EVH09 | Rail bloqué | Majeur | Moitié du rail coupée 25 s | Tirer sur l'épave |
 | EVH10 | Accalmie | Mineur | −30 % de menace, −30 % de revenu | Construire |

@@ -10,6 +10,8 @@ const EVENTS = {
   // Brouillard : le projecteur se rallume d'un tir et découpe la brume 20 s.
   EVH01: { sky: 'MET06', start(s) {
     for (const u of [-0.55, 0.55]) lamp(s, u);
+    // Classic Siege : les deux projecteurs sont déjà allumés, et le restent la moitié du jour (D193).
+    if (s.rules.calendar) s.lights = s.happening.lamps.map(p => ({ x: p.x, z: p.z - 11, r: 9, left: s.left * 0.5 }));
   } },
   // Panne : la horde sent le trou. S'il garde 70 % de l'intégrité qu'il avait, le générateur repart sans perte.
   EVH02: { start(s) { later(s, 0.25, () => {
@@ -62,7 +64,7 @@ export const DAY_EVENTS = Object.fromEntries(Object.values(bible.dayEvents).map(
 // Tirage de la veille. Jour 5 : mineur. Jour 8 : majeur. Les autres jours, deux fois sur trois.
 export function rollDayEvent(s, day) {
   s.happening = null; const forced = s.rules.forcedEvent?.(day, s); if (forced !== undefined) return impose(s, forced);
-  if (day < 5 || day > s.lastDay) return null; const roll = s.weatherRandom(), kind = s.weatherRandom(), which = s.weatherRandom(), sky = bible.maps[s.map.id]?.weather ?? [];
+  if (day < 5 || day > s.lastDay || s.rules.calendar && !s.rules.calendar.includes(day)) return null; const roll = s.weatherRandom(), kind = s.weatherRandom(), which = s.weatherRandom(), sky = bible.maps[s.map.id]?.weather ?? [];
   if (day !== 5 && day !== 8 && roll > 0.66) return null; const major = day === 8 || (day !== 5 && kind < 0.4);
   const list = Object.values(DAY_EVENTS).filter(e => e.major === major && e.id !== s.dayEvent && (!e.sky || sky.includes(e.sky)));
   return impose(s, list[Math.floor(which * list.length)].id);

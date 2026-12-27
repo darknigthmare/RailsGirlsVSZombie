@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
 import { Sound } from '../src/audio/audio.js';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 
-const boot = (quality = 1) => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality }); return { c, s }; };
+const boot = (quality = 1) => { const c = fake(), s = steady(new Sound()); s.start({ context: c, worker: false, quality }); return { c, s }; };
 const gens = n => Array.from({ length: n }, (_, i) => ({ id: 'GEN0' + (i + 1), slot: i, x: i * 4 - 6, z: -8, hp: 100, max: 100, off: 0 }));
 const world = (more = {}) => ({ phase: 'combat', day: 4, weapon: 'W001', weather: 'MET02', combo: 0, pilot: { x: 0, y: 0, z: 0, yaw: 0 }, gens: gens(4), foes: [], ...more });
 

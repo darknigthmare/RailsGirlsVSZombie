@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { bible } from '../src/sim/core.js';
 import { Siege } from '../src/sim/siege.js';
 import { digest } from '../src/net/digest.js';
-import { cleanConfig, cleanWear } from '../src/net/config.js';
+import { cleanConfig } from '../src/net/config.js';
+import { cleanLook } from '../src/net/look.js';
 import { Profile, repair } from '../src/meta/profile.js';
 import { SAVED, cleanSaved, fromCode, toCode } from '../src/meta/atelier.js';
 import { HUES, hueOf, huesOf } from '../src/meta/hues.js';
@@ -48,7 +49,8 @@ test('niveau et contenu adulte : l’étoffe qui habille décide, et l’option 
 });
 test('aucun effet : même partie au coup près, avec ou sans tenue, à deux comme seule', () => {
   const play = wear => { const g = new Siege({ seed: 11, hero: 'Raven', ...(wear && { wear }) }); g.config.wear = undefined; delete g.config.wear; for (let i = 0; i < 900; i++) { g.step?.(1 / 60, { fire: i % 3 === 0, aim: { o: { x: 0, y: 1.6, z: 0 }, d: { x: 0, y: -0.02, z: -1 } } }); g.events && (g.events.length = 0); } return digest(g); }, id = mixed(); assert.equal(play(null), play({ costume: id, hair: null, colors: null }));
-  const c = cleanConfig({ seed: 3, hero: 'Raven', wear: { costume: id, colors: { primary: '#ff0000' }, level: 'Ecchi' }, second: { hero: 'Ashley', wear: { costume: 'C302' } } }); assert.deepEqual(c.wear, { costume: id, hair: null, colors: { primary: '#ff0000' } }); assert.equal(c.second.wear, undefined, 'la Legends d’une autre est écartée'); assert.deepEqual(cleanConfig(c), c); assert.equal(cleanWear('Raven', { costume: 'T1.faux' }), null); assert.equal(c.armor, cleanConfig({ seed: 3, hero: 'Raven' }).armor);
+  const said = { hero: 'Raven', costume: id, hair: null, colors: { primary: '#ff0000' }, form: null, paints: {} }; assert.equal(cleanLook(said, 'Raven').costume, id); assert.equal(cleanLook({ ...said, level: 'Ecchi' }, 'Raven'), null); assert.equal(cleanLook({ ...said, hero: 'Ashley', costume: 'C302' }, 'Ashley'), null, 'la Legends d’une autre est écartée'); assert.equal(cleanLook({ ...said, costume: 'T1.faux' }, 'Raven'), null);
+  const c = cleanConfig({ seed: 3, hero: 'Raven', wear: said, second: { hero: 'Ashley', wear: said } }); assert.equal(c.wear, undefined, 'la configuration ne porte pas la tenue'); assert.equal(c.second.wear, undefined); assert.deepEqual(cleanConfig(c), c);
 });
 test('couleurs vraies : le filtre lit les teintes et les pièces, Legends et tenues composées comprises', () => {
   for (const [c, k] of [[0xd02030, 'red'], [0xf08cb4, 'rose'], [0x2050c0, 'blue'], [0x2f7a3a, 'green'], [0x15151a, 'black'], [0xf4f0ea, 'white'], [0x8b909c, 'steel'], [0x6a4428, 'brown'], [0xf08a20, 'orange'], [0xe0b040, 'gold'], [0x6a30b0, 'violet']]) assert.equal(hueOf(c), k, c.toString(16));
