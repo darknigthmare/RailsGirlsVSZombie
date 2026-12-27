@@ -8,7 +8,7 @@ import { seats } from './seats.js';
 
 const DEFAULT_WEAPON = ['W009', 'W017', 'W001'];
 const crew = c => [].concat(c.partner ?? (c.hero === 'Raven' ? 'Ashley' : 'Raven')).slice(0, 3).map((p, i) => ({ weapon: DEFAULT_WEAPON[i], ...(typeof p === 'string' ? { hero: p } : p) }));
-export const makeWing = (s, p, i, n) => { const t = s.map.tracks[0], base = weaponStats(p.weapon), w = { uid: s.nextId++, index: i, hero: p.hero, weapon: p.weapon, base, track: 0, u: t.min + (t.max - t.min) * (i + 1) / (n + 1), v: 0, x: 0, y: 0, z: 0, yaw: 0, gun: { ammo: base.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false }, stats: { shots: 0, hits: 0 }, ai: true, wait: 0, aim: null }; settle(s, w); return w; };
+export const makeWing = (s, p, i, n) => { const t = s.map.tracks[0], base = weaponStats(p.weapon, null, 1, s.config.arms), w = { uid: s.nextId++, index: i, hero: p.hero, weapon: p.weapon, base, track: 0, u: t.min + (t.max - t.min) * (i + 1) / (n + 1), v: 0, x: 0, y: 0, z: 0, yaw: 0, gun: { ammo: base.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false }, stats: { shots: 0, hits: 0 }, ai: true, wait: 0, aim: null }; settle(s, w); return w; };
 const settle = (s, w) => { const a = s.map.tracks[w.track].at(w.u); w.x = a.x; w.y = a.y ?? 0; w.z = a.z ?? 0; w.yaw = a.yaw ?? 0; };
 
 // IA : le visible le plus proche du réseau dans son secteur, un temps de réaction et une main imparfaite.

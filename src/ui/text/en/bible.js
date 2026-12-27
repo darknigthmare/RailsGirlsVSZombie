@@ -39,7 +39,7 @@ W013|An arc every 15 bullets|3 jumps~interrupts~charges gadgets
 W014|A wall of lead|no ramp-up cap~stops projectiles~1 free overheat per day
 W015|Plain shell|+50% on plating~stuns within 2 m~1 shell back per triple kill
 W016|Boss killer|boss legs ×1.5~slowing area~next shell preloaded
-W017|Slows, then freezes|4 hits = freeze~shards within 3 m~5 s wall
+W017|Slows, then freezes; frost spreads 1.5 m|4 hits = freeze~shards within 3 m~5 s wall
 W018|A slow, enormous sphere|5 fragments~lingering area~−20 heat on a kill
 W019|Gathers them up|damage per target caught~holds for 3 s~deflects spit
 W020|The last word|+100% on a wounded boss~suspends mutations~fire rate ×1.5 when stationary
