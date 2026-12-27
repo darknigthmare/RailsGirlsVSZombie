@@ -51,6 +51,7 @@
 | Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+| Projections de particules | Eau, neige, sable, cendre, brique, terre, bois, verre, métal, sang : une gerbe par matière, un seul appel de dessin (D263) | Toutes, contact doux dès la Moyenne | [Planche](images/projections.jpg) |
 
 Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
 
@@ -147,6 +148,24 @@ Chaque effet a trois temps : **annonce, impact, trace**. Un effet sans trace est
 | Destruction | Façades, vitres, voitures, mobilier : trois états, transitions physiques |
 | Judgment | Une seconde de silence, trou dans les nuages, colonne de lumière, sol vitrifié, cendres |
 | Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique. Sous le bitume : à chaque mutation, et en permanence à partir du jour 7 |
+
+### Projections
+
+Tout ce qui gicle passe par une seule nappe de grains, suivie par la carte graphique (`src/render/fx/spray.js`). L'eau des cartes utilise la même. Rien n'est une règle : ni dégât, ni score.
+
+| Source | Ce qui part |
+|---|---|
+| Balle | La matière touchée : gouttes et nappe d'eau, flocons, grains, éclats de brique, de bois, de verre, étincelles. Ce qui couvre le sol part avec : pluie, neige, cendre, sable |
+| Pas | Gouttes dans une flaque, neige, sable, cendre ou fine poussière ; cinq pas au plus par dixième de seconde |
+| Chair | Fines gouttelettes dans l'axe du tir, nappe déchirée, puis traînée au sol couchée dans le même sens. Violence réduite : poussière claire seulement, aucune trace. Aucun effet sur les tenues |
+| Mutation | Gerbe sombre en couronne, soumise au même réglage |
+| Vent et eau | Crêtes arrachées et flocons d'écume (M014), poudrerie (M018 et toute carte enneigée ventée), vapeur (M010, M011), braises poussées par le vent (M010 et zones de feu), pluie qui gicle sur les auvents et les toits |
+
+- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase.
+- **Plafond** : 420, 1 400 et 2 600 grains vivants en Basse, Moyenne et Haute. Plein, le décor renonce ; un impact passe toujours.
+- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %.
+- **Mouvement réduit** : moitié moins de grains, étirement presque nul, plus d'embruns arrachés aux crêtes. « Effets météo réduits » coupe les deux tiers des projections continues.
+- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Une balle ne touche que le sol, les infectés et les objets : une façade ne projette pas encore de brique.
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 
