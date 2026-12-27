@@ -14,7 +14,7 @@ import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
 import { ARMORS } from './armors.js';
 import { SHAPES } from './shapes.js';
 import { posture, partY, partZ, headY, headZ } from './posture.js';
-import { INFECTED, BEHAVIOURS } from './infected.js';
+import { INFECTED, BEHAVIOURS, MAX_FOES } from './infected.js';
 import { MUTATIONS } from './mutations.js';
 import { schedule } from './director.js';
 import { BOSSES } from './bosses/index.js';
@@ -365,7 +365,7 @@ export class Siege {
     stepSecondaries(this, dt, input); this.stepProjectiles(dt); this.stepZones(dt); this.stepFoes(slow); this.stepShots(slow); this.stepBoard(dt, input); this.stepTelegraphs(slow); for (const g of this.gens) g.off = Math.max(0, g.off - dt);
     if (this.super) this.stepSuper(dt, input); this.fx.run('step', { dt, input }); this.map.step?.(this, dt, input); if (this.dayEvent) DAY_EVENTS[this.dayEvent]?.step?.(this, dt); this.mode.step?.(this, dt, input); if (!this.fighting) return; this.grand?.step(slow, dt);
     if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b?.stasis > 0) b.stasis -= dt; else if (b && b.hp > 0) { b.t += slow; b.slow = Math.max(0, b.slow - dt); if (this.grand) this.grand.shift(b, () => BOSSES[b.id].step(this, b, slow), slow); else BOSSES[b.id].step(this, b, slow); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
-    this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
+    this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime && (this.config.gaps === false || this.foes.length < MAX_FOES)) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
     if (this.rules.gens.length && this.gens.every(o => o.hp <= 0)) return this.lose('reseau');
     if (this.left <= 0) { this.left = 0; this.endDay(); }
   }

@@ -693,14 +693,14 @@ tablier bavette|Zg9mYAC_AAAA#68
 tablier bavette fl=0.13 len=0.18|Zg9mYACHAAAA#68
 tablier bavette len=0.14 sansnoeud|Zg9mAAAHAAAA#68
 tablier bavette len=0.17|Zg9mYACHAAAA#68
-tablier bavette len=0.18|Zg9mYACHAAAA#68
+tablier bavette len=0.18|Zg9mYACXAAAA#68
 tablier bavette len=0.2 sansnoeud|Zg9mAAAfAAAA#68
 tablier bavette len=0.2 w=0.8|ZgZmYACXAAAA#68
 tablier bavette len=0.24|Zg9mYAC_AAAA#68
 tablier bavette len=0.27 sansnoeud|Zg9mAAA_AAAA#68
 tablier bavette len=0.3 sansnoeud|Zg9mAAA_ACAA#68
 tablier bavette len=0.62 w=0.95|Zg9mYAC_A_AA#68
-tablier len=0.15 w=0.7|AAYAYACDAAAA
+tablier len=0.15 w=0.7|AAYAYACHAAAA
 tablier len=0.19|AA8AYACXAAAA
 tablier len=0.2|AA8AYACfAAAA
 tablier len=0.22|AA8AYAC_AAAA

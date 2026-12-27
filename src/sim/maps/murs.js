@@ -2,7 +2,7 @@
 // Une voiture, un muret, un grillage ou un hérisson d'acier laissent voir la tête : les balles passent. Le contrôle : node tools/qa/murs.mjs
 //   on    : forme des obstacles déjà contournés par les infectés, dans l'ordre de la carte. tall = [rayon, hauteur], box = [largeur, profondeur, hauteur, angle].
 //   walls : boîtes qui n'arrêtent que les tirs { x, z, w, d, h, yaw, y?, when? }. Les fichiers de cartes gardent seuls ce qui détourne les infectés.
-import { polar } from './toolsB.js';
+import { polar, say } from './toolsB.js';
 import { BUS } from './M001.js';
 import { STAIRS, FLOOR2 } from './M003.js';
 import { TRUCKS } from './M006.js';
@@ -37,8 +37,14 @@ export const WIRE = { r: 4.2, share: 0.3 }, PURGE = { r: 3.4, share: 0.4, spare:
 const wire = hurts('barbeles', WIRE, (s, f) => s.map.obstacles.some(o => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < WIRE.r ** 2));
 const purge = hurts('purge', PURGE, (s, f) => f.z < WALL && DOORS.some((d, i) => s.site.doors[i].closed > 0 && Math.hypot(f.x - d.x, f.z - WALL) < PURGE.r));
 
+// M010 : la citerne percée. Le carburant brûle derrière elle, côté horde ; annoncé chaque matin, dessiné par render/maps/M010.js.
+export const LEAK = { x: 12.6, z: -30.6, r: 4.4, share: 0.25 };
+const spill = hurts('citerne', LEAK, (s, f) => s.day > 1 && Math.hypot(f.x - LEAK.x, f.z - LEAK.z) < LEAK.r && !f.immune?.includes('Feu'));
+const leak = [...spill, { id: 'annonce', on: { step(s) { if (s.day < 2 || s.site.told === s.day) return; s.site.told = s.day; say(s, 'leak', 'Citerne percée : le feu tient derrière elle', { x: LEAK.x, z: LEAK.z }); } } }];
+
 export const SHAPES = {
-  M001: { walls: [off(BUS.x, BUS.z, BUS.yaw, 0.7, 0, 8.4, 2.4, 3)] },
+  // Le bus éventré se tire à travers : seuls la caisse basse, cinq montants par flanc et le toit arrêtent une balle. Mêmes mesures que busKit (render/maps/M001.js).
+  M001: { walls: [off(BUS.x, BUS.z, BUS.yaw, 0.65, 0, 8.3, 2.36, BUS.sill), off(BUS.x, BUS.z, BUS.yaw, 0.65, 0, 8.3, 2.36, 0.4, 0, { y: 2.72 }), ...both(e => BUS.posts.map(u => off(BUS.x, BUS.z, BUS.yaw, u, e * 1.1, 0.16, 0.12, 2.8)))] },
   M002: { walls: both(e => [box(e * 11.5, -32.1, 13, 0.6, 9)]) },
   M003: { walls: [...STAIRS.flatMap(({ a }) => [0.35, 0.6, 0.85].map((k, i) => { const p = polar(a, 23 - 7.6 + 7.6 * k + 0.2); return box(p.x, p.z, 1.8, 1.9, FLOOR2 * k + 0.5, -a * RAD); })), ...[27, 99, 171, 243, 315].map(a => { const p = polar(a, 18.4); return box(p.x, p.z, 0.9, 0.3, 2.3, 0.3 - a * RAD); })] },
   M004: { walls: [...vans.map(([x, z, yaw]) => off(x, z, yaw, 0.6, 0, 4.3, 2.2, 2.3)), ...streets()] },
@@ -46,7 +52,7 @@ export const SHAPES = {
   M006: { walls: [...TRUCKS.map(t => off(t.x, t.z, t.yaw, -0.12, 0, 6.5, 2.05, 2.75)), ...[[-33, -28, 0.4], [-33.2, -30.4, 0.5], [-30.6, -31, 0.1], [20, -35, -0.3], [22.8, -35.8, 0.1], [-12, -40, 0.6], [16.6, -36.6, 0.2]].map(([x, z, yaw]) => box(x, z, 2.4, 1.5, 1.8, yaw))] },
   M007: { on: { 0: solid(1.9, 1.3, 2.05, 0.05), 1: solid(1.9, 1.3, 1.65) } },
   M009: { walls: VALVES.map(([x, z]) => box(x, z - 0.75, 1.05, 1, 2.7)) },
-  M010: { walls: [off(13.4, -27.2, 2.5, -0.1, 0, 7.6, 2.4, 3.1), off(13.4, -27.2, 2.5, 5.4, 0, 1.9, 2.3, 2.7), box(-12.2, -23.6, 3.5, 1.8, 1.85, 0.5)] },
+  M010: { effects: leak, walls: [off(13.4, -27.2, 2.5, -0.1, 0, 7.6, 2.4, 3.1), off(13.4, -27.2, 2.5, 5.4, 0, 1.9, 2.3, 2.7), box(-12.2, -23.6, 3.5, 1.8, 1.85, 0.5)] },
   M011: { walls: [...[0, 1, 2, 3, 4, 5].flatMap(n => [-9, 9].map(e => { const p = polar(n * 60 + 30 + e, 36.6); return box(p.x, p.z, 1.8, 1.8, 4.1, (-(n * 60 + 30 + e) * RAD)); }))] },
   M012: { effects: purge, walls: [...both(e => [box(e * 5, WALL, 3.2, 1.2, 5.6), box(e * 16.95, WALL, 7.1, 1.2, 5.6)]), ...DOORS.flatMap(d => both(e => [box(d.x + e * 3.05, WALL, 0.7, 1.7, 5.2)])), ...DOORS.map((d, i) => box(d.x, WALL, 5.6, 0.4, 5, 0, { when: s => s.site?.doors?.[i]?.closed > 0 }))] },
   M013: { on: { 0: rock(1.5, 2.2), 1: rock(1.5, 2.2) } },

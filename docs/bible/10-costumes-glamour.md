@@ -244,7 +244,7 @@ Une tenue Legends reste entière : ni départ, ni source de pièces.
 
 Chaque paire permise entre deux tenues est cousue sur trois compositions au moins, debout et assise au poste, à chaque niveau où elle existe, puis les plus croisées sont regardées en image ([D236](17-decisions.md)). `node tools/qa/traversees.mjs paires` refait la mesure.
 
-**Sur une jupe** ([D265](17-decisions.md)), tablier, traîne, pans, cape et manteau se posent sur l'étoffe et bougent avec elle. `node tools/qa/traversees.mjs jupes 1` mesure ce qui passe dessous, une pose sur sept. Restent visibles : les traînes et le peignoir de C275 en coup de pied haut ou en sprint, et les étoffes longues en pose au sol.
+**Sur une jupe** ([D265](17-decisions.md)), tablier, traîne, pans, cape et manteau se posent sur l'étoffe et bougent avec elle. `node tools/qa/traversees.mjs jupes 1` mesure ce qui passe dessous, une pose sur sept. Sous l'étoffe posée, la jupe n'est plus dessinée, sauf sur trois centimètres le long des bords ([D267](17-decisions.md)). Restent visibles : quelques bords en pose au sol, en tailleur ou penchée.
 
 La matière portée est toujours marquée, même quand la tenue ne la précise pas ; une matière propre à la tenue reste proposée pour y revenir ([D237](17-decisions.md)).
 
