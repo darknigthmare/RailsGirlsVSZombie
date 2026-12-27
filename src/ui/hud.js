@@ -2,6 +2,7 @@
 import { h, $, $$, clamp } from './dom.js';
 import { say, t, num, tr, lang, dec, colon } from './text.js';
 import { icon, foeIcon, PATHS } from './icons.js';
+import { announcement } from '../game/announce.js';
 import { Tutorial } from './tutorial.js';
 import { duoOf } from '../sim/duos.js';
 import { dashOf, modulesOf, stowOf, touchKeys, vaultOf } from './equip.js';
@@ -26,7 +27,7 @@ const WARN = { spit: 1, warn: 1 };
 export const MARKS = { hit: 'M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10', weak: 'M-6-20 0-26 6-20M20-6 26 0 20 6M6 20 0 26-6 20M-20 6-26 0-20-6' };
 export class Hud {
   constructor(app, root) {
-    this.app = app; this.root = root; this.last = {}; this.alerts = []; this.sounds = []; this.subs = []; this.tutorial = new Tutorial(app, this); this.x = innerWidth / 2; this.y = innerHeight / 2;
+    this.app = app; this.root = root; this.last = {}; this.alerts = []; this.sounds = []; this.subs = []; this.saidMap = new Map(); this.mapSounds = new Set(); this.waiting = null; this.clock = this.sayLeft = this.sayAge = 0; this.tutorial = new Tutorial(app, this); this.x = innerWidth / 2; this.y = innerHeight / 2;
     root.innerHTML = `<canvas id="marks" aria-hidden="true"></canvas>
     <header class="h-top"><div class="h-day"><span id="h-d"></span><b id="h-t"></b><small id="h-w"></small></div>
       <div class="h-mid"><div class="h-charge" id="h-c"><span></span><div class="bar"><i></i></div></div><div class="h-goal" id="h-goal" hidden></div>
@@ -46,7 +47,19 @@ export class Hud {
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
   mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.setAttribute('d', MARKS[kind] ?? MARKS.hit); m.classList.add('on', kind); }
-  say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  say(text, sub = '', s = 1.8, danger = false) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${danger && icon('blast')}${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.toggle('threat', danger); n.classList.add('on'); this.sayLeft = s; this.sayAge = 0; this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  // Annonces des cartes. Une seule place d'attente, jamais de file : un danger prend celle d'une information, une plus récente celle d'une plus ancienne.
+  // Un danger coupe le message en cours après une seconde ; une information attend son tour, et s'efface si elle attend trop.
+  announce(e) {
+    const n = announcement(e, this.app.game); if (!n?.title) return; const o = this.app.options, last = this.saidMap.get(n.title); if (o.hud === 'minimal' && !n.danger) return;
+    if (n.sound) this.mapSounds.add(n.sound); if (n.marked) this.mapSounds.add('telegraph'); if (last != null && this.clock - last < (n.danger ? 6 : 14)) return; this.saidMap.set(n.title, this.clock);
+    if (n.placed && !n.marked) this.alert({ kind: n.danger ? 'blast' : 'event', x: n.x, z: n.z ?? 0, seconds: 2.4, level: n.danger ? 'danger' : 'warn' });
+    if (!this.waiting || n.danger || !this.waiting.danger) this.waiting = { ...n, left: n.danger ? 3 : 5 };
+  }
+  waited(dt) {
+    this.clock += dt; this.sayLeft -= dt; this.sayAge += dt; this.mapSounds.clear(); const n = this.waiting; if (!n) return; if (this.sayLeft > 0 && !(n.danger && this.sayAge >= 1)) { if ((n.left -= dt) <= 0) this.waiting = null; return; }
+    this.waiting = null; this.say(n.title, this.app.options.hud === 'full' || n.danger ? n.text : '', n.text ? 3 : 2.2, n.danger);
+  }
   // Le crédit gagné part de l'infecté et file au compteur, qui ne monte et ne réagit qu'à son arrivée. Mouvement réduit : la somme s'affiche sous le compteur, rien ne se déplace.
   fly(p, text) {
     if (!p || p.behind || this.app.options.hud === 'minimal') return; const v = Number(text) || 0, c = this.el['h-cr'], calm = this.app.options.motion < 0.5, now = performance.now();
@@ -56,7 +69,7 @@ export class Hud {
     const n = document.createElement('div'), of = this.trip ?? 0; n.className = 'fly'; n.textContent = text; n.style.cssText = `left:${p.x}px;top:${p.y}px;--dx:${Math.round(this.spot.x - p.x)}px;--dy:${Math.round(this.spot.y - p.y)}px`; this.root.append(n); this.flying = (this.flying ?? 0) + 1; this.due = (this.due ?? 0) + v;
     setTimeout(() => { n.remove(); if (of !== (this.trip ?? 0)) return; this.flying--; land(); }, 720);
   }
-  reset() { this.trip = (this.trip ?? 0) + 1; this.flying = this.due = 0; this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly, .gain', this.root).forEach(n => n.remove()); }
+  reset() { this.waiting = null; this.sayLeft = this.sayAge = 0; this.trip = (this.trip ?? 0) + 1; this.flying = this.due = 0; this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly, .gain', this.root).forEach(n => n.remove()); }
 
   // --- Alertes : une flèche au bord, un repère court contre le réticule ------------------------------
   alert({ kind = 'event', label = '', x, y = 2, z, foe = null, seconds = 1.8, level = 'warn' }) {
@@ -77,6 +90,8 @@ export class Hud {
   }
   heard(name, x = 0) {
     const s = captionFor(name, this.app.game?.boss?.id) ?? (/growl|scream|moan|hiss|howl|^groan$/.test(name) ? GROAN : null); if (!s) return; if (this.app.options.soundRadar) { const old = this.sounds.find(o => o.kind === s.kind && Math.abs(o.x - x) < 5); if (old) old.left = 1; else this.sounds.push({ kind: s.kind, tone: s.tone, x, z: (this.app.game?.pilot?.z ?? 0) - 14, left: 1 }); }
+    // Le son d'une annonce déjà écrite à l'écran n'a pas besoin de légende.
+    if (this.mapSounds?.has(name)) return;
     // Une légende à la fois, jamais deux fois la même en six secondes ; un danger passe devant le reste.
     const o = this.app.options, now = performance.now(), told = this.told ??= new Map(); if (!o.subtitles || o.soundCaptions === false || now < (told.get(s.fr) ?? -1e9) + 6000 || (now < (this.captionAt ?? 0) && !(s.tone === 'danger' && this.captionTone !== 'danger'))) return;
     told.set(s.fr, now); this.captionAt = now + 1500; this.captionTone = s.tone; this.subtitle({ text: '[' + s[lang()] + ']', x: Math.abs(x) > 1 ? x : null, seconds: 1.8 });
@@ -99,13 +114,14 @@ export class Hud {
       case 'day': { this.reset(); this.radio = (g.config.chapter ? meta('story').storyOf?.(g.config.chapter, this.app.profile).radio ?? [] : []).filter(r => r.day === g.day).map((r, i) => ({ ...r, at: 9 + i * 7 })); const ev = bible.dayEvents[e.event], w = bible.weather[e.weather], notes = [ev && `${tr('EVH.' + ev.id) ?? ev.name}${colon()}${tr('EVHx.' + ev.id) ?? ev.text}`, g.rules.weather && w && w.text && !/^Aucun/.test(w.text) && `${t('MET.' + w.id)}${colon()}${w.text}`].filter(Boolean); if (notes.length) this.notes = { left: 6, list: notes }; if (ev) this.say(`${t('day', { n: g.day })}, ${tr('EVH.' + ev.id) ?? ev.name}`, `${t(ev.weight === 'Majeur' ? 'event.major' : 'event.minor')}${colon()}${tr('EVHx.' + ev.id) ?? ev.text}`, 4); break; }
       case 'pilotHit': if (e.value > 0) this.hurtAt = 0.8; break;
       case 'notice': this.say(e.text, e.sub ?? '', 2.4); if (e.x != null) this.alert({ kind: 'event', label: say(e.text), x: e.x, z: e.z ?? 0 }); break;
+      case 'map': this.announce(e); break;
       case 'voice': this.subtitle({ who: e.who, text: e.text, x: e.x }); break;
     }
   }
 
   // --- Image par image ---------------------------------------------------------------------------------------
   frame(s, dt = 1 / 60) {
-    const { app, el } = this, o = app.options, g = s.gun, boss = s.phase === 'boss' && s.boss, less = o.hud !== 'full'; if (this.app.paused) return;
+    const { app, el } = this, o = app.options, g = s.gun, boss = s.phase === 'boss' && s.boss, less = o.hud !== 'full'; if (this.app.paused) return; this.waited(dt);
     const left = boss ? Math.max(0, s.rules.enrage - s.bossTime) : s.rush?.wait > 0 ? s.rush.wait : s.left ?? 0, sec = Math.ceil(left); this.set('h-d', s.rush && !s.config.training ? (boss ? t('hud.rush', { i: s.rush.index, n: s.rush.total }) : t('hud.relay')) : boss ? t('hud.final') : s.phase === 'judgment' ? '' : t('day', { n: s.day })); this.set('h-t', s.phase === 'judgment' ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); el['h-t'].classList.toggle('low', left < 10);
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + (s.site?.sky ?? s.weather)) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
