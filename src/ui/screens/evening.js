@@ -165,7 +165,7 @@ const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = 
 
 // --- Résultat ---------------------------------------------------------------------------------
 // Même partie, nouvelle graine, avec la progression d'aujourd'hui.
-const again = ui => { const { seed, basis, calendar, ...c } = ui.app.config; return c; };
+const again = ui => { const { seed, basis, calendar, walls, threat0, ...c } = ui.app.config; return c; };
 // L'épitaphe vient du profil, en français. En anglais on la redit à partir des mêmes conditions.
 const told = (g, x, rank) => { const down = g.gens.filter(o => o.hp <= 0).length; return lang() === 'fr' || g.phase !== 'victory' ? (lang() === 'fr' && x.epitaph) || t('result.x') : t('told.' + (rank.startsWith('S') ? 'best' : !down && g.gens.length ? 'whole' : down >= 4 ? 'dark' : 'home'), { hero: g.hero }); };
 const clock = s => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`, mark = (o, v) => ({ points: num, temps: clock, boss: clock }[recordKind(o.id)] ?? comma)(v);
