@@ -5,7 +5,7 @@ import { clamp, data, hitCapsule, hitSphere } from '../core.js';
 import { INFECTED } from '../infected.js';
 import { SHEETS } from './sheets.js';
 import { BASTION, CREST, grandMap } from './place.js';
-import { EFFECT, TUNING as T, old, tune } from './rules.js';
+import { EFFECT, TUNING as T, level, old, tune } from './rules.js';
 import { SUPERS } from '../supers.js';
 import { body, swell, tide } from './horde.js';
 
@@ -25,7 +25,7 @@ export class Grand {
   constructor(s) {
     this.s = s; this.map = s.map; this.sheet = s.map.grand; this.crowd = []; this.inside = []; this.ladders = []; this.falling = []; this.fallen = { mark: 0, list: [] }; this.wave = -1;
     this.piles = s.map.slots.map((o, slot) => ({ slot, x: o.x, level: 0, bodies: [], need: T.pile.need(s.map.H), told: false })); this.gate = { x: this.sheet.gate, hp: T.gate.hp, max: T.gate.hp, open: false, shown: false };
-    const r = s.rules; r.days = r.days.map(T.days); r.creditsPerThreat = T.credits; s.fx.set('grand', [EFFECT]);
+    const r = s.rules; r.days = r.days.map(T.days); r.creditsPerThreat = T.credits * level(s).pay; s.fx.set('grand', [EFFECT]);
   }
   tune(w) { return tune(w); }
   schedule() { return tide(this.s); }

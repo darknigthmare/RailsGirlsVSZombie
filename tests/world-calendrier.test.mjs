@@ -29,7 +29,7 @@ test('Grand Siège, missions et parties d’avant : pas de calendrier ; Siège c
 test('une partie enregistrée avant le changement se reprend à l’identique et finit sans événement', async () => {
   const config = { seed: 21, mode: 'MODE001', crisis: '0' }, make = c => new Siege(structuredClone(c)), old = make({ ...config, calendar: false, walls: false, threat0: 0.7 }), j = new Journal(config);
   const robot = new Robot(old, 'bon'); while (old.day < 5 || old.dayTime < 5) { if (old.phase !== 'combat') { assert.notEqual(old.phase, 'defeat'); old.startDay(); j.act('startDay'); } old.step(STEP, j.step(robot.input())); old.events.length = 0; }
-  const text = j.text(old), d = JSON.parse(text); d.v = 2; assert.deepEqual(READS, [2, 3, 4, 5, 6, VERSION]);
+  const text = j.text(old), d = JSON.parse(text); d.v = 2; assert.deepEqual(READS, [2, 3, 4, 5, 6, 7, VERSION]);
   const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.day, 5); assert.equal(r.game.dayEvent, null); assert.equal(r.game.stats.kills, old.stats.kills);
   // Réenregistrée sous la nouvelle version, elle garde ses règles.
   const again = JSON.parse(r.journal.text(r.game)); assert.equal(again.v, VERSION); assert.equal(again.config.calendar, false); assert.equal((await replay(JSON.stringify(again), make, STEP)).game.dayEvent, null);

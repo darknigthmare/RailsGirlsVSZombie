@@ -139,7 +139,7 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 
 `new Siege({ map, scale: 'grand' })`. Sans `scale`, rien de ce qui suit n'est actif. Règles dans `src/sim/grand/` : `sheets.js` (une fiche par carte), `place.js` (la fiche devient une carte de simulation), `rules.js` (tous les nombres), `horde.js` (foule du jour), `index.js` (pile, porte, échelles, foule lointaine). Ailleurs, seuls de petits `if (s.grand)`.
 
-Contrôles : `node tools/qa/boss-cadre.mjs --maps M010` calcule la part d'écran couverte par chaque boss et le temps où sa cible se voit ; `tools/qa/boss-ecran.mjs` la mesure sur les modèles réels ; `tools/balance/grand.mjs` joue des parties entières au robot.
+Contrôles : `node tools/qa/boss-cadre.mjs --maps M010` calcule la part d'écran couverte par chaque boss et le temps où sa cible se voit ; `tools/qa/boss-ecran.mjs` la mesure sur les modèles réels ; `tools/balance/grand.mjs` joue des parties entières au robot. `tools/qa/premiere.mjs --scale grand` compte les toutes premières images après le rideau.
 
 Image dans `src/render/maps/grand/` : `forms.js` (structure de chaque lieu : mur, garde-corps, consoles, explosifs, repères), `base.js` (assemblage, portail, pièces mobiles), `vista.js` (brume, oiseaux, explosions lointaines, convoi, effondrement), `crowd.js` (foule lointaine, torches, poussière), `pieces.js` (façades, montagnes, voitures, feux…), `relief.js` (traces, cratères, marquages et terres peints dans la matière du sol ; nappes de lumière `wash`, un appel par carte), `common.js` (terrain, ciel et matières d'une carte sans classe à elle).
 

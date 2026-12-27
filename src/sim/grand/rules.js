@@ -12,9 +12,10 @@ export const TUNING = {
   bodies: threat => 54 + threat * 1.1, // budget du jour avant densité et crise
   // Au-delà de 260 corps, la foule grossit cinq fois moins vite et s'endurcit : elle doit rester lisible et tenir le budget d'affichage.
   crowd: raw => (raw < 260 ? raw : 260 + (raw - 260) * 0.2), tough: raw => 1 + Math.max(0, raw / TUNING.crowd(raw) - 1) * 0.12,
-  // Par crise (D269) : points de vie de la foule ; dégâts des infectés aux générateurs et à la pilote, et charge des générateurs, ajoutés aux allègements d'EFFECT.
-  level: { 0: { hp: 1.95, gen: 0.35, pilot: 0.16, charge: -0.05 }, I: { hp: 1.4, gen: 0.2, pilot: 0.1, charge: -0.04 }, II: { hp: 1.42, gen: 0.2, pilot: 0.11, charge: -0.09 }, III: { hp: 1.45, gen: 0.2, pilot: 0.125, charge: -0.15 }, IV: { hp: 1.9, gen: 0.4, pilot: 0.25, charge: -0.3 } },
-  before: { 0: { hp: 1, gen: 0, pilot: 0, charge: 0 }, I: { hp: 1, gen: 0, pilot: 0, charge: 0 }, II: { hp: 1.225, gen: 0.1, pilot: 0.0625, charge: -0.075 }, III: { hp: 1.45, gen: 0.2, pilot: 0.125, charge: -0.15 }, IV: { hp: 1.9, gen: 0.4, pilot: 0.25, charge: -0.3 } }, // avant D269 : parties enregistrées
+  // Par crise (D269, D276) : points de vie de la foule ; dégâts des infectés aux générateurs et à la pilote, et charge des générateurs, ajoutés aux allègements d'EFFECT ; `pay`, part des crédits par mort (D276).
+  level: { 0: { hp: 1.95, gen: 0.35, pilot: 0.16, charge: -0.05, pay: 1 }, I: { hp: 1.42, gen: 0.2, pilot: 0.11, charge: -0.08, pay: 0.55 }, II: { hp: 1.43, gen: 0.2, pilot: 0.115, charge: -0.1, pay: 0.75 }, III: { hp: 1.45, gen: 0.2, pilot: 0.125, charge: -0.15, pay: 1 }, IV: { hp: 1.9, gen: 0.4, pilot: 0.25, charge: -0.3, pay: 1 } },
+  first: { 0: { hp: 1.95, gen: 0.35, pilot: 0.16, charge: -0.05, pay: 1 }, I: { hp: 1.4, gen: 0.2, pilot: 0.1, charge: -0.04, pay: 1 }, II: { hp: 1.42, gen: 0.2, pilot: 0.11, charge: -0.09, pay: 1 }, III: { hp: 1.45, gen: 0.2, pilot: 0.125, charge: -0.15, pay: 1 }, IV: { hp: 1.9, gen: 0.4, pilot: 0.25, charge: -0.3, pay: 1 }, calm: { M002: 1.35, M004: 0.65, M006: 1.25, M008: 0.4, M010: 1.1, M013: 0.75, M015: 0.65, M018: 1.7, M019: 0.5, M020: 2 } }, // entre D269 et D276 : parties enregistrées
+  before: { 0: { hp: 1, gen: 0, pilot: 0, charge: 0, pay: 1 }, I: { hp: 1, gen: 0, pilot: 0, charge: 0, pay: 1 }, II: { hp: 1.225, gen: 0.1, pilot: 0.0625, charge: -0.075, pay: 1 }, III: { hp: 1.45, gen: 0.2, pilot: 0.125, charge: -0.15, pay: 1 }, IV: { hp: 1.9, gen: 0.4, pilot: 0.25, charge: -0.3, pay: 1 } }, // avant D269 : parties enregistrées
   reserve: day => Math.min(780, 560 + day * 22), creep: { v: 0.45, far: 22 }, watch: 300, // foule visible dès l'aube ; la réserve avance à petits pas ; spectateurs du boss
   boss: { over: 3, most: 9, long: 15, every: 15, hold: 7, rise: 1.4, lift: 0.05, stand: 6, reach: 0.5, clear: 9, bow: 0.2, eye: 5.2, slope: 0.79 }, // dépasse du chemin de ronde de `over` mètres, grandi au plus `most` fois et sans avancer de plus de `long` mètres ; toutes les `every` s il se hisse de `lift` x H et s'agrippe `hold` s
   boss0: { over: 3, most: 9, long: 15, every: 15, hold: 7, rise: 1.4, lift: 0.16 }, // avant D268 : parties enregistrées
@@ -38,10 +39,18 @@ export function tune(w) {
 export const weary = s => (s.lastDay > 100 ? 1.2 ** Math.max(0, s.day - 10) - 1 : 0);
 // Les réglages de la crise en cours. rampart: false dans une partie enregistrée avant D268 et D269 : elle garde ses règles.
 export const old = s => s.config.rampart === false;
-// Là où le lieu expose déjà (`calm` sous 1), les Crises I à IV gardent leurs réglages d'avant : le robot régulier y tombait de 5/5 à 0 ou 1 sur 3.
-export const level = s => (old(s) || (s.config.crisis !== '0' && s.map.grand.calm < 1) ? TUNING.before : TUNING.level)[s.config.crisis] ?? TUNING.level.I;
-// Correction propre au lieu (`calm`, sheets.js), sur la vie de la foule. Sous 1, elle ne vaut qu'en Crise 0 et allège aussi les coups au réseau. Au-dessus de 1, elle vaut jusqu'à la Crise I, à moitié en II, plus du tout ensuite.
-export const calm = s => { const c = s.map.grand.calm ?? 1, k = { 0: 1, I: c > 1 ? 1 : 0, II: c > 1 ? 0.5 : 0 }[s.config.crisis] ?? 0; return old(s) ? 1 : 1 + (c - 1) * k; };
+// rampart: 1, partie enregistrée entre D269 et D276 : premiers réglages.
+const first = s => s.config.rampart === 1;
+// `firm` (sheets.js) : part du durcissement que prennent les Crises I et II, là où le lieu expose déjà. Plus haut, le robot régulier y passait sous 75 %.
+export const level = s => {
+  const k = s.config.crisis in TUNING.level ? s.config.crisis : 'I', was = TUNING.before[k]; if (old(s)) return was; if (first(s)) return k !== '0' && TUNING.first.calm[s.config.map] < 1 ? was : TUNING.first[k];
+  const now = TUNING.level[k], c = k === '0' ? 1 : s.map.grand.firm ?? 1; return c === 1 ? now : Object.fromEntries(Object.keys(now).map(n => [n, was[n] + (now[n] - was[n]) * c]));
+};
+// Correction propre au lieu (`calm`, sheets.js), sur la vie de la foule. Sous 1, elle ne vaut qu'en Crise 0 et allège aussi les coups au réseau. Au-dessus de 1, elle monte encore en Crise I, retombe à moitié en II et disparaît ensuite.
+export const calm = s => {
+  const k = s.config.crisis, c = (first(s) ? TUNING.first.calm[s.config.map] : s.map.grand.calm) ?? 1; if (old(s) || k === 'III' || k === 'IV') return 1; if (c <= 1) return k === '0' ? c : 1;
+  return k === '0' ? c : k === 'II' ? (1 + c) / 2 : first(s) ? c : c ** 1.5;
+};
 export const EFFECT = { id: 'grand', stats: {
   railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66) + level(s).pilot + weary(s) * 0.25, genDamage: (s, c) => (c?.from?.over ? -0.7 : -0.78) + level(s).gen * Math.min(1, calm(s)) + weary(s) * 0.4, charge: s => 0.22 + (SHEETS[s.config.map]?.charge ?? 0) + level(s).charge - weary(s) * 0.3, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)

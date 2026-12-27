@@ -104,7 +104,12 @@ test('Un boss reste lisible : agrippé il garde sa distance, libre il se tient p
 test('Une partie enregistrée avant D268 et D269 garde ses règles', async () => {
   const make = c => new Siege(structuredClone(c)), config = { seed: 3, map: 'M001', scale: 'grand', crisis: '0' }, old = make({ ...config, rampart: false }), now = make(config), j = new Journal(config); old.startDay(); now.startDay(); j.act('startDay');
   assert.ok(now.grand.tough > old.grand.tough * 1.5); for (let i = 0; i < 300; i++) old.step(STEP, j.step({ fire: i % 40 < 20, aim: { o: { x: 0, y: 18, z: 4 }, d: { x: 0, y: -0.35, z: -0.937 } } }));
-  const d = JSON.parse(j.text(old)); assert.equal(d.v, 7); d.v = 6; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.config.rampart, false); assert.equal(r.game.config.crate, undefined); assert.equal(r.game.stats.damage, old.stats.damage);
+  const d = JSON.parse(j.text(old)); assert.equal(d.v, 8); d.v = 6; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.config.rampart, false); assert.equal(r.game.config.crate, undefined); assert.equal(r.game.stats.damage, old.stats.damage);
+});
+
+test('Une partie enregistrée entre D269 et D276 garde les premiers réglages des crises', () => {
+  const make = (map, crisis, more) => { const s = new Siege({ seed: 3, map, scale: 'grand', crisis, ...more }); s.startDay(); return s; }, tough = (...a) => make(...a).grand.tough;
+  assert.equal(tough('M001', 'I', { rampart: 1 }), 1.4); assert.equal(tough('M008', 'I', { rampart: 1 }), 1); assert.equal(tough('M018', 'I', { rampart: 1 }).toFixed(2), '2.38'); assert.equal(make('M001', 'I', { rampart: 1 }).rules.creditsPerThreat, TUNING.credits); assert.ok(make('M001', 'I').rules.creditsPerThreat < TUNING.credits);
 });
 
 test('Les crises du Grand Siège montent sans marche arrière à partir de la Crise I', () => {
