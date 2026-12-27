@@ -56,13 +56,13 @@ const EMBLEMS = {
   },
   // Le port mort : une poupe dressée hors de l'eau, hélice en l'air. Le Leviathan a tiré par l'avant.
   M014(d, k, M, P) {
-    const hull = pbr({ color: 0x7a2a1c, roughness: 0.75, metalness: 0.25 }, { scale: 0.8, bump: 0.02, vary: 0.6, grime: 1, crack: 0.3 }), bronze = pbr({ color: 0xb88a44, roughness: 0.34, metalness: 0.95 }, { scale: 1.2, bump: 0.01, vary: 0.5, grime: 0.8 }), q = tilted(k, -20.5, -2.2, -44, 0.86, 0.42, -0.1, 1.2);
+    const hull = pbr({ color: 0x7a2a1c, roughness: 0.75, metalness: 0.25 }, { scale: 0.8, bump: 0.02, vary: 0.6, grime: 1, crack: 0.3 }), bronze = pbr({ color: 0xb88a44, roughness: 0.34, metalness: 0.95 }, { scale: 1.2, bump: 0.01, vary: 0.5, grime: 0.8 }), q = tilted(k, -19.5, -2.6, -39, 0.7, 0.42, -0.1, 1.5);
     // Coque : sections empilées, la quille vers la caméra ; y monte vers l'hélice.
     const rows = [[0, 4.4, 5.2], [3, 4.4, 5.1], [5.4, 4.1, 4.6], [7.4, 3.2, 3.5], [9, 1.9, 2.2], [10.2, 0.7, 0.9]], N = 18, pos = [], idx = []; rows.forEach(([y, w, t]) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(Math.sign(s) * Math.abs(s) ** 0.62 * w, y, c > 0 ? c ** 1.7 * t : -((-c) ** 0.5) * t * 0.45); } }); for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i; idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); q.add(g, hull);
     q.box(M.dark, 0.3, 4.4, 2.6, 0, 10.4, 3.1, 0.12, 0, 0, 0.12); q.rod(M.dark, 0.34, 2.6, 0, 9.4, 1.6, 0.25, 0, 0, 0.26, 14); q.rod(bronze, 0.55, 0.9, 0, 11, 2, 0.25, 0, 0, 0.36, 18); // gouvernail, arbre, moyeu
     for (let i = 0; i < 4; i++) { const s = new T.Shape(); s.moveTo(-0.25, 0.3); s.bezierCurveTo(-1.5, 1.2, -1.2, 2.9, 0.1, 3); s.bezierCurveTo(1.2, 2.8, 0.9, 1.1, 0.25, 0.3); const b = new T.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 8 }).rotateY(0.5).rotateX(-Math.PI / 2 + 0.25).rotateY(i * Math.PI / 2 + 0.4); q.add(b, bronze, 0, 11, 2); }
-    d.halos([[-14.6, 6.6, -32.6, 2.6, 0xff5a2a, 1.6, 1.4]]); shine(d, 0xffb070, 40, 16, -17, 8, -36);
+    d.halos([[-13.4, 6.2, -25.5, 1.4, 0xff5a2a, 1.6, 1.4]]); shine(d, 0xffb070, 40, 16, -17, 8, -36);
   },
   // Le village : le grand serpent de papier de la fête, tendu au-dessus de la rue. Il est resté allumé.
   M015(d, k, M) {
