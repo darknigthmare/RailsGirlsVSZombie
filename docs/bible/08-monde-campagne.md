@@ -247,5 +247,5 @@ Avenue de 60 m de profondeur sur 36 m de large. Le rail longe le trottoir sud su
 
 - **Trois bouches** : ouest et est au jour 3, l'avenue seule avant.
 - **Le bus** : explose une fois par partie, 800 dégâts à 5 m. Le joueur choisit quand.
-- **La façade ouest** se fissure au jour 6 et ouvre un raccourci pour les Brutes au jour 9, annoncé à la boutique.
-- **Repère** : une enseigne au néon rose, encore allumée, au bout de l'avenue. Elle s'éteint avec le dernier générateur.
+- **La façade ouest** se fissure au jour 6 et ouvre un raccourci pour les Brutes au jour 9, annoncé à la boutique. Au chapitre 1, qui dure sept jours : fissure au jour 3, brèche au jour 6.
+- **Repère** : une enseigne au néon rose, encore allumée, au bout de l'avenue. Elle s'éteint avec le dernier générateur ; seul son grésillement s'entend encore.

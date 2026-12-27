@@ -10,7 +10,7 @@ export const STORY = {
     ['Marcus', 'Votre attention. Le train de six heures douze partira de Dead Downtown avec tout le monde à bord, ou il ne partira pas.'],
     ['Marcus', 'Nous avons un wagon, une tourelle, cinq générateurs, et un satellite qui passe au-dessus de l’avenue pendant dix jours. Chargez-le. Ensuite, baissez les yeux.'],
     ['Elena', 'Le wagon, c’est moi qui l’ai soudé. Il est solide. Enfin, il est honnête. S’il grince, parlez-lui.']
-  ], [[3, 'Elena', 'Ils viennent aussi par les rues de côté ! Et ils ne regardent pas les gens. Ils regardent les générateurs.'], [9, 'Ashley', 'Petite annonce : la façade ouest vient d’ouvrir un nouveau rayon Brutes. Aucune remise.']], [
+  ], [[3, 'Elena', 'Ils viennent aussi par les rues de côté ! Et ils ne regardent pas les gens. Ils regardent les générateurs.'], [6, 'Ashley', 'Petite annonce : la façade ouest vient d’ouvrir un nouveau rayon Brutes. Aucune remise.']], [
     ['Elena', 'Tu as vu ? Il est passé à trois mètres de moi. Il a préféré le générateur.'],
     ['Ashley', 'Je suis un peu vexée pour toi.'],
     ['Elena', 'Ils ne chassent pas. Ils ont froid. Ils vont là où il y a du courant.'],
@@ -51,7 +51,7 @@ export const STORY = {
     ['Marcus', 'Precinct 13 tient l’antenne la plus haute de la ville. Avec elle, on ne criera plus dans des tuyaux.'],
     ['Carmen', 'Le rail se divise à l’entrée. On ne tient pas les trois branches. Il faut en choisir deux, et l’assumer.'],
     ['Victoria', 'Commandante Victoria, Precinct 13. Vous arrivez en retard, en désordre, et par le mauvais côté. Continuez.']
-  ], [[5, 'Victoria', 'Observez-les. Ce groupe fixe votre tir pendant que l’autre contourne. Ce n’est pas une foule, c’est une manœuvre.'], [9, 'Victoria', 'Barricades sur la branche nord. On abandonne la cour. Je sais ce que ça coûte, je le note.']], [
+  ], [[5, 'Victoria', 'Observez-les. Ce groupe fixe votre tir pendant que l’autre contourne. Ce n’est pas une foule, c’est une manœuvre.'], [7, 'Victoria', 'Barricades sur la branche nord. On abandonne la cour. Je sais ce que ça coûte, je le note.']], [
     ['Victoria', 'Il donnait des ordres. Sans voix, sans radio. Les autres obéissaient avant même qu’il ait fini le geste.'],
     ['Rebecca', 'Un corps n’a pas d’officiers. C’est peut-être ça. C’est un seul corps.'],
     ['Victoria', 'Alors il a une tête. Cela me convient.'],
@@ -78,7 +78,7 @@ export const STORY = {
     ['Marcus', 'Terminal Zero, piste trois. Un avion de ligne, des réservoirs pleins, et cent quatre-vingts personnes dans le hall. Il nous faut une pilote.'],
     ['Bianca', 'Vous en avez une. Elle est dans le cockpit depuis onze jours, elle a lu tous les magazines, elle est de mauvaise humeur.'],
     ['Raven', 'Longue distance. Peu d’abris. Ils viendront aussi du ciel.']
-  ], [[3, 'Bianca', 'Tour de contrôle, je suis la tour. Volants à une heure, ils visent les phares de piste. Tirez dans l’ombre, pas dans l’oiseau.'], [9, 'Bianca', 'Je lance les moteurs. Ça va faire du bruit. Ça va même faire venir tout le département.']], [
+  ], [[3, 'Bianca', 'Tour de contrôle, je suis la tour. Volants à une heure, ils visent les phares de piste. Tirez dans l’ombre, pas dans l’oiseau.'], [8, 'Bianca', 'Je lance les moteurs. Ça va faire du bruit. Ça va même faire venir tout le département.']], [
     ['Bianca', 'Décollage à six heures quatre. Cent quatre-vingts à bord. C’est mon copilote qui l’a pris. Il fallait quelqu’un pour tenir les balises.'],
     ['Victoria', 'Vous auriez pu partir.'],
     ['Bianca', 'Vous auriez pu présenter des excuses. On est toutes les deux surprises.'],
@@ -118,7 +118,7 @@ export const STORY = {
     ['Marcus', 'Pour atteindre la raffinerie, il faut passer par les collecteurs. L’eau monte et descend, personne ne sait pourquoi.'],
     ['Rebecca', 'Personne ne boit, personne ne touche, personne ne tombe. C’est de l’eau dans le même sens où Patient Zero était un patient.'],
     ['Nyx', 'Hé, les touristes ! Vous garez votre jouet sur mon mur. J’ai mis trois semaines à peindre cette baleine.']
-  ], [[4, 'Nyx', 'Quand les bulles s’arrêtent, c’est qu’il est dessous. Fermez la vanne deux. L’autre deux.'], [9, 'Rebecca', 'Nyx, sortez de l’eau. Nyx ! Vous êtes dedans jusqu’à la taille depuis dix minutes !']], [
+  ], [[4, 'Nyx', 'Quand les bulles s’arrêtent, c’est qu’il est dessous. Fermez la vanne deux. L’autre deux.'], [7, 'Rebecca', 'Nyx, sortez de l’eau. Nyx ! Vous êtes dedans jusqu’à la taille depuis dix minutes !']], [
     ['Rebecca', 'Montrez-moi vos bras. Aucune lésion. Aucune fièvre. Vous vivez là depuis quand ?'],
     ['Nyx', 'Deux ans. Usine désaffectée, loyer correct, vue sur cuves. Pourquoi, c’est mal isolé ?'],
     ['Rebecca', 'Cette usine n’était pas désaffectée. Vous respirez du Genesis depuis deux ans.'],

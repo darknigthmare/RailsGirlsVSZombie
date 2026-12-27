@@ -258,7 +258,7 @@ Elle a codirigé Genesis. Elle a signé l'essai de 2043, puis l'alerte de 2046, 
 
 - **Veut** : éteindre ce qu'elle a allumé. **Se trompe** : elle voudrait disparaître avec.
 - **Passif — Dossier ouvert** : chaque espèce éliminée 50 fois dans la partie subit +10 % de dégâts.
-- **Active — Bio Scanner** (20 s) : pendant 8 s, révèle PV, résistances et faiblesse de la cible la plus proche du réticule, annule ses résistances partielles et donne +25 % de dégâts.
+- **Active — Bio Scanner** (20 s) : pendant 8 s, révèle PV, résistances et faiblesse de toutes les cibles, annule leurs résistances partielles et donne +25 % de dégâts.
 - **Signature — Genesis Breaker** : supprime mutations et régénération à l'écran, et entame chaque infecté de 45 % de ses PV (élites 20 %, boss 500). Pendant 6 s, dégâts reçus de l'ennemi −40 %.
 - **Défense** : Bio Disruptor (8 s).
 - **Voix** : clinique, puis fissurée. *« Je connais cette mutation. J'en ai choisi le nom. »*

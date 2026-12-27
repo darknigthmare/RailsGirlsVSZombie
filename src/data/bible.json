@@ -719,7 +719,7 @@
    "active": {
     "name": "Bio Scanner",
     "cooldown": 20,
-    "text": "pendant 8 s, révèle PV, résistances et faiblesse de la cible la plus proche du réticule, annule ses résistances partielles et donne +25 % de dégâts."
+    "text": "pendant 8 s, révèle PV, résistances et faiblesse de toutes les cibles, annule leurs résistances partielles et donne +25 % de dégâts."
    },
    "signature": {
     "name": "Genesis Breaker",

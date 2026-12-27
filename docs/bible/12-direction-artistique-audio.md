@@ -107,7 +107,7 @@ Le **combo** ajoute quatre parties par-dessus, à 10, 25, 50 et 100, chacune dan
 
 ### Son du silence
 
-Quand le réseau s'éteint, tout se coupe pendant une seconde. Seul reste le néon rose qui grésille au bout de l'avenue.
+Quand le réseau s'éteint, tout se coupe pendant une seconde. Seul reste le grésillement du néon rose, déjà éteint, au bout de l'avenue.
 
 ## Provenance
 
