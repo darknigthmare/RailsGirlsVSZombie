@@ -104,7 +104,7 @@ test('Un boss reste lisible : agrippé il garde sa distance, libre il se tient p
 test('Une partie enregistrée avant D268 et D269 garde ses règles', async () => {
   const make = c => new Siege(structuredClone(c)), config = { seed: 3, map: 'M001', scale: 'grand', crisis: '0' }, old = make({ ...config, rampart: false }), now = make(config), j = new Journal(config); old.startDay(); now.startDay(); j.act('startDay');
   assert.ok(now.grand.tough > old.grand.tough * 1.5); for (let i = 0; i < 300; i++) old.step(STEP, j.step({ fire: i % 40 < 20, aim: { o: { x: 0, y: 18, z: 4 }, d: { x: 0, y: -0.35, z: -0.937 } } }));
-  const d = JSON.parse(j.text(old)); assert.equal(d.v, 9); d.v = 6; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.config.rampart, false); assert.equal(r.game.config.crate, undefined); assert.equal(r.game.stats.damage, old.stats.damage);
+  const d = JSON.parse(j.text(old)); assert.equal(d.v, 10); d.v = 6; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.config.rampart, false); assert.equal(r.game.config.crate, undefined); assert.equal(r.game.stats.damage, old.stats.damage);
 });
 
 test('Une partie enregistrée entre D269 et D276 garde les premiers réglages des crises', () => {
@@ -114,4 +114,10 @@ test('Une partie enregistrée entre D269 et D276 garde les premiers réglages de
 
 test('Les crises du Grand Siège montent sans marche arrière à partir de la Crise I', () => {
   const l = ['I', 'II', 'III', 'IV'].map(k => TUNING.level[k]); for (let i = 1; i < 4; i++) { for (const k of ['hp', 'gen', 'pilot']) assert.ok(l[i][k] >= l[i - 1][k], `${k} ${i}`); assert.ok(l[i].charge <= l[i - 1].charge); }
+});
+
+test('La Crise IV a ses corrections par carte, sans effet sur les autres crises ni sur les parties enregistrées avant D277', () => {
+  const make = (crisis, more) => { const s = new Siege({ seed: 3, map: 'M008', scale: 'grand', crisis, ...more }); s.startDay(); return s; }, now = make('IV'), was = make('IV', { rampart: 2 });
+  assert.ok(now.grand.tough < was.grand.tough); assert.ok(now.dailyCharge > was.dailyCharge); for (const k of ['0', 'I', 'II', 'III']) { const a = make(k), b = make(k, { rampart: 2 }); assert.equal(a.grand.tough, b.grand.tough, k); assert.equal(a.dailyCharge, b.dailyCharge, k); }
+  for (const [id, f] of Object.entries(SHEETS)) { assert.ok((f.peak ?? 1) > 0, id); assert.ok((f.surge ?? 0) >= 0, id); }
 });
