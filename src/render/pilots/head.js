@@ -15,6 +15,7 @@ const cuts = new Map();
 function outline(l) {
   const k = JSON.stringify([l.cheek, l.jaw, l.square, l.chinW]); let c = cuts.get(k); if (c) return c; const { cheek = 1, jaw = 1, square = 0, chinW = 1 } = l;
   const cw = chinW > 1 ? 1 + (chinW - 1) * 0.4 : 1 + (chinW - 1) * 0.75; // le menton varie, sans jamais finir en pointe ni en bloc
+  if (cuts.size >= 40) cuts.delete(cuts.keys().next().value); // les curseurs du créateur en demandent sans fin : la plus ancienne part
   cuts.set(k, c = curve([[1.448, 0.0382], [1.462, 0.0186 * cw], [1.4675, 0.0262 * cw], [1.474, (0.0324 + square * 0.0016) * (cw + jaw) / 2], [1.484, (0.0388 + square * 0.0026) * jaw], [1.496, (0.0462 + square * 0.0030) * jaw], [1.51, (0.0548 + square * 0.0022) * jaw], [1.526, 0.0650 * (jaw * 0.6 + cheek * 0.4)], [1.543, 0.0706 * cheek], [1.56, 0.0740 * (1 + (cheek - 1) * 0.7)], [1.585, 0.0752], [1.625, 0.0785]], 160)); return c;
 }
 // Point de la tête : v = anneau 0..1, a = angle depuis l'avant. ref reçoit la hauteur d'origine, où le visage est dessiné.
