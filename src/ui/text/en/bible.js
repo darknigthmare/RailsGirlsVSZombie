@@ -75,7 +75,7 @@ W049|Soft lock|+2 jumps~holds the 1st one hit~speeds up gadgets
 W050|Plasma blades|cuts in a line~orbiting blade~−3 heat per kill
 W051|Gradual freeze|frozen targets take +40%~links the frozen~never overheats
 W052|Cuts shields|shield = damage~blocks abilities~targeted generator +2 HP/s
-W053|Charges, then pierces|2 s = ×2.5~wounding trail~half-charge is effective
+W053|Charges, then pierces|1 s = ×2.5~wounding trail~half-charge is effective
 W054|The finishing stroke|width ×3~automatic sweep~heat ÷2 below 50
 W055|Waves in a cone|plating ×2~blocks Screamers~the wave comes back
 W056|Turns the mutation around|mutants explode~1 infected fights for 6 s~+1 sample per elite

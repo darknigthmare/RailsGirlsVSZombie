@@ -26,7 +26,7 @@ export function contact(s, c) {
   if (w.slowBy) s.slow(f, w.slowBy, w.slowFor ?? 1);
   if (w.burn) burn(s, f, w.burn, w.burnFor, w.burnStack);
   if (w.acid) acid(s, f, w.acid);
-  if (w.push && !c.area) { const l = Math.hypot(c.d.x, c.d.z) || 1; s.push(f, c.d.x / l * w.push, c.d.z / l * w.push); }
+  if (w.push && !c.area) { const l = Math.hypot(c.d.x, c.d.z) || 1; const by = [f, c.d.x / l * w.push, c.d.z / l * w.push]; if (s.volley) s.volley.push(by); else s.push(...by); }
   if (w.stun) stagger(s, f, w.stun);
   if (w.silence) interrupt(s, f, w.silence);
   if (w.noRegen) f.noRegen = Math.max(f.noRegen ?? 0, w.noRegen);
@@ -133,7 +133,9 @@ export const FIRE = {
   // Gerbe de plombs. Chaque plomb est une vraie balle.
   pellets(s, aim, w, shot) {
     const ends = [], seen = s.gun; let hit = false; seen.blastSet = new Set();
+    s.volley = []; // une gerbe frappe d'un bloc : la poussée vient après le dernier plomb, sinon les premiers éloignent la cible des suivants
     for (let i = 0; i < w.pellets; i++) { const r = s.hitscan({ o: aim.o, d: s.scatter(aim.d, w.pattern * (s.phase === 'boss' ? CHOKE : s.phase === 'combat' && !s.grand && src(shot) === 'main' ? TIGHT : 1)) }, w, opt(w, shot, 1 / w.pellets)); hit ||= r.hit; ends.push(r.end); }
+    const volley = s.volley; s.volley = null; for (const by of volley) if (by[0].hp > 0) s.push(...by);
     const r = { end: ends[0], ends, hit, targets: seen.blastSet.size }; seen.blastSet = null; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s, shot) }); return r;
   },
   shell(s, aim, w, shot) { return send(s, aim, w, shot); },
@@ -210,8 +212,8 @@ function hop(s, p, f, h) {
 }
 // Fin de charge : puissance selon le temps tenu.
 export function releaseLance(s, aim) {
-  const g = s.gun, w = s.base, q = g.lance.t / w.full, shot = { power: g.lance.power * (w.over && g.lance.t >= 2 ? w.over : q >= (w.snap ?? 1) ? 1 : Math.max(0.25, q)) },
-    full = g.lance.t >= 2 && w.over; g.lance = null;
+  const g = s.gun, w = s.base, q = g.lance.t / w.full, shot = { power: g.lance.power * (w.over && q >= 1 ? 1 + (w.over - 1) * Math.min(1, (g.lance.t - w.full) / (w.hold - w.full)) : q >= (w.snap ?? 1) ? 1 : Math.max(0.25, q)) },
+    full = w.over && g.lance.t >= w.hold; g.lance = null;
   const r = pierceAll(s, aim, w, shot, { most: w.most ?? 14 }); r.width = full ? 0.35 : 0.14; if (r.hit) s.stats.hits++; for (const run of w.shot ?? []) run(s, { aim, r, w, shot, m: mem(s) });
     s.emit('fire', { ...r, weapon: s.weapon, kind: w.kind, released: Math.min(1, q), power: shot.power });
 }

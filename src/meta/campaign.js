@@ -36,7 +36,7 @@ export const choiceById = Object.fromEntries(CHOICES.map(c => [c.id, c]));
 function applyChoice(profile, c, option, sign) {
   const o = c.options.find(x => x.id === option), v = profile.data.campaign.civilians; if (!o) return [];
   // La réputation est bornée à ±100 : on retient ce que le choix a vraiment changé, pour rendre exactement cela s'il change.
-  const moved = profile.data.campaign.moved ??= {}, was = moved[c.id], out = Object.entries(o.factions ?? {}).map(([f, n]) => addReputation(profile, f, sign > 0 ? n : -(was?.[f] ?? n)));
+  const d = profile.data.campaign, moved = d.moved && typeof d.moved === 'object' ? d.moved : (d.moved = {}), was = moved[c.id], out = Object.entries(o.factions ?? {}).map(([f, n]) => addReputation(profile, f, sign > 0 ? n : -(Math.abs(was?.[f]) <= Math.abs(n) ? was[f] : n)));
   if (sign > 0) moved[c.id] = Object.fromEntries(out.map(r => [r.id, r.points])); else delete moved[c.id];
   if (o.civilians) { const b = v.by[c.chapter]; if (b) b.bonus = sign > 0 ? Math.round(b.total * o.civilians) : 0; recount(profile); } if (o.gain && sign > 0) profile.grant(o.gain); return out;
 }
