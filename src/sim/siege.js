@@ -111,7 +111,7 @@ export class Siege {
     this.emit('day', { day: this.day, weather: this.weather, event: this.dayEvent });
     this.grand?.start(); this.map.start?.(this); DAY_EVENTS[this.dayEvent]?.start?.(this); this.fx.run('dayStart');
   }
-  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
+  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; if (this.props.some(p => p.daily)) this.props = this.props.filter(p => !p.daily); this.grand?.clear(); }
   endDay() {
     // L'impulsion abat les survivants ; ils ne rapportent rien.
     this.emit('pulse'); this.clearField(); DAY_EVENTS[this.dayEvent]?.end?.(this); this.map.end?.(this);
@@ -299,7 +299,7 @@ export class Siege {
   explode({ x, y = 0.5, z, r, damage, element = null, source = 'main', kind = 'explosion', knock = 1, falloff = 0.5 }) {
     const reach = r * (1 + this.sum('blast')); this.emit('explosion', { x, y, z, r: reach, element, kind });
     for (const f of this.inRadius(x, z, reach)) { if (f.untouchable || Math.abs((f.y ?? 0) + f.h / 2 - y) > reach + f.h / 2) continue; const l = Math.hypot(f.x - x, f.z - z), power = 1 - falloff * Math.min(1, l / reach), d = norm({ x: f.x - x, y: 0.3, z: f.z - z }); this.damage(f, 'torso', power, { x: f.x, y: (f.y ?? 0) + f.h * 0.5, z: f.z }, d, 12, { damage, source, element, area: true }); this.push(f, d.x * knock * power * 0.5, d.z * knock * power * 0.5); }
-    this.grand?.burst(x, z, reach, damage, falloff, source); for (const p of [...this.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) this.hitProp(p, damage);
+    this.grand?.burst(x, z, reach, damage, falloff, source); for (const p of [...this.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) this.hitProp(p, damage * (p.blast ?? 1));
   }
   // Zone au sol : { kind, x, z, r, life, dps, slow, pull, element, hostile, follow, step(s, zone, dt) }.
   zone(o) { o = { uid: this.nextId++, t: 0, dps: 0, slow: 0, pull: 0, tick: 0, source: 'zone', ...o }; this.zones.push(o); this.emit('zone', { zone: o }); return o; }
@@ -386,7 +386,10 @@ export class Siege {
     if (input.ultimate && this.energy >= 100) { this.energy = 0; this.signature = kit.signature.seconds * (1 + this.sum('signatureDuration')); this.emit('signature', { name: kit.signature.name, hero: this.hero }); kit.signature.start?.(this, input); this.fx.run('signature', { input }); }
     if (this.active.left > 0) kit.active.step?.(this, dt, input); if (this.signature > 0) kit.signature.step?.(this, dt, input);
     const duo = duoOf(this); if (input.duo && duo && this.duo >= 100 && !this.duoUsed) { this.duoUsed = true; this.duo = 0; this.duoLeft = duo.seconds; this.buff(duo.id, duo.seconds, { id: duo.id, ...duo.effect }); duo.start?.(this, input); this.emit('duo', { id: duo.id, name: duo.name }); } if (this.duoLeft > 0) duo?.step?.(this, dt, input);
-    if (this.rules.superCharge) { this.superCharge = Math.min(100, this.superCharge + this.gens.filter(g => g.hp > 0 && !g.off).length * 2 * this.rules.superCharge * dt); if (input.super) this.fireSuper(); }
+    if (this.rules.superCharge) {
+      // En assaut final, le réseau est coupé : la super-arme se nourrit des dégâts portés au boss, une charge pour 60 % de sa vie (D205). low : ce qu'il regagne ne paie pas deux fois.
+      const b = this.config.gaps !== false && this.phase === 'boss' && this.boss, k = this.rules.superCharge; let gain = 0; if (!b) gain = this.gens.filter(g => g.hp > 0 && !g.off).length * 2 * k * dt; else if (b.hp < (b.low ??= b.max)) { gain = (b.low - b.hp) / b.max / 0.6 * 1000 * k; b.low = b.hp; }
+      this.superCharge = Math.min(100, this.superCharge + gain); if (input.super) this.fireSuper(); }
   }
   stepProjectiles(dt) {
     for (const p of this.projectiles) {
