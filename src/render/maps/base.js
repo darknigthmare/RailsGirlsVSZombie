@@ -90,7 +90,7 @@ export class Decor {
   get wear() { return G.uDamage.value < 0.33 ? 0 : G.uDamage.value < 0.72 ? 1 : 2; }
   update(t, calm, dt, game) {
     const w = this.wear; this.state.forEach((g, i) => { g.visible = i === w; }); for (const i of this.items) i.g.visible = !!i.when(game ?? {});
-    for (const s of this.signs) { const n = Math.sin(t * 13.7 + s.rate * 90) * Math.sin(t * 5.1 + s.rate * 20) * Math.sin(t * 31); s.now = s.on * (!calm && n > 0.62 + (1 - Math.min(1, s.rate * 2)) * 0.2 ? 0.25 : 1); s.m.material.color.copy(s.m.userData.power).multiplyScalar(s.now); }
+    for (const s of this.signs) { const n = Math.sin(t * 13.7 + s.rate * 90) * Math.sin(t * 5.1 + s.rate * 20) * Math.sin(t * 31); s.dip = (s.dip ?? 0) + ((!calm && n > 0.62 + (1 - Math.min(1, s.rate * 2)) * 0.2 ? 0.3 : 0) - (s.dip ?? 0)) * Math.min(1, dt * 6); s.now = s.on * (1 - s.dip); /* un néon fatigué faiblit en douceur, il ne clignote pas */ s.m.material.color.copy(s.m.userData.power).multiplyScalar(s.now); }
     this.tick?.(t, calm, dt, game ?? {});
   }
   // Reflet : sans les cônes, l'herbe, les papiers ni les pièces rasantes, qu'on n'y verrait pas.

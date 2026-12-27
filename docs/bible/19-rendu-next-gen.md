@@ -33,9 +33,9 @@
 - **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
 - **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
 
-### Les douze techniques demandées
+### Les techniques demandées
 
-État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre chaque effet en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
+État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre les effets en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
 
 | Technique | Ce qui existe | Qualités | Preuve |
 |---|---|---|---|
@@ -51,9 +51,15 @@
 | Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+| Rayons (god rays) | Faisceaux propres au lieu : aube et crépuscule entre les immeubles (M001), rosace (M017), grille (M009), verrière (M003), fumées (M010), forêt et tunnel (M007). Coupés par la horde et le décor. Plus une passe d'écran autour de l'astre et la brume éclairée | Faisceaux dès la Moyenne ; Basse : passe d'écran et cônes de lampes | L, M, N |
+| Diffusion dans l'air | Au-delà de trente mètres, l'air prend la couleur du ciel de l'heure et de la météo, bleu d'abord | Toutes, dehors | O |
+| Albédo | Garde automatique : ni noir ni blanc impossibles, métaux à part. Plages de sept et vingt mètres, plus chaudes ou plus froides | Toutes | P |
+| Cascades d'ombres | Trois ou quatre découpes alignées sur leurs points ; l'astre avance par pas d'un quart de degré pour que les bords ne fourmillent pas | Une découpe en Basse | D |
+| Courbe filmique | AgX et ACES : noirs un peu ouverts ; ACES garde la teinte du rose et de l'ambre. Réglages, Image, « Rendu des couleurs » | Toutes | J |
+| Instances GPU | Décor, équipages, herbes, débris et douilles réunis (chapitre 15). Restent seuls : l'héroïne, les infectés animés et les tronçons du train | Toutes | Mesure |
 | Projections de particules | Eau, neige, sable, cendre, brique, terre, bois, verre, métal, sang : une gerbe par matière, un seul appel de dessin (D263) | Toutes, contact doux dès la Moyenne | [Planche](images/projections.jpg) |
 
-Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
+Lisibilité constatée sur la planche : nette pour D à G et I à O ; modérée pour A, B et C ; faible pour H, sous la pluie, et pour P, visible surtout de jour et à l'échelle d'une place. M est volontairement douce, pour ne pas voiler la horde. Les rayons du lieu demandent la brume en volume : ils n'existent pas en Basse.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
@@ -62,7 +68,7 @@ Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `to
 Le ciel est un personnage : il annonce la suite.
 
 - **Heure** : une partie va du crépuscule du jour 1 à l'aube du jour 10. Chaque journée avance d'un cran ; à l'intérieur d'une journée, le soleil ou la lune bouge réellement.
-- **Nuages** : trois couches (voile haut, nuages moyens, plafond bas), sculptées par carte, poussées par le même vent que la fumée et les cheveux.
+- **Nuages** : deux couches : un voile haut de cirrus et un champ en volume, dont le type glisse du stratus au cumulonimbus. Le plafond bas est un réglage de ce champ, pas une troisième couche. Sculptées par carte, poussées par le même vent que la fumée et les cheveux.
 - **Ombres de nuages** sur la ville, rayons entre les immeubles, éclairs qui illuminent la masse *de l'intérieur*.
 - **Judgment** perce le plafond : le rayon ouvre un trou circulaire, l'onde de choc repousse les nuages, et le ciel reste troué pendant le combat de boss.
 - **Signature Genesis** : une lueur violette sous les nuages, plus large à chaque acte. Seule couleur interdite ailleurs.

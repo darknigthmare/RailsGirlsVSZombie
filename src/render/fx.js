@@ -145,6 +145,7 @@ export class Fx {
   telegraphs(list) {
     for (const t of list ?? []) {
       const q = Math.min(1, (t.t ?? 0) / (t.seconds || 1)), k = GLYPH[t.kind] ?? 0, c = t.friendly ? [0.4, 1.8, 2.2] : [2.8, 0.42, 0.14], y = t.y ?? this.floor(t.x ?? 0, t.z ?? 0), put = (x, z, sx, sz, yaw, kind, angle = 0) => this.areas.put(x, y + 0.07, z, sx, sz, yaw, kind, c, 1, q, k, angle, t.uid ?? 0);
+      for (const m of t.marks ?? []) this.areas.put(m.x, this.floor(m.x, m.z) + 0.07, m.z, 2.1, 2.1, 0, 100, c, 1, q, k, 0, t.uid ?? 0);
       if (t.rail) { this.along(t.rail, (x, z, yaw, l, yy) => this.areas.put(x, yy + 0.07, z, l, 1.35, yaw, 101, c, 1, q, k, 0, t.uid ?? 0), y); continue; }
       if (t.a && t.b) { const dx = t.b.x - t.a.x, dz = t.b.z - t.a.z, l = Math.hypot(dx, dz); put((t.a.x + t.b.x) / 2, (t.a.z + t.b.z) / 2, l / 2, (t.width ?? 1.2) / 2, Math.atan2(-dz, dx), 101); } else if (t.angle && (t.reach ?? t.length ?? t.r)) { const l = t.reach ?? t.length ?? t.r; put(t.x, t.z, l, l, (t.yaw ?? 0) + (t.yawOffset ?? 0), 102, t.angle); }
       else if (t.w || t.d || t.half) put(t.x, t.z, (t.w ?? (t.half ?? 1.2) * 2) / 2, (t.d ?? 2.6) / 2, t.yaw ?? 0, 101); else if (t.side && !t.r) put(t.side * 7.6, t.z ?? 0, 7, 1.35, 0, 101); else put(t.x, t.z, t.r ?? 2, t.r ?? 2, 0, 100);

@@ -53,7 +53,9 @@ for(int giK=0;giK<16;giK++){uint id=giId(giIds,giK);if(id==0u)break;vec3 gd;floa
 `;
 const INDIRECT = /* glsl */`
 {vec3 nw=inverseTransformDirection(geometryNormal,viewMatrix),e=vec3(0.);giN=nw;float f=0.;if(uGiOn.x>0.)f=giProbe(vGiW,nw,e)*uGiOn.x;
-vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);float under=giUnder(vGiW,nw);s.a*=under;reflectedLight.directDiffuse*=mix(1.,s.a,.5);
+vec4 s=uGiOn.y>0.?giScreen(0.,vec4(0.,0.,0.,1.)):vec4(0.,0.,0.,1.);s=mix(vec4(0.,0.,0.,1.),s,uGiOn.y);float under=giUnder(vGiW,nw);
+// Occlusion : une surface dégagée reste intacte ; un angle, un pied de mur ou un dessous de corniche se creuse nettement (uGiKeep.z = contraste).
+s.a=pow(clamp(s.a*1.07,0.,1.),uGiKeep.z)*under;s.rgb*=mix(1.,s.a,.5);reflectedLight.directDiffuse*=mix(1.,s.a,.85);reflectedLight.directSpecular*=mix(1.,s.a,.6);
 // À l'ombre du soleil, le ciel proche du soleil manque aussi : l'ambiance baisse, d'autant plus que le soleil est fort.
 if(giDark>0.)s.a*=1.-.5*giDark/(giDark+dot(irradiance,vec3(.27))+1e-4);
 #if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )

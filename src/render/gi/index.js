@@ -52,7 +52,7 @@ vec3 giLight(vec3 w,vec3 n){vec3 e=vec3(0.);float k=0.;if(uGiOn.x>0.){k=giProbe(
       // Ciel changé d'un coup (nouvelle partie, atelier) : les sondes suivent tout de suite.
       const h = G.uSH.value[0], key = h.x + h.y + h.z + this.slow.r * 0.5; if (this.skyKey !== undefined && Math.abs(key - this.skyKey) > 0.25 + this.skyKey * 0.35) p.settle(2); this.skyKey = key;
     } else U.uGiOn.value.x = 0;
-    this.under(app); U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1, sun?.shadow?.intensity ?? 1);
+    this.under(app); U.uGiKeep.value.set(this.probes ? 0.3 : 1, this.probes ? 0.4 : 1, 1 + 0.4 * G.uLook.value.y, sun?.shadow?.intensity ?? 1);
     if (this.reflection) { V.set(focus.x, base + 2.4, focus.z); const skip = [app.carrier, app.precip?.root, ...(app.fx?.hidden ?? []), ...(app.fx?.hot ? [app.fx.hot.mesh] : [])]; this.reflection.update(scene, V, base, dt, { skip, voxels: this.probes?.voxels, every: c.level >= 2 ? 4 : 8, sync: !this.reflection.env && !!app.sky }); }
   },
   // Dessous de la plateforme et pieds de l'héroïne. Les mesures ne sont refaites que quand la carrosserie change.

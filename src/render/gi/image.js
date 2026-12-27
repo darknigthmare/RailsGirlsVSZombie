@@ -33,13 +33,14 @@ export function toneCurve(rgb) {
 const HALO = 'vec3 halo(sampler2D t,vec2 u){vec2 e=1./vec2(textureSize(t,0));return .25*(textureLod(t,u+e,0.).rgb+textureLod(t,u-e,0.).rgb+textureLod(t,u+vec2(e.x,-e.y),0.).rgb+textureLod(t,u+vec2(-e.x,e.y),0.).rgb);}';
 export const raysPass = n => pass({ tColor: null, uSun: new T.Vector2(0.5, 0.7), uGiFrame: 0 }, `uniform float uGiFrame;uniform sampler2D tColor;uniform vec2 uSun;
   float stagger(ivec2 q){int p=((q.x>>1)&1)+2*((q.y>>1)&1),c=(q.x&1)+2*(q.y&1);return fract((float(4*p+((c+p)&3))+.5)/16.+.618034*uGiFrame);}
-  void main(){vec2 d=(uSun-vUv)/${n}.*.86,p=vUv+d*stagger(ivec2(gl_FragCoord.xy));vec3 s=vec3(0.);float w=1.;for(int i=0;i<${n};i++){vec4 t=textureLod(tColor,p,0.);s+=min(t.rgb,vec3(3.))*clamp(1.-t.a,0.,1.)*w;w*=${Math.exp(-1.6 / n).toFixed(4)};p+=d;}o=vec4(s/${n}.*1.5,1.);}`);
+  // Seul le ciel proche de l'astre envoie des rayons : les silhouettes y découpent des traits nets, et le reste du ciel ne voile rien.
+  void main(){vec2 z=vec2(textureSize(tColor,0)),A=vec2(z.x/z.y,1.),S=clamp(uSun,-.05,1.05),d=(uSun-vUv)/${n}.*.86,p=vUv+d*stagger(ivec2(gl_FragCoord.xy));vec3 s=vec3(0.);float w=1.;for(int i=0;i<${n};i++){vec4 t=textureLod(tColor,p,0.);s+=min(t.rgb,vec3(3.))*clamp(1.-t.a,0.,1.)*w*(.14+2.1*exp(-dot((p-S)*A,(p-S)*A)*9.));w*=${Math.exp(-1.6 / n).toFixed(4)};p+=d;}o=vec4(s/${n}.*1.5,1.);}`);
 
 // Assemblage avant l'anticrénelage : image, brume éclairée (agrandie sans déborder des silhouettes), rayons du ciel.
 export const composePass = () => pass({ tColor: null, tBeam: null, tRays: null, tDepth: null, uClip: new T.Vector2(), uBeam: 0, uRays: 0 }, `${LIN}${HALO}uniform sampler2D tColor,tBeam,tRays,tDepth;uniform float uBeam,uRays;
   void main(){vec4 c=texelFetch(tColor,ivec2(gl_FragCoord.xy),0);if(any(isnan(c)))c=vec4(0.,0.,0.,1.);if(uBeam>0.){vec2 s=vec2(textureSize(tBeam,0)),q=vUv*s-.5,f=fract(q);ivec2 i=ivec2(floor(q)),m=ivec2(s)-1;float z=min(linZ(texelFetch(tDepth,ivec2(gl_FragCoord.xy),0).r),72.),w=0.;vec3 b=vec3(0.);
     for(int k=0;k<4;k++){ivec2 e=ivec2(k&1,k>>1);vec4 t=texelFetch(tBeam,clamp(i+e,ivec2(0),m),0);float g=(e.x==0?1.-f.x:f.x)*(e.y==0?1.-f.y:f.y)*exp(-abs(t.a-z)/(.06*z+.1))+1e-4;b+=t.rgb*g;w+=g;}c.rgb+=b/w*uBeam;}
-    if(uRays>0.)c.rgb+=halo(tRays,vUv)*uRays;o=vec4(min(c.rgb,vec3(64.)),c.a);}`);
+    if(uRays>0.)c.rgb+=halo(tRays,vUv)*uRays*mix(.35,1.,min(c.a,1.));o=vec4(min(c.rgb,vec3(64.)),c.a);}`);
 
 // Anticrénelage temporel et agrandissement : neuf points de l'image interne pesés selon leur vraie position, passé relu en Catmull-Rom et borné par le voisinage (YCoCg).
 // Deux bornes contre les franges : la relecture ne dépasse jamais les points qu'elle lit (sans quoi un bord rose laisse un liseré vert qui s'entretient d'image en image), et le passé ne sort pas des couleurs vraiment présentes.
@@ -93,6 +94,9 @@ export const gradePass = () => pass({
     float d0=0.,d1=0.,e0=0.,e1=0.,q=0.;bool f0=false,f1=false;
     for(int i=0;i<7;i++){q+=i<2?1.:i<5?1.5:4.;if(!f0){d0=q;e0=lum(at(p-al*q))-mid;f0=abs(e0)>=g;}if(!f1){d1=q;e1=lum(at(p+al*q))-mid;f1=abs(e1)>=g;}if(f0&&f1)break;}
     float near=min(d0,d1),en=d0<d1?e0:e1,k=((en<0.)!=(M-mid<0.))?.5-near/(d0+d1):0.;float sub=clamp(abs((2.*(N+S+E+O)+NE+NO+SE+SO)/12.-M)/range,0.,1.);sub=sub*sub*(3.-2.*sub);return vec3(max(k,sub*sub*.6),ac*side);}
+  // Pied de courbe : les noirs du capteur s'ouvrent un peu, sans gris. Et ACES garde la teinte des lampes : un néon rose ou une flamme ambre n'y virent pas au blanc.
+  vec3 toe(vec3 v){return v*(1.+1.1*exp(-lum(v)*30.));}
+  vec3 film(vec3 v){float m=max(v.r,max(v.g,v.b));return mix(aces(v),v/max(m,1e-4)*aces(vec3(m)),.45);}
   void main(){vec2 uv=vUv,c=uv-.5;
     for(int i=0;i<${HEATS};i++){vec4 h=uFxHeat[i];if(h.w>.001){vec2 d=(uv-h.xy)*vec2(uAspect,.72);float k=smoothstep(1.,.15,length(d)/max(h.z,1e-4))*h.w;uv+=(vec2(n2(uv*vec2(38.,24.)+vec2(0.,-uTime*3.4)),n2(uv*vec2(30.,20.)+vec2(7.,-uTime*2.9)))-.5)*.011*k;}}
     if(uLens>.01)uv+=(drops(uv,9.,.05)+drops(uv+3.7,17.,.02))*uLens;
@@ -109,7 +113,7 @@ export const gradePass = () => pass({
     // Blessure : les couleurs se décalent vers les bords. Jamais en temps normal, où cela ne ferait que franger les silhouettes.
     if(uHurt>.02){vec2 o=c*uHurt*.005;v=vec3(open(at(uv-o)).r,v.g,open(at(uv+o)).b);}
     if(uRays>0.)v+=halo(tRays,uv)*uRays;if(uBloom>0.)v+=textureLod(tBloom,uv,0.).rgb*uBloom;
-    v*=uExposure*(uAuto>.5?texelFetch(tExposure,ivec2(0),0).r:1.);v=max(v,0.);v=uTone>.5?aces(v*1.25):agx(v*1.6);float l=lum(v);v=max(mix(vec3(l),v,uSat),0.);v=mix(v,v*uShadowTint,smoothstep(.45,.0,l)*.6);v=mix(v,v*uLightTint,smoothstep(.4,1.,l)*.6);
+    v*=uExposure*(uAuto>.5?texelFetch(tExposure,ivec2(0),0).r:1.);v=max(v,0.);v=toe(v);v=uTone>.5?film(v*1.25):agx(v*1.6);float l=lum(v);v=max(mix(vec3(l),v,uSat),0.);v=mix(v,v*uShadowTint,smoothstep(.45,.0,l)*.6);v=mix(v,v*uLightTint,smoothstep(.4,1.,l)*.6);
     float vg=1.-smoothstep(.34,1.,length(c*vec2(1.,.86))*1.25)*.5*uVignette;v*=vg;v=mix(v,vec3(.66,.76,.88)*(.45+.4*l+.25*fbm2(uv*40.)),ice*.8);v=mix(v,vec3(.42,.02,.03),uHurt*smoothstep(.22,.75,length(c)));
     v=max(mix(vec3(lum(v)),v,uFxTint.w)*uFxTint.rgb,0.);v=mix(v,vec3(1.,.95,.98),uWhite);
     v=mix(v*12.92,1.055*pow(max(v,1e-5),vec3(1./2.4))-.055,step(.0031308,v));v+=(h21(gl_FragCoord.xy+fract(uTime)*917.)-.5)*(.004+.014*uGrain*(1.-l));o=vec4(v,1.);}`);

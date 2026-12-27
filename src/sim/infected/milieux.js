@@ -5,7 +5,7 @@ import { notice, prop } from '../modes/tools.js';
 // Une seule galerie par jour. La refermer écrase celui qui s'y trouve encore. Les pierres qui la bouchent encaissent un tir ; une explosion compte triple.
 function dig(s, f) {
   const at = { x: f.x, y: 0, z: f.z, r: f.r, h: f.h }; advance(s, at, 0.4);
-  s.gallery = { day: s.day, prop: prop(s, { id: 'galerie', kind: 'galerie', label: 'Galerie', x: at.x, y: 0.5, z: at.z, r: 1, hp: 420, blast: 3, daily: true, on() {
+  s.gallery = { day: s.day, prop: prop(s, { id: 'galerie', kind: 'galerie', label: 'Galerie', x: at.x, y: 0.5, z: at.z, r: 1, hp: 420, blast: 3, big: 1.5, daily: true, on() {
     for (const o of s.foes.filter(o => o.dug === s.gallery.prop)) s.damage(o, 'torso', 1, { x: o.x, y: 0.4, z: o.z }, { x: 0, y: -1, z: 0 }, 5, { damage: 900, source: 'map' });
     notice(s, 'Galerie bouchée', 'Les suivants viendront du fond', { x: at.x, z: at.z }); } }) }; notice(s, 'Une galerie s’ouvre', 'Une explosion la referme', { x: at.x, z: at.z });
 }
