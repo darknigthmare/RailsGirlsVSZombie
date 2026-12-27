@@ -5,10 +5,10 @@
 //   look : force du relief, de l'occlusion cuite, du liseré Fresnel et de la diffusion sous la surface ; caustics : reflet de l'eau sur les murs ; blobs : ombre de contact sous les infectés (un seul appel).
 //   scale : rendu interne quand la mise à l'échelle temporelle est active. env : sonde de reflets de la rue.
 export const LEVELS = [
-  { name: 'Basse', msaa: 2, taa: false, scale: 1, cascades: 1, locals: 0, map: 1024, pcf: 5, block: 0, probes: null, rays: 0, slices: 0, voxel: 0, ssgi: null, ssr: 0, contact: 0, volume: null, march: 0, godrays: 12, bloom: 4, motionBlur: 0, exposure: false, env: 0, look: [1.6, 2.4, 2.2, 2.6], caustics: 1.8, blobs: 0.75 },
-  { name: 'Moyenne', msaa: 0, taa: true, scale: 0.77, cascades: 3, locals: 1, map: 1024, pcf: 8, block: 5, probes: [20, 6, 20], rays: 32, slices: 2, voxel: 0.75, ssgi: [1, 5], ssr: 0, contact: 6, volume: [96, 54, 32], march: 20, godrays: 14, bloom: 5, motionBlur: 0, exposure: true, env: 1, look: [1.6, 2.4, 2.3, 2.6], caustics: 2.2, blobs: 0.6 },
-  { name: 'Haute', msaa: 0, taa: true, scale: 0.85, cascades: 3, locals: 3, map: 2048, pcf: 12, block: 8, probes: [24, 7, 24], rays: 48, slices: 3, voxel: 0.6, ssgi: [2, 6], ssr: 28, contact: 9, volume: [128, 72, 48], march: 28, godrays: 18, bloom: 6, motionBlur: 6, exposure: true, env: 1, look: [1.5, 2, 2.2, 2.6], caustics: 2.2, blobs: 0.45 },
-  { name: 'Cinéma', msaa: 0, taa: true, scale: 1, cascades: 4, locals: 3, map: 2048, pcf: 18, block: 12, probes: [28, 8, 28], rays: 64, slices: 4, voxel: 0.6, ssgi: [3, 8], ssr: 44, contact: 14, volume: [160, 90, 64], march: 40, godrays: 28, bloom: 6, motionBlur: 10, exposure: true, env: 1, look: [1.5, 2, 2.2, 2.6], caustics: 2.2, blobs: 0.45 }
+  { name: 'Basse', msaa: 2, taa: false, scale: 1, cascades: 1, locals: 0, map: 1024, pcf: 5, block: 0, probes: null, rays: 0, slices: 0, voxel: 0, ssgi: null, ssr: 0, contact: 0, volume: null, march: 0, godrays: 12, bloom: 4, motionBlur: 0, exposure: false, env: 0, look: [2.2, 3.2, 2.3, 2.6], caustics: 1.8, blobs: 0.75 },
+  { name: 'Moyenne', msaa: 0, taa: true, scale: 0.77, cascades: 3, locals: 1, map: 1024, pcf: 8, block: 5, probes: [20, 6, 20], rays: 32, slices: 2, voxel: 0.75, ssgi: [1, 5], ssr: 0, contact: 6, volume: [96, 54, 32], march: 20, godrays: 14, bloom: 5, motionBlur: 0, exposure: true, env: 1, look: [2.2, 3.2, 2.4, 2.6], caustics: 2.2, blobs: 0.6 },
+  { name: 'Haute', msaa: 0, taa: true, scale: 0.85, cascades: 3, locals: 3, map: 2048, pcf: 12, block: 8, probes: [24, 7, 24], rays: 48, slices: 3, voxel: 0.6, ssgi: [2, 6], ssr: 28, contact: 9, volume: [128, 72, 48], march: 28, godrays: 18, bloom: 6, motionBlur: 6, exposure: true, env: 1, look: [2.1, 2.7, 2.3, 2.6], caustics: 2.2, blobs: 0.45 },
+  { name: 'Cinéma', msaa: 0, taa: true, scale: 1, cascades: 4, locals: 3, map: 2048, pcf: 18, block: 12, probes: [28, 8, 28], rays: 64, slices: 4, voxel: 0.6, ssgi: [3, 8], ssr: 44, contact: 14, volume: [160, 90, 64], march: 40, godrays: 28, bloom: 6, motionBlur: 10, exposure: true, env: 1, look: [2.1, 2.7, 2.3, 2.6], caustics: 2.2, blobs: 0.45 }
 ];
 
 // options.graphics : chaque clé absente suit le niveau ; false éteint l'élément ; un nombre règle la force (grain, vignette, sharpen, bloomPower) ou l'échelle (scale).
@@ -25,7 +25,7 @@ export function resolve(level, graphics) {
     cascades: g.shadows ? shade.cascades : 0, map: shade.map, pcf: shade.pcf, block: shade.block, locals: g.shadows && g.localShadows ? shade.locals : 0, contact: mrt && g.contact && g.shadows ? shade.contact : 0,
     ssgi: mrt && g.ssgi ? light.ssgi : null, ssr: mrt && g.ssr ? shine.ssr : 0, env: g.reflections ? shine.env : 0, volume: mrt && g.volumes ? fog.volume : null, march: fog.march,
     godrays: g.rays && (!menu || tier('volumes') > 0 || !n) ? l.godrays : 0, bloom: g.bloom ? l.bloom : 0, motionBlur: g.motionBlur ? l.motionBlur : 0, exposure: g.exposure && l.exposure, dof: !!g.dof, grain: num(g.grain), vignette: num(g.vignette), sharpen: num(g.sharpen), bloomPower: num(g.bloomPower),
-    look: l.look.map((v, i) => v * num([g.relief, g.ao, g.rim, g.skin][i])), caustics: l.caustics * num(g.caustics), blobs: l.blobs * num(g.blobs), glow: [num(g.glow), num(g.wash)], tone: g.tone === 'aces' ? 'aces' : 'agx'
+    look: l.look.map((v, i) => v * num([g.relief, g.ao, g.rim, g.skin][i])), caustics: l.caustics * num(g.caustics), blobs: l.blobs * num(g.blobs), glow: [1.7 * num(g.glow), num(g.wash)], tone: g.tone === 'aces' ? 'aces' : 'agx'
   };
 }
 

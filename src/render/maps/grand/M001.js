@@ -14,9 +14,13 @@ const GROUND = plain(SHEETS.M001, { a: 0x35363a, b: 0x4a4a4b, road: 0x2a2b2f, ha
 
 export default class extends GrandDecor {
   constructor(ctx, id = 'M001') { super(ctx, id, { seed: 911, ground: { surface: GROUND, color: 0xffffff, key: 'grandAvenue', crack: 0.6 }, sky: { cityColor: [0.42, 0.13, 0.22], eaves: [] } }); }
+  // Mur d'un seul tenant : les deux moitiés sont presque toujours à l'image ensemble, les séparer doublait les appels.
+  zoneOf(x, z) { const name = super.zoneOf(x, z); return name.startsWith('mur') ? 'mur' : name; }
   skin() {
     const { M } = this; this.brick = tiled(0x6b3b2c, 0.5, 0.2, { offset: 0.5, seam: 0.018, line: 0x2a221d, vary: 0.3, lost: 0.04, roughness: 0.93 }); this.stone = tiled(0x7b756a, 1.8, 0.9, { offset: 0.5, seam: 0.035, line: 0x2b2824, vary: 0.16, lost: 0.03, roughness: 0.92, bands: [[0, 1.3, 0x3c382f]] });
     this.mats = { face: this.stone, trim: tiled(0x8b8577, 2.4, 0.6, { seam: 0.03, line: 0x35322c, vary: 0.12, roughness: 0.9 }), deck: tiled(0x55524c, 1.6, 1.6, { seam: 0.03, line: 0x201e1b, vary: 0.12, roughness: 0.93 }), tower: this.brick }; this.back = 6; this.lamp = glow(0xffb469, 7);
+    // Couleurs unies fondues zone par zone : une matière au lieu de six, dans l'image, le reflet et chaque ombre.
+    this.plain = new Set([M.dark, M.rubber, M.red, M.blue, M.cream, M.olive, M.yellow, M.burnt, M.plastic, M.cloth, M.lampOff].filter(Boolean)); this.shade = [this.brick, M.cloth, M.dark, M.rust];
   }
   wall() {
     const { M, k, s, m, H } = this; arches(this, { stone: this.mats.trim, fillM: this.brick }); bands(this, this.mats.trim, [H - 1.6]); posts(this, this.lamp, { color: 0xffb469 }); stores(this); rail(this, 5.4); beacons(this, { h: 7, color: 0xffd9a0 });
@@ -29,7 +33,7 @@ export default class extends GrandDecor {
     for (const [x, d, ry] of [[3, 30, 0.6], [-41, 52, 2.2], [46, 44, 1.2], [-2, 96, 2.7]]) cruiser(placed(k, ...this.at(x, F + d), ry), M, M.dark, M.cream, [M.tail, M.lampOff]);
     // Rame tombée du viaduc : trois voitures cassées en travers de l'avenue.
     for (const [x, d, ry, rx] of [[-17, 44, 0.5, 0], [-3.5, 50, 0.1, 0.35], [13, 58, -0.7, 1.4]]) { const q = placed(k, ...this.at(x, F + d, rx > 1 ? 1.5 : 1.7), ry); q.box(M.steel, 14, 2.9, 2.8, 0, 0, 0, rx, 0, 0, 0.14); q.box(M.red, 14.05, 0.35, 2.86, 0, -0.5, 0, rx, 0, 0, 0.02); q.box(M.glass, 12.4, 0.9, 2.88, 0, 0.45, 0, rx, 0, 0, 0.02); }
-    const lots = []; for (const x of [-60, -22, 22, 60]) for (const d of [26, 58, 92, 128]) lots.push([x + (x > 0 ? -4 : 4), d]); poles(this, lots, 9, this.lamp);
+    const lots = []; for (const x of [-60, -22, 22, 60]) for (const d of [26, 58, 92, 128]) lots.push([x + (x > 0 ? -4 : 4), d]); poles(this, lots, 9, this.lamp, false);
     // Îlots : façades éventrées de part et d'autre des trois rues, au fond du terrain.
     const shop = facade(0x5a3a2c, { share: 0.1, power: 1.6 }), grey = facade(0x4c4f56, { lit: 0xbfd8ff, share: 0.07 }); this.grey = grey; for (const [x, d, w, h, t, a] of [[-88, 30, 22, 26, 40, 0], [-90, 84, 26, 38, 44, 1], [88, 32, 22, 30, 44, 1], [92, 90, 28, 44, 44, 0], [-22, 156, 22, 34, 26, 0], [22, 156, 22, 42, 26, 1]]) { k.box(a ? grey : shop, w, h, t, x, h / 2, -(F + d)); k.box(M.concrete, w + 0.8, 0.7, t + 0.8, x, h + 0.2, -(F + d)); k.box(M.dark, w + 0.4, 4, t + 0.4, x, 2, -(F + d)); }
     for (const [x, d, r, n] of [[22, 134, 9, 90], [-24, 130, 8, 80], [-64, 40, 5, 50], [64, 66, 6, 60]]) heap(k, R, [M.concrete, this.brick, M.dark, M.rust], x, -(F + d), r, n, 2.6);

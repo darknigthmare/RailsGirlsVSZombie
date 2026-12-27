@@ -11,6 +11,7 @@ import { Contact, blob, BLOBS } from '../src/render/contact.js';
 import { SKIN_LIGHT, skinLight } from '../src/render/skinlight.js';
 import { graphicsOf, defaults, restore, GRAPHICS } from '../src/ui/settings.js';
 import { SHADOWS } from '../src/render/gi/glsl.js';
+import { dueTiles, fitTiles } from '../src/render/lights/shadows.js';
 import { Water } from '../src/render/water.js';
 
 const compile = m => { const lib = m.isMeshBasicMaterial ? T.ShaderLib.basic : T.ShaderLib.standard, s = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }; m.onBeforeCompile(s, null); return s; };
@@ -48,3 +49,9 @@ test('caustiques : la fonction est définie une fois et une seule, mur ordinaire
   state.mrt = false; const wet = Water.prototype.wet.call({ wallUniforms: {}, tall: 0.1 }, { crack: 1 }), count = f => f.split('float caustic(').length - 1; assert.equal(count(compile(pbr({}, wet)).fragmentShader), 1); assert.equal(count(compile(pbr({})).fragmentShader), 1);
 });
 test('les sols des cartes insèrent leurs déclarations devant « float gDetail, » : ce repère reste unique', () => { state.mrt = false; for (const o of [{}, { crack: 1, meso: false }]) assert.equal(compile(pbr({}, o)).fragmentShader.split('float gDetail,').length - 1, 1); });
+test('calendrier des ombres : la pointe reste sous le budget, rien n’attend indéfiniment', () => {
+  const cost = [230e3, 240e3, 200e3, 180e3].map(triangles => ({ calls: 10, triangles })), done = [0, 0, 0, 0]; let late = [], worst = [0, 0, 0, 0], peak = 0;
+  for (let f = 0; f < 400; f++) { const mirror = f % 2 ? 0 : 140e3, all = [...new Set([...dueTiles(3, 1, f), ...late])], due = fitTiles(all, { cost, age: done.map(d => f - d), room: { calls: 200, triangles: 1.2e6 - 420e3 - mirror } }); late = all.filter(i => !due.includes(i)); for (const i of due) done[i] = f; done.forEach((d, i) => { worst[i] = Math.max(worst[i], f - d); }); peak = Math.max(peak, 420e3 + mirror + due.reduce((s, i) => s + cost[i].triangles, 0)); }
+  assert.ok(peak <= 1.2e6, String(peak)); assert.equal(worst[0], 0); assert.ok(Math.max(...worst) <= 13, worst.join());
+  assert.deepEqual(fitTiles([0, 1, 2], { cost, room: { calls: 0, triangles: 0 }, must: [false, false, true] }), [0, 2], 'une tuile périmée passe toujours'); assert.deepEqual(fitTiles([0, 1, 2], { cost, age: [0, 20, 30], room: { calls: 0, triangles: 0 } }), [0, 2], 'la plus en retard finit par passer, une par image');
+});
