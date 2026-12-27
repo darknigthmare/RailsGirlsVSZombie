@@ -49,7 +49,7 @@ const KINDS = {
     end: s => s.win()
   },
   hold: {
-    setup(s, r, m) { m.need = r.keep; s.gens = Array.from({ length: Math.min(r.gens, s.map.slots.length) }, (_, i) => s.makeGen('GEN01', i)); if (r.genHp) for (const g of s.gens) g.hp = g.max = g.max * r.genHp; },
+    setup(s, r, m) { m.need = r.keep; s.gens = Array.from({ length: Math.min(r.gens, s.map.slots.length) }, (_, i) => s.makeGen('GEN01', i)); if (r.genHp && !(r.late && s.config.gaps === false)) for (const g of s.gens) g.hp = g.max = g.max * r.genHp; },
     step(s, r, m) { const up = s.gens.filter(g => g.hp > 0).length; if (up !== m.progress) { m.progress = up; say(s, `${up} générateur${up > 1 ? 's' : ''} debout, ${r.keep} à garder`); } if (up < r.keep) fail(s); },
     end: s => s.win()
   },
