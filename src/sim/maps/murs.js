@@ -1,0 +1,66 @@
+// Murs pleins (D245) : ce qui est dessiné comme un mur assez haut pour cacher un infecté debout, tête comprise (1,6 m), arrête aussi les tirs.
+// Une voiture, un muret, un grillage ou un hérisson d'acier laissent voir la tête : les balles passent. Le contrôle : node tools/qa/murs.mjs
+//   on    : forme des obstacles déjà contournés par les infectés, dans l'ordre de la carte. tall = [rayon, hauteur], box = [largeur, profondeur, hauteur, angle].
+//   walls : boîtes qui n'arrêtent que les tirs { x, z, w, d, h, yaw, y?, when? }. Les fichiers de cartes gardent seuls ce qui détourne les infectés.
+import { polar } from './toolsB.js';
+import { BUS } from './M001.js';
+import { STAIRS, FLOOR2 } from './M003.js';
+import { TRUCKS } from './M006.js';
+import { VALVES } from './M009.js';
+import { DOORS, WALL } from './M012.js';
+import { HOMES } from './M015.js';
+import { TOMBS } from './M017.js';
+import { DEVICE } from './M020.js';
+
+const RAD = Math.PI / 180, box = (x, z, w, d, h, yaw = 0, more = {}) => ({ x, z, w, d, h, yaw, ...more });
+// Boîte donnée dans le repère d'un objet posé en (X, Z) et tourné de yaw ; u à droite, v vers l'arrière.
+const off = (X, Z, yaw, u, v, w, d, h, turn = 0, more) => box(X + u * Math.cos(yaw) + v * Math.sin(yaw), Z - u * Math.sin(yaw) + v * Math.cos(yaw), w, d, h, yaw + turn, more);
+const both = make => [-1, 1].flatMap(make), rock = (r, h) => ({ tall: [r, h] }), solid = (w, d, h, yaw = 0) => ({ box: { w, d, h, yaw } });
+// Fourgons de police, puis immeubles : mêmes mesures que render/maps/M004.js.
+const vans = [[-9, -17, 0.5], [10.5, -26, -0.7], [-29, 14, 2.7], [30, 0, 0.35]];
+const streets = () => both(e => {
+  const out = []; let z = -11.5; for (const [d, w] of [[13, 15], [11, 16], [12, 13]]) { out.push(box(e * (12.6 + w / 2), z - d / 2, w, d, 15)); z -= d + 0.3; }
+  let x = 25.5; for (const [w, d] of [[15, 13], [16, 14], [18, 14]]) { out.push(box(e * (x + w / 2 + 3), -5.6 - d / 2, w, d, 15)); x += w + 0.4; }
+  x = 22; for (const w of [14, 16, 18]) { out.push(box(e * (x + w / 2), 26, w, 13, 14)); x += w + 0.4; } return out;
+});
+
+// Côtes de la baleine, à hauteur de tête : même courbe que le dessin (render/maps/M019.js).
+const ribs = () => Array.from({ length: 7 }, (_, i) => i).flatMap(i => both(s => { if (s > 0 && i === 4) return []; const k = Math.abs(i - 2.4), w = 9.8 - k * 0.75, h = 9.5 - k * 0.9, q = Math.acos((0.36 * h - 1.1) / (0.62 * h)); return [box(1.5 * Math.sin(i * 0.4) + s * Math.sin(q) * w, -28.5 - i * 2.5 + (q - 0.28) / 2.05 * 0.72, 0.8, 1.1, 2.6)]; }));
+
+// Ce que le mur cache est rendu en temps (D246) : le lieu blesse qui s'abrite derrière, d'une part de sa vie par seconde. Ni les boss ni ce qui vole.
+const hurts = (id, C, near) => [{ id, on: { step(s, { dt }) {
+  if ((s.site[id] = (s.site[id] ?? 0) + dt) < 0.5) return; s.site[id] = 0;
+  for (const f of [...s.foes]) if (!f.boss && !f.y && f.hp > 0 && !f.untouchable && f.hp > f.max * (C.spare ?? 0) && near(s, f)) s.damage(f, 'torso', 1, { x: f.x, y: 0.5, z: f.z }, { x: 0, y: 1, z: 0 }, 0, { damage: Math.min(f.max * C.share * 0.5, f.hp - f.max * (C.spare ?? 0)), source: 'decor', area: true });
+} } }];
+// M020 : les barbelés au pied des murs en T. M012 : la purge d'un sas fermé, côté couloir ; elle affaiblit la horde sans l'achever (spare).
+export const WIRE = { r: 4.2, share: 0.3 }, PURGE = { r: 3.4, share: 0.4, spare: 0.2 };
+const wire = hurts('barbeles', WIRE, (s, f) => s.map.obstacles.some(o => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < WIRE.r ** 2));
+const purge = hurts('purge', PURGE, (s, f) => f.z < WALL && DOORS.some((d, i) => s.site.doors[i].closed > 0 && Math.hypot(f.x - d.x, f.z - WALL) < PURGE.r));
+
+export const SHAPES = {
+  M001: { walls: [off(BUS.x, BUS.z, BUS.yaw, 0.7, 0, 8.4, 2.4, 3)] },
+  M002: { walls: both(e => [box(e * 11.5, -32.1, 13, 0.6, 9)]) },
+  M003: { walls: [...STAIRS.flatMap(({ a }) => [0.35, 0.6, 0.85].map((k, i) => { const p = polar(a, 23 - 7.6 + 7.6 * k + 0.2); return box(p.x, p.z, 1.8, 1.9, FLOOR2 * k + 0.5, -a * RAD); })), ...[27, 99, 171, 243, 315].map(a => { const p = polar(a, 18.4); return box(p.x, p.z, 0.9, 0.3, 2.3, 0.3 - a * RAD); })] },
+  M004: { walls: [...vans.map(([x, z, yaw]) => off(x, z, yaw, 0.6, 0, 4.3, 2.2, 2.3)), ...streets()] },
+  M005: { on: { 0: solid(2.2, 2.2, 2.6, 0.3), 1: solid(2.2, 2.2, 2.6, -0.3) }, walls: [box(-24, -35.5, 9.4, 2.7, 2.5, 0.35), off(25, -36, 2.6, 0.6, 0, 4.3, 2.2, 2.3)] },
+  M006: { walls: [...TRUCKS.map(t => off(t.x, t.z, t.yaw, -0.12, 0, 6.5, 2.05, 2.75)), ...[[-33, -28, 0.4], [-33.2, -30.4, 0.5], [-30.6, -31, 0.1], [20, -35, -0.3], [22.8, -35.8, 0.1], [-12, -40, 0.6], [16.6, -36.6, 0.2]].map(([x, z, yaw]) => box(x, z, 2.4, 1.5, 1.8, yaw))] },
+  M007: { on: { 0: solid(1.9, 1.3, 2.05, 0.05), 1: solid(1.9, 1.3, 1.65) } },
+  M009: { walls: VALVES.map(([x, z]) => box(x, z - 0.75, 1.05, 1, 2.7)) },
+  M010: { walls: [off(13.4, -27.2, 2.5, -0.1, 0, 7.6, 2.4, 3.1), off(13.4, -27.2, 2.5, 5.4, 0, 1.9, 2.3, 2.7), box(-12.2, -23.6, 3.5, 1.8, 1.85, 0.5)] },
+  M011: { walls: [...[0, 1, 2, 3, 4, 5].flatMap(n => [-9, 9].map(e => { const p = polar(n * 60 + 30 + e, 36.6); return box(p.x, p.z, 1.8, 1.8, 4.1, (-(n * 60 + 30 + e) * RAD)); }))] },
+  M012: { effects: purge, walls: [...both(e => [box(e * 5, WALL, 3.2, 1.2, 5.6), box(e * 16.95, WALL, 7.1, 1.2, 5.6)]), ...DOORS.flatMap(d => both(e => [box(d.x + e * 3.05, WALL, 0.7, 1.7, 5.2)])), ...DOORS.map((d, i) => box(d.x, WALL, 5.6, 0.4, 5, 0, { when: s => s.site?.doors?.[i]?.closed > 0 }))] },
+  M013: { on: { 0: rock(1.5, 2.2), 1: rock(1.5, 2.2) } },
+  M014: { on: Object.fromEntries([0.25, 1.5, -0.3].map((yaw, i) => [i, solid(6.06, 2.44, 2.5, yaw)])) },
+  M015: { walls: [...HOMES.map(([x, z], i) => box(Math.sign(x) * [14.6, 14.2, 14.4, 14.4][i], z, 5.6, [6.4, 6.4, 6.2, 7][i], 5)), box(-14.4, -39.5, 6, 7, 5.6, -0.25), box(14.4, -39.5, 6, 7, 5.6, 0.25), box(-2.6, -25.9, 0.9, 0.9, 1.8)] },
+  M016: { on: { 0: rock(0.5, 6), 1: rock(0.6, 6), 3: rock(0.6, 6) } },
+  M017: { on: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [i + 4, rock(0.38, 2.2)])), walls: TOMBS.map((t, i) => { const k = [1.12, 0.92, 1, 1][i]; return off(t.x, t.z, -t.a * RAD, 0, -0.28 * k, 5.5 * k, 4.45 * k, 5.4 * k); }) },
+  M018: { on: { 0: rock(0.6, 2), 1: rock(1, 2.7) }, walls: [off(-19, -35, 0.6, 0.4, 0, 11.6, 3, 2.6)] },
+  M019: { on: { 0: rock(1.1, 2), 1: rock(1.2, 2.2) }, walls: [box(15.5, -30, 2.9, 4.4, 2.2, -0.7), ...ribs()] },
+  M020: { effects: wire, on: Object.fromEntries([22, 68, 112, 158, -158, -112, -68, -22].map((a, i) => [i, solid(3, 0.8, 2.3, -a * RAD)])), walls: both(e => [box(e * 2.9, -DEVICE, 2.8, 2.5, 3, 0.12, { when: s => s.props.some(p => p.id === 'sector0') })]).concat(box(31, -12, 2.7, 9, 3.5, -90 * RAD), box(21.7, -10.5, 2.7, 9, 3.5, 0.32 - 90 * RAD), box(13, -30.5, 7.2, 2.2, 2.9, 2.5), off(-15, -32.8, 0.35, 2, 0, 3.2, 2.2, 2.8), box(4, 37, 7.2, 2.2, 2.9, 0.2 - Math.PI), box(-8, 34, 4.6, 4.6, 3.4), box(-17.5, 32, 4.6, 4.6, 3.4), off(-36, -2.5, Math.PI / 2, 0, -0.4, 5.4, 4.4, 5)) },
+};
+const made = new Map();
+// La carte et ses murs pleins. Une partie enregistrée avant D245 garde la carte d'avant (config.walls = false).
+export function walled(map) {
+  const s = SHAPES[map.id]; if (!s) return map;
+  if (!made.has(map)) made.set(map, { ...map, walls: s.walls ?? [], ...(s.effects && { effects: [...(map.effects ?? []), ...s.effects] }), obstacles: (map.obstacles ?? []).map((o, i) => (s.on?.[i] ? { ...o, ...s.on[i] } : o)) }); return made.get(map);
+}

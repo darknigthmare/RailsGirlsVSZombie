@@ -281,9 +281,12 @@ export default class Lazarus extends Place {
         p.add(face); const b = beacon(this, 0xffb020, 0.1); b.position.set(0, 2.55, -0.15); p.add(b); p.position.set(d.x + 3.7, 0, WALL + 1.35); this.add(p); return {
         pair, lampM, handle, face, b, k: 0, seen: null };
     });
+    // Purge d'un sas fermé : la vapeur brûlante qui blesse derrière (PURGE, murs.js) fuit au seuil et par-dessus les vantaux.
+    this.purges = DOORS.map(d => this.add(plumes(Array.from({ length: 6 }, (_, n) => ({ x: d.x - 2.1 + (n % 3) * 2.1, y: n < 3 ? 0.1 : 4.9, z: WALL + (n < 3 ? 1.1 : -0.6), r: 0.5, h: n < 3 ? 1.5 : 2.6, n: 5, lit: 0xf2e6da, dark: 0x8a8078, power: 0.5,
+      speed: 0.6, grow: 2.4 })), { opacity: 0 })));
     this.ticks.push((t, calm, dt, game, site) => this.leaves.forEach((o, i) => {
       const d = site?.doors?.[i] ?? { closed: 0, cool: 0 }, want = d.closed > 0 ? 1 : 0; o.k += Math.sign(want - o.k) * Math.min(Math.abs(want - o.k), dt * (want ? 4 : 1.4));
-        const e = o.k * o.k * (3 - 2 * o.k); o.pair.forEach((g, n) => { const side = n ? 1 : -1; g.position.x = DOORS[i].x + side * 2.62 * (1 - e); });
+        const e = o.k * o.k * (3 - 2 * o.k); this.purges[i].visible = o.k > 0.02; this.purges[i].material.uniforms.uO.value = o.k * 0.5; o.pair.forEach((g, n) => { const side = n ? 1 : -1; g.position.x = DOORS[i].x + side * 2.62 * (1 - e); });
         const blink = want && d.closed < 2 ? 0.4 + 0.6 * Math.sign(Math.sin(t * 14)) : 1; o.lampM.color.setRGB(want ? 4.5 * blink : 0.25, want ? 0.25 : 2.6, want ? 0.15 : 1.6);
       const ready = this.alive(game, 'airlock' + i), n = want ? Math.ceil(d.closed) : ready ? 'TIRER' : Math.ceil(d.cool) + ' s'; o.b.visible = ready && !want;
         o.handle.rotation.x += ((ready && !want ? -0.5 : 0.9) - o.handle.rotation.x) * Math.min(1, dt * 9); if (o.seen !== n) { o.seen = n; o.face.redraw((x, w, h) => { x.fillStyle = '#04121b';

@@ -9472,7 +9472,7 @@
    "gens": 8,
    "light": "Tout, puis blanc",
    "effect": "Rappelle chaque carte",
-   "interaction": "Les quatre secteurs",
+   "interaction": "Les quatre secteurs ; murs en T entourés de barbelés qui blessent",
    "weather": [
     "MET01",
     "MET02",

@@ -34,7 +34,7 @@ function sector(r0, r1, h, a0 = 0, a1 = 360, seg = 72) { const s = new T.Shape()
 const tube = (r, y, a0 = 0, a1 = 360, t = 0.05, seg = 120, side = 6) => { const g = new T.TorusGeometry(r, t, side, Math.max(6, Math.round(seg * (a1 - a0) / 360)), rad(a1 - a0)); return g.rotateX(Math.PI / 2).rotateY(Math.PI / 2 - rad(a1)).translate(0, y, 0); };
 
 function mannequin(k, m, pose) {
-  k.add(new T.SphereGeometry(0.1, 12, 10), m, 0, 1.7, 0, 0, 0, 0, 0.85, 1.15, 0.95); k.rod(m, 0.04, 0.12, 0, 1.56, 0); k.add(new T.CapsuleGeometry(0.15, 0.32, 4, 12), m, 0, 1.28, 0, 0, 0, 0, 1.1, 1, 0.7); k.add(new T.CapsuleGeometry(0.15, 0.1, 4, 12), m, 0, 0.96, 0, 0, 0, 0, 1.05, 1, 0.75);
+  k.add(new T.SphereGeometry(0.1, 10, 7), m, 0, 1.7, 0, 0, 0, 0, 0.85, 1.15, 0.95); k.rod(m, 0.04, 0.12, 0, 1.56, 0); k.add(new T.CapsuleGeometry(0.15, 0.32, 2, 9), m, 0, 1.28, 0, 0, 0, 0, 1.1, 1, 0.7); k.add(new T.CapsuleGeometry(0.15, 0.1, 2, 9), m, 0, 0.96, 0, 0, 0, 0, 1.05, 1, 0.75);
   for (const s of [-1, 1]) { k.rod(m, 0.075, 0.86, s * 0.09, 0.48, s * pose * 0.06, s * pose * 0.12, 0, 0, 0.045, 8); k.rod(m, 0.042, 0.34, s * 0.23, 1.3, 0, 0, 0, s * 0.3, 0.036, 8); k.rod(m, 0.036, 0.32, s * (0.3 + pose * 0.03), 1.05, 0.1 * pose, -0.6 * pose, 0, 0, 0.028, 8); } k.rod(m, 0.2, 0.03, 0, 0.02, 0, 0, 0, 0, 0.2, 16);
 }
 function planter(k, stone, leaf, dead) { k.add(new T.CylinderGeometry(1.3, 1.1, 0.7, 24, 1), stone, 0, 0.35, 0); k.add(new T.TorusGeometry(1.3, 0.09, 8, 28), stone, 0, 0.7, 0, Math.PI / 2); k.rod(leaf[1], 0.1, 2.6, 0, 1.9, 0, 0.06, 0, 0.05, 0.07, 8); for (const h of [0.75, 1.35, 1.95, 2.5]) k.add(new T.TorusGeometry(0.1, 0.022, 4, 9), leaf[1], 0.02, h + 0.3, 0, Math.PI / 2);
