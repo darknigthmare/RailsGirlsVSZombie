@@ -34,6 +34,13 @@ export class GrandDecor extends Decor {
     if (places.length > 3 || places.some(p => p[5] || p[6]) || o?.cast === false) { const M = this.M; this.small = this.fades ??= new Set([M.steel, M.dark, M.rust, M.red, M.blue, M.yellow, M.cream, M.olive, M.burnt, M.plastic, M.rubber, M.lampOff, M.wood].filter(Boolean)); const out = super.many(plain, places, o); this.small = null; return out; }
     const k = new Kit(); plain(k); for (const [x, y, z, ry = 0, s = 1] of places) for (const [m, list] of k.sets) for (const g of list) this.k.add(g.clone(), m, x, y, z, 0, ry, 0, s, s, s); return [];
   }
+  // Tout un groupe d'objets différents, dessiné une fois à sa place définitive : les petites matières se fondent, il reste un à trois appels.
+  batch(fill, { cast = false } = {}) { this.fades ?? this.many(() => {}, [[0, 0, -90], [0, 0, -90], [0, 0, -90], [0, 0, -90]]); this.small = this.fades; const out = super.many(fill, [[0, 0, 0]], { cast }); this.small = null; return out; }
+  // Le sol ne reflète le mur que derrière la joueuse : tout le mur sort du reflet. Le plancher, posé à plat sur le mur, et les fonds de niche (this.shade) ne portent aucune ombre qu'on verrait.
+  lighten() {
+    super.lighten(); const { face, trim, deck } = this.mats, flat = new Set(this.flat), mute = new Set([...(this.shade ?? []), ...(deck !== face && deck !== trim ? [deck] : [])]);
+    for (const [name, g] of this.zones ?? []) if (name.startsWith('mur')) g.traverse(o => { if (!o.isMesh) return; if (!flat.has(o)) this.flat.push(o); if (mute.has(o.material)) o.castShadow = false; });
+  }
   // Une enseigne tournée vers l'ennemi reçoit un panneau plein dans le dos : depuis le mur, on ne la lit jamais à l'envers.
   sign(text, color, w, h, x, y, z, ry = 0, opt = {}) { if (Math.cos(ry) < -0.3 && z < 6) this.k.box(this.M.dark, w + 0.5, h + 0.4, 0.2, x - Math.sin(ry) * 0.2, y, z - Math.cos(ry) * 0.2, 0, ry, 0, 0); return super.sign(text, color, w, h, x, y, z, ry, opt); }
   // Le nom du lieu, sur un portique de la plaine, face au rempart : c'est la joueuse qui le lit.
