@@ -6,12 +6,12 @@ import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, 
 
 // Rayons : l'astre entre les sapins ; dans le tunnel, le jour de la bouche qui s'éloigne.
 const SHAFTS = { forest: [
-      { from: [-21, 19, -46], to: [-6, 0, -17], r0: 0.8, r: 2.2, power: 0.07, when: 'astre' },
-      { from: [-13, 20, -52], to: [0, 0, -22], r0: 0.7, r: 2, power: 0.075, when: 'astre' },
-      { from: [8, 20, -54], to: [4, 0, -30], r0: 0.7, r: 2, power: 0.055, when: 'astre' },
-      { from: [19, 19, -46], to: [9, 0, -18], r0: 0.8, r: 2.2, power: 0.065, when: 'astre' }], tunnel: [
-      { from: [-1.5, 6, -60], to: [-3, 0, -14], r0: 1.6, r: 2.6, power: 0.06, when: 'astre' },
-      { from: [1.5, 6.5, -60], to: [3.5, 0, -16], r0: 1.6, r: 2.6, power: 0.06, when: 'astre' }] };
+      { from: [-21, 19, -46], to: [-6, 0, -17], r0: 0.8, r: 2.2, power: 0.07, when: 'astre', soft: 0.45 },
+      { from: [-13, 20, -52], to: [0, 0, -22], r0: 0.7, r: 2, power: 0.075, when: 'astre', soft: 0.45 },
+      { from: [8, 20, -54], to: [4, 0, -30], r0: 0.7, r: 2, power: 0.055, when: 'astre', soft: 0.45 },
+      { from: [19, 19, -46], to: [9, 0, -18], r0: 0.8, r: 2.2, power: 0.065, when: 'astre', soft: 0.45 }], tunnel: [
+      { from: [-1.5, 6, -60], to: [-3, 0, -14], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 },
+      { from: [1.5, 6.5, -60], to: [3.5, 0, -16], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 }] };
 // Longueur d'un tronçon de paysage, portée visible, niveau du ballast sous le wagon.
 const CHUNK = 30, FAR = 240, LOW = -2.3, LOOP = LINE.reduce((n, [, l]) => n + l, 0);
 // Plancher : tôle larmée, caillebotis d'axe, planches des bords, traces de bottes. Tout ce qui n'est pas wagon est découpé.
