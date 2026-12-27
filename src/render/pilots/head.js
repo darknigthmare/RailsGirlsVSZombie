@@ -15,7 +15,7 @@ const cuts = new Map();
 function outline(l) {
   const k = JSON.stringify([l.cheek, l.jaw, l.square, l.chinW]); let c = cuts.get(k); if (c) return c; const { cheek = 1, jaw = 1, square = 0, chinW = 1 } = l;
   const cw = chinW > 1 ? 1 + (chinW - 1) * 0.4 : 1 + (chinW - 1) * 0.75; // le menton varie, sans jamais finir en pointe ni en bloc
-  cuts.set(k, c = curve([[1.448, 0.0382], [1.462, 0.0186 * cw], [1.4675, 0.0262 * cw], [1.474, (0.0338 + square * 0.0016) * (cw + jaw) / 2], [1.484, (0.0408 + square * 0.0026) * jaw], [1.496, (0.0486 + square * 0.0030) * jaw], [1.51, (0.0568 + square * 0.0022) * jaw], [1.526, 0.0650 * (jaw * 0.6 + cheek * 0.4)], [1.543, 0.0706 * cheek], [1.56, 0.0740 * (1 + (cheek - 1) * 0.7)], [1.585, 0.0752], [1.625, 0.0785]], 160)); return c;
+  cuts.set(k, c = curve([[1.448, 0.0382], [1.462, 0.0186 * cw], [1.4675, 0.0262 * cw], [1.474, (0.0324 + square * 0.0016) * (cw + jaw) / 2], [1.484, (0.0388 + square * 0.0026) * jaw], [1.496, (0.0462 + square * 0.0030) * jaw], [1.51, (0.0548 + square * 0.0022) * jaw], [1.526, 0.0650 * (jaw * 0.6 + cheek * 0.4)], [1.543, 0.0706 * cheek], [1.56, 0.0740 * (1 + (cheek - 1) * 0.7)], [1.585, 0.0752], [1.625, 0.0785]], 160)); return c;
 }
 // Point de la tête : v = anneau 0..1, a = angle depuis l'avant. ref reçoit la hauteur d'origine, où le visage est dessiné.
 export function headPoint(v, a, look = {}, out = [], ref) {
@@ -28,9 +28,9 @@ export function headPoint(v, a, look = {}, out = [], ref) {
     const { nose: n0 = 1, noseY = 0, noseW: w0 = 1, bridge: b0 = 1, tipUp = 0, lips: l0 = 1, chin = 1, hollow = 0, mouthY = 0.0035, brow = 1, bone = 1, hump = 0, deep = 1, cleft = 0 } = look, wide = x => 1 + (x - 1) * 1.2, nose = wide(n0), noseW = Math.max(0.62, wide(w0)), bridge = Math.max(0.3, wide(b0)), lips = Math.max(0.6, wide(l0));
     const ax = Math.abs(x), f = smooth(0.012, 0.05, z), ny = y - noseY, my = y - mouthY;
     let d = 0.0068 * g(x / (0.0072 * (0.7 + 0.3 * noseW))) * smooth(1.531, 1.546, ny) * smooth(1.594, 1.568, y) * nose * bridge; d += 0.0030 * hump * g(x / 0.0062) * g((ny - 1.5555) / 0.0085); // arête, bosse ou creux
-    const ty = 1.5305 + tipUp * 0.002; d += (0.0122 + tipUp * 0.001) * nose * g(x / (0.0066 * noseW + (ny < 1.53 ? 0.001 : 0))) * (ny > ty ? g((ny - ty) / 0.0155) : g((ny - ty) / (0.0064 - tipUp * 0.001))); d += 0.0027 * g((ax - 0.0086 * noseW) / 0.0038) * g((ny - 1.5268) / 0.0054); // pointe, ailes
+    const ty = 1.5305 + tipUp * 0.002; d += (0.0106 + tipUp * 0.001) * nose * g(x / (0.0066 * noseW + (ny < 1.53 ? 0.001 : 0))) * (ny > ty ? g((ny - ty) / 0.0155) : g((ny - ty) / (0.0064 - tipUp * 0.001))); d += 0.0027 * g((ax - 0.0086 * noseW) / 0.0038) * g((ny - 1.5268) / 0.0054); // pointe, ailes
     d -= 0.0015 * g((ax - 0.0165 * noseW) / 0.0045) * g((ny - 1.529) / 0.010); // sillon de l'aile
-    d -= 0.0056 * deep * g((ax - 0.033) / 0.0205) * g((y - 1.574) / 0.0135) + 0.0036 * deep * g((ax - 0.011) / 0.008) * g((y - 1.578) / 0.009); d += 0.0038 * brow * (0.6 + 0.4 * deep) * g((ax - 0.034) / 0.026) * g((y - 1.5955) / 0.0085); // orbite, arcade
+    d -= 0.0056 * deep * g((ax - 0.033) / 0.0205) * g((y - 1.574) / 0.0135) + 0.0026 * deep * g((ax - 0.011) / 0.008) * g((y - 1.578) / 0.009); d += 0.0038 * brow * (0.6 + 0.4 * deep) * g((ax - 0.034) / 0.026) * g((y - 1.5955) / 0.0085); // orbite, arcade
     d += 0.0036 * bone * g((ax - 0.046) / 0.017) * g((y - 1.547 - (ax - 0.046) * 0.45) / 0.0125) - (0.0004 + 0.0026 * hollow) * g((ax - 0.043) / 0.017) * g((y - 1.512) / 0.016); // pommette, creux de joue
     d += 0.0020 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0058 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) * (1 - 0.16 * g(x / 0.0028)) + 0.0058 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0036 * g(x / 0.022) * g((my - 1.5018) / 0.0015) - 0.0012 * g(x / 0.0033) * g((my - 1.5148) / 0.005) - 0.0046 * g(x / 0.021) * g((my - 1.4874) / 0.0042) - 0.0014 * g((ax - 0.0225) / 0.004) * g((my - 1.5015) / 0.006);
     d += 0.0058 * chin * g(x / (0.0150 * (look.chinW ?? 1))) * g((y - 1.4742) / 0.0082) - 0.0018 * cleft * g(x / 0.0022) * g((y - 1.4735) / 0.006); z += d * f;
@@ -74,7 +74,7 @@ const real = (az, el) => {
 };
 // Surface de la chevelure : même forme que le crâne, sans le visage, gonflée.
 export function skull(az, el, lift = 0) {
-  const a = az * Math.PI / 180, e = el * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e), fz = Math.cos(a) > 0 ? 0.0935 : 0.1025, x = 0.0795 * ce * Math.sin(a), y = (se > 0 ? 0.1165 : 0.1) * se, z = fz * ce * Math.cos(a) - 0.004, w = Math.max(smooth(50, 66, Math.abs(((az + 540) % 360 + 360) % 360 - 180)), smooth(34, 42, el));
+  const a = az * Math.PI / 180, e = el * Math.PI / 180, ce = Math.cos(e), se = Math.sin(e), fz = Math.cos(a) > 0 ? 0.0935 : 0.1025, x = 0.0795 * ce * Math.sin(a), y = (se > 0 ? 0.1165 : 0.1) * se, z = fz * ce * Math.cos(a) - 0.004, w = Math.max(smooth(50, 66, Math.abs(((az + 540) % 360 + 360) % 360 - 180)), smooth(14, 22, el));
   let k = 1 + (lift + 0.004 * smooth(0.002, 0.01, lift) * (0.6 + Math.max(0, se))) / 0.095; if (w > 0) k += w * Math.max(0, real(az, el) + Math.max(0.0016, lift * 0.55) / 0.095 - k);
   return [x * k, 1.584 + y * k, z * k];
 }
@@ -141,7 +141,7 @@ void drawEye(inout vec3 c,inout float lit,vec2 p,float side,vec3 skinC){
   float low=max(abs(q.y-lo+.1)-mix(.08,.40+.25*R0.z,smoothstep(-.2,.9,t)),max(-t-.15,t-1.02));c=mix(c,mix(uLash,skinC*.5,.45-.3*R0.z),aa(low)*.85*step(.06,open));
   if(R0.z>.3)for(int i=0;i<3;i++){float u=.30+.22*float(i),b=mix(closeY,-uEye[1].y*pow(max(0.,1.-pow(abs(u-.12),2.8)),.8)*(1.-.75*sq)+u*.9,open);c=mix(c,uLash,aa(seg(q,vec2(W*u,b),vec2(W*(u+.09),b-2.1),.34,.05))*.8*fine*step(.06,open));}
   // Sourcil : masse effilée, poils couchés vers l'extérieur sur les bords.
-  vec4 B=uE[3+k],S=uTrait[3];float bx=(p.x*side-uEye[3].x)/uEye[3].y,by=uEye[0].y+uEye[3].z+B.x*3.9+uEye[3].w*bx+B.y*bx*-4.3+(1.-pow(abs(bx-.22*S.x),2.))*(1.2+S.x*1.6+B.z*2.2)-B.w*2.5*smoothstep(.15,-1.,bx)-S.y*2.6*pow(max(0.,bx-.25),2.);
+  vec4 B=uE[3+k],S=uTrait[3];float bx=(p.x*side-uEye[3].x)/uEye[3].y,by=uEye[0].y+uEye[3].z+B.x*3.9+uEye[3].w*1.6*bx+B.y*bx*-4.3+1.1*bx+(1.-pow(abs(bx-.24-.16*S.x),2.))*(1.2+S.x*1.6+B.z*2.2)-B.w*2.5*smoothstep(.15,-1.,bx)-S.y*2.6*pow(max(0.,bx-.25),2.);
   float bt=uMake.w*mix(1.55,.16,smoothstep(-.55,1.05,bx))*smoothstep(-1.12,-.78,bx+B.w*.06),hairs=sin((p.x*side*1.0+(p.y-by)*(1.1-.5*bx))*2.6)*.5+.5;
   float brow=max(abs(p.y-by)-bt-fwidth(p.y)*.2,abs(bx)-1.05);c=mix(c,mix(uBrow,skinC,.42*(1.-S.z)),soft(brow+hairs*.40*fine,max(.32,px*.6))*mix(.72,.95,S.z)*mix(.82,1.,smoothstep(-1.05,-.5,bx)));
 }

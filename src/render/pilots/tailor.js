@@ -131,8 +131,8 @@ export class Tailor {
   nails() {
     const at = ([a, w, t]) => { const [x, y, z] = armPoint(WRIST + a, t, w), [u, k, d] = armCoord(x, y, z); return { x, ax: x, y, z, u, k, w: d, s: 1, arm: 1, nx: 0, ny: 0, nz: 0, part: 1 }; }, tips = TIPS.map(at);
     for (const sd of [1, -1]) for (let i = 0; i < 5; i++) {
-      const q = { ...tips[i], x: tips[i].x * sd, s: sd }; if (this.shells.some(o => o.p.part === 1 && o.mask(q) < 0)) continue; const pos = [], idx = [], U = 5, K = 6;
-      for (let a = 0; a <= U; a++) for (let b = 0; b <= K; b++) { const [x, w, t] = nailPoint(i, a / U * 2 - 1, b / K * 2 - 1); pos.push(...armPoint(WRIST + x, t, w, sd)); if (a < U && b < K) { const c = a * (K + 1) + b, d = c + K + 1; if (sd > 0) idx.push(c, d, c + 1, c + 1, d, d + 1); else idx.push(c, c + 1, d, c + 1, d + 1, d); } }
+      const q = { ...tips[i], x: tips[i].x * sd, s: sd }; if (this.shells.some(o => o.p.part === 1 && o.mask(q) < 0)) continue; const pos = [], idx = [], U = 7, K = 10;
+      for (let a = 0; a <= U; a++) for (let b = 0; b <= K; b++) { const [x, w, t] = nailPoint(i, a / U * 2 - 1, b / K * 2 - 1, 0.0011 - 0.0022 * Math.max(Math.abs(b / K * 2 - 1) ** 6, Math.max(0, 1 - a / U * 2) ** 6)); /* les bords plongent sous la peau : contour net */ pos.push(...armPoint(WRIST + x, t, w, sd)); if (a < U && b < K) { const c = a * (K + 1) + b, d = c + K + 1; if (sd > 0) idx.push(c, d, c + 1, c + 1, d, d + 1); else idx.push(c, c + 1, d, c + 1, d + 1, d); } }
       this.add({ pos: new Float32Array(pos), idx }, { slot: 10, mat: 5, bind: (i < 4 ? FINGERS[i].n + 'C' : 'pouceB') + (sd > 0 ? 'L' : 'R') });
     }
   }

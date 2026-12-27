@@ -39,7 +39,7 @@ export class Ground {
         {${surface}}
         // Pied des murs et des objets : ombre de contact serrée, puis bas-côté où la crasse et les feuilles s'amassent.
         vec2 fu=(vW.xz-uFoot.xy)/uFoot.z+.5;if(uFoot.w>0.&&max(abs(fu.x-.5),abs(fu.y-.5))<.49){float c1=textureLod(tFoot,fu,1.2).r,c2=textureLod(tFoot,fu,2.6).r,c3=textureLod(tFoot,fu,4.2).r;gFoot=clamp(c1*.25+c2*.45+c3*.5,0.,1.);
-          float rag=smoothstep(.12,.5,c3+(fbm2(vW.xz*1.3)-.5)*.5)*(1.-c1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.08,.058)*(.6+.9*n2(vW.xz*7.)),rag*.55*(1.-ballast)*uFoot.w);gDetail=mix(gDetail,n2(vW.xz*11.),rag*.4*uFoot.w);diffuseColor.rgb*=1.-.62*gFoot*uFoot.w;}
+          float rag=smoothstep(.12,.5,c3+(fbm2(vW.xz*1.3)-.5)*.5)*(1.-c1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.08,.058)*(.6+.9*n2(vW.xz*7.)),rag*.55*(1.-ballast)*uFoot.w);gDetail=mix(gDetail,n2(vW.xz*11.),rag*.4*uFoot.w);diffuseColor.rgb*=1.-min(.9,.36*uLook.y)*pow(gFoot,.75)*uFoot.w;}
         // Flaques : elles grandissent avec la pluie.
         float pn=fbm2(vW.xz*.17+9.)*.75+big*.25;gPud=smoothstep(.60-.30*uWet,.66-.26*uWet,pn)*(1.-ballast)*smoothstep(.02,.2,uWet)*gOut*${puddles.toFixed(2)};
         // Rigoles : l'eau file en minces filets sinueux vers les bas-côtés tant qu'il pleut.
