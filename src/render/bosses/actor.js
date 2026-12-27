@@ -55,7 +55,7 @@ export class Actor {
   reset() {
     this.sag = [0, 0, 0, 0]; this.cue = null; this.oldHips = undefined; this.fix = { x: 0, y: 0, z: 0, up: 0, n: 0 };
     for (const p of this.pieces) this.attach(p.name); this.pieces = []; for (const b of Object.values(this.b)) { b.position.copy(b.userData.rest); b.quaternion.identity(); b.scale.setScalar(1); }
-    this.C = {}; this.G = {}; this.t = 0; this.life = 0; this.dead = false; this.flinch = 0; this.flinchSide = 0; this.walk = 0; this.speed = 0; this.vx = this.vz = this.vh = 0; this.openK = 0; this.rage = 0; this.char = 0; this.cloak = 0; this.shown = {}; this.gone = new Set(); this.beat = 0; this.stateK = 0; this.last = null; this.seen = null; this.uni.uState.value.set(0, 1, 0, Math.random()); this.holder.rotation.set(0, 0, 0); this.def.reset?.(this);
+    this.C = {}; this.G = {}; this.t = 0; this.life = 0; this.dead = false; this.flinch = 0; this.flinchSide = 0; this.walk = 0; this.speed = 0; this.vx = this.vz = this.vh = 0; this.openK = 0; this.rage = 0; this.char = 0; this.cloak = 0; this.shown = {}; this.gone = new Set(); this.worn = new Set(); this.beat = 0; this.stateK = 0; this.last = null; this.seen = null; this.uni.uState.value.set(0, 1, 0, Math.random()); this.holder.rotation.set(0, 0, 0); this.def.reset?.(this);
   }
   halo(bone, color, size, x = 0, y = 0, z = 0) { const h = halo(color, size); h.position.set(x, y, z); (this.b[bone] ?? this.holder).add(h); h.userData.light = { color, power: 0, radius: size * 4 }; this.halos.push(h); return h; }
   rest(n, out = v4) { const d = this.body.def[n]; return out.set(d[1], d[2], d[3]); }
@@ -115,7 +115,9 @@ export class Actor {
   clutch(dt) {
     const h = this.foe.hold; if (!h || this.dead) return; const k = this.smooth('hold', h.k, dt, 3), H = this.holder, busy = this.smooth('busy', /^(slam|throw|shoot|raise|cast|charge)$/.test(this.g) ? 1 : 0, dt, 5); if (k < 0.01) return;
     const arms = this.grips ??= ['L', 'R'].map(n => [['arm' + n, 'fore' + n, 'hand' + n], ['uA' + n, 'fA' + n, 'hA' + n], ['sArm' + n, 'sFore' + n, 'sHand' + n]].find(a => a.every(b => this.b[b]))).filter(Boolean); H.rotation.x += (this.foe.rear ? -this.foe.rear : k * (arms.length ? 0.08 : -0.26)); if (!arms.length) return; H.updateMatrix(); m1.copy(H.matrix).invert();
-    arms.forEach((a, i) => { const w = k * (i ? 1 - busy : 1); if (w < 0.01) return; const side = (this.body.def[a[2]][1] < 0 ? -1 : 1) * this.u * 0.62 * H.scale.x * Math.cos(this.foe.heading), p = PT.set(this.foe.x + side, h.y, h.z).applyMatrix4(m1), was = a.map(n => this.b[n].quaternion.clone()); this.ik(...a, p.x, p.y, p.z, side < 0 ? -0.7 : 0.7, 0.5, -0.4); a.forEach((n, j) => this.b[n].quaternion.slerpQuaternions(was[j], this.b[n].quaternion.clone(), w)); });
+    arms.forEach((a, i) => { const w = k * (i ? 1 - busy : 1); if (w < 0.01) return; const side = (this.body.def[a[2]][1] < 0 ? -1 : 1) * this.u * 0.62 * H.scale.x * Math.cos(this.foe.heading), p = PT.set(this.foe.x + side, h.y, h.z).applyMatrix4(m1), was = a.map(n => this.b[n].quaternion.clone()); this.ik(...a, p.x, p.y, p.z, side < 0 ? -0.7 : 0.7, 0.5, -0.4); a.forEach((n, j) => this.b[n].quaternion.slerpQuaternions(was[j], this.b[n].quaternion.clone(), w));
+      // L'arme tenue dans cette main pend le long du mur, lame de profil : à plat, elle cachait le visage.
+      const arm = this.b.weapon; if (arm?.parent === this.b[a[2]] && !this.gone.has('weapon')) { const old = arm.quaternion.clone(); this.face('weapon', Math.sign(this.body.def[a[2]][1]) * 0.5, -0.85, 0); arm.quaternion.slerpQuaternions(old, arm.quaternion.clone(), w); } });
   }
   // Pend selon la vraie verticale et traîne derrière le mouvement : chaînes, pans de tissu, viscères. x, y, z : attache dans le repère de l'os parent ; out : écart vers l'avant de cet os.
   hang(name, x, y, z, length, { sway = 0.05, stiff = 1, out = 0, phase = 0, floor = 0.03, size } = {}) {
@@ -133,7 +135,8 @@ export class Actor {
   fly(p, dt) { if (p.still) { p.life -= dt; if (p.life < 0) p.B.position.y -= dt * 0.3; return; } p.v.y -= 12 * dt; p.B.position.addScaledVector(p.v, dt); q1.setFromEuler(E1.set(p.spin.x * dt, p.spin.y * dt, p.spin.z * dt)); p.B.quaternion.premultiply(q1); if (p.B.position.y < p.floor) { p.B.position.y = p.floor; if (Math.abs(p.v.y) > 2.5) this.fx?.dust?.(p.B.position.x, p.B.position.z, 4, 0.7); p.v.y = Math.abs(p.v.y) * 0.25; p.v.x *= 0.55; p.v.z *= 0.55; p.spin.multiplyScalar(0.4); if (p.v.length() < 0.6) p.still = true; } }
   attach(name) { const B = this.b[name]; if (!B || !this.gone.has(name)) return; this.gone.delete(name); this.b[B.userData.back] ? this.b[B.userData.back].add(B) : this.holder.add(B); B.position.copy(B.userData.rest); B.quaternion.identity(); B.scale.setScalar(1); this.pieces = this.pieces.filter(p => p.name !== name); }
   // Suit un état du jeu : la pièce part quand on = false, revient quand on = true.
-  wear(name, on, v) { if (on) { if (this.gone.has(name)) this.attach(name); } else if (!this.gone.has(name)) { if (this.life > 0.1) this.shed(name, v); else { this.b[name].scale.setScalar(0.001); this.gone.add(name); this.b[name].userData.back = this.b[name].parent.name; } } return this; }
+  // Une pièce jamais portée disparaît sans tomber, même si la première image arrive en retard.
+  wear(name, on, v) { if (on) { this.worn.add(name); if (this.gone.has(name)) this.attach(name); } else if (!this.gone.has(name)) { if (this.worn.has(name) && this.life > 0.1) this.shed(name, v); else { this.b[name].scale.setScalar(0.001); this.gone.add(name); this.b[name].userData.back = this.b[name].parent.name; } } return this; }
   size(name, s) { this.b[name].scale.setScalar(Math.max(0.001, s)); return this; }
   // Point du monde → repère du modèle.
   local(x, y, z, out = V()) { const h = this.holder; return out.set(x, y, z).sub(h.position).applyAxisAngle(UP, -h.rotation.y).divideScalar(h.scale.x); }
