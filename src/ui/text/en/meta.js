@@ -371,7 +371,7 @@ MIS043|The mobile studio from the last tour is parked behind the church. Luna wa
 MIS044|A single generator, two hundred refugees, and a village hall turned into a dormitory. If it goes out, there is no second try.|Keep the only generator for three days|
 MIS045|The village bell no longer rings, and yet everyone stops at noon. The infected too. Somebody has to see what happens at one minute past.|Hold two days without killing more than 3 docile infected|Docile infected killed
 MIS046|Figures cross the mist every night, in single file, without a sound. Yuki followed them. They aren't ghosts, they are people who have learned to be quiet.|Cover the line: at least 65% of the walkers|Mist walkers
-MIS047|The forest has a pulse. It comes from a clearing where nothing grows. You can approach the node, as long as you don't wake it. You won't manage.|Hold one day, then defeat Hive Heart|
+MIS047|The forest has a pulse. It comes from a clearing where nothing grows. You can approach the node, as long as you don't wake it. You won't manage.|Approach the node without waking it, then defeat Hive Heart|
 MIS048|The violet fireflies blink together, a kilometre apart. Count the gaps and you get a sentence. Nobody likes the sentence.|Observe 6 swarms through the reticle|Swarm
 MIS049|Scarlet's family vault never held a coffin. Three generations of accounts lie there, filed in order of growing remorse.|Bring out 5 strongboxes|Strongbox
 MIS050|The graveyard keeper is eighty-one and has a lantern. He refuses to leave his post before dawn. So we stay until dawn.|Hold three days, with three generators standing|

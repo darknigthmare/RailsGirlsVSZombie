@@ -52,10 +52,12 @@ export function prepare(hero, costume, o = {}, rank = 1) {
 const pack = x => [x.o[0], x.s, x.a, x.p, x.o[1], x.s, x.a, x.p, ...x.g, x.r, x.l, ...x.b, ...x.b, ...x.m, ...x.x];
 
 // look : retouche du créateur, voir pilots/creator.js.
+// Part de cuisse couchée, vue du sol et non du bassin (penchée en avant, la jupe pend toujours) : l'étoffe se pose alors sur les genoux.
+export const lapOf = d => { const k = Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.max(-1, -d.y / (d.length() || 1)))) - 0.35) / 0.8)); return k * k * (3 - 2 * k); };
 export class Pilot {
   constructor(scene) {
     this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.size = new T.Vector2(); this.level = 2; this.worn = null; this.damage = 0;
-    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, fold: { value: new T.Vector2(0, 1) }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
+    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, fold: { value: new T.Vector4(0, 1, 0, 0) }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
     this.col = Array.from({ length: 12 }, () => new T.Color());
     const c = () => ({ value: new T.Color() }), v = () => ({ value: vec() }); this.face = { uE: { value: Array.from({ length: 7 }, () => vec()) }, uEye: { value: Array.from({ length: 4 }, () => vec()) }, uTrait: { value: Array.from({ length: 4 }, () => vec()) }, uIris: c(), uIris2: c(), uLash: c(), uBrow: c(), uLip: c(), uShade: c(), uMake: v(), uSkin: c(), uTint: c(), uBang: v(), uMark: v() }; this.uh = { uHair: c(), uHair2: c(), uHair3: c(), uScalp: c(), uHairK: v() };
     this.mat = { cloth: clothMaterial(this.col, this.st), line: clothLine(this.col, this.st), shade: clothDepth(this.st), face: faceMaterial(this.face, this.st), faceLine: plainLine(this.face, this.st), hair: hairMaterial(this.uh, this.st), hairLine: plainLine(this.uh, this.st, true) };
@@ -88,7 +90,7 @@ export class Pilot {
     const { face: f, uh, st } = this, e = h.eye; col.forEach((c, i) => this.col[i].set(c)); st.skinShade.value.setRGB(...h.shade); const E = f.uEye.value; E[0].set(e.cx + 0.4, e.cy - 2.4, e.tilt, e.w * 1.31); E[1].set(e.up * 1.50, e.lo * 1.36, e.pk, e.lash * 1.15); E[2].set(e.rx * 1.66, e.ry * 1.66, 0.2, h.mouth[1] * 1.12); E[3].set(34.5, 19.5, h.brow[0] + e.up * 0.56 + 1.4, h.brow[1]);
     const F = h.f, X = h.t ?? {}, far = (v, m, k) => m + (v - m) * k; // écarts à la moyenne accentués au dessin : mêmes bornes au créateur, visages plus distincts
     E[0].set(far(e.cx, 33, 1.5) + 0.4, far(e.cy, 72, 1.5) - 2.4, far(e.tilt, 0.06, 1.25), far(e.w, 16.4, 1.7) * 1.27); E[1].set(far(e.up, 9.2, 1.12) * 1.40, far(e.lo, 5.5, 1.2) * 1.30, e.pk * 1.2, e.lash * 1.15); E[2].set(e.rx * 1.56, e.ry * 1.56, 0.2, far(h.mouth[1], 2.6, 1.25) * 1.12); f.uTrait.value[0].set(X.fold ?? 2.6, X.hood ?? 0, X.low ?? 0, X.age ?? 0); f.uTrait.value[1].set(30.5 + (F.noseY ?? 0) * 1000 + (F.tipUp ?? 0) * 2, F.noseW ?? 1, X.bridge ?? 0.5, F.tipUp ?? 0); f.uTrait.value[2].set(1.9 + (F.mouthY ?? 0.0035) * 1000, X.bow ?? 0.6, X.corner ?? 0, X.lower ?? 1); f.uTrait.value[3].set(X.arch ?? 0, X.tail ?? 0, Math.min(1, (X.fill ?? 0.7) + 0.2), F.hollow ?? 0);
-    f.uIris.value.set(h.iris[0]); f.uIris2.value.set(h.iris[1]); f.uLash.value.set(h.lash); f.uBrow.value.set(h.brow[3]); f.uLip.value.set(h.lip); f.uShade.value.set(h.lip).multiplyScalar(0.55); f.uMake.value.set(h.make[0] * 0.55, h.make[1] * 0.75, far(h.mouth[0], 1.05, 1.25), far(h.brow[2], 1.15, 1.25) * 1.18); f.uSkin.value.set(h.skin); f.uTint.value.set(h.skin); f.uBang.value.set(H.line, 0, 0.0035, 210); const m = h.mark ?? [0]; f.uMark.value.set(m[0], m[1] ?? 0, m[2] ?? 0, m[3] ?? 0);
+    f.uIris.value.set(h.iris[0]); f.uIris2.value.set(h.iris[1]); f.uLash.value.set(h.lash); f.uBrow.value.set(h.brow[3]); f.uLip.value.set(h.lip); f.uShade.value.set(h.lip).multiplyScalar(0.55); f.uMake.value.set(h.make[0] * 0.55, h.make[1] * 0.75, far(h.mouth[0], 1.05, 1.25), far(h.brow[2], 1.15, 1.25) * 1.18); f.uSkin.value.set(h.skin); f.uTint.value.set(h.hair[0]); f.uBang.value.set(H.line, H.root ?? 90, 0.0035, 210); const m = h.mark ?? [0]; f.uMark.value.set(m[0], m[1] ?? 0, m[2] ?? 0, m[3] ?? 0);
     uh.uHair.value.set(h.hair[0]); uh.uHair2.value.set(h.hair[1]); uh.uHair3.value.set(h.hair[2]); uh.uScalp.value.set(h.skin); uh.uHairK.value.set(h.fade[0], h.fade[1], H.holo || (H.energy ? 2 : 0), (H.energy ?? 0) * 0.5);
   }
 
@@ -159,6 +161,7 @@ export class Pilot {
     // Au combat, la version couverte de la défaite se coud d'avance : aucun arrêt d'image ce jour-là.
     if (name === 'Tourelle' && this.level && !pool.dead && this.spare !== this.keys.outfit) { this.spare = this.keys.outfit; prepare(this.hero, this.costume, { ...this.options, level: 0 }, 2); }
     rig.step(this.snap ? 1 : 1 - Math.exp(-d * (turret ? 24 : this.playing ? 18 : 8)));
+    for (const [n, k] of [['legR', 'z'], ['legL', 'w']]) F[k] = lapOf(v1.set(0, -1, 0).applyQuaternion(b[n].quaternion).applyQuaternion(b.hips.quaternion));
     // Vie : souffle, léger balancement, tête qui suit la cible.
     const calm = name === 'Tourelle' ? 0.5 : 1, rate = 1.75 * style.breath, br = Math.sin(tt * rate) * calm * (still ? 1.7 : 1 + this.strain * turret * 1.6); b.chest.quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), -br * 0.011)); b.clavL.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), br * 0.012)); b.clavR.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), -br * 0.012)); b.spine.quaternion.multiply(q1.setFromAxisAngle(v1.set(0, 0, 1), (style.beat ? Math.sin(tt * 3.1 * style.beat) * 0.55 : Math.sin(tt * 0.53)) * 0.008 * calm * style.sway * m));
     this.root.updateWorldMatrix(true, false); this.model.updateWorldMatrix(false, true); let gx = 0, gy = 0;

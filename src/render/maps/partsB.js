@@ -322,7 +322,7 @@ export function truss(k, m, a, b, size = 0.7, { r = 0.045, step = 1.2 } = {}) {
     c.forEach((o, j) => bar(k, m, (i % 2 ? p : q).clone().add(o).toArray(), (i % 2 ? q : p).clone().add(c[(j + 1) % 4]).toArray(), r * 0.6, 4)); }
 }
 export function barrel(k, m, ring, x, y, z, ry = 0, rz = 0) { const c = Math.sin(rz), up = Math.cos(rz); k.rod(m, 0.29, 0.86, x, y, z, 0, ry, rz, 0.29, 16);
-  for (const d of [-0.42, -0.14, 0.14, 0.42]) k.add(new T.TorusGeometry(0.292, 0.014, 5, 18), ring, x - c * d * Math.cos(ry), y + d * up, z + c * d * Math.sin(ry), Math.PI / 2, 0, 0); }
+  for (const d of [-0.42, -0.14, 0.14, 0.42]) k.add(new T.TorusGeometry(0.292, 0.014, 3, 16), ring, x - c * d * Math.cos(ry), y + d * up, z + c * d * Math.sin(ry), Math.PI / 2, 0, 0); }
 export function sandbags(k, m, x, z, ry, n = 6, rows = 4, R = Math.random) { for (let row = 0; row < rows; row++) for (let i = 0; i < n - (row > 1 ? row - 1 : 0); i++) {
   const o = (i - (n - 1 - (row > 1 ? row - 1 : 0)) / 2 + (row % 2) * 0.25) * 0.58; k.add(new T.SphereGeometry(0.32, 9, 6), m, x + Math.cos(ry) * o, 0.14 + row * 0.23,
   z - Math.sin(ry) * o, 0, ry + (R() - 0.5) * 0.25, (R() - 0.5) * 0.1, 1.05, 0.5, 0.66); } }

@@ -32,6 +32,8 @@ export function nearest(x, y, z) {
 
 // Contour extérieur du corps, lissé comme un tissu tendu : hull(y, angle) avec angle 0 devant.
 const HN = 72, HY = 72, HY0 = 0.02, HY1 = 1.46; let hullTable;
+// Le haut du buste se resserre jusqu'au tour du cou de la tête et glisse dessous : plus de marche entre les deux.
+function collet(c, S) { for (let v = 0; v < c.n; v++) { const y = c.rest[v * 3 + 1]; if (y < 1.39 || Math.abs(c.rest[v * 3]) > 0.1) continue; const x = c.pos[v * 3], z = c.pos[v * 3 + 2] + 0.0138 * S, r = Math.hypot(x, z), R = 0.0372 * S, k = smooth(1.392, 1.449, y); if (r > R) { const f = 1 + (R / r - 1) * k; c.pos[v * 3] = x * f; c.pos[v * 3 + 2] = z * f - 0.0138 * S; const n = c.nor, i = v * 3; n[i + 1] *= 1 - 0.6 * k; const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; for (let j = 0; j < 3; j++) n[i + j] /= l; } } }
 export function hull(y, a) {
   if (!hullTable) {
     hullTable = new Float32Array((HY + 1) * HN);
@@ -123,7 +125,7 @@ export class Tailor {
     const front = new Front(); this.front = front; for (const s of sorted) { const c = this.carve(s, sorted); chunks.push(c); if (s.cover && s.p.part !== 1) front.wait.push(c); } for (const f of this.free) chunks.push(this.loose(f));
     let V = 0, I = 0; for (const c of chunks) { V += c.n; I += c.idx.length; }
     const A = { pos: new Float32Array(V * 3), nor: new Float32Array(V * 3), rest: new Float32Array(V * 3), mat: new Float32Array(V * 4), edge: new Float32Array(V * 4), sway: new Float32Array(V * 2), uv: new Float32Array(V * 2), si: new Uint16Array(V * 4), sw: new Float32Array(V * 4) }, idx = new Uint32Array(I); let v0 = 0, i0 = 0;
-    for (const c of chunks) { fit.apply(c.pos, c.nor, c.wi ?? c.si, c.ww ?? c.sw, c.n); for (const k of Object.keys(A)) { const w = A[k].length / V; A[k].set(c[k].length > c.n * w ? c[k].subarray(0, c.n * w) : c[k], v0 * w); } for (let i = 0; i < c.idx.length; i++) idx[i0 + i] = c.idx[i] + v0; v0 += c.n; i0 += c.idx.length; }
+    for (const c of chunks) { fit.apply(c.pos, c.nor, c.wi ?? c.si, c.ww ?? c.sw, c.n); if (skin && c === chunks[0] && fit.head) collet(c, fit.head); for (const k of Object.keys(A)) { const w = A[k].length / V; A[k].set(c[k].length > c.n * w ? c[k].subarray(0, c.n * w) : c[k], v0 * w); } for (let i = 0; i < c.idx.length; i++) idx[i0 + i] = c.idx[i] + v0; v0 += c.n; i0 += c.idx.length; }
     const g = new T.BufferGeometry(); for (const [n, k, w] of [['position', 'pos', 3], ['normal', 'nor', 3], ['aRest', 'rest', 3], ['aMat', 'mat', 4], ['aEdge', 'edge', 4], ['aSway', 'sway', 2], ['aUv', 'uv', 2], ['skinIndex', 'si', 4], ['skinWeight', 'sw', 4]]) g.setAttribute(n, new T.BufferAttribute(A[k], w)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
   }
 
@@ -194,6 +196,7 @@ export class Tailor {
       if (f.bind === 'auto') { const [p, k] = nearest(x, y, z); for (let c = 0; c < 4; c++) { si[v * 4 + c] = p.si[k * 4 + c]; sw[v * 4 + c] = p.sw[k * 4 + c]; } } else if (typeof f.bind === 'function') write(si, sw, v, f.bind(x, y, z)); else { si[v * 4] = BONE[f.bind]; sw[v * 4] = 1; }
       if (f.warp) write(wi, ww, v, f.warp(x, y, z)); mat[v * 4] = f.slot; mat[v * 4 + 1] = f.mat; mat[v * 4 + 2] = f.pat; mat[v * 4 + 3] = f.trim + 0.25 * (1 + f.repli); // quart : pièce libre ; demi : pièce dorsale ; trois quarts : cape. Les deux dernières se replient au poste de tir.
       edge[v * 4] = f.edge ? f.edge[v] : 0; edge[v * 4 + 1] = f.edge ? f.tw : 0; edge[v * 4 + 2] = f.edge ? f.stitch : 0;
+      if (f.lap) edge[v * 4 + 3] = -f.lap[v]; // jupes : part du tour rendue quand la cuisse se lève
       if (f.sway) { sway[v * 2] = f.sway[v * 2]; sway[v * 2 + 1] = f.sway[v * 2 + 1]; }
     }
     return { pos: f.pos, nor: f.nor, rest: Float32Array.from(f.pos), mat, edge, sway, uv, si, sw, wi, ww, idx: f.idx, n };

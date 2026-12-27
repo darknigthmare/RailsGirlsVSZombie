@@ -2,7 +2,7 @@
 import { say } from './common.js';
 
 // Lu aussi par le décor. Le réservoir du bus est la seule partie qui explose.
-export const BUS = { x: 10.6, z: -22.5, yaw: 1.05, tank: { x: 8.7, y: 0.95, z: -19.2 } };
+export const BUS = { x: 10.6, z: -22.5, yaw: 1.05, sill: 1, posts: [-3.4, -1.4, 0.65, 2.7, 4.74], tank: { x: 8.7, y: 0.95, z: -19.2 } };
 export const BREACH = { x: -17.2, z: -14.5, crack: 6, open: 9 };
 export default {
   props(s) {

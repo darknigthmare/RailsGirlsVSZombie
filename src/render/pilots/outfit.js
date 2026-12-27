@@ -125,8 +125,10 @@ export function palette(id, hero, colors, h = HEROES[hero]) {
   for (const i of [0, 1, 2, 4]) p[i] = apart(p[i], h.skin);
   return [...p, h.skin, 0x1b191e, 0xf6f2ee, h.hair[0], h.nail, 0x5f7486];
 }
+// Ce que chaque pièce sait des autres avant la coupe : un col haut fermé cache le col de chemise, une ceinture choisie remplace celle du pantalon.
+export const flagsOf = (list, level) => ({ pele: list.some(a => a.name === 'capelet'), high: list.some(a => (a.name === 'veste' || a.name === 'manteau') && a.f.has('haut') && !a.f.has('revers') && (level === 0 || a.f.has('fermee'))), puff: list.some(a => a.name === 'ballons' || a.name === 'manches' && a.f.has('bouffantes') && (a.k.u0 ?? 0.16) < 0.12), belt: list.some(a => a.name === 'ceinture' && !a.f.has('basse')) });
 export function tailorFor(id, level, hero) {
-  const t = new Tailor(), c = { level, hero, id }, list = piecesOf(id, level, hero); t.flags.high = list.some(a => (a.name === 'veste' || a.name === 'manteau') && a.f.has('haut') && !a.f.has('revers') && (level === 0 || a.f.has('fermee'))); // un col haut fermé cache le col de chemise
+  const t = new Tailor(), c = { level, hero, id }, list = piecesOf(id, level, hero); Object.assign(t.flags, flagsOf(list, level)); // un col haut fermé cache le col de chemise
   for (const a of list) { const f = PIECES[a.name]; if (!f) throw new Error(`Pièce inconnue : ${a.name} (${id})`); f(t, a, c); }
   return t;
 }

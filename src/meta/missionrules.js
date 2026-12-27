@@ -49,7 +49,7 @@ const KINDS = {
     end: s => s.win()
   },
   hold: {
-    setup(s, r, m) { m.need = r.keep; s.gens = Array.from({ length: Math.min(r.gens, s.map.slots.length) }, (_, i) => s.makeGen('GEN01', i)); if (r.genHp) for (const g of s.gens) g.hp = g.max = g.max * r.genHp; },
+    setup(s, r, m) { m.need = r.keep; s.gens = Array.from({ length: Math.min(r.gens, s.map.slots.length) }, (_, i) => s.makeGen('GEN01', i)); if (r.genHp && !(r.late && s.config.gaps === false)) for (const g of s.gens) g.hp = g.max = g.max * r.genHp; },
     step(s, r, m) { const up = s.gens.filter(g => g.hp > 0).length; if (up !== m.progress) { m.progress = up; say(s, `${up} générateur${up > 1 ? 's' : ''} debout, ${r.keep} à garder`); } if (up < r.keep) fail(s); },
     end: s => s.win()
   },
@@ -60,14 +60,32 @@ const KINDS = {
     kill(s, r, m, c) { if (r.ids.includes(c.foe.id) || (r.family && c.foe.tags.includes(r.family))) advance(s); }
   },
   near: { setup(s, r, m) { m.need = r.count; }, kill(s, r, m, c) { if (Math.hypot(c.foe.x - s.pilot.x, c.foe.z - s.pilot.z) <= r.radius) advance(s); } },
-  boss: { setup(s, r, m) { m.need = 1; s.rules.boss = r.boss; }, end(s, r) { s.clearField(); s.queue = []; s.startBoss(r.boss, { hp: s.rules.bossHp }); }, bossKill(s, r, m) { m.progress = 1; } }
+  boss: { setup(s, r, m) { m.need = 1; s.rules.boss = r.boss; }, end(s, r) { s.clearField(); s.queue = []; s.startBoss(r.boss, { hp: s.rules.bossHp }); }, bossKill(s, r, m) { m.progress = 1; } },
+  // Approche discrète (D204) : l'éclaireuse avance vers le nœud tant qu'il dort. Chaque tir fait du bruit, qui retombe seul ; à 100 le nœud s'éveille et le boss vient entier. Atteint endormi, il s'ouvre entamé.
+  hush: {
+    setup(s, r, m) { Object.assign(m, { need: 100, node: { ...spot(s, 0, 1, 0.42), y: 1 }, near: 0, noise: 0 }); s.rules.boss = r.boss; },
+    day(s, r, m) { m.body = s.addProp({ id: 'noeud', kind: 'noeud', label: 'Nœud endormi : ne pas tirer', ...m.node, r: 1, hp: 1e9 }); m.shots = s.stats.shots; m.hp = m.body.hp; },
+    step(s, r, m, dt) {
+      const shots = s.stats.shots - m.shots, hit = m.body.hp < m.hp; m.shots = s.stats.shots; m.hp = m.body.hp;
+      m.noise = Math.min(100, Math.max(0, m.noise + shots * Math.min(9, 60 * s.interval * 0.32) + (hit ? 12 : 0) - 11 * dt)); if (m.noise < 70) m.near += dt * (1 - m.noise / 140) / r.seconds;
+      m.progress = Math.round(m.noise); m.line = `Approche ${Math.min(100, Math.floor(m.near * 100))} %, éveil du nœud ${m.progress} %`;
+      if (m.noise >= 60 && !m.stir) { m.stir = true; s.emit('notice', { text: 'Le nœud frémit', sub: 'Cessez le feu', ...m.node }); } else if (m.noise < 30) m.stir = false;
+      if (m.noise >= 100) rouse(s, r, m, false); else if (m.near >= 1) rouse(s, r, m, true);
+    },
+    end: (s, r, m) => rouse(s, r, m, false), bossKill(s, r, m) { m.progress = 1; }
+  }
 };
+function rouse(s, r, m, calm) {
+  s.props = s.props.filter(p => p !== m.body); s.emit(calm ? 'pointDone' : 'nodeWake', { node: m.node, point: m.node }); s.emit('notice', { text: calm ? 'Nœud atteint' : 'Le nœud s’éveille', sub: calm ? 'Il s’ouvre déjà entamé' : 'Hive Heart arrive entier' });
+  Object.assign(m, { calm, need: 1, progress: 0, line: 'Vaincre Hive Heart' }); s.clearField(); s.queue = []; s.startBoss(r.boss, { hp: Math.round(s.rules.bossHp * (calm ? r.head : 1)) });
+}
 const fail = s => { s.mission.failed = true; s.lose('mission'); };
 
 export function missionEffect(mission) {
-  const r = mission.rule, k = KINDS[r.kind], live = s => s.fighting && s.phase !== 'boss';
+  let r = mission.rule, k = KINDS[r.kind]; const live = s => s.fighting && s.phase !== 'boss';
   return { id: mission.id, on: {
     setup(s) {
+      if (r.kind === 'hush' && s.config.gaps === false) { r = { kind: 'boss', boss: r.boss }; k = KINDS.boss; } // partie enregistrée avant D204
       const at = Math.max(1, Number(mission.map.slice(1))), days = mission.days;
       Object.assign(s.rules, { days: [45, 55, 65, 75].slice(0, days), threat: [12, 17, 22, 28].slice(0, days).map(v => v + Math.round(at * 0.5)), noCharge: true, chargeTarget: 9999, bossHp: 18000 + 700 * at });
       s.mission = { id: mission.id, name: mission.name, type: mission.type, goal: mission.goal, kind: r.kind, label: r.label ?? '', progress: 0, need: 1, part: 0, line: mission.goal }; k.setup?.(s, r, s.mission);

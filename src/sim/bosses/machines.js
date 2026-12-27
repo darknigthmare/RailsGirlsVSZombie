@@ -1,6 +1,7 @@
 // B023 à B026 : le code couleur, le désarmement, l'habitude, l'inévitable.
 import { gap, local, front, reach, place, go, home, put, part, show, struck, wear, segment, zoneRail, sideRail, pilotSide, pilotK, strike, alive, anyGen, strikeGen, menace, annexe, annexes,
   dismiss, prop, propsOf, clearProps, every, deflect, chance, pick, wound, set, shift, make, defaultAim } from './kit.js';
+import { notice } from '../modes/tools.js';
 
 const expose = id => ({ open: true, in: (s, b) => { show(b, true, id); part(b, id).hot = true; }, out: (s, b) => { show(b, false, id); part(b, id).hot = false; } });
 const LANES = [[-1.05, -0.36], [-0.34, 0.34], [0.36, 1.05]];
@@ -125,10 +126,11 @@ export const B025 = make({
 const FAR = 72, NEAR = 13, PACE = (FAR - NEAR) / 90;
 const bow = (b, k) => { for (const id of ['head', 'mouth']) { const p = part(b, id), o = b.base.find(q => q.id === id); p.y = o.y - 5.2 * k; p.z = o.z + 2.6 * k; } };
 const advance = (s, b, dt, k = 1) => { b.distance = Math.max(NEAR, b.distance - PACE * k * dt * (b.slow > 0 ? 0.85 : 1)); };
-// Un pas = un secteur : le tiers du rail et tous les générateurs qui s'y trouvent.
+// Un pas = un secteur : le tiers du rail et tous les générateurs qui s'y trouvent. L'annonce compte ceux qui tombent vraiment ; un secteur déjà vide ne s'annonce pas (D206).
 function stomp(s, b, sector) { b.sector = sector; const lane = LANES[sector + 1], mid = (lane[0] + lane[1]) / 2, q = place(s, b, mid, 9), cancel = () => b.state === 'stagger', t0 = s.map.tracks[0];
-  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, run() {
-    for (const g of alive(s)) if (Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36) s.hurtGen(g, 46, b); s.emit('sectorDown', { sector, x: q.x, z: q.z }); } }); }
+  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, run() { const old = s.config.gaps === false, before = alive(s).length;
+    for (const g of alive(s)) if (Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36) s.hurtGen(g, old ? 46 : g.max * 5, b); if (old) return s.emit('sectorDown', { sector, x: q.x, z: q.z });
+    const lost = before - alive(s).length; if (lost) { s.emit('sectorDown', { sector, lost, x: q.x, z: q.z }); notice(s, 'Secteur détruit', `${lost} générateur${lost > 1 ? 's' : ''} en moins`, { x: q.x, z: q.z }); } } }); }
 export const B026 = make({
   tough: 1.12,
   depth: FAR, limits: [0.68, 0.36, 0], cycle: [['approach'], ['step'], ['tower', 'fists', 'roarLow']],

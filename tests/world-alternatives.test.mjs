@@ -21,9 +21,11 @@ test('vingt alternatives, une par héroïne, chacune sa nature de tir et sa pare
   assert.deepEqual(ALT.map(w => w.id), Array.from({ length: 20 }, (_, i) => `W${101 + i}`)); assert.deepEqual(ALT.map(w => w.hero), Object.values(bible.heroes).map(h => h.name)); assert.equal(new Set(ALT.map(w => w.base)).size, 20);
   assert.equal(new Set(ALT.map(w => weaponStats(w.id).kind)).size, 20); for (const w of ALT) { assert.ok(bible.weapons[w.base] && !bible.weapons[w.base].alt, w.id); assert.ok(FIRE[weaponStats(w.id).kind], w.id); assert.notEqual(weaponStats(w.id).kind, weaponStats(w.base).kind, `${w.id} tire comme ${w.base}`); }
 });
-test('aucun chiffre des soixante armes ne change', () => {
-  const card = w => { const s = weaponStats(w.id); return [w.id, w.power, w.rate, w.control, s.kind, +s.damage.toFixed(6), +s.interval.toFixed(6), s.magazine, s.reload, +s.heat.toFixed(6), +s.spread.toFixed(6), s.duel ?? 1]; };
-  assert.equal(CLASSIC.length, 60); assert.equal(createHash('sha256').update(JSON.stringify(CLASSIC.map(card))).digest('hex').slice(0, 16), '99031e29358f2bc3');
+// Première empreinte : les chiffres d'origine, que gardent les parties enregistrées avant la D251. Seconde : ceux d'aujourd'hui, cinq armes retouchées.
+test('aucun chiffre des soixante armes ne change sans décision', () => {
+  const OLD = { W030: { power: 65 }, W059: { rate: 20 } }, card = arms => w => { const s = weaponStats(w.id, null, 1, arms), o = arms ? { ...w, ...OLD[w.id] } : w; return [w.id, o.power, o.rate, w.control, s.kind, +s.damage.toFixed(6), +s.interval.toFixed(6), s.magazine, s.reload, +s.heat.toFixed(6), +s.spread.toFixed(6), s.duel ?? 1]; };
+  assert.equal(CLASSIC.length, 60); assert.equal(createHash('sha256').update(JSON.stringify(CLASSIC.map(card(3)))).digest('hex').slice(0, 16), '99031e29358f2bc3'); assert.equal(createHash('sha256').update(JSON.stringify(CLASSIC.map(card(0)))).digest('hex').slice(0, 16), 'e68e14c67bcda87c');
+  assert.deepEqual(CLASSIC.filter(w => JSON.stringify(card(3)(w)) !== JSON.stringify(card(0)(w))).map(w => w.id), ['W009', 'W030', 'W053', 'W059']); // W017 : seul son givre est nouveau, hors de cette fiche
 });
 test('Showstopper : la dixième balle rebondit vers une tête voisine, la cinquième avec Grand Finale', () => {
   const count = e => { const { s, list } = scene('W101', [['Z021', 0, -12], ['Z021', 3, -13]], { evolution: e }); const n = alts(play(s, 2.3, list[0]), 'bounce').length; return [n, list[1].hp < 5000]; }; const [a, hurt] = count(null), [b] = count('W101-E01'); assert.ok(a >= 1 && hurt); assert.ok(b >= 2 * a - 1 && b > a, `${a} puis ${b}`);

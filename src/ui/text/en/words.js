@@ -3,6 +3,20 @@
 const list = text => Object.fromEntries(text.trim().split('\n').map(l => l.split(' = ')));
 export const WORDS = list(`
 Le Dernier = The Last One
+Secteur détruit = Sector destroyed
+Galerie = Tunnel
+Galerie bouchée = Tunnel sealed
+Les suivants viendront du fond = The next ones will come from the back
+Une galerie s’ouvre = A tunnel opens
+Une explosion la referme = An explosion seals it
+Nœud endormi : ne pas tirer = Sleeping node: do not fire
+Le nœud frémit = The node stirs
+Cessez le feu = Hold your fire
+Nœud atteint = Node reached
+Le nœud s’éveille = The node wakes
+Il s’ouvre déjà entamé = It opens already wounded
+Hive Heart arrive entier = Hive Heart arrives unharmed
+Vaincre Hive Heart = Defeat Hive Heart
 Panne locale = Local outage
 Défendez-le, il peut repartir = Defend it, it can restart
 Courant rétabli = Power restored
@@ -452,6 +466,7 @@ Sud-Est = South-East
 // Phrases composées : [modèle français, anglais].
 const FORMS = [
   [/^\+(\d+) crédits$/, '+$1 credits'],
+  [/^(\d+) générateurs? en moins$/, (m, n) => `${n} generator${n > 1 ? 's' : ''} down`], [/^Approche (\d+) %, éveil du nœud (\d+) %$/, 'Approach $1%, node waking $2%'],
   [/^Éliminer (\d+) infectés(?: à (plus|moins) de (\d+) m)?( sans une surchauffe)?( en roulant)?$/, (m, n, side, d, cool, roll) => `Take down ${n} infected${side ? (side === 'plus' ? ` from beyond ${d} m` : ` within ${d} m`) : ''}${cool ? ' without a single overheat' : ''}${roll ? ' while rolling' : ''}`],
   [/^(\d+) tirs mortels à la tête$/, '$1 lethal headshots'], [/^Atteindre un combo de (\d+)$/, 'Reach a combo of $1'], [/^Abattre (\d+) cibles lourdes$/, 'Bring down $1 heavy targets'],
   [/^(\d+) éliminations par groupes de trois en deux secondes$/, '$1 kills in groups of three within two seconds'], [/^Franchir (\d+) balises$/, 'Pass $1 markers'], [/^Éviter (\d+) frappes$/, 'Dodge $1 strikes'],
