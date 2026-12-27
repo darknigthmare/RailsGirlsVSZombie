@@ -52,7 +52,7 @@
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
 
-Lisibilité constatée à distance de jeu : nette pour A, F, G, H, I, J et K ; discrète pour B, C, D et E, qui se lisent surtout de près. À renforcer si l'œil ne les cherche pas.
+Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
