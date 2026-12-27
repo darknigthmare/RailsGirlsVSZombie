@@ -5,7 +5,7 @@ import { aimPoint, inDanger } from '../../src/sim/bosses/kit.js';
 import { carry } from '../../src/sim/weapons/fire.js';
 import { faceOf } from '../../src/sim/modes/tools.js';
 
-export const SKILLS = { bon: { error: 0.8, wait: 0.22, head: 0.2, heat: 90 }, regulier: { error: 1.7, wait: 0.38, head: 0.1, heat: 97 }, passif: null };
+export const SKILLS = { bon: { error: 0.8, wait: 0.22, head: 0.2, heat: 90 }, regulier: { error: 1.2, wait: 0.38, head: 0.14, heat: 92 }, debutant: { error: 1.7, wait: 0.55, head: 0.05, heat: 97 }, passif: null };
 const rnd = seed => () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
 const eye = p => ({ x: p.x + Math.sin(p.yaw) * 3.8, y: p.y + 2.4, z: p.z + Math.cos(p.yaw) * 3.8 });
 
@@ -14,7 +14,7 @@ export class Robot {
   spend() {
     const s = this.s; if (s.phase === 'shop' && s.offers[0]) s.takeCard(s.offers[0].id); if (!this.k) return; s.repair();
     const launch = s.sum('launchEarly') > -1e6; if (launch && s.canLaunch) { while (s.buyModule('power')); return s.launchJudgment(); }
-    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && this.raise('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (this.raise('GEN01')); if (!s.grand || lost() || s.credits < 700) return; } } else while (lost() && this.raise('GEN01'));
+    const lost = () => s.gens.filter(g => g.hp <= 0).length; if (launch) { while (s.forecast() < 104 && this.raise('GEN04')); if (s.forecast() < 104 && s.day < s.lastDay - 1) { while (this.raise('GEN01')); if (s.freeSlots().length && (!s.grand || lost() || s.credits < 700)) return; } } else while (lost() && this.raise('GEN01'));
     while (s.buyModule('power') || s.buyModule('cooling')); if (!launch) while (s.credits > 1500 && this.raise('GEN02'));
   }
   // S'écarte d'une zone annoncée, en gardant son élan, et repart de l'autre côté au bout du rail.

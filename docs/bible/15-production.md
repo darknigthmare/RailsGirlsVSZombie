@@ -2,7 +2,7 @@
 
 ## Où en est le jeu
 
-Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, entièrement faite par le code. Vérifié par `npm test` (parties, missions et duels de boss simulés jusqu'au bout), par des parties jouées dans Chromium au clavier, au tactile et à la manette simulée, et par des captures. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique, ni écoutée.**
+Version 0.83, le 27 décembre 2026. Toute la bible tourne dans le navigateur, entièrement faite par le code. Vérifié par `npm test` (parties, missions et duels de boss simulés jusqu'au bout), par des parties jouées dans Chromium au clavier, au tactile et à la manette simulée, et par des captures. **Pas encore jouée par des testeurs, ni mesurée sur une vraie carte graphique, ni écoutée.**
 
 | Système | Dans le jeu | Statut |
 |---|---|---|
@@ -11,6 +11,8 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Skins et livrées | 340 peintures et livrées, plus 40 skins à relief à gagner. Apparence seule, sans effet en combat | prototype |
 | Bestiaire | 80 infectés, mutations, élites, comportements propres | tested |
 | Boss | 30 boss et Omega, phases, points faibles, arènes | tested |
+| Événements de Classic Siege | Mineur au jour 5, majeur au jour 8, annoncés la veille | tested |
+| Difficulté | Robot « régulier », M60, M001 : 40 victoires sur 40 en Crise 0, 28 sur 40 en Crise I. Visée du robot choisie, pas mesurée sur des joueurs | prototype |
 | Générateurs | 12 types, placement libre, énergie, réparation | tested |
 | Boutique et cartes | 200 cartes, fusions, armures, drones, modules, verrou, vente | tested |
 | Super-armes | 10 super-armes et leurs variantes | tested |
@@ -20,10 +22,12 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Tenues | 300 costumes, trois niveaux et version Tactical, à trouver en combat ou au QG | prototype |
 | Collection Legends | 20 tenues modelées, une par héroïne, toujours couvertes, à gagner. | prototype |
 | Créateur d'apparence | Trois modes, 66 réglages, 20 apparences gardées, code court à partager | prototype |
+| Atelier de tenue | Composer une tenue pièce par pièce, matières et couleurs ; mélanges qui se traversent ou découvrent trop refusés. Quelques jupes encore à corriger | prototype |
 | Vitrine | Armes alternatives, skins et Legends : aperçu, conditions, filtres, annonces. | prototype |
-| Lieux | 20 cartes avec pièges, dégradation, trace des jours, arène par boss et météo propre | prototype |
+| Lieux | 20 cartes avec pièges, dégradation, trace des jours, arène par boss et météo propre ; sols, façades et véhicules refaits | prototype |
 | Grand Siège | Version géante et en hauteur des 20 cartes, dans quatre modes : Classic Siege, Endless Survival, Night Siege, Daily Challenge. M009 s'arrête encore en Crise IV | prototype |
 | Météo et heure | MET01 à MET10, effets sur les règles, cycle du jour | tested |
+| Rendu | Relief, occlusion, bruit, ombres douces, lumière sous la peau, reflets, caustiques, brume, liseré, halo à toutes les qualités ; ombres étalées sous la limite d'affichage ; météo de M007 par région. Occlusion et bruit encore discrets | prototype |
 | Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. À deux sur la même machine, ou à distance sans serveur ; le jeu à distance n'a jamais été essayé entre deux vrais appareils | tested |
 | Elysium | QG visitable, 36 salles avec leur activité propre, 20 appartements, festivals dans onze salles, habitants détaillés en tête-à-tête avec quinze coupes de vêtement, 12 mini-jeux contrôlés, affinité, romances facultatives, mini-jeux, festivals, missions de faction, photo dans 30 décors | prototype |
 | Progression | Niveaux, recherche, factions, archives, livrées, reprise de partie. Un seul fichier de sauvegarde, quatre copies de secours | tested |
@@ -34,7 +38,7 @@ Version 0.83, le 26 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Équipement au combat | Modules, charges d'esquive, arme rangée, réserve du GEN10, boutons tactiles selon l'équipement. Décisions D188 à D192 à confirmer | prototype |
 | Usure de la tenue | Cinq états, de la poussière à la plaque fendue, sans jamais découvrir la peau | prototype |
 | Apparence à deux | Tenue, coiffure et skins de l'autre joueuse, transmis et vérifiés ; chacune garde son niveau de tenue | prototype |
-| Centre de l'écran | Viseur toujours libre, alertes et textes sans recouvrement, mesurés dans 60 cas | tested |
+| Centre de l'écran | Viseur toujours libre, alertes et textes sans recouvrement, mesurés dans 90 cas | tested |
 | Boss à deux | Une cible de plus par équipière ; essayé seulement par des robots | prototype |
 
 ### Équilibre des héroïnes

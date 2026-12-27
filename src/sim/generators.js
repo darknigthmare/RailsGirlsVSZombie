@@ -11,7 +11,8 @@ const UPGRADE = [0.25, 0.5, 0.75];
 export const hasUtility = id => id in RANGE || id === 'GEN10';
 // Portée utile d'un générateur, améliorations comprises.
 export const reach = (s, g, base = RANGE[g.id] ?? 0) => base + (g.branch === 'utility' ? g.rank * CELL : 0) + (g.id === 'GEN05' && s.rank('U145') ? 2 * CELL : 0);
-export const solar = s => bible.weather[s.phase === 'shop' ? s.nextWeather : s.weather]?.solar ?? 1.5;
+// Un lieu qui traverse plusieurs ciels dans la journée (M007) en rend la moyenne.
+export const solar = s => (s.rules.weather && s.map.skies && !s.rules.forcedWeather ? s.map.skies.reduce((n, id) => n + (bible.weather[id]?.solar ?? 1.5), 0) / s.map.skies.length : bible.weather[s.phase === 'shop' ? s.nextWeather : s.weather]?.solar ?? 1.5);
 export const vaultSize = s => alive(s).filter(g => g.id === 'GEN10').reduce((n, g) => n + 10 + (g.branch === 'utility' ? 2 * g.rank : 0), 0);
 const strong = (s, v) => v * (1 + s.sum('install'));
 export const GENERATOR_EFFECTS = [

@@ -197,6 +197,8 @@ export function baseBody() {
   return base;
 }
 export const skinAt = (x, y, z) => body(x, y, z);
+// Corps sans les bras, pour la garde des mains : tronc, et une cuisse (x vers l'extérieur).
+export const trunkAt = (x, y, z) => { x = Math.abs(x); const t = torso(x, y, z); return y < 0.98 ? smin(t, leg(x, y, z), 0.03) : t; }, thighAt = leg;
 
 // Adapte le corps de référence à une héroïne : une transformation affine par os, mélangée comme une peau.
 export function morph({ height = 170, legs = 1, shoulders = 1, rib = 1, waist = 1, hips = 1, bust = 1, thigh = 1, calf = 1, arms = 1, neck = 1, head = 1 }) {
@@ -215,7 +217,7 @@ export function morph({ height = 170, legs = 1, shoulders = 1, rib = 1, waist = 
   // Écrit positions et normales adaptées ; wi/ww peuvent différer des poids d'animation (jupes, capes).
   const flat = new Float32Array(NAMES.length * 12); NAMES.forEach((n, i) => { const M = A[i], j = joints[n], o = J[n]; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) flat[i * 12 + r * 4 + c] = M[r * 3 + c]; flat[i * 12 + r * 4 + 3] = o[r] - (M[r * 3] * j[1] + M[r * 3 + 1] * j[2] + M[r * 3 + 2] * j[3]); } });
   const m = new Float32Array(12);
-  return { S, head: hs, joints: J, apply(pos, nor, wi, ww, n = pos.length / 3) {
+  return { S, head: hs, joints: J, matrix: Object.fromEntries(NAMES.map((n, i) => [n, A[i]])), apply(pos, nor, wi, ww, n = pos.length / 3) {
     for (let v = 0; v < n; v++) {
       m.fill(0); for (let k = 0; k < 4; k++) { const q = ww[v * 4 + k]; if (!q) continue; const o = wi[v * 4 + k] * 12; for (let i = 0; i < 12; i++) m[i] += flat[o + i] * q; }
       const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; pos[v * 3] = m[0] * x + m[1] * y + m[2] * z + m[3]; pos[v * 3 + 1] = m[4] * x + m[5] * y + m[6] * z + m[7]; pos[v * 3 + 2] = m[8] * x + m[9] * y + m[10] * z + m[11];

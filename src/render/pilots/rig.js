@@ -1,6 +1,7 @@
 // Squelette, cinématique inverse des bras et des jambes, chaînes souples des cheveux.
 import * as T from 'three';
 import { JOINTS, NAMES, ARMDIR, FINGERS, HALF } from './body.js';
+import { Guard } from './garde.js';
 
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, _e = new T.Euler(), _m = new T.Matrix4();
 export const quat = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(_e.set(x * D, y * D, z * D, 'YXZ'));
@@ -13,7 +14,7 @@ export class Rig {
     this.S = fit.S; this.fit = fit; this.b = {}; this.rest = {}; this.list = [];
     for (const n of NAMES) { const b = this.b[n] = new T.Bone(); b.name = n; const o = fit.joints[n], p = JOINTS[n][0], q = p ? fit.joints[p] : [0, 0, 0]; b.position.set(o[0] - q[0], o[1] - q[1], o[2] - q[2]); this.rest[n] = v(...o); if (p) this.b[p].add(b); this.list.push(b); }
     this.root = this.b.hips; const J = fit.joints, d = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
-    this.len = { up: d('armL', 'foreL'), fo: d('foreL', 'handL'), th: d('legL', 'shinL'), sh: d('shinL', 'footL') }; this.hip = J.hips[1]; this.cur = {}; for (const n of NAMES) this.cur[n] = new T.Quaternion(); this.off = v(); this.goal = {}; this.goalOff = v();
+    this.len = { up: d('armL', 'foreL'), fo: d('foreL', 'handL'), th: d('legL', 'shinL'), sh: d('shinL', 'footL') }; this.hip = J.hips[1]; this.cur = {}; for (const n of NAMES) this.cur[n] = new T.Quaternion(); this.off = v(); this.goal = {}; this.goalOff = v(); this.out = {}; for (const n of NAMES) this.out[n] = new T.Quaternion(); this.guard = new Guard(this);
   }
   // pose : { h: hauteur du bassin (1 debout), at: [x, z], hips/spine/chest/neck/head: degrés, R/L: main, RF/LF: pied }. Écrit dans out des rotations locales.
   solve(p, heel, out, off) {
@@ -55,8 +56,8 @@ export class Rig {
     this.solve(m.a, heel, this.goal, this.goalOff); if (m.same) return; const o = (this.other ??= {}), off = (this.otherOff ??= v()); this.solve(m.b, heel, o, off); this.goalOff.lerp(off, m.body);
     for (const n of NAMES) { const g = this.goal[n], q = o[n]; if (!g || !q) continue; g.slerp(q, /^(arm|fore|clav)/.test(n) ? m.arm : /^(hips|spine|chest|neck|head|bust|leg|shin|foot|toe)/.test(n) ? m.body : m.hand); }
   }
-  // k : part rattrapée vers la pose visée.
-  step(k) { for (const n of NAMES) { const q = this.goal[n]; if (q) this.cur[n].slerp(q, k); this.b[n].quaternion.copy(this.cur[n]); } this.off.lerp(this.goalOff, k); this.b.hips.position.copy(this.rest.hips).add(this.off); }
+  // k : part rattrapée vers la pose visée. La garde passe en dernier : aucune main ne traverse le corps, même entre deux poses.
+  step(k) { for (const n of NAMES) { const q = this.goal[n]; if (q) this.cur[n].slerp(q, k); this.out[n].copy(this.cur[n]); } this.off.lerp(this.goalOff, k); this.guard.apply(this.out, this.off); for (const n of NAMES) this.b[n].quaternion.copy(this.out[n]); this.b.hips.position.copy(this.rest.hips).add(this.off); }
 }
 
 // Chaînes : quatre maillons par mèche porteuse, ressort amorti, longueur bornée, repoussées hors du buste.
