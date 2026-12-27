@@ -27,12 +27,15 @@ const streets = () => both(e => {
 // Côtes de la baleine, à hauteur de tête : même courbe que le dessin (render/maps/M019.js).
 const ribs = () => Array.from({ length: 7 }, (_, i) => i).flatMap(i => both(s => { if (s > 0 && i === 4) return []; const k = Math.abs(i - 2.4), w = 9.8 - k * 0.75, h = 9.5 - k * 0.9, q = Math.acos((0.36 * h - 1.1) / (0.62 * h)); return [box(1.5 * Math.sin(i * 0.4) + s * Math.sin(q) * w, -28.5 - i * 2.5 + (q - 0.28) / 2.05 * 0.72, 0.8, 1.1, 2.6)]; }));
 
-// Au pied d'un mur en T, les barbelés déchirent qui le contourne : une part de la vie par seconde, pour rendre ce que le mur cache (D246). Ni les boss ni ce qui vole.
-export const WIRE = { r: 4.2, share: 0.1, every: 0.5 };
-const wire = [{ id: 'barbeles', on: { step(s, { dt }) {
-  if ((s.site.wire = (s.site.wire ?? 0) + dt) < WIRE.every) return; s.site.wire = 0;
-  for (const f of [...s.foes]) if (!f.boss && !f.y && f.hp > 0 && !f.untouchable && s.map.obstacles.some(o => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < WIRE.r ** 2)) s.damage(f, 'torso', 1, { x: f.x, y: 0.5, z: f.z }, { x: 0, y: 1, z: 0 }, 0, { damage: f.max * WIRE.share * WIRE.every, source: 'decor', area: true });
+// Ce que le mur cache est rendu en temps (D246) : le lieu blesse qui s'abrite derrière, d'une part de sa vie par seconde. Ni les boss ni ce qui vole.
+const hurts = (id, C, near) => [{ id, on: { step(s, { dt }) {
+  if ((s.site[id] = (s.site[id] ?? 0) + dt) < 0.5) return; s.site[id] = 0;
+  for (const f of [...s.foes]) if (!f.boss && !f.y && f.hp > 0 && !f.untouchable && near(s, f)) s.damage(f, 'torso', 1, { x: f.x, y: 0.5, z: f.z }, { x: 0, y: 1, z: 0 }, 0, { damage: f.max * C.share * 0.5, source: 'decor', area: true });
 } } }];
+// M020 : les barbelés au pied des murs en T. M012 : la purge d'un sas fermé, côté couloir.
+export const WIRE = { r: 4.2, share: 0.3 }, PURGE = { r: 3.4, share: 0.4 };
+const wire = hurts('barbeles', WIRE, (s, f) => s.map.obstacles.some(o => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < WIRE.r ** 2));
+const purge = hurts('purge', PURGE, (s, f) => f.z < WALL && DOORS.some((d, i) => s.site.doors[i].closed > 0 && Math.hypot(f.x - d.x, f.z - WALL) < PURGE.r));
 
 export const SHAPES = {
   M001: { walls: [off(BUS.x, BUS.z, BUS.yaw, 0.7, 0, 8.4, 2.4, 3)] },
@@ -46,7 +49,7 @@ export const SHAPES = {
   M009: { walls: VALVES.map(([x, z]) => box(x, z - 0.75, 1.05, 1, 2.7)) },
   M010: { walls: [off(13.4, -27.2, 2.5, -0.1, 0, 7.6, 2.4, 3.1), off(13.4, -27.2, 2.5, 5.4, 0, 1.9, 2.3, 2.7), box(-12.2, -23.6, 3.5, 1.8, 1.85, 0.5)] },
   M011: { walls: [...[0, 1, 2, 3, 4, 5].flatMap(n => [-9, 9].map(e => { const p = polar(n * 60 + 30 + e, 36.6); return box(p.x, p.z, 1.8, 1.8, 4.1, (-(n * 60 + 30 + e) * RAD)); }))] },
-  M012: { walls: [...both(e => [box(e * 5, WALL, 3.2, 1.2, 5.6), box(e * 16.95, WALL, 7.1, 1.2, 5.6)]), ...DOORS.flatMap(d => both(e => [box(d.x + e * 3.05, WALL, 0.7, 1.7, 5.2)])), ...DOORS.map((d, i) => box(d.x, WALL, 5.6, 0.4, 5, 0, { when: s => s.site?.doors?.[i]?.closed > 0 }))] },
+  M012: { effects: purge, walls: [...both(e => [box(e * 5, WALL, 3.2, 1.2, 5.6), box(e * 16.95, WALL, 7.1, 1.2, 5.6)]), ...DOORS.flatMap(d => both(e => [box(d.x + e * 3.05, WALL, 0.7, 1.7, 5.2)])), ...DOORS.map((d, i) => box(d.x, WALL, 5.6, 0.4, 5, 0, { when: s => s.site?.doors?.[i]?.closed > 0 }))] },
   M013: { on: { 0: rock(1.5, 2.2), 1: rock(1.5, 2.2) } },
   M014: { on: Object.fromEntries([0.25, 1.5, -0.3].map((yaw, i) => [i, solid(6.06, 2.44, 2.5, yaw)])) },
   M015: { walls: [...HOMES.map(([x, z], i) => box(Math.sign(x) * [14.6, 14.2, 14.4, 14.4][i], z, 5.6, [6.4, 6.4, 6.2, 7][i], 5)), box(-14.4, -39.5, 6, 7, 5.6, -0.25), box(14.4, -39.5, 6, 7, 5.6, 0.25), box(-2.6, -25.9, 0.9, 0.9, 1.8)] },

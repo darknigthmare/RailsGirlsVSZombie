@@ -41,3 +41,8 @@ test('une partie enregistrée avant les murs se reprend à l’identique et les 
   // Une partie neuve a les murs ; le Grand Siège, qui a ses propres remparts, ne change pas.
   assert.ok(make(config).map.obstacles[0].box); assert.equal(make({ ...config, map: 'M001', scale: 'grand' }).map.walls, undefined);
 });
+test('barbelés de M020 et purge de M012 : ils blessent qui s’abrite, jamais un boss, ni sas ouvert', () => {
+  const hurt = (id, at, set = () => {}, boss = false) => { const s = ready(id), f = s.spawn('Z001', at.x, at.z); set(s); f.boss = boss; f.speed = 0; const hp = f.hp; for (let t = 0; t < 1.2; t += STEP) { set(s); s.fx.run('step', { dt: STEP, input: {} }); } return hp - f.hp; };
+  const o = MAPS.M020.obstacles[0], near = { x: o.x + 2.5, z: o.z }; assert.ok(hurt('M020', near) > 0); assert.equal(hurt('M020', near, undefined, true), 0); assert.equal(hurt('M020', { x: o.x + 6, z: o.z }), 0);
+  const door = n => s => { for (const d of s.site.doors) d.closed = n; }; assert.ok(hurt('M012', { x: 0, z: -26 }, door(5)) > 0); assert.equal(hurt('M012', { x: 0, z: -26 }, door(0)), 0); assert.equal(hurt('M012', { x: 0, z: -20 }, door(5)), 0);
+});
