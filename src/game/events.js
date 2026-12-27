@@ -59,23 +59,25 @@ const hero = a => scene(a, 0);
 const save = a => { const g = a.game; try { localStorage.setItem('dead-siege-last-result', JSON.stringify({ phase: g.phase, reason: g.reason, day: g.day, charge: g.charge, ...g.stats })); } catch { /* stockage indisponible */ } };
 const HINT = { 1: 'Visez. Rechargez avec R.', 2: 'Les Runners courent plus vite que la peur.', 3: 'Ils arrivent aussi par les rues latérales.', 4: 'Une Brute approche. Tenez le tir, surveillez la chaleur.', 6: 'Les Spitters frappent de loin.', 10: 'Dernière nuit.' };
 
+// Balle perdue dans une façade que seules les images connaissent : le son suit la matière dessinée. Un vrai mur sonne dans audio.js.
+const echo = a => { const w = a.fx.struck; if (w) a.sound.strike?.(w.matter, w.x, { z: w.z }); };
 const TIR = {
   fire(a, e) {
     const { fx, game: g, turret } = a; if (e.charging !== undefined && e.released === undefined) { const m = turret.muzzle, k = e.charging; if (e.inhale) { if (spend(a, 'charge', 1)) fx.shoot(m, e.end, e.weapon, { inhale: true, charging: k, launched: true }); return; } if (spend(a, 'charge', 1)) { fx.vortex(m.x, m.y, m.z, 0.5 + k, 3, [1.8, 2.5, 3.5], 0.35); fx.light(m.x, m.y, m.z, [0.7, 0.85, 1], 30 + 90 * k, 9, 0.1); } return; }
-    a.shot = true; a.aimPoint = e.end; if (!spend(a, 'muzzle', 5)) return; const m = turret.muzzle, sign = g.signature > 0 ? HERO[g.hero]?.color : null, h = e.hit;
-    const st = fx.shoot(m, e.end, e.weapon, { kind: e.kind, element: g.base?.element, form: e.form ?? g.base?.form, launched: e.launched, power: e.power ?? 1, pellets: e.ends, foe: h?.foe, prop: h?.prop, matter: h?.prop ? propMatter(h.prop) : undefined, eject: turret.eject, tint: e.weapon === 'W003' && sign ? sign : undefined, key: 'main' });
+    a.shot = true; a.aimPoint = e.end; if (!spend(a, 'muzzle', 5)) return; const m = turret.muzzle, sign = g.signature > 0 ? HERO[g.hero]?.color : null;
+    const st = fx.shoot(m, e.end, e.weapon, { kind: e.kind, element: g.base?.element, form: e.form ?? g.base?.form, launched: e.launched, power: e.power ?? 1, pellets: e.ends, eject: turret.eject, tint: e.weapon === 'W003' && sign ? sign : undefined, key: 'main' }); echo(a);
     if (sign && spend(a, 'sign', 1)) fx.add('halo', m.x, m.y, m.z, { life: 0.12, s0: 0.3, s1: 1, r: sign[0], gr: sign[1], b: sign[2], in: 99, pr: 2 }); for (const j of e.jets ?? []) if (j) fx.shoot(m, j.end ?? j, e.weapon, { kind: e.kind, key: 'jet' + e.jets.indexOf(j) }); for (const c of e.arcs ?? []) fx.bolt(c.a, c.b, st.color, { life: 0.2, w: 0.07 }); if (e.strong) fx.ring(m.x, m.z - 1, 5, dim(st.color), 0.4, 0.6);
     a.bump(Math.min(0.5, 0.045 + st.size * 0.035 + (st.shape === 'rail' ? 0.2 : 0)) * (['flamme', 'faisceau'].includes(st.shape) ? 0.3 : 1));
   },
-  secondaryFire(a, e) { const at = a.turret.secondaryFire?.(e.index, e.end) ?? e.from ?? a.turret.muzzle; if (spend(a, 'second', 4)) a.fx.shoot(at, e.end, e.weapon, { kind: e.kind, element: e.element, foe: e.hit?.foe, launched: e.launched, key: 's' + e.index }); },
+  secondaryFire(a, e) { const at = a.turret.secondaryFire?.(e.index, e.end) ?? e.from ?? a.turret.muzzle; if (spend(a, 'second', 4)) a.fx.shoot(at, e.end, e.weapon, { kind: e.kind, element: e.element, launched: e.launched, key: 's' + e.index }); echo(a); },
   droneFire(a, e) { const from = e.from ?? body(e.drone ?? a.game.pilot); a.fx.lines.add({ a: from, b: e.end, color: [1.2, 2.4, 3], w: 0.05, length: 3 }); a.fx.sparks(e.end.x, e.end.y, e.end.z, 3, 4); if (spend(a, 'drone', 2)) play(a, 'spark', from); },
   // Tant que l'arme de l'ailière se charge (W053) ou aspire (W108), rien ne part : pas de trait. Le son vient de sound.event.
-  wingFire(a, e) { const pull = e.charging !== undefined && e.released === undefined; if (!pull) a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, foe: e.hit?.foe, key: 'wing' }); },
+  wingFire(a, e) { const pull = e.charging !== undefined && e.released === undefined; if (!pull) a.fx.shoot(e.from ?? e.wing?.muzzle ?? body(e.wing ?? a.game.pilot), e.end, e.weapon, { kind: e.kind, key: 'wing' }); echo(a); },
   mirrorFire(a, e) { const p = a.game.pilot; a.fx.shoot(body(e.foe, 0.6), e.end ?? { x: p.x, y: 1.5, z: p.z }, e.weapon, { tint: RED, key: 'mirror' }); a.sound.shot(e.weapon, e.foe.x, 0, { secondary: true }); },
   // Armes alternatives : suites nommées dans fx/alternates.js.
   alt(a, e) { if (spend(a, 'alt', 12)) alternate(a.fx, e); },
   launch(a, e) { const p = e.projectile; if (p.source !== 'main' && spend(a, 'launch', 2)) a.fx.add('glow', p.x, p.y, p.z, { life: 0.12, s0: 0.5, s1: 0.2, r: 2.4, gr: 1.4, b: 0.6, pr: 2 }); },
-  impact(a, e) { const p = e.projectile, { fx } = a; if (p.radius > 0) return; fx.hit(p, { x: 0, z: 0 }, { matter: 'none' }, p.weapon, { element: p.element }); fx.sparks(p.x, p.y, p.z, 6, 4, null, elementOf(p.element).color); },
+  impact(a, e) { const p = e.projectile, { fx } = a; if ((p.on || !(p.radius > 0)) && spend(a, 'land', 6)) fx.land(p, p.weapon?.id ?? p.weapon, p.element); if (p.radius > 0) return; fx.sparks(p.x, p.y, p.z, 6, 4, null, elementOf(p.element).color); },
   hit(a, e) {
     const { fx, ui, game: g } = a, f = e.foe, plate = e.zone === 'plate' || e.blocked || (f.boss && !f.open && !e.part), p = e.p ?? body(f), main = !e.source || e.source === 'main'; a.horde.flinch?.(f, e.d, e.zone, e.p);
     if (spend(a, 'hit', 9)) fx.hit(p, e.d ?? FLAT, f, main ? g.weapon : 'W001', { plate, head: e.zone === 'head', element: e.element, form: g.base?.form }); if (e.zone === 'weak' && spend(a, 'weak', 2)) { fx.add('halo', p.x, p.y, p.z, { life: 0.22, s0: 0.2, s1: 1.1, r: 3, gr: 2, b: 0.6, pr: 1 }); fx.sparks(p.x, p.y, p.z, 8, 6, e.d, GOLD); } if (main || e.source === 'secondary') ui.mark(plate ? 'plate' : e.zone); 
