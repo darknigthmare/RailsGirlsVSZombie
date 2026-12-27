@@ -38,7 +38,7 @@ function drift(app, fx, n) {
 }
 export function stepSpray(app, g, fx, step) {
   if (!fx.spray) return; const o = app.options ?? {}, quiet = (o.motion ?? 1) < 0.5, fight = app.mode === 'fight', w = typeof innerWidth === 'number' ? innerWidth : 1, h = typeof innerHeight === 'number' ? innerHeight : 1, p = app.pointer;
-  fx.sight(p ? p.x / w * 2 - 1 : 0, p ? 1 - p.y / h * 2 : 0, w / h, app.post?.volume, quiet); if (!fight) fx.aimless(); for (const s of [...(app.world?.waters ?? []), app.world?.water]) if (s) s.quiet = quiet; if (!step) return;
+  fx.sight(p ? p.x / w * 2 - 1 : 0, p ? 1 - p.y / h * 2 : 0, w / h, app.post?.volume, quiet); if (!fight) fx.aimless(); for (const s of [...(app.world?.waters ?? []), app.world?.water]) if (s) s.quiet = quiet; if (!step) return; fx.dusty = (fx.dusty ?? 0) * Math.exp(-step * 2.2); (fx.place ??= {}).game = g; fx.place.bays = app.world?.bays; fx.eye = app.camera?.position;
   const n = step * fx.busy * (o.clear ? 0.35 : 1); AMBIENT[app.mapId]?.(app, g, fx, n); drift(app, fx, n);
   // Zones et foyers de n'importe quelle carte : les braises partent avec le vent.
   for (const z of g?.zones ?? []) if (/feu|fire|burn/i.test(z.kind ?? '') || z.element === 'Feu') times(n * 3.5 * (z.r ?? 2), () => ember(fx, z.x, (z.y ?? 0) + 0.4, z.z, (z.r ?? 2) * 0.7));
@@ -47,7 +47,7 @@ export function stepSpray(app, g, fx, step) {
 export function foot(app, fx, f, x, z, dx, dz, puddle) {
   const e = app.camera?.position; if (!fx.spray || !e || Math.hypot(x - e.x, z - e.z) > (fx.scale < 1 ? 16 : 28)) return; const now = app.time ?? 0, S = fx.steps ??= { t: 0, n: 0 }; if (now - S.t > 0.1 || now < S.t) { S.t = now; S.n = 0; } if (++S.n > 5) return;
   const y = fx.floor(x, z, f.y ?? 0), p = { x, y: y + 0.03, z }, heavy = Math.min(1.8, 0.35 + (f.r ?? 0.4) * 0.7), d = { x: -dx * 0.5, z: -dz * 0.5 }, name = fx.surface;
-  if (puddle > 0.4 || name === 'water') { jet(fx, 'water', p, d, heavy * 0.55, 3); return; } coat(fx, p, d, heavy * 0.4, '', 4); if (G.uWet.value < 0.35 && !fx.sheltered(x, y, z) && ['earth', 'sand', 'snow', 'ash', 'concrete', 'asphalt'].includes(name) && Math.max(G.uSnow.value, G.uAsh.value, G.uSand.value) < 0.25) times(fx.busy * 1.1, () => fx.spray.emit('mist', x, y + 0.05, z, d.x + rnd(0.3), 0.35, d.z + rnd(0.3), { size: 0.13 * (0.7 + heavy), a: 0.24, life: 0.8, color: name === 'sand' ? [0.44, 0.32, 0.2] : name === 'earth' ? [0.22, 0.17, 0.12] : [0.26, 0.24, 0.225], pr: 4 }));
+  if (puddle > 0.4 || name === 'water') { jet(fx, 'water', p, d, heavy * 0.55, 3); return; } coat(fx, p, d, heavy * 0.9, '', 4); if (G.uWet.value < 0.35 && !fx.sheltered(x, y, z) && ['earth', 'sand', 'snow', 'ash', 'concrete', 'asphalt'].includes(name) && Math.max(G.uSnow.value, G.uAsh.value, G.uSand.value) < 0.25) times(fx.busy * 1.1, () => fx.spray.emit('mist', x, y + 0.05, z, d.x + rnd(0.3), 0.35, d.z + rnd(0.3), { size: 0.13 * (0.7 + heavy), a: 0.34, life: 0.9, color: name === 'sand' ? [0.44, 0.32, 0.2] : name === 'earth' ? [0.22, 0.17, 0.12] : [0.26, 0.24, 0.225], pr: 4 }));
 }
 // Mutations et morts lourdes : la gerbe suit le réglage de violence ; au niveau réduit, il ne reste qu'une poussière claire.
 export function burstOf(app, e) {

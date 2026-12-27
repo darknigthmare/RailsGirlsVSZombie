@@ -2,6 +2,7 @@
 //   ends[] (plombs, faisceaux multiples), arcs[] {a,b}, width (m), reach (m), angle (rad), side (±1, canons alternés),
 //   launched (un projectile est parti : le suivre par 'launch' et s.projectiles), charging 0..1 (rien n'est tiré), form.
 // shot : { power, source, from, mem } — source 'secondary' pour une arme automatique.
+import { landed } from '../maps/murs.js';
 import { norm } from '../core.js';
 import { acid, aimPoint, along, blast, burn, chain, closest, freeze, interrupt, interceptRay, later, lead, mem, middle, muzzle, near, stagger, towards, turn } from './tools.js';
 
@@ -117,7 +118,7 @@ const reachOf = (s, w) => { const far = carry(s, w.range); return far > w.range 
 export function pierceAll(s, { o, d }, w, shot, { k = 1, most = 12, through = false, keep = 1 } = {}) {
   const struck = [], points = []; let power = 1, end = null, hit = false;
   for (let i = 0; i < most; i++) { const h = s.trace(o, d, struck); if (!h || h.t > (w.reach ?? 90)) break; struck.push(h.foe); end = along(o, d, h.t);
-    if (h.zone === 'prop') { s.hitProp(h.foe, w.damage); hit ||= !h.foe.wall; if (through) continue; return { end, hit, points }; } hit = true; points.push(end); s.damage(h.foe, h.zone, power, end, d, h.t, {
+    if (h.zone === 'prop') { s.hitProp(h.foe, w.damage); hit ||= !h.foe.wall; if (through) continue; end = landed(end, h); return { end, hit, points }; } hit = true; points.push(end); s.damage(h.foe, h.zone, power, end, d, h.t, {
     ...opt(w, shot, k), part: h.part, weapon: w }); power *= keep; }
   const far = s.grand ? 260 : 70, t = d.y < -1e-3 ? Math.min(far, -o.y / d.y) : far; return { end: { ...along(o, d, t), miss: !hit, ground: t < far }, hit, points };
 }
@@ -180,7 +181,7 @@ export const FIRE = {
   pulse(s, aim, w, shot) { const m = mem(s, shot); m.beat = (m.beat ?? 0) + 1; const k = w.bigBeat && m.beat % 8 === 0 ? w.bigBeat : m.beat % 4 === 0 ? 1.6 : 0.8, r = s.hitscan(aim, w, opt(w, shot,
     k)); return { ...r, beat: m.beat % 8, strong: k > 1 }; },
   arc(s, aim, w, shot) {
-    const seen = shot.target ? null : shown(s, aim), from = muzzle(s, shot); if (seen?.zone === 'prop') { const end = along(aim.o, aim.d, seen.t); s.hitProp(seen.foe, w.damage * (shot.power ?? 1)); return { end, hit: true, arcs: [{ a: from, b: end }] }; }
+    const seen = shot.target ? null : shown(s, aim), from = muzzle(s, shot); if (seen?.zone === 'prop') { const end = landed(along(aim.o, aim.d, seen.t), seen); s.hitProp(seen.foe, w.damage * (shot.power ?? 1)); return { end, hit: true, arcs: [{ a: from, b: end }] }; }
     const f = shot.target ?? seen?.foe ?? lock(s, aim, shot.source === 'secondary' ? w.range : reachOf(s, w), w.lock); if (!f) { const end = along(from, aim.d, 7); return { end, hit: false, arcs: [{ a: from, b: end }] }; }
     const arcs = chain(s, from, f, { ...opt(w, shot, fade(s, w.range, Math.hypot(f.x - from.x, f.z - from.z) - f.r)), jumps: w.jumps, range: w.jump, fall: 0.6, weapon: w, at: seen }); for (const run of w.shot ?? []) run(s, { w, shot, m: mem(s, shot), foe: f });
       return { end: middle(f), hit: true, arcs, ends: arcs.map(a => a.b) };

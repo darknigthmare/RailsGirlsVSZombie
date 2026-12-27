@@ -4,7 +4,7 @@ import { both, say } from './toolsB.js';
 
 export const HALF = 17, SIGHT = 16, FLARE = { life: 14, r: 11, top: 8.2 };
 // tall : un peu plus fin que le pilier dessiné, pour qu'une balle qui le frôle passe ; il fait déjà noir.
-export const PILLARS = [-6, -13, -20, -27, -34].flatMap(z => [{ x: -8, z, r: 0.7, tall: [0.45, 5.6] }, { x: 8, z, r: 0.7, tall: [0.45, 5.6] }]);
+export const PILLARS = [-6, -13, -20, -27, -34].flatMap(z => [{ x: -8, z, r: 0.7, tall: [0.45, 5.6], mat: 'tile' }, { x: 8, z, r: 0.7, tall: [0.45, 5.6], mat: 'tile' }]);
 const BOXES = [[-8, -20], [8, -20], [0, -30]];
 const box = (s, i) => ({ id: 'flare' + i, kind: 'flare', index: i, x: BOXES[i][0], y: 1.55, z: BOXES[i][1] + (i < 2 ? 0.85 : 0), r: 0.55, hp: 40, label: 'Caisse de fusées', drawn: true,
   on: (_, p) => {

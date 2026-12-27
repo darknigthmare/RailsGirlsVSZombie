@@ -30,8 +30,8 @@ export class Precipitation {
       void main(){float t=fract(uTime*2.6+aSeed.w*7.),cell=floor(uTime*2.6+aSeed.w*7.);vec3 s=vec3(fract(aSeed.x+cell*.618),0.,fract(aSeed.z+cell*.414));vec3 o=cameraPosition+uAhead*.7-uBox*.5,p=o+mod(s*uBox-o,uBox);p.y=uGround+.01;float pick=fract(aSeed.w*91.7),high=0.;
       if(uEdgeN>.5&&pick<.24){int i=int(min(uEdgeN-1.,floor(fract(aSeed.x*17.3+cell*.618)*uEdgeN)));vec4 e=uEdge[i];float h=fract(aSeed.z*7.+cell*.414);p=vec3(mix(e.x,e.z,h),uEdgeY[i]+.02,mix(e.y,e.w,h));high=1.;}
       else for(int i=0;i<3;i++){vec4 r=uRoof[i];if(p.x>r.x&&p.x<r.z&&p.z>r.y&&p.z<r.w&&uRoofY[i]<40.){p.y=uRoofY[i]+.02;high=1.;}}
-      q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(high>.5?1.4:1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);shove(p,a);
-      vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(.05+.16*t)*(1.+high*.5)+vec3(uWind.x*.06*t,(position.y+.5)*(.05+.13*t)*(1.+high*.7),uWind.y*.06*t);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
+      q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(high>.5?2.6:1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);shove(p,a);
+      vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(.05+.16*t)*(1.+high)+vec3(uWind.x*.06*t,(position.y+.5)*(.05+.13*t)*(1.+high*1.3),uWind.y*.06*t);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
       'void main(){float crown=abs(q.x)-(.25+.5*(q.y*.5+.5));float f=smoothstep(.22,.0,abs(crown))*smoothstep(1.,-.6,q.y)*.8+smoothstep(.16,.0,length(q-vec2(0.,-1.+k*2.4*(1.-k*.6))));gl_FragColor=vec4(uLit*f*a*.9,1.);}', true, 6);
     this.flakes = make('flake', n(1500, 3600, 7000), [22, 11, 22], { uBlow: this.blow, uBare: this.bare }, /* glsl */`uniform float uSnowFall,uAshFall,uBlow,uBare;varying float q0;
       void main(){float ash=step(uSnowFall,uAshFall),amt=max(uSnowFall,uAshFall);vec3 p=wrap(aSeed.xyz,.75+aSeed.w*.6);float ph=aSeed.w*40.+uTime*(1.2+aSeed.x);p.x+=sin(ph)*.28*(1.-uBlow*.7);p.z+=cos(ph*.8)*.28*(1.-uBlow*.7);
