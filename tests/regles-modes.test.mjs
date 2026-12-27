@@ -18,7 +18,7 @@ const flat = v => (v?.raw ?? String(v)).replace(/<[^>]+>/g, ' ').replace(/&#39;/
 
 test('MODE010 : les trois objectifs sont nommés avec leur avancée, sur la fiche, en combat, en pause et au bilan', () => {
   const s = new Siege({ mode: 'MODE010', date }); s.startDay(); s.stats.kills = 37; const { list } = s.mode.objective(s); assert.equal(list.length, 3);
-  const pause = flat(SCREENS.pause.view(uiOf(s))), el = { 'h-c': { hidden: false, children: [{}], querySelector: () => ({ style: {} }) }, 'h-goal': { hidden: true } }; let shown = '';
+  const pause = flat(SCREENS.pause.view(uiOf(s))), el = { 'h-c': { hidden: false, classList: { toggle() {} }, children: [{}], querySelector: () => ({ style: {} }) }, 'h-goal': { hidden: true } }; let shown = '';
   Hud.prototype.meter.call({ el, text() {}, html(id, key, make) { if (id === 'h-goal') shown = flat(make()); } }, s, s.mode.objective(s), 100); assert.equal(el['h-goal'].hidden, false);
   for (const o of list) for (const [where, text] of [['pause', pause], ['combat', shown]]) { assert.ok(text.includes(o.text), `${where} : ${o.text}`); if (o.goal > 1) assert.ok(text.includes(`${num(o.value)} / ${num(o.goal)}`), `${where} : ${o.text}`); }
   s.lose('charge'); const end = flat(SCREENS.result.view(uiOf(s), { gain: {} })); for (const o of list) assert.ok(end.includes(o.text), `bilan : ${o.text}`); assert.ok(end.includes(num(s.result.points)), 'points au bilan');
