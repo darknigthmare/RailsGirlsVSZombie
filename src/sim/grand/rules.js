@@ -46,13 +46,15 @@ export const level = s => {
   const k = s.config.crisis in TUNING.level ? s.config.crisis : 'I', was = TUNING.before[k]; if (old(s)) return was; if (first(s)) return k !== '0' && TUNING.first.calm[s.config.map] < 1 ? was : TUNING.first[k];
   const now = TUNING.level[k], c = k === '0' ? 1 : s.map.grand.firm ?? 1; return c === 1 ? now : Object.fromEntries(Object.keys(now).map(n => [n, was[n] + (now[n] - was[n]) * c]));
 };
-// Correction propre au lieu (`calm`, sheets.js), sur la vie de la foule. Sous 1, elle ne vaut qu'en Crise 0 et allège aussi les coups au réseau. Au-dessus de 1, elle monte encore en Crise I, retombe à moitié en II et disparaît ensuite. La Crise IV a la sienne, `peak` (D277) ; rampart: 2, partie enregistrée avant elle.
+// Corrections des Crises III (`three`) et IV (`four`), carte par carte (D277). rampart, partie enregistrée : 3 avant celles de la Crise III, 2, 1 ou false avant les deux.
+const own = s => { const k = s.config.crisis, r = s.config.rampart; return k === 'IV' && (r === undefined || r === 3) ? s.map.grand.four : k === 'III' && r === undefined ? s.map.grand.three : null; };
+// Correction propre au lieu (`calm`, sheets.js), sur la vie de la foule. Sous 1, elle ne vaut qu'en Crise 0 et allège aussi les coups au réseau. Au-dessus de 1, elle monte encore en Crise I, retombe à moitié en II et disparaît ensuite. Les Crises III et IV ont les leurs, voir own().
 export const calm = s => {
-  const k = s.config.crisis, c = (first(s) ? TUNING.first.calm[s.config.map] : s.map.grand.calm) ?? 1; if (old(s) || k === 'III') return 1; if (k === 'IV') return s.config.rampart ? 1 : s.map.grand.peak ?? 1; if (c <= 1) return k === '0' ? c : 1;
+  const k = s.config.crisis, c = (first(s) ? TUNING.first.calm[s.config.map] : s.map.grand.calm) ?? 1; if (old(s)) return 1; if (k === 'III' || k === 'IV') return own(s)?.peak ?? 1; if (c <= 1) return k === '0' ? c : 1;
   return k === '0' ? c : k === 'II' ? (1 + c) / 2 : first(s) ? c : c ** 1.5;
 };
-// Charge en plus de chaque générateur en Crise IV, `surge` : là où le bon robot tenait dix jours sans jamais finir la charge (D277).
-export const surge = s => (s.config.crisis === 'IV' && !s.config.rampart && !old(s) ? s.map.grand.surge ?? 0 : 0);
+// Charge en plus de chaque générateur, `surge` : là où le bon robot tenait dix jours sans jamais finir la charge (D277).
+export const surge = s => own(s)?.surge ?? 0;
 export const EFFECT = { id: 'grand', stats: {
   railSpeed: 0.55, pilotDamage: (s, c) => (c?.from?.over ? -0.78 : c?.from?.high ? -0.86 : -0.66) + level(s).pilot + weary(s) * 0.25, genDamage: (s, c) => (c?.from?.over ? -0.7 : -0.78) + level(s).gen * Math.min(1, calm(s)) + weary(s) * 0.4, charge: s => 0.22 + (SHEETS[s.config.map]?.charge ?? 0) + level(s).charge + surge(s) - weary(s) * 0.3, magazine: 0.5, heat: -0.2, energy: -0.6, duoGain: -0.6,
   foeSpeed: (s, c) => (c?.foe && !c.foe.boss && !c.foe.over && !c.foe.annexe && s.map.depth(c.foe.x, c.foe.z) > s.map.foot + 7 ? (c.foe.cost > TUNING.mass.cost ? TUNING.stride : TUNING.rush) / c.foe.speed : 0)
