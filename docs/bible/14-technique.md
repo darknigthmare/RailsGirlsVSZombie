@@ -67,7 +67,7 @@ Toute transition absente de cette liste est une erreur levée en test (`tests/ne
 
 Fiche commune : `id, name, category, dependencies, assets, contentRating, status, license, version`. Un fichier manquant vaut `null`, jamais un faux chemin.
 
-Validation à chaque passage des tests : identifiants uniques, références résolues, aucun cycle (`tests/net-donnees.test.mjs`). Licences et statuts : tenus à la main, tous les assets sont faits par le code.
+Validation à chaque passage des tests : identifiants uniques, références résolues, aucun cycle (`tests/net-donnees.test.mjs`). Provenance et licences : le [manifeste](../provenance.md), que les tests comparent au dépôt. Statuts : tenus à la main.
 
 ## Sauvegarde
 

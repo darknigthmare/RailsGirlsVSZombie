@@ -25,7 +25,7 @@ Version 0.83, le 27 décembre 2026. Toute la bible tourne dans le navigateur, en
 | Atelier de tenue | Composer une tenue pièce par pièce, matières et couleurs ; mélanges qui se traversent ou découvrent trop refusés. Quelques jupes encore à corriger | prototype |
 | Vitrine | Armes alternatives, skins et Legends : aperçu, conditions, filtres, annonces. | prototype |
 | Lieux | 20 cartes avec pièges, dégradation, trace des jours, arène par boss et météo propre ; sols, façades et véhicules refaits | prototype |
-| Grand Siège | Version géante et en hauteur des 20 cartes, dans quatre modes : Classic Siege, Endless Survival, Night Siege, Daily Challenge. M009 s'arrête encore en Crise IV | prototype |
+| Grand Siège | Version géante et en hauteur des 20 cartes, dans quatre modes : Classic Siege, Endless Survival, Night Siege, Daily Challenge. M009 reste le plus dur en Crise IV : 2 parties gagnées sur 10 (D249) | prototype |
 | Météo et heure | MET01 à MET10, effets sur les règles, cycle du jour | tested |
 | Rendu | Relief, occlusion, bruit, ombres douces, lumière sous la peau, reflets, caustiques, brume, liseré, halo à toutes les qualités ; ombres étalées sous la limite d'affichage ; météo de M007 par région. Occlusion et bruit encore discrets | prototype |
 | Campagne et modes | 20 chapitres, 64 missions, cinq fins, 24 modes. À deux sur la même machine, ou à distance sans serveur ; le jeu à distance n'a jamais été essayé entre deux vrais appareils | tested |

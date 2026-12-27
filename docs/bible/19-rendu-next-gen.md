@@ -62,7 +62,7 @@ Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `to
 Le ciel est un personnage : il annonce la suite.
 
 - **Heure** : une partie va du crépuscule du jour 1 à l'aube du jour 10. Chaque journée avance d'un cran ; à l'intérieur d'une journée, le soleil ou la lune bouge réellement.
-- **Nuages** : trois couches (voile haut, nuages moyens, plafond bas), sculptées par carte, poussées par le même vent que la fumée et les cheveux.
+- **Nuages** : deux couches : un voile haut de cirrus et un champ en volume, dont le type glisse du stratus au cumulonimbus. Le plafond bas est un réglage de ce champ, pas une troisième couche. Sculptées par carte, poussées par le même vent que la fumée et les cheveux.
 - **Ombres de nuages** sur la ville, rayons entre les immeubles, éclairs qui illuminent la masse *de l'intérieur*.
 - **Judgment** perce le plafond : le rayon ouvre un trou circulaire, l'onde de choc repousse les nuages, et le ciel reste troué pendant le combat de boss.
 - **Signature Genesis** : une lueur violette sous les nuages, plus large à chaque acte. Seule couleur interdite ailleurs.

@@ -141,7 +141,7 @@ La crise change le *nombre* d'infectés, jamais leurs points de vie en cachette.
 1. **Le choix.** À 100 %, au bilan, le joueur peut lancer Judgment. Il peut aussi jouer les jours restants pour s'équiper, au risque de reperdre son réseau : la charge acquise ne baisse pas, mais *réseau éteint* reste une défaite.
 2. **Le tir.** Quatre secondes de rayon orbital, guidé par le joueur. Il vide la carte, coupe tous les générateurs et ouvre le sol.
 3. **Le boss.** Executioner entre. Trois phases, 105 à 125 s pour un joueur régulier en Crise I simulée. Détails en [page 07](07-boss.md).
-4. **La dernière image.** Silence, neige de cendres, puis la musique d'Elysium. L'héroïne choisie prend la pose.
+4. **La dernière image.** Silence, neige de cendres, puis la musique d'Elysium. L'héroïne choisie prend la pose. Une touche passe au bilan ([D270](17-decisions.md)).
 
 ## Après la partie
 
@@ -169,7 +169,7 @@ Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la
 | EVH04 | Renfort élite | Majeur | Un élite, prime ×2 | Garder ses munitions |
 | EVH05 | Pluie | Mineur | Électricité +25 %, feu −25 % | Changer d'élément |
 | EVH06 | Blackout | Majeur | Nuit, yeux luisants | Viser les yeux |
-| EVH07 | Ravitaillement | Mineur | Caisse à garder 20 s | +200 crédits |
+| EVH07 | Ravitaillement | Mineur | Caisse à garder 20 s | +200 crédits, 10 % de chance d'un coffre |
 | EVH08 | Mutation | Majeur | Un quart des infectés mute | Abattre les mutants en premier |
 | EVH09 | Rail bloqué | Majeur | Moitié du rail coupée 25 s | Tirer sur l'épave |
 | EVH10 | Accalmie | Mineur | −30 % de menace, −30 % de revenu | Construire |

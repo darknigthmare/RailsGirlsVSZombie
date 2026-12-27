@@ -2,6 +2,8 @@
 
 Règle générale : à défaut d'indication, la note d'archive la plus récente l'emporte. Les écarts sont listés ici. Statut **Tranché** : appliqué partout. **À confirmer** : appliqué, mais c'est un choix de goût ou de stratégie qui vous revient.
 
+Numéros absents : D253 à D259 n'ont pas été utilisés, D260 à D262 sont réservés à l'équipe lumière. Un numéro ne se réattribue pas.
+
 | N° | Sujet | L'archive disait | Décision | Raison | Statut |
 |---|---|---|---|---|---|
 | D01 | Âges et tailles | V0.8 et V0.28 diffèrent pour douze héroïnes | V0.28 | Plus récente et complète | Tranché |
@@ -237,6 +239,11 @@ Règle générale : à défaut d'indication, la note d'archive la plus récente 
 | D265 | Jupes : ce qui se porte dessus suit | Tissus taillés pièce par pièce (page 10) | Tabliers, traînes, pans, capes et manteaux sont posés sur la surface de la jupe et en suivent les os. Assise, l'étoffe se rapproche des cuisses et retombe entre les genoux. La pèlerine est taillée sur l'épaule au lieu de flotter. Aucune des 300 tenues ne perd de point dans la table de couverture. Contrôle : `node tools/qa/traversees.mjs jupes 1` et `tests/pilots-jupes.test.mjs` | Une jambe écartée déchirait les tabliers de C211, C214 et C215 | À confirmer |
 | D266 | Naissance des cheveux et cou | Non précisé | Cheveux qui naissent en mèches et en duvet, avec une ombre douce sur le front ; bord en créneaux supprimé. Le haut du buste se resserre sous la tête pour effacer la marche du cou. Âge et traits des visages inchangés | Le bord du front se voyait dans chaque gros plan | À confirmer |
 | D267 | Volumes du visage et étoffes superposées | Visages adultes et reconnaissables (D176, D234) | Joues pleines, mâchoire en courbe continue, menton détaché du cou par une ombre, lèvres un peu plus dessinées ; les creux de joue ne font plus qu'aplatir. Regardé de jour, de nuit, au néon rose et à contre-jour. Une étoffe posée sur une jupe la remplace là où elle la couvre, à trois centimètres des bords. Tabliers de tissu : bas arrondi et volant froncé ; cuir droit. Aucune des 300 tenues ne perd de point de couverture | La géométrie creusait les joues, pas la lumière ; deux tissus superposés se perçaient en coup de pied, en sprint et au sol | À confirmer |
+| D270 | Dernière image d'un siège gagné | Page 02 : silence, neige de cendres, pose, musique d'Elysium. Le jeu tirait des confettis et un jingle | La page 02 l'emporte. Le râle du boss s'éteint, plus aucun son pendant quatre secondes, la cendre tombe partout, même sous un toit. L'affichage s'efface à 1,6 s et l'héroïne pose ; le thème d'Elysium vient vers 4 s, le bilan à 6 s. Une touche ou un clic passe. Sa réplique s'écrit au bilan. Au chapitre 20, les cinq notes du thème sonnent avec le bilan. Mouvement réduit : quelques flocons, aucune braise, caméra fixe | Le silence dit mieux la fin que la fête | À confirmer |
+| D271 | Crédit qui s'envole | Page 03 : jusqu'au compteur. La somme montait de 34 pixels et disparaissait | Elle file au compteur en 0,7 s ; le compteur ne monte et ne réagit qu'à l'arrivée. Quatorze au plus à la fois, les suivantes comptent aussitôt. Mouvement réduit : la somme s'affiche sous le compteur, rien ne se déplace | On voit d'où vient l'argent | À confirmer |
+| D272 | EVH07, ravitaillement | Page 10 : 10 % de chance d'un coffre | Ajouté aux 200 crédits. Journal de partie en version 6 : une partie commencée avant garde l'ancienne règle | La page 10 le promettait | À confirmer |
+| D273 | Croix de touche | Page 03 : croix rose à la tête. Tête et point faible partageaient l'ambre | Tête : croix rose. Point faible : losange ambre ouvert | La forme suffit, sans voir les couleurs | À confirmer |
+| D274 | Provenance | Page 12 : un manifeste. Aucun n'existait | [docs/provenance.md](../provenance.md) déclare fichiers, images, polices et bibliothèques ; un test signale tout ce qui n'y est pas. Le jeu construit porte la licence de three dans `licences.txt`. Il reste à choisir la licence du projet et à vérifier celle de six fiches de consignes | La licence MIT demande que son texte suive chaque copie | À confirmer |
 
 ## Ce que cette édition a inventé
 
