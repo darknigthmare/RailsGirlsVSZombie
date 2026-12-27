@@ -25,10 +25,13 @@ export class Precipitation {
       void main(){vec3 p=wrap(aSeed.xyz,1.+aSeed.w*.4);vec3 dir=normalize(vec3(uWind.x*.12,-1.,uWind.y*.12)),r=normalize(cross(dir,cameraPosition-p));float l=length(cameraPosition-p);
       q=position.xy;w=p;k=aSeed.w;a=step(aSeed.w,sqrt(uRain)*1.02)*(1.-shelter(p))*step(.03,p.y)*smoothstep(1.,2.6,l)*mix(1.5,1.,smoothstep(.2,1.,uRain));float wide=.017*(1.+l*.06),px=l/(projectionMatrix[1][1]*420.);a*=min(1.,wide/px+.25);shove(p,a);p+=r*position.x*max(wide,px)+dir*position.y*(.45+.5*uRain);
       gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`, 'void main(){float f=smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.0,abs(q.y));gl_FragColor=vec4(uLit*f*a*(.95+k*.5)*(1.+uFlashLight*4.),1.);}', true, 7);
-    this.splash = make('rain', n(260, 700, 1500), [26, 1, 26], { uGround: this.ground }, /* glsl */`uniform float uRain,uGround;
-      void main(){float t=fract(uTime*2.6+aSeed.w*7.),cell=floor(uTime*2.6+aSeed.w*7.);vec3 s=vec3(fract(aSeed.x+cell*.618),0.,fract(aSeed.z+cell*.414));vec3 o=cameraPosition+uAhead*.7-uBox*.5,p=o+mod(s*uBox-o,uBox);p.y=uGround+.01;
-      q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);shove(p,a);
-      vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(.05+.16*t)+vec3(0.,(position.y+.5)*(.05+.13*t),0.);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
+    // Une part des gouttes frappe les toits et le bord des auvents : la couronne naît à leur hauteur, et retombe côté vide.
+    this.splash = make('rain', n(320, 900, 1900), [26, 1, 26], { uGround: this.ground, uEdge: { value: this.edge.value }, uEdgeY: { value: this.edgeY.value }, uEdgeN: this.edgeN }, /* glsl */`uniform float uRain,uGround,uEdgeY[8],uEdgeN;uniform vec4 uEdge[8];
+      void main(){float t=fract(uTime*2.6+aSeed.w*7.),cell=floor(uTime*2.6+aSeed.w*7.);vec3 s=vec3(fract(aSeed.x+cell*.618),0.,fract(aSeed.z+cell*.414));vec3 o=cameraPosition+uAhead*.7-uBox*.5,p=o+mod(s*uBox-o,uBox);p.y=uGround+.01;float pick=fract(aSeed.w*91.7),high=0.;
+      if(uEdgeN>.5&&pick<.24){int i=int(min(uEdgeN-1.,floor(fract(aSeed.x*17.3+cell*.618)*uEdgeN)));vec4 e=uEdge[i];float h=fract(aSeed.z*7.+cell*.414);p=vec3(mix(e.x,e.z,h),uEdgeY[i]+.02,mix(e.y,e.w,h));high=1.;}
+      else for(int i=0;i<3;i++){vec4 r=uRoof[i];if(p.x>r.x&&p.x<r.z&&p.z>r.y&&p.z<r.w&&uRoofY[i]<40.){p.y=uRoofY[i]+.02;high=1.;}}
+      q=position.xy*2.;k=t;w=p;a=step(aSeed.y,uRain)*(high>.5?1.4:1.-shelter(p+vec3(0.,.1,0.)))*(1.-t);float l=length(cameraPosition-p);a*=smoothstep(26.,9.,l);shove(p,a);
+      vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-p));p+=r*position.x*(.05+.16*t)*(1.+high*.5)+vec3(uWind.x*.06*t,(position.y+.5)*(.05+.13*t)*(1.+high*.7),uWind.y*.06*t);gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(0.,0.,9.,1.);}`,
       'void main(){float crown=abs(q.x)-(.25+.5*(q.y*.5+.5));float f=smoothstep(.22,.0,abs(crown))*smoothstep(1.,-.6,q.y)*.8+smoothstep(.16,.0,length(q-vec2(0.,-1.+k*2.4*(1.-k*.6))));gl_FragColor=vec4(uLit*f*a*.9,1.);}', true, 6);
     this.flakes = make('flake', n(1500, 3600, 7000), [22, 11, 22], { uBlow: this.blow }, /* glsl */`uniform float uSnowFall,uAshFall,uBlow;varying float q0;
       void main(){float ash=step(uSnowFall,uAshFall),amt=max(uSnowFall,uAshFall);vec3 p=wrap(aSeed.xyz,.75+aSeed.w*.6);float ph=aSeed.w*40.+uTime*(1.2+aSeed.x);p.x+=sin(ph)*.28*(1.-uBlow*.7);p.z+=cos(ph*.8)*.28*(1.-uBlow*.7);

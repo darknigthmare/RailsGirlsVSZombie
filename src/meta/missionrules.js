@@ -64,11 +64,11 @@ const KINDS = {
   // Approche discrète (D204) : l'éclaireuse avance vers le nœud tant qu'il dort. Chaque tir fait du bruit, qui retombe seul ; à 100 le nœud s'éveille et le boss vient entier. Atteint endormi, il s'ouvre entamé.
   hush: {
     setup(s, r, m) { Object.assign(m, { need: 100, node: { ...spot(s, 0, 1, 0.42), y: 1 }, near: 0, noise: 0 }); s.rules.boss = r.boss; },
-    day(s, r, m) { m.body = s.addProp({ id: 'noeud', kind: 'noeud', label: 'Nœud endormi : ne pas tirer', ...m.node, r: 1, hp: 1e9 }); m.shots = s.stats.shots; m.hp = m.body.hp; },
+    day(s, r, m) { m.body = s.addProp({ id: 'noeud', kind: 'noeud', label: 'Nœud endormi : ne pas tirer', ...m.node, r: 1.6, hp: 1e9, big: 2, wake: 0 }); m.shots = s.stats.shots; m.hp = m.body.hp; },
     step(s, r, m, dt) {
       const shots = s.stats.shots - m.shots, hit = m.body.hp < m.hp; m.shots = s.stats.shots; m.hp = m.body.hp;
       m.noise = Math.min(100, Math.max(0, m.noise + shots * Math.min(9, 60 * s.interval * 0.32) + (hit ? 12 : 0) - 11 * dt)); if (m.noise < 70) m.near += dt * (1 - m.noise / 140) / r.seconds;
-      m.progress = Math.round(m.noise); m.line = `Approche ${Math.min(100, Math.floor(m.near * 100))} %, éveil du nœud ${m.progress} %`;
+      m.progress = Math.round(m.noise); m.body.wake = m.noise / 100; m.line = `Approche ${Math.min(100, Math.floor(m.near * 100))} %, éveil du nœud ${m.progress} %`;
       if (m.noise >= 60 && !m.stir) { m.stir = true; s.emit('notice', { text: 'Le nœud frémit', sub: 'Cessez le feu', ...m.node }); } else if (m.noise < 30) m.stir = false;
       if (m.noise >= 100) rouse(s, r, m, false); else if (m.near >= 1) rouse(s, r, m, true);
     },
