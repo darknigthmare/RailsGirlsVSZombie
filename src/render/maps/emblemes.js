@@ -35,12 +35,12 @@ const EMBLEMS = {
   },
   // Le réacteur : le pont de manutention, avec un assemblage de combustible resté pendu au-dessus de la piscine.
   M011(d, k, M, P) {
-    const a = -27, o = polar(a, 31.5), q = placed(k, o.x, 0, o.z, -a * RAD), hot = glow(0x39a8ff, 6), core = glow(0xa8e0ff, 7), y = 7.6;
-    for (const e of [-1, 1]) { q.box(M.yellow, 0.5, y, 0.6, e * 3.7, y / 2, 0, 0, 0, 0, 0.05); q.box(M.dark, 0.9, 0.5, 1.6, e * 3.7, 0.25, 0, 0, 0, 0, 0.05); rope(q, M.yellow, [e * 3.7, 4.6, 0], [e * 3.7, y, 5.4], 0.12, 8); q.box(M.yellow, 0.42, 0.62, 9, e * 3.7, y + 0.2, 3.7, 0, 0, 0, 0.04); }
-    for (const z of [0, 8]) q.box(M.yellow, 7.8, 0.6, 0.42, 0, y + 0.2, z, 0, 0, 0, 0.04); for (let i = 0; i < 6; i++) q.box(M.hazard, 0.05, 0.5, 1.4, (i % 2 ? 1 : -1) * 3.93, y + 0.2, 1 + (i >> 1) * 2.8, 0, 0, 0, 0);
-    q.box(M.dark, 7.4, 0.5, 1.7, 0, y + 0.7, 6.6, 0, 0, 0, 0.06); q.box(M.yellow, 1.7, 1.2, 1.5, 0.2, y + 1.5, 6.6, 0, 0, 0, 0.08); q.rod(M.silver, 0.34, 3, 0.2, y - 0.9, 6.6, 0, 0, 0, 0.34, 18); q.rod(M.silver, 0.24, 1.4, 0.2, y - 3, 6.6, 0, 0, 0, 0.24, 16); q.box(M.dark, 1.2, 0.32, 1.2, 0.2, y - 3.7, 6.6, 0, 0, 0, 0.04);
+    const old = pbr({ color: 0x80591a, roughness: 0.82, metalness: 0.15 }, { scale: 0.9, bump: 0.02, vary: 0.8, grime: 1, crack: 0.35 }), a = -27, o = polar(a, 31.5), q = placed(k, o.x, 0, o.z, -a * RAD), hot = glow(0x39a8ff, 6), core = glow(0xa8e0ff, 7), y = 7.6;
+    for (const e of [-1, 1]) { q.box(old, 0.5, y, 0.6, e * 3.7, y / 2, 0, 0, 0, 0, 0.05); q.box(M.dark, 0.9, 0.5, 1.6, e * 3.7, 0.25, 0, 0, 0, 0, 0.05); rope(q, old, [e * 3.7, 4.6, 0], [e * 3.7, y, 5.4], 0.12, 8); q.box(old, 0.42, 0.62, 9, e * 3.7, y + 0.2, 3.7, 0, 0, 0, 0.04); }
+    for (const z of [0, 8]) q.box(old, 7.8, 0.6, 0.42, 0, y + 0.2, z, 0, 0, 0, 0.04); for (let i = 0; i < 6; i++) q.box(M.hazard, 0.05, 0.5, 1.4, (i % 2 ? 1 : -1) * 3.93, y + 0.2, 1 + (i >> 1) * 2.8, 0, 0, 0, 0);
+    q.box(M.dark, 7.4, 0.5, 1.7, 0, y + 0.7, 6.6, 0, 0, 0, 0.06); q.box(old, 1.7, 1.2, 1.5, 0.2, y + 1.5, 6.6, 0, 0, 0, 0.08); q.rod(M.silver, 0.34, 3, 0.2, y - 0.9, 6.6, 0, 0, 0, 0.34, 18); q.rod(M.silver, 0.24, 1.4, 0.2, y - 3, 6.6, 0, 0, 0, 0.24, 16); q.box(M.dark, 1.2, 0.32, 1.2, 0.2, y - 3.7, 6.6, 0, 0, 0, 0.04);
     for (let i = 0; i < 25; i++) q.rod(i % 6 === 0 ? core : hot, 0.055, 2.7, 0.2 + (i % 5 - 2) * 0.21, y - 5.15, 6.6 + ((i / 5 | 0) - 2) * 0.21, 0, 0, 0, 0.055, 6); for (const h of [-3.95, -4.8, -5.6, -6.45]) for (const e of [-1, 1]) { q.box(M.silver, 1.2, 0.12, 0.05, 0.2, y + h, 6.6 + e * 0.58, 0, 0, 0, 0); q.box(M.silver, 0.05, 0.12, 1.2, 0.2 + e * 0.58, y + h, 6.6, 0, 0, 0, 0); }
-    const f = polar(a, 25.6); P.put('NE PAS DESCENDRE', 6.4, 0.5, polar(a, 23.2).x, y + 0.22, polar(a, 23.2).z, -a * RAD, { color: '#120f0a', px: 60 }); shine(d, 0x4ab4ff, 60, 18, f.x, 3, f.z);
+    const f = polar(a, 25.6); P.put('NE PAS DESCENDRE', 6.4, 0.5, polar(a, 23.2).x, y + 0.22, polar(a, 23.2).z, -a * RAD, { color: '#cdb87c', px: 60 }); shine(d, 0x4ab4ff, 60, 18, f.x, 3, f.z);
   },
   // Project Lazarus : la chaîne des sujets. Cinq caissons au plafond ; le quatrième s'est ouvert de l'intérieur.
   M012(d, k, M, P) {
@@ -56,13 +56,13 @@ const EMBLEMS = {
   },
   // Le port mort : une poupe dressée hors de l'eau, hélice en l'air. Le Leviathan a tiré par l'avant.
   M014(d, k, M, P) {
-    const hull = pbr({ color: 0x7a2a1c, roughness: 0.75, metalness: 0.25 }, { scale: 0.8, bump: 0.02, vary: 0.6, grime: 1, crack: 0.3 }), bronze = pbr({ color: 0xb88a44, roughness: 0.34, metalness: 0.95 }, { scale: 1.2, bump: 0.01, vary: 0.5, grime: 0.8 }), q = tilted(k, -19.5, -2.6, -39, 0.7, 0.42, -0.1, 1.5);
+    const hull = pbr({ color: 0x24100c, roughness: 0.92, metalness: 0 }, { scale: 0.8, bump: 0.02, vary: 0.6, grime: 1, crack: 0.3 }), bronze = pbr({ color: 0x4a3216, roughness: 0.6, metalness: 0.6 }, { scale: 1.2, bump: 0.01, vary: 0.5, grime: 0.8 }), q = tilted(k, -19.5, -2.6, -39, 0.7, 0.42, -0.1, 1.5);
     // Coque : sections empilées, la quille vers la caméra ; y monte vers l'hélice.
     const rows = [[0, 4.4, 5.2], [3, 4.4, 5.1], [5.4, 4.1, 4.6], [7.4, 3.2, 3.5], [9, 1.9, 2.2], [10.2, 0.7, 0.9]], N = 18, pos = [], idx = []; rows.forEach(([y, w, t]) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(Math.sign(s) * Math.abs(s) ** 0.62 * w, y, c > 0 ? c ** 1.7 * t : -((-c) ** 0.5) * t * 0.45); } }); for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i; idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); q.add(g, hull);
     q.box(M.dark, 0.3, 4.4, 2.6, 0, 10.4, 3.1, 0.12, 0, 0, 0.12); q.rod(M.dark, 0.34, 2.6, 0, 9.4, 1.6, 0.25, 0, 0, 0.26, 14); q.rod(bronze, 0.55, 0.9, 0, 11, 2, 0.25, 0, 0, 0.36, 18); // gouvernail, arbre, moyeu
     for (let i = 0; i < 4; i++) { const s = new T.Shape(); s.moveTo(-0.25, 0.3); s.bezierCurveTo(-1.5, 1.2, -1.2, 2.9, 0.1, 3); s.bezierCurveTo(1.2, 2.8, 0.9, 1.1, 0.25, 0.3); const b = new T.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 8 }).rotateY(0.5).rotateX(-Math.PI / 2 + 0.25).rotateY(i * Math.PI / 2 + 0.4); q.add(b, bronze, 0, 11, 2); }
-    d.halos([[-13.4, 6.2, -25.5, 1.4, 0xff5a2a, 1.6, 1.4]]); shine(d, 0xffb070, 40, 16, -17, 8, -36);
+    // Aucune lampe sur elle : elle se découpe sur le ciel du phare.
   },
   // Le village : le grand serpent de papier de la fête, tendu au-dessus de la rue. Il est resté allumé.
   M015(d, k, M) {
