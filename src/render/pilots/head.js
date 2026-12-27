@@ -11,19 +11,19 @@ const R0 = 88, C0 = 108, ROW = t => (t < 0.1 ? t * 1.2 : t < 0.8 ? 0.12 + (t - 0
 // Demi-largeur du bas du visage de référence, par hauteur : sert à retailler mâchoire et menton sans toucher au crâne.
 const OLD = curve([[1.45, 0.0382], [1.46, 0.0385], [1.465, 0.0393], [1.47, 0.0438], [1.48, 0.048], [1.49, 0.0563], [1.5, 0.0631], [1.51, 0.0683], [1.52, 0.0721], [1.53, 0.0748], [1.54, 0.0764], [1.55, 0.0775], [1.56, 0.0779], [1.6, 0.0785]], 120);
 const cuts = new Map();
-// Silhouette voulue : pommettes, angle de mâchoire (hauteur et largeur), menton. Toutes les valeurs par défaut valent 1.
+// Silhouette voulue, partout bombée (jamais de corde entre pommette et menton) : pommettes, angle de mâchoire (hauteur et largeur), menton. Toutes les valeurs par défaut valent 1.
 function outline(l) {
   const k = JSON.stringify([l.cheek, l.jaw, l.square, l.chinW]); let c = cuts.get(k); if (c) return c; const { cheek = 1, jaw = 1, square = 0, chinW = 1 } = l;
   const cw = chinW > 1 ? 1 + (chinW - 1) * 0.4 : 1 + (chinW - 1) * 0.75; // le menton varie, sans jamais finir en pointe ni en bloc
   if (cuts.size >= 40) cuts.delete(cuts.keys().next().value); // les curseurs du créateur en demandent sans fin : la plus ancienne part
-  cuts.set(k, c = curve([[1.448, 0.0382], [1.462, 0.0186 * cw], [1.4675, 0.0262 * cw], [1.474, (0.0324 + square * 0.0016) * (cw + jaw) / 2], [1.484, (0.0388 + square * 0.0026) * jaw], [1.496, (0.0462 + square * 0.0030) * jaw], [1.51, (0.0548 + square * 0.0022) * jaw], [1.526, 0.0650 * (jaw * 0.6 + cheek * 0.4)], [1.543, 0.0706 * cheek], [1.56, 0.0740 * (1 + (cheek - 1) * 0.7)], [1.585, 0.0752], [1.625, 0.0785]], 160)); return c;
+  cuts.set(k, c = curve([[1.448, 0.0382], [1.462, 0.0140 * cw], [1.4675, 0.0205 * cw], [1.474, (0.0285 + square * 0.0014) * (cw + jaw) / 2], [1.484, (0.0392 + square * 0.0024) * jaw], [1.496, (0.0502 + square * 0.0024) * jaw], [1.51, (0.0598 + square * 0.0014) * (jaw * 0.85 + cheek * 0.15)], [1.526, 0.0670 * (jaw * 0.5 + cheek * 0.5)], [1.543, 0.0716 * (1 + (cheek - 1) * 0.8)], [1.56, 0.0740 * (1 + (cheek - 1) * 0.6)], [1.585, 0.0757], [1.625, 0.0785]], 160)); return c;
 }
 // Point de la tête : v = anneau 0..1, a = angle depuis l'avant. ref reçoit la hauteur d'origine, où le visage est dessiné.
 export function headPoint(v, a, look = {}, out = [], ref) {
   const y0 = ROWS(v, 0), zf = ROWS(v, 1), zb = ROWS(v, 3), back = (1 - Math.cos(a)) / 2, w = ROWS(v, 2), zc = v < 0.12 ? -0.012 : -0.008 * smooth(1, 0.8, v), s = Math.sin(a), c = Math.cos(a), nf = c > 0 ? 2.16 - 0.24 * smooth(0.55, 0.3, v) * (1 - (look.square ?? 0) * 0.5) : 2.06, k = Math.pow(Math.pow(Math.abs(s), nf) + Math.pow(Math.abs(c), nf), -1 / nf);
   let x = w * s * k, z = zc + (c > 0 ? zf - zc : zc - zb) * c * k, y = y0 + ROWS(v, 4) * back;
   if (v < 0.09) { const t = smooth(0.02, 0.09, v), n = NECK(y), q = n[3] + (c > 0 ? n[1] : n[2]) * c, X = n[0] * s; x = X * 0.985 * (1 - t) + x * t; z = q * 0.985 * (1 - t) + z * t; }
-  if (y < 1.625) { const f = smooth(0.07, 0.15, v) * smooth(-0.075, -0.02, z); x *= 1 + (outline(look)(y) / OLD(y) - 1) * f; }
+  if (y < 1.625) { const f = smooth(0.085, 0.13, v) * smooth(-0.075, -0.02, z); x *= 1 + (outline(look)(y) / OLD(y) - 1) * f; }
   if (z > 0.012 && v > 0.12) {
     // Écarts à la moyenne accentués : c'est le modelé, plus que le dessin, qui fait reconnaître un visage.
     const { nose: n0 = 1, noseY = 0, noseW: w0 = 1, bridge: b0 = 1, tipUp = 0, lips: l0 = 1, chin = 1, hollow = 0, mouthY = 0.0035, brow = 1, bone = 1, hump = 0, deep = 1, cleft = 0 } = look, wide = x => 1 + (x - 1) * 1.2, nose = wide(n0), noseW = Math.max(0.62, wide(w0)), bridge = Math.max(0.3, wide(b0)), lips = Math.max(0.6, wide(l0));
@@ -32,8 +32,8 @@ export function headPoint(v, a, look = {}, out = [], ref) {
     const ty = 1.5305 + tipUp * 0.002; d += (0.0106 + tipUp * 0.001) * nose * g(x / (0.0066 * noseW + (ny < 1.53 ? 0.001 : 0))) * (ny > ty ? g((ny - ty) / 0.0155) : g((ny - ty) / (0.0064 - tipUp * 0.001))); d += 0.0027 * g((ax - 0.0086 * noseW) / 0.0038) * g((ny - 1.5268) / 0.0054); // pointe, ailes
     d -= 0.0015 * g((ax - 0.0165 * noseW) / 0.0045) * g((ny - 1.529) / 0.010); // sillon de l'aile
     d -= 0.0056 * deep * g((ax - 0.033) / 0.0205) * g((y - 1.574) / 0.0135) + 0.0026 * deep * g((ax - 0.011) / 0.008) * g((y - 1.578) / 0.009); d += 0.0038 * brow * (0.6 + 0.4 * deep) * g((ax - 0.034) / 0.026) * g((y - 1.5955) / 0.0085); // orbite, arcade
-    d += 0.0036 * bone * g((ax - 0.046) / 0.017) * g((y - 1.547 - (ax - 0.046) * 0.45) / 0.0125) - (0.0004 + 0.0026 * hollow) * g((ax - 0.043) / 0.017) * g((y - 1.512) / 0.016); // pommette, creux de joue
-    d += 0.0020 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0058 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) * (1 - 0.16 * g(x / 0.0028)) + 0.0058 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0036 * g(x / 0.022) * g((my - 1.5018) / 0.0015) - 0.0012 * g(x / 0.0033) * g((my - 1.5148) / 0.005) - 0.0046 * g(x / 0.021) * g((my - 1.4874) / 0.0042) - 0.0014 * g((ax - 0.0225) / 0.004) * g((my - 1.5015) / 0.006);
+    d += 0.0026 * bone * g((ax - 0.043) / 0.021) * g((y - 1.545 - (ax - 0.043) * 0.3) / 0.019) + (0.0022 - 0.0022 * hollow) * g((ax - 0.036) / 0.02) * g((y - 1.513) / 0.02); // pommette, joue pleine ; « hollow » l'aplatit sans la creuser
+    d += 0.0020 * g(x / 0.026) * g((my - 1.502) / 0.015) + 0.0058 * lips * g(x / 0.0185) * g((my - 1.5066) / 0.0037) * (1 - 0.16 * g(x / 0.0028)) + 0.0058 * lips * g(x / 0.0155) * g((my - 1.4966) / 0.0045) - 0.0034 * g(x / 0.0165) * g((my - 1.5018) / 0.0015) - 0.0012 * g(x / 0.0033) * g((my - 1.5148) / 0.005) - 0.0034 * g(x / 0.0145) * g((my - 1.4874) / 0.0042) - 0.0014 * g((ax - 0.0225) / 0.004) * g((my - 1.5015) / 0.006);
     d += 0.0058 * chin * g(x / (0.0150 * (look.chinW ?? 1))) * g((y - 1.4742) / 0.0082) - 0.0018 * cleft * g(x / 0.0022) * g((y - 1.4735) / 0.006); z += d * f;
   }
   if (ref) ref[0] = y; const L = (look.len ?? 1) * 0.965; if (L !== 1 && y < 1.56) y = 1.56 + (y - 1.56) * (1 + (L - 1) * smooth(0.08, 0.16, v)); out[0] = x; out[1] = y; out[2] = z; return out;
@@ -150,9 +150,11 @@ vec3 face(vec3 o,vec3 skinC,inout float lit){
   vec3 c=skinC;vec2 p=vec2(o.x,o.y-1.5)*1000.;float ax=abs(p.x);vec4 N=uTrait[1],Q=uTrait[2];
   // Carnation : front clair, joues et nez chauds, tempes et mâchoire plus froides, creux sous la pommette.
   c*=mix(vec3(1.),vec3(.975,.945,.945),smoothstep(30.,-34.,p.y)*.8);c*=1.+.03*exp(-pow(length((p-vec2(0.,98.))/vec2(38.,20.)),2.));
-  c*=mix(vec3(1.),vec3(.90,.79,.77),exp(-pow(length((vec2(ax,p.y)-vec2(52.,14.)-vec2(1.,1.4)*0.)*mat2(.80,.6,-.6,.80)/vec2(23.,9.)),2.))*(.03+.20*uTrait[3].w));
-  c*=1.+.05*exp(-pow(length((vec2(ax,p.y)-vec2(47.,50.))/vec2(15.,7.)),2.));
-  float bl=exp(-pow(length((vec2(ax,p.y)-vec2(44.,41.))/vec2(16.,9.5)),2.));c=mix(c,c*vec3(1.06,.74,.72),bl*(.34+uMake.y+uE[2].z*.8));c=mix(c,c*vec3(1.03,.84,.82),exp(-pow(length((p-vec2(0.,N.x+2.))/vec2(9.,7.)),2.))*(.35+uE[2].z*.4));
+  c*=mix(vec3(1.),vec3(.90,.79,.77),exp(-pow(length((vec2(ax,p.y)-vec2(52.,14.)-vec2(1.,1.4)*0.)*mat2(.80,.6,-.6,.80)/vec2(25.,13.)),2.))*(.04+.09*uTrait[3].w));
+  // Ombre du menton sur le cou : la mâchoire se détache, puis tout rejoint la teinte du buste.
+  c*=mix(vec3(1.),vec3(.70,.52,.53),smoothstep(-34.,-41.,p.y-ax*ax*.004)*smoothstep(-66.,-48.,p.y)*.85);
+  c*=1.+.035*exp(-pow(length((vec2(ax,p.y)-vec2(46.,49.))/vec2(18.,11.)),2.));
+  float bl=exp(-pow(length((vec2(ax,p.y)-vec2(45.,38.))/vec2(18.,14.)),2.));c=mix(c,c*vec3(1.06,.74,.72),bl*(.20+uMake.y*.8+uE[2].z*.8));c=mix(c,c*vec3(1.03,.84,.82),exp(-pow(length((p-vec2(0.,N.x+2.))/vec2(9.,7.)),2.))*(.35+uE[2].z*.4));
   if(uE[2].z>.45){float hs=max(abs(fract((ax*.8+p.y*.45)*.32)-.5)-.12,length((vec2(ax,p.y)-vec2(44.,42.))/vec2(9.,4.))*3.-3.);c=mix(c,vec3(.80,.26,.30),aa(hs)*.4*(uE[2].z-.4));}
   // Maturité : pli du nez à la bouche, à peine posé.
   {float nl=arcs(vec2(ax,p.y),vec2(13.,N.x-1.),vec2(21.,14.),vec2(24.5,3.),1.);c=mix(c,c*vec3(.84,.70,.68),smoothstep(2.6,-1.4,nl)*(.14*uTrait[0].w+.12*max(0.,uE[5].z-.3)));}
@@ -170,11 +172,11 @@ vec3 face(vec3 o,vec3 skinC,inout float lit){
   c*=mix(vec3(1.),vec3(.90,.80,.79),exp(-pow(p.x/2.4,2.)-pow((p.y-Q.x-11.)/3.2,2.))*.28);
   float bow=exp(-pow(m1/.15,2.)),mid=Q.x+sm*2.7*(m1*m1-.35)+Q.z*1.5*m1*m1-.38*bow+.34*exp(-pow((abs(m1)-.34)/.2,2.))+sin(mx*22.+uTime*30.)*X.w*.25;float op=M.x*13.5;
   float upIn=mid+op*.24*pow(e,.6),loIn=mid-op*.80*pow(e,.55);
-  float bowU=uEye[2].w*1.30*(1.+M.w*.45)*(pow(e,.80)*.68+.40*exp(-pow((abs(m1)-.24)/.23,2.))-.20*Q.y*bow)*(1.-max(0.,sm)*.18),fullL=uEye[2].w*1.92*Q.w*(1.+M.w*.45)*(pow(e,.78)*.72+.32*exp(-pow(m1/.42,2.)))*(1.-max(0.,sm)*.2);
+  float bowU=uEye[2].w*1.48*(1.+M.w*.45)*(pow(e,.80)*.68+.40*exp(-pow((abs(m1)-.24)/.23,2.))-.20*Q.y*bow)*(1.-max(0.,sm)*.18),fullL=uEye[2].w*2.10*Q.w*(1.+M.w*.45)*(pow(e,.78)*.72+.32*exp(-pow(m1/.42,2.)))*(1.-max(0.,sm)*.2);
   float uTop=upIn+bowU,lBot=loIn-fullL;
   if(abs(mx)<1.02){
     float lips=max(p.y-uTop,lBot-p.y),u=clamp((p.y-loIn+fullL)/max(fullL,.1),0.,1.),v=clamp((p.y-upIn)/max(bowU,.1),0.,1.);
-    vec3 lc=p.y>mid?mix(uLip*.58,uLip*.84,v):mix(uLip*.80,uLip*1.06,smoothstep(0.,.6,u))*mix(1.,.72,smoothstep(.75,1.,u));lc*=1.-.07*sin(p.x*2.1+sin(p.y))*smoothstep(1.2,.4,fwidth(p.x));
+    vec3 lc=p.y>mid?mix(uLip*.60,uLip*.90,v):mix(uLip*.80,uLip*1.06,smoothstep(0.,.6,u))*mix(1.,.72,smoothstep(.75,1.,u));lc*=1.-.07*sin(p.x*2.1+sin(p.y))*smoothstep(1.2,.4,fwidth(p.x));
     lc+=.24*exp(-pow((u-.52)/.20,2.)-pow((m1+.14)/.34,2.))*(p.y<loIn?1.:0.)+.07*exp(-pow((v-.75)/.2,2.)-pow((abs(m1)-.2)/.2,2.))*(p.y>upIn?1.:0.);c=mix(c,lc,soft(lips,max(.34,fwidth(p.y)*.6))*mix(.86,.98,smoothstep(1.,.6,abs(m1))));
     float hole=max(p.y-upIn,loIn-p.y);if(op>.35){vec3 inC=vec3(.13,.03,.045);inC=mix(inC,vec3(.70,.24,.27),aa(length((p-vec2(0.,loIn+.4))/vec2(w*.62,max(op*.36,.4)))-1.)*X.z);float te=max(p.y-upIn,upIn-op*.24-1.3-p.y);vec3 ivory=vec3(.93,.90,.89)*mix(.72,1.,smoothstep(.9,.35,abs(mx)));inC=mix(inC,ivory,aa(max(te,abs(mx)-.86))*min(1.,X.y));if(X.y>1.4){inC=mix(ivory,vec3(.55,.36,.38),aa(abs(p.y-mid+op*.2)-.22));}c=mix(c,inC,aa(hole));}
     float line=abs(p.y-mix(mid,upIn,step(.35,op)))-mix(.46,.16,abs(m1))-.12*bow;c=mix(c,uLip*.20,aa(max(line,abs(mx)-1.))*(op>.35?.5:.95));
