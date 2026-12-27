@@ -201,7 +201,7 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M017 | Graveyard Rising | Circulaire | 5 | Lune, roses noires | L'entoure | Mausolées à refermer |
 | M018 | White Death | Linéaire, coupures | 4 | Blanc sur blanc, aurore | Gèle le rail | Chauffer un tronçon |
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
-| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
+| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs ; murs en T entourés de barbelés qui blessent |
 
 ## Les 20 cartes en Grand Siège
 

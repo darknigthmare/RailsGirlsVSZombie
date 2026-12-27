@@ -1,5 +1,6 @@
 // Moteur de partie. Aucun rendu, aucune horloge : tout passe par step(dt, input). Le contenu vit dans les modules voisins (voir docs/architecture.md).
-import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, Effects } from './core.js';
+import { walled } from './maps/murs.js';
+import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, hitBox, inBox, Effects } from './core.js';
 import { weaponStats, weaponEffects, FIRE } from './weapons.js';
 import { applyElement, stepElements } from './elements.js';
 import { setupSecondaries, setupSupport, stepSecondaries } from './secondaries.js';
@@ -34,7 +35,7 @@ export class Siege {
     const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config };
     this.mode = MODES[c.mode] ?? MODES.MODE001; this.mode.prepare?.(c, config); const seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
-    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : MAPS[c.map] ?? MAPS.M001;
+    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : c.walls === false ? MAPS[c.map] ?? MAPS.M001 : walled(MAPS[c.map] ?? MAPS.M001);
     this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: (c.crisis === '0' && c.threat0) || data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
     this.fx = new Effects(this); this.fx.set('perks', c.perks ?? []); // progression permanente, voir src/meta/economy.js
     if (c.scale) this.grand = new Grand(this);
@@ -264,12 +265,20 @@ export class Siege {
       for (const p of f.weak ?? []) if (!p.off) { const k = Math.min(1, Math.max(0, p.y / h - 0.45) / 0.45), w = this.local(f, p.x, p.y + oy * k, p.z + oz * k), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
     }
     this.grand?.trace(o, d, test, ignore); if (this.grand && !best) this.grand.graze(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
-    // Piliers et cuves : seul ce qui est dessiné haut et rond arrête les balles. tall = [rayon, hauteur].
-    for (const w of this.map.obstacles ?? []) if (w.tall && w.r > 0 && !ignore?.includes(WALL)) { const y = w.y ?? 0, t = hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0]); if (t !== null && t > 0.05) test(t, WALL, 'prop'); }
+    // Ce qui est dessiné comme un mur plein arrête les balles : obstacles hauts (tall = [rayon, hauteur], box = boîte qui suit l'obstacle) et murs de la carte (maps/murs.js).
+    // Ce qui se tient dans l'épaisseur d'un mur reste touchable : personne n'est à l'abri parce qu'il traverse un décor.
+    if (!ignore?.includes(WALL)) { const t = this.wallAt(o, d, best?.foe); if (t !== null) test(t, WALL, 'prop'); }
     return best;
   }
-  // Un pilier se dresse-t-il entre l'œil o et le point p ?
-  covered(o, p) { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, l = Math.hypot(x, y, z) || 1, d = { x: x / l, y: y / l, z: z / l }; return (this.map.obstacles ?? []).some(w => { if (!w.tall || !(w.r > 0)) return false; const f = w.y ?? 0, t = hitCapsule(o, d, w.x, f, f + w.tall[1], w.z, w.tall[0]); return t !== null && t < l; }); }
+  // Distance du premier mur sur le rayon, ou null. who : la cible visée, qu'un mur qui la contient ne protège pas.
+  wallAt(o, d, who = null) {
+    let best = null; const see = t => { if (t !== null && t > 0.05 && (best === null || t < best)) best = t; };
+    for (const w of this.map.obstacles ?? []) { if (!(w.r > 0)) continue; if (w.tall) { const y = w.y ?? 0; see(hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0])); } if (w.box) { const b = { ...w.box, x: w.x, z: w.z, y: w.y }; if (!(who && inBox(who, b))) see(hitBox(o, d, b)); } }
+    for (const w of this.map.walls ?? []) if (!(w.when && !w.when(this)) && !(who && inBox(who, w))) see(hitBox(o, d, w)); return best;
+  }
+  inWall(f) { return (this.map.walls ?? []).some(w => inBox(f, w)) || (this.map.obstacles ?? []).some(w => w.box && w.r > 0 && inBox(f, { ...w.box, x: w.x, z: w.z })); }
+  // Un mur se dresse-t-il entre l'œil o et le point p ?
+  covered(o, p) { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, l = Math.hypot(x, y, z) || 1, t = this.wallAt(o, { x: x / l, y: y / l, z: z / l }, p); return t !== null && t < l; }
   scatter(d, degrees) { if (!degrees) return d; const a = this.combatRandom() * 6.283, k = Math.tan(degrees * Math.PI / 180) * Math.sqrt(this.combatRandom()), l = Math.hypot(d.x, d.z) || 1, rx = -d.z / l, rz = d.x / l; return norm({ x: d.x + rx * Math.cos(a) * k, y: d.y + Math.sin(a) * k, z: d.z + rz * Math.cos(a) * k }); }
   // Balle instantanée : traverse, ricoche, renvoie le point final pour le rendu.
   hitscan({ o, d }, w = this.base, { damage = w.damage, source = 'main', element = w.element, pierce = 0 } = {}) {
