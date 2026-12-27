@@ -34,7 +34,7 @@ const EVENTS = {
     const at = spot(s, s.weatherRandom() - 0.5, 0.18); s.happening.crate = addAlly(s, { kind: 'caisse', name: 'Ravitaillement', ...at, hp: 130, r: 0.7, h: 1 }); s.happening.hold = 20; notice(s, 'Ravitaillement', 'À garder 20 s', at);
   }); }, step(s, dt) {
     const h = s.happening, c = h.crate; if (!c) return;
-    if (c.hp <= 0) { h.crate = null; removeAlly(s, c); notice(s, 'Caisse perdue'); } else if ((h.hold -= dt) <= 0) { h.crate = null; h.kept = true; s.credits += 200; s.earned = (s.earned ?? 0) + 200; removeAlly(s, c, true); notice(s, '+200 crédits', 'Ravitaillement sauvé'); }
+    if (c.hp <= 0) { h.crate = null; removeAlly(s, c); notice(s, 'Caisse perdue'); } else if ((h.hold -= dt) <= 0) { h.crate = null; s.credits += 200; s.earned = (s.earned ?? 0) + 200; removeAlly(s, c, true); notice(s, '+200 crédits', 'Ravitaillement sauvé'); if (s.config.crate !== false && s.lootRandom() < 0.1) s.dropChest(c.x, c.z, 'ravitaillement'); }
   }, end(s) { if (s.happening.crate) removeAlly(s, s.happening.crate); } },
   EVH08: { start(s) { mutate(s, 0.25); } },
   // Rail bloqué : la moitié opposée à la pilote, 25 s ou jusqu'à la destruction de l'épave.

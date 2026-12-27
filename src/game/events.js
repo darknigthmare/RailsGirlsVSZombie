@@ -53,6 +53,13 @@ const QUICK = {
 };
 
 const spend = (a, key, most) => { const n = (a.eventCount[key] = (a.eventCount[key] ?? 0) + 1); return n <= most; };
+// La dernière image (page 02) : silence, neige de cendres (atmosphere.js), l'affichage s'efface et l'héroïne prend la pose. Le thème d'Elysium revient (audio.js), puis le bilan. Une touche ou un clic passe. Au dernier chapitre, les cinq notes du thème sonnent avec le bilan.
+const POSE = 1.6, HOLD = 4.4;
+function lastImage(a) {
+  const bus = typeof addEventListener === 'function', still = { t: HOLD, run: show }, skip = () => { if (a.later !== still) off(); else if (still.t < HOLD - 0.8) still.t = 0; }, off = () => { if (bus) for (const n of ['pointerdown', 'keydown']) removeEventListener(n, skip); };
+  function show() { off(); a.setMode('end'); if (a.sound.ending) a.sound.play('win'); a.ui.result({ said: a.sound.say?.(a.game.hero, 'victory') }); }
+  a.later = { t: POSE, run: () => { a.setMode('end'); a.later = still; if (bus) for (const n of ['pointerdown', 'keydown']) addEventListener(n, skip); } };
+}
 const play = (a, name, p, o) => { if (name) a.sound.play(name, p?.x ?? 0, { z: p?.z, y: p?.y, ...o }); };
 const foeSound = (f, act) => (f?.boss ? `boss:${f.id}:${act}` : `foe:${f?.id ?? 'Z001'}:${act}`);
 const hero = a => scene(a, 0);
@@ -170,7 +177,7 @@ const CARTE = {
 };
 const PARTIE = {
   region(a, e) { a.crossSky(a.game.day, e.weather, e.out && e.region === 'forest' ? 1 : 0); if (!e.out || e.region !== 'forest') return; const p = a.game.pilot; play(a, 'steam', p, { gain: 0.8 }); a.bump(0.25); for (let i = 0; i < 5; i++) a.fx.mist(p.x + rnd(7), 1.2 + i * 0.4, -10 - i * 5, [0.62, 0.7, 0.82], 0.7, 2.6); },
-  day(a, e) { a.setSky(e.day, e.weather); a.fx.map = a.mapId ?? a.fx.map; if (!e.event) a.ui.say('Jour ' + e.day, HINT[e.day] ?? '', 3); /* sinon le HUD annonce l'événement */ }, shop(a) { a.later = { t: 1.7, run: () => { a.setMode('shop'); a.ui.shop(); } }; }, card(a) { }, buy(a) { }, sell(a) { }, fusion(a) { play(a, 'signature'); }, victory(a) { save(a); const p = a.game.pilot; for (let i = 0; i < 3; i++) a.fx.after(i * 0.4, () => a.fx.explosion(p.x + rnd(6), 7 + rnd(1), p.z - 9, 1, { r: 4, kind: 'confetti' })); a.later = { t: 3.4, run: () => { a.setMode('end'); a.ui.result(); } }; }, defeat(a) { save(a); a.later = { t: 1.8, run: () => { a.setMode('end'); a.ui.result(); } }; }
+  day(a, e) { a.setSky(e.day, e.weather); a.fx.map = a.mapId ?? a.fx.map; if (!e.event) a.ui.say('Jour ' + e.day, HINT[e.day] ?? '', 3); /* sinon le HUD annonce l'événement */ }, shop(a) { a.later = { t: 1.7, run: () => { a.setMode('shop'); a.ui.shop(); } }; }, card(a) { }, buy(a) { }, sell(a) { }, fusion(a) { play(a, 'signature'); }, victory(a) { save(a); lastImage(a); }, defeat(a) { save(a); a.later = { t: 1.8, run: () => { a.setMode('end'); a.ui.result(); } }; }
 };
 export const EVENTS = { ...TIR, ...INFECTES, ...BOSS, ...RESEAU, ...PILOTE, ...CARTE, ...PARTIE, ...GRAND, judgment: PILOTE.super };
 export const KNOWN = new Set([...Object.keys(EVENTS), ...Object.keys(QUICK)]);
