@@ -37,7 +37,7 @@ export const SEEN = 'top+echarpe combi+echarpe chemise+echarpe bretelles+chemise
 const pair = (a, b) => (a < b ? `${a}+${b}` : `${b}+${a}`), together = (a, b) => [...a.on].some(l => b.on.includes(l)), worn = new Set(SEEN.map(p => pair(...p.split('+'))));
 for (const s of Object.values(SOURCES)) for (const a of s.pieces) for (const b of s.pieces) if (a !== b && together(a, b)) worn.add(pair(a.kind, b.kind));
 // Regardées en image et refusées, bien qu'une tenue d'origine les associe avec une coupe faite pour : la plaque ou les poches passent au travers de l'étoffe d'une autre.
-export const TORN = 'jupe+cuissards jupe+pantalon pantalon+jambarts'.split(' '); for (const p of TORN) worn.delete(pair(...p.split('+')));
+export const TORN = 'jupe+cuissards jupe+pantalon pantalon+jambarts chemise+veste combi+kimono kimono+pantalon manteau+pantalon manteau+plastron bonnet+ruban'.split(' '); for (const p of TORN) worn.delete(pair(...p.split('+')));
 export const near = (a, b) => ZONES.some(z => z.has(a) && z.has(b)); // même zone du corps
 export const goes = (a, b) => a === b || worn.has(pair(a, b)) || !near(a, b);
 // Le tableau du chapitre 10 : pour chaque genre, ceux de sa zone qu'il refuse.
@@ -68,6 +68,8 @@ export const fabricsFor = (c, slot) => (FIXED.includes(slot) ? [] : FABRICS.filt
 const sewn = new Map(CLOTH.trim().split('\n').map(l => l.split('|')));
 // La matière portée : choisie à l'atelier, sinon écrite dans la recette, sinon celle que la pièce reçoit d'office.
 export const fabricAt = (c, slot) => c.mats[slot] ?? held(c, slot).map(a => a.text.split(' ').find(x => FABRICS.includes(x)) ?? sewn.get(a.cut) ?? sewn.get(a.kind)).find(f => f) ?? null;
+// Les matières à montrer : celles qu'on peut choisir, plus celle de la tenue quand elle lui est propre (un corset de métal, un bas de dentelle), pour que la matière portée soit toujours marquée et qu'on puisse y revenir.
+export const fabricsShown = (c, slot) => { const l = fabricsFor(c, slot), own = fabricAt({ ...c, mats: {} }, slot); return l.length && own && !l.includes(own) ? [own, ...l] : l; };
 const TORSO = new Set('veste manteau combi gilet kimono chemise sous peignoir plastron corset body'.split(' ')), LEGS = new Set('pantalon jupe short leggings combi manteau kimono sous peignoir tablier'.split(' ')), strip = text => /\bcourt\b/.test(text) && Number(text.match(/\blow=([\d.]+)/)?.[1] ?? 0) >= 1.1; // un bandeau n'est pas un haut
 const tidy = c => {
   const swaps = {}, mats = {}; for (const s of SLOTS) { if (Object.hasOwn(c.swaps, s)) { const from = c.swaps[s] && piecesAt(c.swaps[s], s).length ? c.swaps[s] : null; if (from !== c.base && (from || piecesAt(c.base, s).length)) swaps[s] = from; } if (c.mats[s]) mats[s] = c.mats[s]; }

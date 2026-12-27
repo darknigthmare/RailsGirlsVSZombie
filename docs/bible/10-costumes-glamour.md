@@ -225,7 +225,7 @@ Une tenue Legends reste entière : ni départ, ni source de pièces.
 **Garanties** ([D181](17-decisions.md)), vérifiées sur toutes les poses possibles d'une pièce qui habille, puis sur 3 000 compositions longues :
 
 - la sous-couche est là, opaque, et sa matière ne se change pas ;
-- aux niveaux Glamour, Ecchi et Ecchi accentué, une composition couvre au moins autant, zone par zone (buste, ventre, dos, bassin, cuisses, jambes), qu'une des 300 tenues au même niveau. Hors contenu adulte, il faut aussi un vrai haut au niveau Glamour et un vrai bas à tous les niveaux : des collants n'en sont pas un ;
+- aux niveaux Glamour, Ecchi et Ecchi accentué, une composition couvre au moins autant, zone par zone (buste, ventre, dos, bassin, cuisses, jambes), qu'une des 300 tenues au même niveau. Un haut assemblé couvre en plus chaque point serré du buste et de l'entrejambe que toutes les 300 couvrent ([D235](17-decisions.md)). Hors contenu adulte, il faut aussi un vrai haut au niveau Glamour et un vrai bas à tous les niveaux : des collants n'en sont pas un ;
 - une pièce d'étoffe venue d'une tenue adulte rend la composition adulte : sans l'option, elle se montre en version Tactical. Des gants ou des oreilles n'y changent rien ;
 - la version Tactical couvre toujours ;
 - aucun effet sur la protection, le combat ou le score.
@@ -234,13 +234,19 @@ Une tenue Legends reste entière : ni départ, ni source de pièces.
 
 | Pièce | Refuse notamment | Accepte |
 |---|---|---|
-| Veste | plastron, bretelles, gantelets, ailes, réacteur | gilet, corset, haut, cape |
-| Manteau | gilet, épaulières, cape, sac, short, tablier, jambarts | plastron, gantelets, pantalon, jupe |
+| Veste | plastron, chemise, bretelles, gantelets, ailes, réacteur | gilet, corset, haut, cape |
+| Manteau | gilet, plastron, épaulières, cape, sac, short, pantalon, tablier, jambarts | gantelets, combinaison, jupe |
 | Jupe | pantalon, short, cuissards | jambarts, genouillères, bas |
-| Pantalon | short, jupe, jambarts | cuissards, genouillères |
-| Plastron | veste, chemise, corset, gilet, body | manteau, haut, combinaison, cape |
+| Pantalon | short, jupe, kimono, manteau, jambarts | cuissards, genouillères |
+| Plastron | veste, manteau, chemise, corset, gilet, body | haut, combinaison, cape |
 | Cape | manteau, chemise, harnais, réacteur | veste, plastron, épaulières |
 | Coiffure de tête | toute autre coiffure de tête, le plus souvent la visière | lunettes, sauf béret, calot et voile |
+
+Chaque paire permise entre deux tenues est cousue sur trois compositions au moins, debout et assise au poste, à chaque niveau où elle existe, puis les plus croisées sont regardées en image ([D236](17-decisions.md)). `node tools/qa/traversees.mjs paires` refait la mesure.
+
+**Sur une jupe** ([D250](17-decisions.md)), tablier, traîne, pans, cape et manteau se posent sur l'étoffe et bougent avec elle. `node tools/qa/traversees.mjs jupes 1` mesure ce qui passe dessous, une pose sur sept. Restent visibles : les traînes et le peignoir de C275 en coup de pied haut ou en sprint, et les étoffes longues en pose au sol.
+
+La matière portée est toujours marquée, même quand la tenue ne la précise pas ; une matière propre à la tenue reste proposée pour y revenir ([D237](17-decisions.md)).
 
 ## Apparence et protection : deux inventaires
 
