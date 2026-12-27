@@ -4,6 +4,7 @@ import { G } from '../render/env.js';
 import { Soil, Tread, dark, lit, blast, blow, hush, pulse, puddleAt, WAVE, SHOCK, CRYO, BLOOD, ROOTS } from '../render/soil.js';
 import { elementOf } from '../render/fx/styles.js';
 import { Contact } from '../render/contact.js';
+import { stepSpray, foot, burstOf } from './spray.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a, WET = { electric: SHOCK, plasma: SHOCK, frost: CRYO };
 const state = app => app.earth ??= { soil: new Soil([6, 9, 12][Math.min(2, app.quality ?? 0)]), tread: new Tread(), steps: new Map(), roots: [], calm: 0, breath: 0, guns: [] };
@@ -60,7 +61,7 @@ const FEEL = {
 for (const n of ['mutate', 'outbreak', 'nodeWake', 'surge', 'lastHope', 'emerge']) FEEL[n] = (a, e, S) => { const p = e.foe ?? e; if (p.x !== undefined) S.soil.add(ROOTS, p.x, p.z, n === 'surge' ? 3.4 : 5, 1, 12); };
 // Un nouveau jour : les ampoules sont changées.
 FEEL.day = () => dark.drop('lampe');
-export function feel(app, e) { FEEL[e.type]?.(app, e, state(app)); }
+export function feel(app, e) { burstOf(app, e); FEEL[e.type]?.(app, e, state(app)); }
 
 const BEDS = [[-8.5, -14, 5], [7.5, -20, 5], [0.5, -9, 4]];
 const cold = () => Math.max(G.uSnowFall.value, G.uSnow.value > 0.25 ? 0.6 : 0, G.uFrost.value);
@@ -70,7 +71,7 @@ export function earth(app, g, fx, step) {
   // Dernier acte : Genesis affleure sous le terrain.
   const late = (g.day ?? 1) >= 7 && !!surface(app) && app.mode === 'fight'; if (late && !S.roots.length) S.roots = BEDS.map(([x, z, r]) => S.soil.add(ROOTS, x, z, r, 0.55 + 0.15 * (g.day - 7), Infinity)); if (!late && S.roots.length) { S.roots.forEach(o => o && S.soil.remove(o)); S.roots = []; }
   if (app.scene) { if (S.contact?.of !== app.scene) { S.contact?.dispose(); S.contact = new Contact(app.scene); S.contact.of = app.scene; } S.contact.update(app.mode === 'fight' ? [...(g.gens ?? []).map(o => ({ x: o.x, y: o.y ?? 0, z: o.z, r: 1.05, hp: 1 })), ...g.foes ?? []] : [], (x, z, y) => fx.floor(x, z, y), app.post?.cfg?.blobs ?? 0); }
-  S.soil.update(step);
+  S.soil.update(step); stepSpray(app, g, fx, step);
   const cover = Math.max(G.uSnow.value, G.uSand.value, G.uAsh.value), wet = G.uWet.value > 0.2; walk(app, g, S, step, cover, wet); S.tread.update(step, cover, Math.max(G.uSnowFall.value, G.uSandFall.value, G.uAshFall.value));
   // Coin de rue d'un générateur mort.
   for (const o of g.gens ?? []) { const key = 'gen' + (o.uid ?? o.slot), d = dark.list.find(q => q.key === key); if (o.hp <= 0) { if (!d || !d.goal) dark.put(key, o.x, null, o.z, 9); } else if (d) d.goal = 0; }
@@ -82,10 +83,10 @@ export function earth(app, g, fx, step) {
   (g.site?.batteries ?? []).forEach((b, i) => { if (b.flash > (S.guns[i] ?? 0) + 0.3) app.cloudGlow = { x: b.x, z: b.z, k: 1 }; S.guns[i] = b.flash; });
 }
 function walk(app, g, S, step, cover, wet) {
-  if (!step || (cover < 0.15 && !wet)) return; const now = app.time;
+  if (!step) return; const now = app.time;
   for (const f of g.foes ?? []) {
     if (f.hidden || (f.y ?? 0) > 0.4 || f.z < -46) continue; const s = S.steps.get(f.uid); if (!s) { S.steps.set(f.uid, { x: f.x, z: f.z, side: 1 }); continue; } const dx = f.x - s.x, dz = f.z - s.z, l = Math.hypot(dx, dz), stride = 0.5 + (f.r ?? 0.4) * 0.45; s.seen = now; if (l < stride) continue; if (l > 4) { s.x = f.x; s.z = f.z; continue; }
-    const nx = -dz / l, nz = dx / l, w = (f.r ?? 0.4) * 0.45; s.side = -s.side; const x = f.x + nx * w * s.side, z = f.z + nz * w * s.side; s.x = f.x; s.z = f.z; if (cover >= 0.15) S.tread.press(x, z, 0.13 + (f.r ?? 0.4) * 0.12, 0.9); if (wet && f.z > -26 && water(app, x, z) > 0.45) S.soil.add(WAVE, x, z, 0.8 + (f.r ?? 0.4), 0.55, 0.8);
+    const nx = -dz / l, nz = dx / l, w = (f.r ?? 0.4) * 0.45; s.side = -s.side; const x = f.x + nx * w * s.side, z = f.z + nz * w * s.side; s.x = f.x; s.z = f.z; const pool = wet && f.z > -26 ? water(app, x, z) : 0; foot(app, app.fx, f, x, z, dx / l, dz / l, pool); if (cover >= 0.15) S.tread.press(x, z, 0.13 + (f.r ?? 0.4) * 0.12, 0.9); if (pool > 0.45) S.soil.add(WAVE, x, z, 0.8 + (f.r ?? 0.4), 0.55, 0.8);
   }
   if (S.steps.size > 400) for (const [k, s] of S.steps) if (now - (s.seen ?? 0) > 3) S.steps.delete(k);
 }
