@@ -31,7 +31,7 @@ import { ARMS } from './ui/screens/common.js';
 import { live, prepare, meta } from './ui/meta.js';
 import { Profile } from './meta/profile.js';
 import { consume } from './game/events.js';
-import { setSky, stepAtmosphere } from './game/atmosphere.js';
+import { setSky, crossSky, stepAtmosphere } from './game/atmosphere.js';
 import { drawSpectacle } from './game/spectacle.js';
 import { updateCamera } from './game/camera.js';
 
@@ -147,7 +147,7 @@ class App {
   }
 
   consume() { this.sound.ending = this.game.phase === 'victory' && this.config?.chapter === 20; for (const e of this.game.events) this.ui.event(e); consume(this); }
-  setSky(day, weather, now) { setSky(this, day, weather, now); }
+  setSky(day, weather, now) { setSky(this, day, weather, now); } crossSky(day, weather, strike) { crossSky(this, day, weather, strike); }
   // Change de décor sans recharger la page. Le précédent est libéré avant de construire le suivant.
   async loadMap(id, scale = null) { if (id === this.mapId && scale === this.mapScale) return; this.stream?.leave(); this.world.dispose(); wipe(); this.mapId = id; this.mapScale = scale; this.world = await createMap(id, { scene: this.scene, renderer: this.renderer, quality: this.quality, scale }); this.stream?.enter(this.world); this.setSky(1, this.game?.weather ?? 'MET03', true); }
   async elysium() { try { const m = await HUB['./ui/elysium/index.js'](); this.ui.close(); this.setMode('hub'); return await m.openElysium(this, () => { this.setMode('title'); this.dress(); this.ui.go('menu', {}, { reset: true }); }); } catch (e) { console.error(e); this.setMode('title'); this.ui.go('menu', {}, { reset: true }); this.ui.toast(t('elysium.missing'), 'bad'); } }

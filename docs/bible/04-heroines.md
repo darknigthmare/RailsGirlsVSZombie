@@ -7,6 +7,8 @@ Toutes adultes. Âge, taille, plateforme et signature suivent la fiche V0.28 de 
 - **Silhouette d'abord.** Chacune se reconnaît en ombre chinoise à trente pixels de haut : coiffure, épaules, accessoire.
 - **Un visage à elle.** Pommettes, nez, yeux, lèvres et menton diffèrent assez pour reconnaître chacune sans ses cheveux ([D176](17-decisions.md)).
 - **Une façon d'attendre.** Chaque héroïne a sa posture au repos, la même au créateur, à la vitrine et au dressing ([D177](17-decisions.md)).
+- **Un visage détendu.** Au repos, les sourcils sont calmes et l'expression suit le caractère : jamais l'inquiétude ni la colère ([D234](17-decisions.md)).
+- **Des mains à leur place.** Aucune main ni aucun avant-bras n'entre dans le corps ou la tenue. Aucune main ne reste devant l'entrejambe ni sur la poitrine ([D233](17-decisions.md)).
 - **Un verbe de jeu par héroïne.** Son passif change une décision, pas seulement un chiffre.
 - **Pas de vilaine fille ni de sainte.** Chacune veut quelque chose et se trompe sur un point.
 - **Indices** Attaque/Défense/Mobilité/Soutien sur 100 : guide de conception. Chaque kit doit peser le même poids en victoires, à ±5 points.

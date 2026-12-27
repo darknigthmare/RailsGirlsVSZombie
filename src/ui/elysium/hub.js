@@ -59,18 +59,24 @@ export class Hub {
   sound(id) { this.place = id ?? null; const fete = life.book(this.p).festival; this.app.sound?.scene?.(fete && (!id || FETED.has(id)) ? fete : id ?? 'hub'); }
   veil(on) { this.shade.classList.toggle('on', on); return wait(this.instant ? 0 : on ? 350 : 60); }
 
+  // Change de décor derrière le voile. Rien ne répond avant la fin ; si l'on redemande entre-temps, seul le dernier choix est monté. Une erreur rend toujours la main.
+  async curtain(run) {
+    this.wanted = run; if (this.busy) return; this.busy = true;
+    try { await this.veil(true); while (this.wanted && !this.closed) { const f = this.wanted; this.wanted = null; await f(); } } catch (e) { console.error(e); } finally { this.wanted = null; this.busy = false; this.veil(false); }
+  }
+
   // --- Vues -------------------------------------------------------------------------------------------------------
   map() { this.stack = []; this.panel.replaceChildren(); this.quick.hidden = false; this.top.hidden = false; this.top.classList.remove('short'); this.sound(null); if (this.depot.away) this.depot.leave(); this.depot.unstage(); this.depot.overview(); }
   show(view, ...args) { if (this.busy) return; this.play('ui'); this.stack.push({ view, args }); this.draw(true); }
   swap(view, ...args) { this.stack.pop(); this.show(view, ...args); }
-  back() { this.play('ui'); const old = this.stack.pop(); this.cards[old?.view]?.leave?.(this); if (this.stack.length) this.draw(true); else { const c = this.depot.cam, near = this.home && old?.view === 'room'; this.map(); if (near) { this.depot.view(c.x, c.y, Math.min(this.depot.full, 17)); this.home = null; } } }
+  back() { if (this.busy) return; this.play('ui'); const old = this.stack.pop(); this.cards[old?.view]?.leave?.(this); if (this.stack.length) this.draw(true); else { const c = this.depot.cam, near = this.home && old?.view === 'room'; this.map(); if (near) { this.depot.view(c.x, c.y, Math.min(this.depot.full, 17)); this.home = null; } } }
   draw(fresh) {
     const now = this.stack.at(-1); if (!now) return; const c = this.cards[now.view], scroll = this.panel.querySelector('.escroll,.eside')?.scrollTop ?? 0, key = document.activeElement?.dataset?.k; if (fresh) c.enter?.(this, ...now.args);
     const body = c.view(this, ...now.args), side = c.side; const close = el('button.eclose', { onclick: () => this.back(), 'aria-label': 'Retour' }, icon('back')); const root = side ? el(`aside.eside${side === 'wide' ? '.wide' : ''}`, {}, body) : el('section.efull', {}, body); const head = root.querySelector('.ehead'); if (head) head.append(close); else root.prepend(close);
     if (!fresh) root.style.animation = 'none'; this.panel.replaceChildren(root); this.quick.hidden = true; this.top.hidden = !side; this.top.classList.toggle('short', !!side); const sc = this.panel.querySelector('.escroll,.eside'); if (!fresh && sc) sc.scrollTop = scroll; (key && root.querySelector(`[data-k="${CSS_escape(key)}"]`) || root.querySelector('[data-first]') || focusables(root).find(b => !b.matches('.eclose')) || focusables(root)[0])?.focus({ preventScroll: true });
   }
   layer(node, owner) { this.over.replaceChildren(...(node ? [node] : [])); this.owner = node ? owner : null; this.panel.hidden = this.pins.hidden = !!node; this.top.hidden = !!node || (this.stack.length && !this.cards[this.stack.at(-1).view].side); this.quick.hidden = !!node || !!this.stack.length; }
-  async scene(kind, ...args) { if (this.busy) return; this.busy = true; try { const r = await SCENES[kind](this, new Play(this), ...args); this.busy = false; this.refresh(); if (this.stack.length) this.draw(true); else this.map(); return r; } finally { this.busy = false; } }
+  async scene(kind, ...args) { if (this.busy) return; this.busy = true; let r; try { r = await SCENES[kind](this, new Play(this), ...args); } finally { this.busy = false; } this.refresh(); if (this.stack.length) this.draw(true); else this.map(); return r; }
 
   // Décor de festival : guirlandes et lampions dans les salles communes.
   party() { this.refresh(); this.depot.festival(FESTIVALS.find(f => f.id === life.book(this.p).festival)?.decor.colors ?? null); this.sound(this.place); }
@@ -84,7 +90,7 @@ export class Hub {
     on(window, 'keydown', e => this.keydown(e), true); on(window, 'keyup', e => { if (this.gameNow) this.gameNow.keyup?.(e); e.stopImmediatePropagation(); }, true); cv.style.cursor = '';
   }
   point(x, y) { if (this.depot.away || this.depot.scenery) return; const k = this.depot.pick(x, y); this.depot.hover = k.room; this.over_ = k.name; this.root.style.cursor = k.name || k.room ? 'pointer' : ''; }
-  tap(x, y) { const k = this.depot.pick(x, y); if (this.stack.length > 1) return; if (k.name && (this.stack.length || this.depot.cam.h < 13)) { if (this.stack.length && this.stack[0].args[0] !== k.room) this.stack = []; this.person(k.name); } else if (k.room) { if (this.stack.at(-1)?.args[0] === k.room) return; this.stack = []; this.home = true; this.show('room', k.room); } else if (this.stack.length) this.back(); }
+  tap(x, y) { if (this.busy) return; const k = this.depot.pick(x, y); if (this.stack.length > 1) return; if (k.name && (this.stack.length || this.depot.cam.h < 13)) { if (this.stack.length && this.stack[0].args[0] !== k.room) this.stack = []; this.person(k.name); } else if (k.room) { if (this.stack.at(-1)?.args[0] === k.room) return; this.stack = []; this.home = true; this.show('room', k.room); } else if (this.stack.length) this.back(); }
   person(name) { this.show(CAST[name] ? 'hero' : 'resident', name); }
   // Clavier sur le plan : les flèches vont de salle en salle.
   walk(dx, dy) { const list = Object.values(PLAN), a = PLAN[this.depot.hover] ?? PLAN.Q15; if (!this.depot.hover) { this.depot.hover = a.id; return; } let best = null, s0 = 1e9; for (const b of list) { if (b === a) continue; const u = (b.x - a.x) * dx + (a.y - b.y) * dy * 2.2, v = Math.abs((b.x - a.x) * dy) + Math.abs((a.y - b.y) * dx) * 6; if (u <= 0.5) continue; const s = u + v; if (s < s0) { s0 = s; best = b; } } if (best) { this.depot.hover = best.id; if (this.depot.cam.h < this.depot.full * 0.9) this.depot.view(best.x, best.y + 1.7, this.depot.aim.h); } }

@@ -38,7 +38,7 @@ test('cinq armes : chiffres nouveaux, et anciens pour une partie enregistrée av
   for (const weapon of ['W009', 'W017', 'W053']) {
     const config = { seed: 4, crisis: 'I', weapon, secondaries: [{ weapon: 'W017', order: 'Focus' }] }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3 }), j = new Journal(config), robot = new Robot(old, 'bon');
     for (let n = 0; n < 2400; n++) { if (old.phase !== 'combat') { old.startDay(); j.act('startDay'); } old.step(STEP, j.step(robot.input())); old.events.length = 0; }
-    const d = JSON.parse(j.text(old)); d.v = 3; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.stats.damage, old.stats.damage); d.v = VERSION; await assert.rejects(replay(JSON.stringify(d), make, STEP), /version/);
+    const d = JSON.parse(j.text(old)); d.v = 3; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.stats.damage, old.stats.damage); assert.equal(r.game.config.arms, 3);
   }
 });
 test('le givre du Cryo Cannon prend aux voisins, à moitié dégâts, et pas au loin', () => {

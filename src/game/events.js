@@ -18,7 +18,6 @@ import { SUPER } from '../render/fx/supers.js';
 import { propMatter } from '../render/fx/impacts.js';
 import { propKind } from '../render/fx/props.js';
 import { feel } from './earth.js';
-import { crossSky } from './atmosphere.js';
 import { GRAND, footing } from './grand.js';
 import { t } from '../ui/text.js';
 
@@ -168,7 +167,7 @@ const CARTE = {
   notice(a, e) { if (!a.ui.event) a.ui.say(e.text, e.sub ?? '', 2.4); play(a, 'type', e.x === undefined ? null : e, { gain: 0.6 }); }, objective(a, e) { if (!a.ui.event) a.ui.say(e.line, '', 1.6); }, lock(a, e) { }, switch(a) { const p = a.game.pilot; a.fx.sparks(p.x, (p.y ?? 0) + 0.1, p.z, 14, 5); }
 };
 const PARTIE = {
-  region(a, e) { crossSky(a, a.game.day, e.weather, e.out && e.region === 'forest' ? 1 : 0); if (!e.out || e.region !== 'forest') return; const p = a.game.pilot; play(a, 'steam', p, { gain: 0.8 }); a.bump(0.25); for (let i = 0; i < 5; i++) a.fx.mist(p.x + rnd(7), 1.2 + i * 0.4, -10 - i * 5, [0.62, 0.7, 0.82], 0.7, 2.6); },
+  region(a, e) { a.crossSky(a.game.day, e.weather, e.out && e.region === 'forest' ? 1 : 0); if (!e.out || e.region !== 'forest') return; const p = a.game.pilot; play(a, 'steam', p, { gain: 0.8 }); a.bump(0.25); for (let i = 0; i < 5; i++) a.fx.mist(p.x + rnd(7), 1.2 + i * 0.4, -10 - i * 5, [0.62, 0.7, 0.82], 0.7, 2.6); },
   day(a, e) { a.setSky(e.day, e.weather); a.fx.map = a.mapId ?? a.fx.map; if (!e.event) a.ui.say('Jour ' + e.day, HINT[e.day] ?? '', 3); /* sinon le HUD annonce l'événement */ }, shop(a) { a.later = { t: 1.7, run: () => { a.setMode('shop'); a.ui.shop(); } }; }, card(a) { }, buy(a) { }, sell(a) { }, fusion(a) { play(a, 'signature'); }, victory(a) { save(a); const p = a.game.pilot; for (let i = 0; i < 3; i++) a.fx.after(i * 0.4, () => a.fx.explosion(p.x + rnd(6), 7 + rnd(1), p.z - 9, 1, { r: 4, kind: 'confetti' })); a.later = { t: 3.4, run: () => { a.setMode('end'); a.ui.result(); } }; }, defeat(a) { save(a); a.later = { t: 1.8, run: () => { a.setMode('end'); a.ui.result(); } }; }
 };
 export const EVENTS = { ...TIR, ...INFECTES, ...BOSS, ...RESEAU, ...PILOTE, ...CARTE, ...PARTIE, ...GRAND, judgment: PILOTE.super };
