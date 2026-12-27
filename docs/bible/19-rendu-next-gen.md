@@ -161,19 +161,21 @@ Tout ce qui gicle passe par une seule nappe de grains, suivie par la carte graph
 
 | Source | Ce qui part |
 |---|---|
-| Balle | La matière touchée : gouttes et nappe d'eau, flocons, grains, éclats de brique, de bois, de verre, étincelles. Ce qui couvre le sol part avec : pluie, neige, cendre, sable |
+| Balle, projectile | La matière touchée, chacune avec sa silhouette : cône de poussière et colonne qui retombe (béton, terre, brique, avec leurs éclats), copeaux longs (bois), éclats à facettes (verre, glace), étincelles étirées qui rebondissent (métal), flocons légers (cendre), gouttes et nappe (eau), panache et flocons (neige), grains (sable). Ce qui couvre le sol part avec |
+| Mur, objet, façade | Même réponse, dans la normale du mur ou vers la tireuse pour un objet, avec un son par matière. Un mur plein dit lui-même sa matière (`mat`, `src/sim/maps/murs.js`) ; une balle qui n'a rien touché cherche la façade dessinée (`src/render/fx/facades.js`) |
+| Judgment | Cendre qui descend autour du point brûlé pendant le rayon, puis quatre secondes de plus |
 | Pas | Gouttes dans une flaque, neige, sable, cendre ou fine poussière ; cinq pas au plus par dixième de seconde |
 | Chair | Fines gouttelettes dans l'axe du tir, nappe déchirée, puis traînée au sol couchée dans le même sens. Violence réduite : poussière claire seulement, aucune trace. Aucun effet sur les tenues |
 | Mutation | Gerbe sombre en couronne, soumise au même réglage |
 | Vent et eau | Crêtes arrachées et flocons d'écume (M014), poudrerie (M018 et toute carte enneigée ventée), vapeur (M010, M011), braises poussées par le vent (M010 et zones de feu), pluie qui gicle sur les auvents et les toits |
 
-- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase.
+- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase ; un éclat ou une étincelle rebondit une fois. Contour, taille, rotation et teinte changent d'un grain à l'autre.
 - **Plafond** : 420, 1 400 et 2 600 grains vivants en Basse, Moyenne et Haute. Plein, le décor renonce ; un impact passe toujours.
-- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %.
+- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %. Un tir soutenu au même endroit perd en densité au lieu d'empiler sa poussière.
 - **Mouvement réduit** : moitié moins de grains, étirement presque nul, plus d'embruns arrachés aux crêtes. « Effets météo réduits » coupe les deux tiers des projections continues.
-- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 258 appels et 1,07 M de triangles en moyenne, 301 appels au pic. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
-- **Lisibilité constatée** sur la [planche](images/projections.jpg) : nette pour l'eau, la neige, le sable, le sang et les quatre cartes ; discrète pour le béton, la terre, le bois et le métal sur sol sombre et mouillé.
-- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Une balle ne touche que le sol, les infectés et les objets : une façade ne projette pas encore de brique.
+- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 246 appels et 1,11 M de triangles en moyenne, 290 appels et 1,32 M au pic ; douilles et gravats ne portent ombre qu'en Haute et n'entrent plus dans les reflets. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
+- **Lisibilité constatée** sur la [planche](images/projections.jpg), au cadrage du jeu, trois balles par essai : béton, brique, bois, verre, métal, sable et neige se reconnaissent à leur silhouette ; la terre et la cendre restent plus douces, sur un sol de leur couleur ; les pas dans la neige restent discrets.
+- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Les façades sont des formes simples (boîtes, piliers, enceintes, tunnel), comparées au décor par `node tools/qa/facades.mjs` : arbres (M016), mobilier et décor mobile laissent passer la balle sans réponse ; aucun trou ne reste sur un mur ; le Grand Siège garde la seule réponse de son sol et de ses murs de règle.
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 
