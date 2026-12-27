@@ -6,7 +6,7 @@ import { Hud } from './hud.js';
 import { bible } from '../sim/core.js';
 import { SCREENS } from './screens/index.js';
 
-const FOCUS = 'button:not(:disabled),input,select,textarea,a[href],[tabindex="0"]';
+const FOCUS = 'button:not(:disabled),input,select,textarea,summary,a[href],[tabindex="0"]';
 export class UI {
   constructor(app) {
     this.app = app; this.menu = $('#menu'); this.stack = []; this.screens = SCREENS; setLang(app.options.lang); this.hud = new Hud(app, $('#hud'));
@@ -61,7 +61,7 @@ export class UI {
   trap(e, root) { const l = $$(FOCUS, root), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); }
   // Déplacement dans l'espace, pour les flèches et la manette : l'élément le plus proche dans la direction demandée.
   step(dx, dy) {
-    const root = this.modal ? $('#dialog') : this.menu, list = $$(FOCUS, root).filter(n => n.offsetParent), a = root.contains(document.activeElement) ? document.activeElement : null; if (!a) { list[0]?.focus(); return; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, least = Infinity;
+    const root = this.modal ? $('#dialog') : this.menu, list = $$(FOCUS, root).filter(n => n.offsetParent && n.checkVisibility?.() !== false), a = root.contains(document.activeElement) ? document.activeElement : null; if (!a) { list[0]?.focus(); return; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, least = Infinity;
     for (const n of list) { if (n === a) continue; const q = n.getBoundingClientRect(), x = q.x + q.width / 2 - cx, y = q.y + q.height / 2 - cy, along = x * dx + y * dy; if (along <= 3) continue; const gap = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), side = Math.abs(dx ? y : x), score = along + gap * 4 + side * 0.4; if (score < least) { least = score; best = n; } }
     best?.focus(); best?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

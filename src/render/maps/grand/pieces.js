@@ -44,13 +44,17 @@ export function spots(d, n, d0, d1, { half = d.m.grand.width + 14, road = 7, siz
   const { m, R } = d, out = []; for (let t = 0; out.length < n && t < n * 12; t++) { const x = (R() - 0.5) * 2 * half, q = d0 + R() * (d1 - d0); if (m.grand.roads.some(r => Math.abs(r - x) < road) || m.grand.fuel.some(([fx, fd]) => Math.hypot(fx - x, fd - q) < 5) || Math.abs(x - m.grand.gate) < 6 && q < 26) continue; out.push([x, y, m.line(x) - m.foot - q, ry ?? R() * 6.28, size[0] + R() * (size[1] - size[0])]); } return out;
 }
 export const strew = (d, fill, n, d0, d1, o) => d.many(fill, spots(d, n, d0, d1, o), { cast: o?.cast ?? true });
-// Voiture vue de loin : six boîtes au lieu de deux mille triangles, sans ombre portée. Au-delà de CLOSE mètres du mur, personne ne voit la différence.
-const CLOSE = 46, distant = (q, M, paint, burnt) => { q.box(paint, 4.4, 0.62, 1.74, 0, 0.66, 0, 0, 0, 0, 0); q.box(burnt ? M.dark : M.glass, 2.2, 0.46, 1.56, 0.25, 1.18, 0, 0, 0, 0, 0); q.box(paint, 1.5, 0.06, 1.5, 0.25, 1.43, 0, 0, 0, 0, 0); for (const x of [-1.38, 1.38]) q.box(M.rubber, 0.66, 0.6, 1.8, x, 0.32, 0, 0, 0, 0, 0); if (!burnt) q.box(M.tail, 0.05, 0.12, 1.5, 2.21, 0.76, 0, 0, 0, 0, 0); };
-export function autos(d, paint, list) {
-  const { M, m } = d, burnt = paint === M.burnt, near = ([x, , z]) => m.line(x) - m.foot - z < CLOSE;
-  d.many(q => carKit(q, M, 0, 0, 0, paint, { burnt }), list.filter(near)); d.many(q => distant(q, M, paint, burnt), list.filter(o => !near(o)), { cast: false });
+// Voitures : berline, break, pick-up et carcasse mêlés dans le même lot. Près du mur, le vrai modèle ; au-delà de CLOSE mètres, cinq boîtes de même profil, sans ombre portée.
+// Toutes les voitures d'un lot, couleurs comprises, tiennent dans deux groupes d'appels (batch, base.js).
+const CLOSE = 46, KINDS = ['sedan', 'wagon', 'sedan', 'pickup'], CAB = { sedan: [2.2, 0.2], wagon: [3, 0.55], pickup: [1.6, -0.15] };
+const distant = (q, M, paint, burnt, kind) => { const [w, x] = CAB[kind]; q.box(paint, 4.4, 0.62, 1.74, 0, 0.66, 0, 0, 0, 0, 0); q.box(M.dark, w, 0.46, 1.56, x, 1.18, 0, 0, 0, 0, 0); if (!burnt) q.box(paint, w * 0.7, 0.06, 1.5, x, 1.43, 0, 0, 0, 0, 0); if (kind === 'pickup') q.box(M.dark, 1.4, 0.06, 1.4, 1.4, 0.99, 0, 0, 0, 0, 0); for (const e of [-1.38, 1.38]) q.box(M.rubber, 0.66, 0.6, 1.8, e, 0.32, 0, 0, 0, 0, 0); if (!burnt) q.box(M.red, 0.05, 0.12, 1.5, 2.21, 0.76, 0, 0, 0, 0, 0); };
+// list : [[x, 0, z, ry, échelle, matière], ...]
+export function autos(d, list) {
+  const { M, m } = d, near = ([x, , z]) => m.line(x) - m.foot - z < CLOSE, kind = i => KINDS[(i * 7 + (i >> 2)) % 4], all = list.map((o, i) => [o, kind(i), i]), close = all.filter(([o]) => near(o)), far = all.filter(([o]) => !near(o));
+  if (close.length) d.batch(q => { for (const [[x, , z, ry, , paint], k, i] of close) { const burnt = paint === M.burnt; carKit(q, M, x, z, ry, paint, { burnt, kind: k, roll: burnt && i % 3 === 0 ? Math.PI : 0 }); } }, { cast: true });
+  if (far.length) d.batch(q => { for (const [[x, , z, ry, , paint], k] of far) distant(placed(q, x, 0, z, ry), M, paint, paint === M.burnt, k); });
 }
-export function cars(d, n, d0, d1, o = {}) { const { M } = d, kinds = o.kinds ?? [M.blue, M.cream, M.red, M.burnt]; for (const p of kinds) autos(d, p, spots(d, Math.ceil(n / kinds.length), d0, d1, { road: 2, size: [1, 1], ...o })); }
+export function cars(d, n, d0, d1, o = {}) { const { M } = d, kinds = o.kinds ?? [M.blue, M.cream, M.red, M.burnt]; autos(d, kinds.flatMap(p => spots(d, Math.ceil(n / kinds.length), d0, d1, { road: 2, size: [1, 1], ...o }).map(a => [...a.slice(0, 5), p]))); }
 export const blocks = (d, n, d0, d1) => strew(d, q => jersey(q, d.M.concrete), n, d0, d1, { road: 0, size: [1, 1.1] });
 export function pines(d, n, d0, d1, { color = 0x1c2b1f, h = [9, 15], half, road = 8 } = {}) { const m = pbr({ color, roughness: 0.95 }, { scale: 2, bump: 0.02, vary: 0.8, cover: 1 }), list = spots(d, n, d0, d1, { half, road, size: h }); for (let v = 0; v < 2; v++) { const g = pine(d.R, 6, 7); d.many(q => { q.add(g, m); q.rod(d.M.wood, 0.014, 0.3, 0, 0.1, 0, 0, 0, 0, 0.018, 6); }, list.filter((_, i) => i % 2 === v)); } }
 export function rocks(d, mat, n, d0, d1, { size = [0.6, 2.4], road = 6, half } = {}) { for (let v = 0; v < 2; v++) { const g = rock(d.R, 1, 1); strew(d, q => q.add(g, mat, 0, 0.25, 0), Math.ceil(n / 2), d0, d1, { size, road, half }); } }
