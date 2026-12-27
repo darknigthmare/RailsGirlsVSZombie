@@ -11,7 +11,7 @@ import { Contact, blob, BLOBS } from '../src/render/contact.js';
 import { SKIN_LIGHT, skinLight } from '../src/render/skinlight.js';
 import { graphicsOf, defaults, restore, GRAPHICS } from '../src/ui/settings.js';
 import { SHADOWS } from '../src/render/gi/glsl.js';
-import { dueTiles, fitTiles } from '../src/render/lights/shadows.js';
+import { dueTiles, fitTiles, Shadows } from '../src/render/lights/shadows.js';
 import { Water } from '../src/render/water.js';
 
 const compile = m => { const lib = m.isMeshBasicMaterial ? T.ShaderLib.basic : T.ShaderLib.standard, s = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }; m.onBeforeCompile(s, null); return s; };
@@ -54,4 +54,8 @@ test('calendrier des ombres : la pointe reste sous le budget, rien n’attend in
   for (let f = 0; f < 400; f++) { const mirror = f % 2 ? 0 : 140e3, all = [...new Set([...dueTiles(3, 1, f), ...late])], due = fitTiles(all, { cost, age: done.map(d => f - d), room: { calls: 200, triangles: 1.2e6 - 420e3 - mirror } }); late = all.filter(i => !due.includes(i)); for (const i of due) done[i] = f; done.forEach((d, i) => { worst[i] = Math.max(worst[i], f - d); }); peak = Math.max(peak, 420e3 + mirror + due.reduce((s, i) => s + cost[i].triangles, 0)); }
   assert.ok(peak <= 1.2e6, String(peak)); assert.equal(worst[0], 0); assert.ok(Math.max(...worst) <= 13, worst.join());
   assert.deepEqual(fitTiles([0, 1, 2], { cost, room: { calls: 0, triangles: 0 }, must: [false, false, true] }), [0, 2], 'une tuile périmée passe toujours'); assert.deepEqual(fitTiles([0, 1, 2], { cost, age: [0, 20, 30], room: { calls: 0, triangles: 0 } }), [0, 2], 'la plus en retard finit par passer, une par image');
+});
+test('un pas d’astre ne refait pas toutes les cascades à la fois ; un saut, si', () => {
+  const sun = new T.DirectionalLight(), sh = new Shadows(sun, { cascades: 3, locals: 0, map: 64, pcf: 4, block: 0 }), s = sh.shadow, turn = deg => s.toSun.set(Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180), 0), shoot = () => { const n = s.getViewportCount(); for (let i = 0; i < n; i++) s.updateMatrices(sun, i); return [...s.due]; };
+  assert.deepEqual(shoot(), [0, 1, 2]); let most = 0; const seen = new Set(); for (let i = 1; i < 40; i++) { turn(i * 0.3); const due = shoot(); most = Math.max(most, due.length); due.forEach(d => seen.add(d)); } assert.equal(most, 2); assert.equal(seen.size, 3); turn(40); assert.deepEqual(shoot(), [0, 1, 2]); sh.dispose();
 });

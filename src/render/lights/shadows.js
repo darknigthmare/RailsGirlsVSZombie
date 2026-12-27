@@ -48,7 +48,9 @@ function tally(s, next) { const n = s.renderer?.info.render; if (n && s.open >= 
 // Ce qui oblige à refaire une tuile sans attendre : jamais dessinée, caméra qui a sauté, lumière qui a tourné, lampe remplacée.
 function centre(s, i, out) { const n = s.cfg.cascades, eye = s.eye; if (!eye) return out.copy(s.focus); const far = SPLITS[n][i], near = i ? SPLITS[n][i - 1] * 0.8 : 0.1, tan = Math.tan(eye.fov * Math.PI / 360); return out.set(0, 0, -1).transformDirection(eye.matrixWorld).multiplyScalar(sliceSphere(near, far, tan * eye.aspect, tan).center).add(X.setFromMatrixPosition(eye.matrixWorld)); }
 const mark = (s, i) => (i < s.cfg.cascades ? { at: centre(s, i, new T.Vector3()), sun: (s.held ?? s.toSun).clone() } : { source: s.spots[i - s.cfg.cascades]?.source });
-const stale = s => s.kept.map((k, i) => { const n = s.cfg.cascades; if (!k) return true; if (i >= n) return k.source !== s.spots[i - n]?.source; return k.sun.dot(s.held) < 0.9999999 || centre(s, i, V).distanceTo(k.at) > SPLITS[n][i] * 0.12; });
+// L'astre avance d'un quart de degré à la fois : chaque cascade le suit à son tour, sinon toutes se refont dans la même image et le nombre de triangles bondit. Au-delà d'un degré et demi, on n'attend plus.
+const TURN = Math.cos(1.5 * Math.PI / 180);
+const stale = s => s.kept.map((k, i) => { const n = s.cfg.cascades; if (!k) return true; if (i >= n) return k.source !== s.spots[i - n]?.source; return k.sun.dot(s.held) < TURN || centre(s, i, V).distanceTo(k.at) > SPLITS[n][i] * 0.12; });
 function place(s, light, i) {
   const n = s.cfg.cascades, cam = s.camera = s.cams[i];
   if (i < n) {
