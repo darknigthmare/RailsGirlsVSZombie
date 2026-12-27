@@ -23,6 +23,8 @@ Les six premières viennent du prototype. **Le violet est réservé à Genesis**
 - Cel-shading à trois tons, contour variable plus épais à l'extérieur, reflets de cheveux dessinés.
 - Proportions adultes : 7 à 7,5 têtes. Mâchoires, mains et cous définis. Yeux stylisés sans dépasser un quart du visage en hauteur.
 - Mâchoire fine, nez discret, menton court. Le relief sert à reconnaître, jamais à durcir ([D234](17-decisions.md)).
+- Joues pleines et mâchoire en courbe continue, sans creux sous la pommette, sous toutes les lumières ([D267](17-decisions.md)).
+- Cheveux qui naissent en mèches et en duvet, avec une ombre douce sur le front ; jamais un bord en créneaux ([D266](17-decisions.md)).
 - Mèches aux bords lisses : aucun pointillé, de près comme au créateur.
 - Un matériau dominant par héroïne : cuir pour Morgan, verre pour Akira, laine pour Freya.
 - 24 expressions, 15 visèmes. La bouche suit le texte de la réplique.

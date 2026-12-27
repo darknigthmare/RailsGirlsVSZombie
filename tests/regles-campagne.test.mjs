@@ -19,7 +19,7 @@ const text = readFileSync(new URL('../docs/bible/08-monde-campagne.md', import.m
 test('les cinq fins s’obtiennent par les seules actions du joueur', () => {
   assert.equal(ending(upTo(19)), 'lasthope'); assert.equal(ending(upTo(19, 0.7), 0.7), 'lasthope'); assert.equal(ending(upTo(19, 0.8), 0.8), 'humanity');
   // Omega : accepter, puis vaincre les trois boss dans leurs missions. Il en manque un : pas de fin secrète.
-  const boss = camp.MISSIONS.filter(m => m.rule.kind === 'boss').map(m => m.id); assert.equal(boss.length, 3);
+  const boss = camp.MISSIONS.filter(m => m.rule.boss).map(m => m.id); assert.equal(boss.length, 3);
   for (const n of [2, 3]) { const p = upTo(19, 0.5, { omega: 'accept' }); for (const id of boss.slice(0, n)) assert.ok(mission(p, id).won); assert.equal(ending(p), n === 3 ? 'omega' : 'lasthope'); }
   // Elysium : quelques missions, puis des dons payés avec ce que la campagne a rapporté.
   const e = upTo(19); for (const m of camp.missionsOf(e)) if (m.state === 'open') mission(e, m.id); for (const f of ['F01', 'F04', 'F07', 'F10']) while (partners(e) < 3 && e.data.factions[f] < 80 && donate(e, f)); assert.ok(partners(e) >= 3); assert.equal(ending(e), 'elysium');

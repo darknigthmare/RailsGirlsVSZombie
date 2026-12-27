@@ -1,5 +1,6 @@
 // Moteur de partie. Aucun rendu, aucune horloge : tout passe par step(dt, input). Le contenu vit dans les modules voisins (voir docs/architecture.md).
-import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, Effects } from './core.js';
+import { walled } from './maps/murs.js';
+import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, hitBox, inBox, Effects } from './core.js';
 import { weaponStats, weaponEffects, FIRE } from './weapons.js';
 import { applyElement, stepElements } from './elements.js';
 import { setupSecondaries, setupSupport, stepSecondaries } from './secondaries.js';
@@ -13,7 +14,7 @@ import { openShop, rerollStalls, lockStall, canReroll } from './shop.js';
 import { ARMORS } from './armors.js';
 import { SHAPES } from './shapes.js';
 import { posture, partY, partZ, headY, headZ } from './posture.js';
-import { INFECTED, BEHAVIOURS } from './infected.js';
+import { INFECTED, BEHAVIOURS, MAX_FOES } from './infected.js';
 import { MUTATIONS } from './mutations.js';
 import { schedule } from './director.js';
 import { BOSSES } from './bosses/index.js';
@@ -34,8 +35,8 @@ export class Siege {
     const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config };
     this.mode = MODES[c.mode] ?? MODES.MODE001; this.mode.prepare?.(c, config); const seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
-    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : MAPS[c.map] ?? MAPS.M001;
-    this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
+    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : c.walls === false ? MAPS[c.map] ?? MAPS.M001 : walled(MAPS[c.map] ?? MAPS.M001);
+    this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: (c.crisis === '0' && c.threat0) || data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
     this.fx = new Effects(this); this.fx.set('perks', c.perks ?? []); // progression permanente, voir src/meta/economy.js
     if (c.scale) this.grand = new Grand(this);
     this.phase = 'construction'; this.day = 1; this.time = 0; this.dayTime = 0; this.nextId = 1; this.credits = this.rules.startCredits; this.charge = 0;
@@ -62,7 +63,7 @@ export class Siege {
     if (hero) this.hero = hero; if (weapon) { this.weapon = weapon; this.evolution = more.evolution ?? null; }
     for (const k of ['secondWeapon', 'secondEvolution', 'superVariant', 'profile', 'livery', 'support']) if (more[k] !== undefined) this.config[k] = more[k];
     if (more.platform) this.platform = more.platform; if (more.armor !== undefined) this.armor = more.armor; if (more.superweapon) this.superweapon = more.superweapon; if (more.partner !== undefined) this.partner = more.partner;
-    this.base = this.fit(weaponStats(this.weapon, this.evolution)); this.kit = HEROES[this.hero];
+    this.base = this.fit(weaponStats(this.weapon, this.evolution, 1, this.config.arms)); this.kit = HEROES[this.hero];
     this.fx.set('hero', this.kit.effects); this.fx.set('tuning', heroTuning(this.hero)); this.fx.set('weapon', weaponEffects(this.weapon, this.evolution)); this.fx.set('platform', PLATFORMS[this.platform]?.effects ?? []); this.fx.set('armor', ARMORS[this.armor]?.effects ?? []); this.fx.set('cards', cardEffects(this.cards));
     setupSupport(this); if (more.secondaries ?? (more.support !== undefined && this.wanted)) setupSecondaries(this, more.secondaries ?? this.wanted); this.secondaries ??= [];
     this.gun = { ammo: this.magazine, heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 };
@@ -111,7 +112,7 @@ export class Siege {
     this.emit('day', { day: this.day, weather: this.weather, event: this.dayEvent });
     this.grand?.start(); this.map.start?.(this); DAY_EVENTS[this.dayEvent]?.start?.(this); this.fx.run('dayStart');
   }
-  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; this.grand?.clear(); }
+  clearField(dir = { x: 0, z: -1 }) { for (const f of this.foes) this.emit('death', { foe: f, silent: true, dir }); this.foes = []; this.shotsInFlight = []; this.projectiles = []; this.planted = []; this.zones = []; this.telegraphs = []; this.invaders = []; if (this.props.some(p => p.daily)) this.props = this.props.filter(p => !p.daily); this.grand?.clear(); }
   endDay() {
     // L'impulsion abat les survivants ; ils ne rapportent rien.
     this.emit('pulse'); this.clearField(); DAY_EVENTS[this.dayEvent]?.end?.(this); this.map.end?.(this);
@@ -264,12 +265,20 @@ export class Siege {
       for (const p of f.weak ?? []) if (!p.off) { const k = Math.min(1, Math.max(0, p.y / h - 0.45) / 0.45), w = this.local(f, p.x, p.y + oy * k, p.z + oz * k), t = hitSphere(o, d, w.x, w.y, w.z, p.r); if (t !== null && (!best || t < best.t + 0.25)) best = { t: Math.min(t, best?.t ?? t), foe: f, zone: 'weak', part: p }; }
     }
     this.grand?.trace(o, d, test, ignore); if (this.grand && !best) this.grand.graze(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
-    // Piliers et cuves : seul ce qui est dessiné haut et rond arrête les balles. tall = [rayon, hauteur].
-    for (const w of this.map.obstacles ?? []) if (w.tall && w.r > 0 && !ignore?.includes(WALL)) { const y = w.y ?? 0, t = hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0]); if (t !== null && t > 0.05) test(t, WALL, 'prop'); }
+    // Ce qui est dessiné comme un mur plein arrête les balles : obstacles hauts (tall = [rayon, hauteur], box = boîte qui suit l'obstacle) et murs de la carte (maps/murs.js).
+    // Ce qui se tient dans l'épaisseur d'un mur reste touchable : personne n'est à l'abri parce qu'il traverse un décor.
+    if (!ignore?.includes(WALL)) { const t = this.wallAt(o, d, best?.foe); if (t !== null) test(t, WALL, 'prop'); }
     return best;
   }
-  // Un pilier se dresse-t-il entre l'œil o et le point p ?
-  covered(o, p) { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, l = Math.hypot(x, y, z) || 1, d = { x: x / l, y: y / l, z: z / l }; return (this.map.obstacles ?? []).some(w => { if (!w.tall || !(w.r > 0)) return false; const f = w.y ?? 0, t = hitCapsule(o, d, w.x, f, f + w.tall[1], w.z, w.tall[0]); return t !== null && t < l; }); }
+  // Distance du premier mur sur le rayon, ou null. who : la cible visée, qu'un mur qui la contient ne protège pas.
+  wallAt(o, d, who = null) {
+    let best = null; const see = t => { if (t !== null && t > 0.05 && (best === null || t < best)) best = t; };
+    for (const w of this.map.obstacles ?? []) { if (!(w.r > 0)) continue; if (w.tall) { const y = w.y ?? 0; see(hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0])); } if (w.box) { const b = { ...w.box, x: w.x, z: w.z, y: w.y }; if (!(who && inBox(who, b))) see(hitBox(o, d, b)); } }
+    for (const w of this.map.walls ?? []) if (!(w.when && !w.when(this)) && !(who && inBox(who, w))) see(hitBox(o, d, w)); return best;
+  }
+  inWall(f) { return (this.map.walls ?? []).some(w => inBox(f, w)) || (this.map.obstacles ?? []).some(w => w.box && w.r > 0 && inBox(f, { ...w.box, x: w.x, z: w.z })); }
+  // Un mur se dresse-t-il entre l'œil o et le point p ?
+  covered(o, p) { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z, l = Math.hypot(x, y, z) || 1, t = this.wallAt(o, { x: x / l, y: y / l, z: z / l }, p); return t !== null && t < l; }
   scatter(d, degrees) { if (!degrees) return d; const a = this.combatRandom() * 6.283, k = Math.tan(degrees * Math.PI / 180) * Math.sqrt(this.combatRandom()), l = Math.hypot(d.x, d.z) || 1, rx = -d.z / l, rz = d.x / l; return norm({ x: d.x + rx * Math.cos(a) * k, y: d.y + Math.sin(a) * k, z: d.z + rz * Math.cos(a) * k }); }
   // Balle instantanée : traverse, ricoche, renvoie le point final pour le rendu.
   hitscan({ o, d }, w = this.base, { damage = w.damage, source = 'main', element = w.element, pierce = 0 } = {}) {
@@ -299,7 +308,7 @@ export class Siege {
   explode({ x, y = 0.5, z, r, damage, element = null, source = 'main', kind = 'explosion', knock = 1, falloff = 0.5 }) {
     const reach = r * (1 + this.sum('blast')); this.emit('explosion', { x, y, z, r: reach, element, kind });
     for (const f of this.inRadius(x, z, reach)) { if (f.untouchable || Math.abs((f.y ?? 0) + f.h / 2 - y) > reach + f.h / 2) continue; const l = Math.hypot(f.x - x, f.z - z), power = 1 - falloff * Math.min(1, l / reach), d = norm({ x: f.x - x, y: 0.3, z: f.z - z }); this.damage(f, 'torso', power, { x: f.x, y: (f.y ?? 0) + f.h * 0.5, z: f.z }, d, 12, { damage, source, element, area: true }); this.push(f, d.x * knock * power * 0.5, d.z * knock * power * 0.5); }
-    this.grand?.burst(x, z, reach, damage, falloff, source); for (const p of [...this.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) this.hitProp(p, damage);
+    this.grand?.burst(x, z, reach, damage, falloff, source); for (const p of [...this.props]) if (Math.hypot(p.x - x, p.z - z) < reach + p.r) this.hitProp(p, damage * (p.blast ?? 1));
   }
   // Zone au sol : { kind, x, z, r, life, dps, slow, pull, element, hostile, follow, step(s, zone, dt) }.
   zone(o) { o = { uid: this.nextId++, t: 0, dps: 0, slow: 0, pull: 0, tick: 0, source: 'zone', ...o }; this.zones.push(o); this.emit('zone', { zone: o }); return o; }
@@ -356,7 +365,7 @@ export class Siege {
     stepSecondaries(this, dt, input); this.stepProjectiles(dt); this.stepZones(dt); this.stepFoes(slow); this.stepShots(slow); this.stepBoard(dt, input); this.stepTelegraphs(slow); for (const g of this.gens) g.off = Math.max(0, g.off - dt);
     if (this.super) this.stepSuper(dt, input); this.fx.run('step', { dt, input }); this.map.step?.(this, dt, input); if (this.dayEvent) DAY_EVENTS[this.dayEvent]?.step?.(this, dt); this.mode.step?.(this, dt, input); if (!this.fighting) return; this.grand?.step(slow, dt);
     if (this.phase === 'boss') { const b = this.boss; this.bossTime += dt; if (b?.stasis > 0) b.stasis -= dt; else if (b && b.hp > 0) { b.t += slow; b.slow = Math.max(0, b.slow - dt); if (this.grand) this.grand.shift(b, () => BOSSES[b.id].step(this, b, slow), slow); else BOSSES[b.id].step(this, b, slow); } if (this.fighting && this.bossTime >= this.rules.enrage) this.lose('enrage'); return; }
-    this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
+    this.dayTime += dt; this.left -= dt; while (this.queue.length && this.queue[0].at <= this.dayTime && (this.config.gaps === false || this.foes.length < MAX_FOES)) { const { id, x, z, at, ...more } = this.queue.shift(); this.spawn(id, x, z, more); }
     if (this.rules.gens.length && this.gens.every(o => o.hp <= 0)) return this.lose('reseau');
     if (this.left <= 0) { this.left = 0; this.endDay(); }
   }
@@ -386,7 +395,10 @@ export class Siege {
     if (input.ultimate && this.energy >= 100) { this.energy = 0; this.signature = kit.signature.seconds * (1 + this.sum('signatureDuration')); this.emit('signature', { name: kit.signature.name, hero: this.hero }); kit.signature.start?.(this, input); this.fx.run('signature', { input }); }
     if (this.active.left > 0) kit.active.step?.(this, dt, input); if (this.signature > 0) kit.signature.step?.(this, dt, input);
     const duo = duoOf(this); if (input.duo && duo && this.duo >= 100 && !this.duoUsed) { this.duoUsed = true; this.duo = 0; this.duoLeft = duo.seconds; this.buff(duo.id, duo.seconds, { id: duo.id, ...duo.effect }); duo.start?.(this, input); this.emit('duo', { id: duo.id, name: duo.name }); } if (this.duoLeft > 0) duo?.step?.(this, dt, input);
-    if (this.rules.superCharge) { this.superCharge = Math.min(100, this.superCharge + this.gens.filter(g => g.hp > 0 && !g.off).length * 2 * this.rules.superCharge * dt); if (input.super) this.fireSuper(); }
+    if (this.rules.superCharge) {
+      // En assaut final, le réseau est coupé : la super-arme se nourrit des dégâts portés au boss, une charge pour 60 % de sa vie (D205). low : ce qu'il regagne ne paie pas deux fois.
+      const b = this.config.gaps !== false && this.phase === 'boss' && this.boss, k = this.rules.superCharge; let gain = 0; if (!b) gain = this.gens.filter(g => g.hp > 0 && !g.off).length * 2 * k * dt; else if (b.hp < (b.low ??= b.max)) { gain = (b.low - b.hp) / b.max / 0.6 * 1000 * k; b.low = b.hp; }
+      this.superCharge = Math.min(100, this.superCharge + gain); if (input.super) this.fireSuper(); }
   }
   stepProjectiles(dt) {
     for (const p of this.projectiles) {

@@ -155,6 +155,8 @@ Chaque choix est réversible en rejouant son chapitre. Ses suites arrivent plus 
 
 Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, Last Bus, Hospital Blackout, Survivor Convoy, Shelter Siege, Research Rescue, Broken Train, Lost Patrol, Final Evacuation.
 
+**Hive Heart, l'approche** : une jauge montre l'éveil du nœud. Chaque tir la fait monter, le silence la fait retomber. Atteint endormi, le nœud s'ouvre et le boss commence à 80 % de sa vie ; réveillé, ou au soir, il vient entier ([D204](17-decisions.md)).
+
 **Archives** : 120 documents, six par carte. Journal, message radio, dossier, témoignage, rapport de mutation, vidéo. Aucune n'est nécessaire pour comprendre l'histoire ; ensemble, elles racontent Aeternum de l'intérieur.
 
 ## État du récit
@@ -199,7 +201,7 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M017 | Graveyard Rising | Circulaire | 5 | Lune, roses noires | L'entoure | Mausolées à refermer |
 | M018 | White Death | Linéaire, coupures | 4 | Blanc sur blanc, aurore | Gèle le rail | Chauffer un tronçon |
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
-| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
+| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs ; murs en T entourés de barbelés qui blessent |
 
 ## Les 20 cartes en Grand Siège
 

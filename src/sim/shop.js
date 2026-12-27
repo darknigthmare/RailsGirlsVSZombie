@@ -33,12 +33,12 @@ const MAKE = {
     return { item: c.id, name: c.name, text: c.text, rarity: c.rarity, base: CARD_PRICE[c.rarity], useful: g => useful(g, cardById[c.id]), buy: g => g.addCard(c.id), preview: g => describe(c.id, g) };
   },
   weapon(s, random) {
-    const w = pick(random, arsenal(s)); if (!w) return null; const base = s.fit(weaponStats(w.id));
+    const w = pick(random, arsenal(s)); if (!w) return null; const base = s.fit(weaponStats(w.id, null, 1, s.config.arms));
     return { item: w.id, name: w.name, text: `${w.text}. Se range dans le râtelier : échangez-la en combat.`, rarity: tier(worth(w)), base: 500 + 2000 * worth(w), useful: g => g.weapon !== w.id && g.stowed?.weapon !== w.id, buy: g => stow(g, w.id),
       preview: g => { const old = g.base, now = g.stowed?.base ?? g.base, set = b => { g.base = b; }; set(now); const m = compare(g, () => set(base), () => set(old)), shots = b => { g.base = b; const n = shotsToKill(g), d = shotDamage(g); g.base = old; return `${bible.weapons[b.id].name}, ${n} coup${n > 1 ? 's' : ''} par Walker, ${Math.round(d / b.interval)} dégâts/s`; }; return { before: shots(now), after: shots(base), lines: m.lines }; } };
   },
   secondary(s, random) {
-    if (s.secondaries.length >= secondarySlots(s)) return null; const w = pick(random, arsenal(s)); if (!w) return null; const base = weaponStats(w.id), power = Math.round(dps(base) * 0.25);
+    if (s.secondaries.length >= secondarySlots(s)) return null; const w = pick(random, arsenal(s)); if (!w) return null; const base = weaponStats(w.id, null, 1, s.config.arms), power = Math.round(dps(base) * 0.25);
     return { item: w.id, name: w.name, text: `Tire seule sur votre cible : ${w.text.toLowerCase()}`, rarity: tier(worth(w)), base: 350 + 1450 * worth(w), useful: g => g.secondaries.length < secondarySlots(g) && !g.secondaries.some(o => o.weapon === w.id), buy: g => setupSecondaries(g, [...g.secondaries.map(({ weapon, order }) => ({ weapon, order })), { weapon: w.id }]),
       preview: g => ({ before: `${g.secondaries.length} arme secondaire`, after: `${g.secondaries.length + 1}, soit ${power} dégâts/s de plus : un Walker toutes les ${Math.max(0.1, 100 / power).toFixed(1).replace('.', ',')} s`, lines: [] }) };
   },

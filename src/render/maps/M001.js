@@ -10,20 +10,25 @@ import { carKit } from './stuff.js';
 import { crowd } from './base.js';
 import { BUS, BREACH } from '../../sim/maps/M001.js';
 
-// Bus scolaire de 9,6 m, avant vers −x. burnt : carcasse.
+// Bus scolaire de 9,6 m, avant vers −x, vitres soufflées et flancs arrachés : on voit et on tire à travers. Caisse, montants et toit suivent murs.js. burnt : carcasse.
 function busKit(k, M, burnt) {
   const body = burnt ? M.burnt : M.yellow, glass = burnt ? M.rubber : M.glass, side = new T.Shape();
-  side.moveTo(-4.8, 0.5); side.lineTo(-4.8, 1.45); side.quadraticCurveTo(-4.75, 1.62, -4.5, 1.64); side.lineTo(-3.72, 1.7); side.lineTo(-3.5, 2.72); side.quadraticCurveTo(-3.42, 3.02, -3.05, 3.06); side.lineTo(4.55, 3.06); side.quadraticCurveTo(4.8, 3.04, 4.8, 2.75); side.lineTo(4.8, 0.5);
+  side.moveTo(-4.8, 0.5); side.lineTo(-4.8, 1.45); side.quadraticCurveTo(-4.75, 1.62, -4.5, 1.64); side.lineTo(-3.72, 1.7); side.lineTo(-3.5, 1.62); side.lineTo(-3.42, BUS.sill); side.lineTo(4.8, BUS.sill); side.lineTo(4.8, 0.5);
   side.lineTo(3.55, 0.5); side.absarc(3, 0.5, 0.55, 0, Math.PI, false); side.lineTo(-2.85, 0.5); side.absarc(-3.4, 0.5, 0.55, 0, Math.PI, false); side.closePath();
   k.add(new T.ExtrudeGeometry(side, { depth: 2.2, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 8 }), body, 0, 0, -1.1);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) k.box(glass, 0.72, 0.66, 0.03, -2.9 + i * 0.86, 2.4, s * 1.2, 0, 0, burnt ? (i % 3 - 1) * 0.12 : 0);
-    for (const y of [1.35, 1.62, 1.95]) k.box(M.rubber, 8.2, 0.05, 0.03, 0.6, y, s * 1.2);
+    for (const u of BUS.posts) k.box(body, 0.16, 1.85, 0.12, u, 1.88, s * 1.1, 0, 0, u < -3 ? -0.08 : 0, 0.02);
+    for (const y of [0.72, 0.94]) k.box(M.rubber, 8.2, 0.05, 0.03, 0.6, y, s * 1.2);
+    // Restes de vitre pris dans le joint, tôles arrachées qui pendent au bord : rien à hauteur d'épaule.
+    for (let i = 0; i < 9; i++) { const u = -2.9 + i * 0.86; k.add(new T.ConeGeometry(0.1 + (i % 3) * 0.05, 0.16 + (i % 4) * 0.07, 3), glass, u, 2.62, s * 1.12, Math.PI, i, 0, 1, 1, 0.12); if (i % 3 === 1) k.box(body, 0.62, 0.5, 0.03, u, 0.86, s * 1.34, s * -0.5, 0, (i % 2 ? 1 : -1) * 0.14, 0.01); }
     for (const x of [-3.4, 3]) { k.add(new T.CircleGeometry(0.56, 16), M.rubber, x, 0.5, s * 1.187, 0, s > 0 ? 0 : Math.PI, 0); wheel(k, M, x, 0.48, s * 1.1, 0.48, 0.32, { side: s, bare: burnt, rim: burnt ? M.burnt : M.steel }); }
     if (!burnt) { k.box(M.lampOff, 0.05, 0.2, 0.26, -4.88, 1.2, s * 0.8); k.box(M.tail, 0.03, 0.22, 0.24, 4.88, 1.3, s * 0.9); k.box(M.tail, 0.05, 0.12, 0.3, 4.86, 2.9, s * 0.85); }
     k.tube(M.dark, [[-4.4, 1.7, s * 1.1], [-4.9, 1.95, s * 1.35], [-4.7, 2.2, s * 1.42]], 0.02, 10); k.box(M.dark, 0.05, 0.3, 0.2, -4.7, 2.3, s * 1.42);
   }
-  k.box(glass, 0.04, 0.95, 1.95, -3.62, 2.28, 0, 0, 0, -0.21); k.box(glass, 0.03, 0.75, 1.5, 4.9, 2.3, 0); k.box(M.dark, 0.16, 0.24, 2.4, -4.92, 0.62, 0); k.box(M.dark, 0.16, 0.24, 2.4, 4.94, 0.62, 0);
+  // Toit posé sur ses montants, cadre du pare-brise, plancher et assises basses.
+  k.box(body, 8.35, 0.32, 2.42, 0.65, 2.92, 0, 0, 0, 0, 0.12); k.box(M.dark, 8, 0.05, 2.1, 0.65, 2.74, 0); k.box(M.dark, 8.1, 0.05, 2.1, 0.65, BUS.sill + 0.01, 0);
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if ((i * 5 + s) % 4 !== 1) { k.box(burnt ? M.burnt : M.rubber, 0.5, 0.12, 0.8, -2 + i * 0.98, BUS.sill + 0.1, s * 0.62, 0, 0, 0, 0.03); }
+  k.box(M.dark, 0.16, 0.24, 2.4, -4.92, 0.62, 0); k.box(M.dark, 0.16, 0.24, 2.4, 4.94, 0.62, 0);
   if (burnt) { for (let i = 0; i < 7; i++) k.box(M.rust, 0.05, 0.05, 2.3, -2.6 + i * 1.1, 3.1, 0, 0, (i % 3 - 1) * 0.1, 0); k.box(M.burnt, 2.4, 0.06, 2, 1, 3.35, 0.3, 0.1, 0.2, 0.25); } else { k.box(M.yellow, 5, 0.12, 1.4, 0.4, 3.16, 0); k.box(M.dark, 0.9, 0.16, 0.9, 2.2, 3.22, 0); }
 }
 // Contour irrégulier de la brèche, dans le plan de la façade.

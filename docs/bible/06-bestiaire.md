@@ -119,6 +119,8 @@ PV à l'échelle du Classic Siege (Walker = 100). Vitesse en m/s. Coût en point
 | Z069 | Swamp Mutant | 260 | 1,2 | 5 | Agrippe depuis l'eau | Rester au centre |
 | Z070 | Reactor Ghoul | 400 | 1,3 | 8 | Boit la charge : −0,2 % par seconde au contact | Priorité absolue |
 
+**Z065, ses accès** : le premier du jour ouvre une galerie à mi-chemin, tous les suivants en sortent. Une explosion ou deux à trois secondes de tir la referment : celui qui s'y trouve est écrasé, les autres viennent du fond ([D207](17-decisions.md)).
+
 ## H — Élites
 
 | ID | Nom | PV | V | Coût | Menace et signal | Contre |

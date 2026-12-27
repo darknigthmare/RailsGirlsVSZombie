@@ -81,7 +81,8 @@ test('surchauffe : bloque à 100, reprend à 35', () => {
   const s = new Siege({ weapon: 'W009' }); s.startDay(); s.queue = [];
   const input = { fire: true, aim: { o: eye, d: { x: 0, y: 0, z: -1 } } };
   let t = 0; while (!s.gun.locked) { s.step(STEP, input); t += STEP; }
-  assert.ok(t > 3 && t < 5, `${t} s`);
+  assert.ok(t > 4 && t < 6, // 2,4 de chaleur par balle depuis la D251 (3 avant : 3,6 s)
+    `${t} s`);
   while (s.gun.locked) s.step(STEP, {});
   assert.ok(s.gun.heat <= 35 && s.gun.heat > 34);
 });

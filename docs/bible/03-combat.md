@@ -24,7 +24,7 @@ Tout est remappable. Aucune action n'exige de marteler une touche.
 - Vitesse du Rail Defender : 6 m/s, atteinte en 0,25 s, arrêt en 0,2 s. Course : 28 m.
 - **La secousse ne dévie jamais le tir.** Le recul se vit sur cinq couches séparées : mécanique, plateforme, pilote, caméra, son.
 
-**Visée** : rayon du réticule vers la scène, puis contrôle de la ligne depuis le canon. Si un obstacle gêne, le réticule se barre. Les membres comptent comme des touches valides.
+**Visée** : rayon du réticule vers la scène, puis contrôle de la ligne depuis le canon. Si un obstacle gêne, le réticule se barre. Tout ce qui se voit comme un mur plein et cache un infecté jusqu'à la tête (1,6 m et plus) arrête les tirs : béton, bunkers, conteneurs, camions, wagons, mausolées, gros troncs, rochers. Voitures, murets, grillages, barbelés, toiles et poteaux minces les laissent passer (D245). Les membres comptent comme des touches valides.
 
 ## Modèle de tir
 
@@ -143,7 +143,7 @@ L'outil de chaque pilote figure sur sa [fiche](04-heroines.md). Aucune agrippe n
 
 ## Super-armes
 
-La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100.
+La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100. En assaut final, le réseau est coupé : elle se nourrit alors des dégâts portés au boss, une charge pleine pour 60 % de sa vie ([D205](17-decisions.md)).
 
 | ID | Nom | Durée | Effet | Ce qu'on retient |
 |---|---|---:|---|---|

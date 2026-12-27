@@ -2,6 +2,7 @@
 import { cab, wheel } from './vehicles.js';
 import { touch } from './touches.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
+import { LEAK } from '../../sim/maps/murs.js';
 import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable,
   hose } from './partsB.js';
 
@@ -157,6 +158,9 @@ this.sky = {
       for (const [x, y, z, w, h] of [[-23.5, 20.4, -40, 3, 5], [12.4, 2.6, -27.6, 2.6, 3.4], [15.2, 1.4, -26.4, 2, 2.4], [-20.5, 0.4, -49, 5, 7], [24, 5.8, -36, 2.4, 3], [-11.8, 0.7, -29,
       0.9, 1.4]]) F.push([x, y, z, w, h]);
     this.flames = this.add(flames(F));
+    // Citerne percée : la nappe brûle derrière elle, là où elle blesse (LEAK, murs.js). Pas au premier jour.
+    const S = []; for (let i = 0; i < 16; i++) { const d = Math.sqrt((i + 0.4) / 16) * LEAK.r * 0.92, a = i * 2.39996; S.push([LEAK.x + Math.cos(a) * d, 0, LEAK.z + Math.sin(a) * d, 2 + R() * 1.2, 4.6 + R() * 3]); }
+    this.spill = this.add(flames(S, { speed: 1.1 })); this.spillJet = this.add(flames([[12.9, 1.5, -28.7, 1.3, 3.2]], { speed: 2.4 })); this.spillGlow = this.add(halos([{ x: LEAK.x, y: 3, z: LEAK.z, size: 9, color: 0xff6a1e, power: 0.6 }]));
     // Chaque incendie : un tapis de flammes qui s'allume du centre vers le bord.
     this.carpet = []; const C = []; for (let f = 0; f < 3; f++) for (let i = 0; i < 34; i++) { const d = Math.sqrt((i + 0.6) / 34), a = i * 2.39996 + f; const big = 1 - d * 0.5;
       C.push([LEAKS[f].x + Math.cos(a) * d * FIRE_MAX, 0, LEAKS[f].z + Math.sin(a) * d * FIRE_MAX, (1.5 + R() * 1.1) * big + 0.5, (2 + R() * 2.4) * big + 0.5]);
@@ -174,6 +178,7 @@ this.sky = {
     const far = []; for (let i = 0; i < (q ? 150 : 80); i++) far.push([(R() - 0.5) * 66, 0, -47 - R() * 26, 0.95 + R() * 0.25]); this.add(crowd(far, { color: 0x0b0706, rim: [1.1, 0.34, 0.07] }));
 
     this.ticks.push((t, calm, dt, game, site) => {
+      const lit = !game?.map || (!!game.map.walls && game.day > 1); this.spill.visible = this.spillJet.visible = this.spillGlow.visible = lit;
       const n = calm ? 1 : 0.86 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17.1 + 1); this.torch.intensity = this.torch.base * n; this.halo.set(0, 0.34 * n);
       LEAKS.forEach((l, i) => {
         const f = site?.fires?.[i], r = f?.r ?? (site ? 0 : [4.6, 0, 3][i]), v = this.valves[i], gas = f ? f.gas : r > 0; this.fires[i].set(l.x, l.z, r, 0);

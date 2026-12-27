@@ -5,7 +5,7 @@
 import { pbr as base } from '../env.js';
 import { layerOf } from '../matter/bake.js';
 import { PATTERNS } from '../matter/patterns.js';
-import { crevices, ruts, shards, trodden } from './marks.js';
+import { crevices, ruts, scorch, shards, trodden } from './marks.js';
 
 const n = v => Number(v).toFixed(3);
 // Relief d'un motif cuit, posé dans une matière déjà écrite : à ajouter à sa chaîne `color` (ou à la surface d'un sol). size : côté du carreau en mètres, k : force du relief,
@@ -24,11 +24,11 @@ const FLOORS = {
 const place = (...at) => at.map(([x, z, r]) => `smoothstep(${n(r)},${n(r * 0.6)},length(vW.xz-vec2(${n(x)},${n(z)}))+n2(vW.xz*1.2)*1.2)`).reduce((a, b) => `max(${a},${b})`), skid = (u, w = 0.14, mask = '1.') => ruts(u, { gauge: 0.78, w, dark: [0.3, 0.3, 0.31], deep: 0, mask: `step(1.9,abs(vW.z))*${mask}` });
 const SCARS = {
   M001: crevices({ f: 0.17, w: 0.013 }) + shards(place([-6, -12.5, 3.6], [8.6, -9.5, 2.8]), { size: 0.75, gap: 0.08, tilt: 0.13 }) + skid('length(vW.xz-vec2(-13.,-3.))-15.'),
-  M002: shards(place([-7, -8.5, 2.6], [8.4, -11, 3]), { size: 0.5, gap: 0.05, tilt: 0.08, c: [0.06, 0.055, 0.05] }) + trodden('vW.x-3.-sin(vW.z*.23)*3.', { w: 1, dark: [0.5, 0.36, 0.32], deep: 0.003 }),
+  M002: shards(place([-5.6, -8.2, 4.2], [7.4, -13, 4]), { size: 0.75, gap: 0.11, tilt: 0.12, vary: 0.6, c: [0.035, 0.03, 0.028] }) + ruts('vW.x-2.4-sin(vW.z*.19)*2.6', { gauge: 0.34, w: 0.13, cleat: 5, dark: [0.3, 0.13, 0.1], deep: 0.002, mask: 'step(vW.z,-6.6)' }) + trodden('vW.x-2.4-sin(vW.z*.19)*2.6', { w: 1.3, dark: [0.42, 0.24, 0.2], deep: 0.003, mask: 'step(vW.z,-6.6)' }),
   M004: crevices({ f: 0.16, w: 0.013 }) + shards(place([5.6, -11, 3.4]), { size: 0.8, gap: 0.08, tilt: 0.13 }) + skid('length(vW.xz-vec2(12.,-2.))-16.'),
   M006: crevices({ f: 0.12, w: 0.012 }) + skid('vW.x+6.-sin(vW.z*.07)*3.', 0.3) + skid('length(vW.xz-vec2(26.,-8.))-20.', 0.2),
-  M010: crevices({ f: 0.17, w: 0.013 }) + shards(place([-7, -10.5, 3.2], [9, -14, 3.4]), { size: 0.85, gap: 0.09, tilt: 0.14 }) + skid('vW.x-3.-sin(vW.z*.1)*3.', 0.2),
-  M013: shards(place([-7.4, -5.6, 2.8], [8.6, -13.5, 3]), { size: 0.85, gap: 0.09, tilt: 0.14 }) + ruts('vW.x-8.-(vW.z+4.)*.45', { gauge: 1.2, w: 0.32, cleat: 0.36, dark: [0.3, 0.27, 0.24], deep: 0.03, mask: 'step(vW.z,-2.)' })
+  M010: crevices({ f: 0.17, w: 0.013 }) + shards(place([-7, -10.5, 3.2], [9, -14, 3.4]), { size: 0.85, gap: 0.12, tilt: 0.16, vary: 0.55 }) + scorch([[-3.6, -6.2, 3.4], [6.4, -11.4, 4], [-9.6, -14.5, 3.6]], { ember: 1 }) + skid('vW.x-3.-sin(vW.z*.1)*3.', 0.1),
+  M013: shards(place([-7.4, -5.6, 3.2], [8.6, -13.5, 3.4]), { size: 0.85, gap: 0.12, tilt: 0.16, vary: 0.6 }) + ruts('vW.x-2.6-(vW.z+4.)*.42', { gauge: 1.25, w: 0.44, cleat: 0.5, dark: [0.16, 0.13, 0.11], deep: 0.05, mask: 'step(vW.z,-2.)' }) + scorch([[-6.6, -11.4, 3.8], [8.4, -7.4, 3]])
 };
 export const floorRelief = id => { const f = FLOORS[id]; return (SCARS[id] ?? '') + (f ? relief(f[0], { size: f[1], k: f[2], tone: f[3] }) : ''); };
 

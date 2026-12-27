@@ -100,5 +100,5 @@ export class Decor {
     const box = new T.Box3(), size = new T.Vector3(); this.flat = [...this.cones, ...(this.still ?? [])]; const y = this.ground?.mesh.position.y ?? 0;
     this.root.traverse(o => { if (!o.isMesh || o === this.ground?.mesh || this.cones.includes(o) || o.frustumCulled === false) return; if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox(); box.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(size); if (box.max.y - y < 0.75 || (o.isInstancedMesh && !o.castShadow)) this.flat.push(o); if (box.max.z < -58 || Math.max(size.x, size.y, size.z) < 0.35 || box.max.y - y < 0.3) o.castShadow = false; });
   }
-  dispose() { this.scene.remove(this.root); this.ground?.dispose(); this.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
+  dispose() { this.scene.remove(this.root); this.ground?.dispose(); this.root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose?.(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose?.(); } }); }
 }

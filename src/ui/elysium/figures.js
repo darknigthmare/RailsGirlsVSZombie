@@ -318,5 +318,5 @@ export class Figure {
     if (this.talking) { B.head.rotation.x += Math.sin(t * 9) * 0.02 + Math.sin(t * 3.1) * 0.03; } this.mat.uniforms.uBlush.value += ((this.tone || 0) - this.mat.uniforms.uBlush.value) * Math.min(1, dt * 3);
   }
   move(x, z, ry) { const m = this.mesh, o = this.mat.uniforms.uHome.value; m.position.x += x - o.x; m.position.z += z - o.z; o.x = x; o.z = z; m.rotation.y = ry; this.mat.uniforms.uYaw.value = ry; }
-  dispose() { this.mesh.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose(); if (this.near) for (const [k, g] of cache) if (k.startsWith(this.key)) { g.dispose(); cache.delete(k); } }
+  dispose() { this.mesh.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose(); if (!this.near) return; this.mesh.geometry.dispose(); for (const [k, g] of cache) if (k.startsWith(this.key)) { g.dispose(); cache.delete(k); } } // la sienne d'abord : un portrait a pu vider le cache sous elle
 }

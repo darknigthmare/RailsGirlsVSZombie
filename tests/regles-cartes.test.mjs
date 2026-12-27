@@ -18,7 +18,7 @@ const CHARGE = ['U127', 'U128', 'U133', 'U134', 'U135', 'U136', 'U137', 'U138', 
 
 // Le mode est interrogé en le jouant, pas en lisant les mêmes conditions que les cartes.
 function truth(mode) {
-  const s = evening(mode), g = s.gens[0]; s.charge = 100; const fires = s.canLaunch, h = make(mode); h.startDay(); const o = h.gens[0], days = h.phase === 'combat'; o.hp = o.max * 0.5; h.healGen(o, 10); const heals = o.hp > o.max * 0.5; let shots = fires; if (!shots) { const w = make(mode); w.startDay(); w.queue = []; for (let i = 0; i < 60 * 55 && !shots; i++) { for (const q of w.gens) { q.hp = q.max; q.off = 0; } w.step(STEP, { super: true }); shots = !!w.super; if (w.phase === 'shop') w.startDay(); if (!shots && w.superCharge > 0 && i > 60 * 50) shots = true; } }
+  const s = evening(mode), g = s.gens[0]; s.charge = 100; const fires = s.canLaunch, h = make(mode); h.startDay(); const o = h.gens[0], days = h.phase === 'combat'; o.hp = o.max * 0.5; h.healGen(o, 10); const heals = o.hp > o.max * 0.5; let shots = fires; if (!shots) { const w = make(mode); w.startDay(); w.queue = []; for (let i = 0; i < 60 * 55 && !shots; i++) { for (const q of w.gens) { q.hp = q.max; q.off = 0; } if (w.boss?.hp > 0) w.boss.hp = Math.max(1, w.boss.hp - w.boss.max / 2400); /* en assaut, les coups portés au boss chargent la super-arme (D205) */ w.step(STEP, { super: true }); shots = !!w.super; if (w.phase === 'shop') w.startDay(); if (!shots && w.superCharge > 0 && i > 60 * 50) shots = true; } }
   return { fires, heals, shots, days, bosses: !!MODES[mode].bossDead, pays: mode !== 'MODE008', g };
 }
 test('pour chaque mode, aucune offre du soir n’est sans effet', () => {
