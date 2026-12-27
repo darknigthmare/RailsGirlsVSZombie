@@ -41,7 +41,7 @@ export default {
       f.x = a.x + (p.x - a.x) * k; f.z = a.z + (p.z - 0.9 - a.z) * k; f.y = a.y + ((p.y ?? 0) - a.y) * k + Math.sin(k * Math.PI) * 2.2; if (k >= 1) board(s, f); } },
     walk(s, f, dt) { if (f.crawl || f.seed < 0.4) return false; go(s, f, s.pilot, dt); return true; }
   },
-  // Frappe les étais : des pierres tombent là où il l'a décidé, annoncées au sol.
+  // Frappe les étais : des pierres tombent là où il l'a décidé, annoncées au sol. En Grand Siège, il faut d'abord être en haut : depuis la plaine, il brisait des générateurs à 10 m au-dessus de lui (D277). rampart : partie enregistrée avant.
   // Une galerie s'ouvre à mi-chemin : tous ceux du jour en sortent. Une explosion ou un tir soutenu la referme, et les suivants viennent du fond.
   Z065: {
     spawn(s, f) {
@@ -49,7 +49,7 @@ export default {
       const p = s.gallery.prop; if (s.props.includes(p)) { f.x = p.x + (f.seed - 0.5) * 1.2; f.z = p.z; f.dug = p; set(f, 'emerge'); }
     },
     states: { emerge(s, f) { if (f.t > 1.6) { f.dug = null; set(f, 'walk'); } } },
-    acts: { rocks: { seconds: 1, wait: 7, first: 2, when: (s, f) => gap(goalOf(s, f), f) < 18, go(s, f) { const g = s.hordeRandom() < 0.35 ? s.pilot : goalOf(s, f), x = g.x, z = g.z;
+    acts: { rocks: { seconds: 1, wait: 7, first: 2, when: (s, f) => (f.over || !s.grand || s.config.rampart !== undefined) && gap(goalOf(s, f), f) < 18, go(s, f) { const g = s.hordeRandom() < 0.35 ? s.pilot : goalOf(s, f), x = g.x, z = g.z;
       s.telegraph({ kind: 'rocks', x, z, r: 2, seconds: 1.1, run: () => { camp(s, f, x, z, 1.6, 20, 10); s.emit('slam', { x, z }); } }); } } }
   },
   // Ne bouge que lorsque la lumière vacille. Un faisceau braqué sur lui le fige. Voir effects.js : le vacillement est le même pour tous.
