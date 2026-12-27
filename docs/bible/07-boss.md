@@ -5,7 +5,7 @@
 - **Trois phases** (quatre pour Omega), une nouvelle idée par phase, pas une nouvelle barre de vie.
 - **Aucun dégât inévitable sans signal** d'au moins 1 s, sonore et visuel.
 - **Une fenêtre d'ouverture** par cycle d'attaque : dégâts pleins. Hors fenêtre, 40 % des dégâts passent.
-- **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier.
+- **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier, et ne rechargent plus la super-arme ([D205](17-decisions.md)).
 - **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur. Toutes les 17 s, un appendice de plus par équipière sort près d'un générateur ; abattu dans les 10 s, il ne frappe pas et le boss perd 0,6 % de ses PV ([D203, D222](17-decisions.md)).
 - **Enrage** à 180 s : l'arène se referme, le joueur le voit venir dès 150 s.
 
@@ -60,6 +60,8 @@ Bourreau de Blackgate enfermé avec ses condamnés, trois mètres de haut, cagou
 | B030 | Omega | M020 | Nœuds aux quatre secteurs | Appendices, mémoire des boss vaincus | Noyau parlant, puis IV : Last Hope | Tout ce qu'on a appris |
 
 **Stalker Prime** (M008) est une variante d'élite de Z076, pas un trente et unième boss : 12 000 PV, invisible, l'arène est noire. On le repère au battement de cœur et aux flaques.
+
+**Behemoth, ses pas** : un pas rase tous les générateurs de son tiers de rail, annoncé 2,6 s avant ; un genou brisé l'annule. L'annonce compte ceux qui tombent vraiment ([D206](17-decisions.md)).
 
 **Boss alternatifs** : ils servent aux missions secondaires, au Boss Rush et à la route secrète (Hive Heart, Prototype X, Parasite Queen).
 

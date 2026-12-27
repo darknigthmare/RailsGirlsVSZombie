@@ -3,9 +3,9 @@
 // Une tranche finie est compressée (pack.js) et s'écrit « ~ » puis du base64 ; sans « ~ », c'est une tranche d'avant, telle quelle. Les deux se relisent.
 import { Packer, squeeze, expand } from './pack.js';
 const BITS = ['fire', 'precise', 'reload', 'skill', 'ultimate', 'defend', 'guard', 'super', 'duo', 'swap', 'dash', 'brake'], UP = 1 << 12, DOWN = 1 << 13, AIM = 1 << 14, TWO = 1 << 15, EDGE = 0b0111_1011_1100;
-export const VERSION = 4, READS = [2, 3, 4], LIMIT = 4_000_000; // 2 : parties d'avant les événements des jours 5 et 8 en Classic Siege ; 3 : avant les murs pleins (D245) et la Crise 0 à 0,6 (D250), et cinq armes retouchées (D251)
+export const VERSION = 5, READS = [2, 3, 4, 5], LIMIT = 4_000_000; // 2 : parties d'avant les événements des jours 5 et 8 en Classic Siege ; 3 : avant les murs pleins (D245) et la Crise 0 à 0,6 (D250), et cinq armes retouchées (D251) ; 4 : avant D204 à D207
 // Une partie enregistrée sous d'anciennes règles garde les siennes jusqu'à sa fin (D194, D245, D250, D251).
-const dated = d => (d.v > 3 ? d.config : { ...d.config, walls: false, threat0: 0.7, arms: 3, ...(d.v === 2 && { calendar: false }) });
+const dated = d => (d.v > 4 ? d.config : { ...d.config, gaps: false, ...(d.v < 4 && { walls: false, threat0: 0.7, arms: 3 }), ...(d.v === 2 && { calendar: false }) });
 const short = v => Math.max(-32768, Math.min(32767, Math.round(v)));
 export function encode(view, at, i) {
   let flags = 0; BITS.forEach((k, n) => { if (i[k]) flags |= 1 << n; }); if (i.climb > 0) flags |= UP; if (i.climb < 0) flags |= DOWN; if (i.aim) flags |= AIM;

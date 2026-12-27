@@ -143,7 +143,7 @@ L'outil de chaque pilote figure sur sa [fiche](04-heroines.md). Aucune agrippe n
 
 ## Super-armes
 
-La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100.
+La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100. En assaut final, le réseau est coupé : elle se nourrit alors des dégâts portés au boss, une charge pleine pour 60 % de sa vie ([D205](17-decisions.md)).
 
 | ID | Nom | Durée | Effet | Ce qu'on retient |
 |---|---|---:|---|---|

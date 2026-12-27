@@ -6,7 +6,7 @@ import { MAPS } from '../src/sim/maps/index.js';
 import { BUS } from '../src/sim/maps/M001.js';
 import { LEAK } from '../src/sim/maps/murs.js';
 import { hitBox, inBox } from '../src/sim/core.js';
-import { Journal, replay } from '../src/ui/journal.js';
+import { Journal, VERSION, replay } from '../src/ui/journal.js';
 import { Robot } from '../tools/balance/robot.mjs';
 
 const ready = (map, more = {}) => { const s = new Siege({ seed: 5, map, ...more }); s.startDay(); s.queue = []; s.foes = []; return s; };
@@ -39,7 +39,7 @@ test('une partie enregistrée avant les murs se reprend à l’identique et les 
   const config = { seed: 9, map: 'M020', mode: 'MODE001', crisis: 'I' }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3 }), j = new Journal(config), robot = new Robot(old, 'bon');
   while (old.day < 2 || old.dayTime < 20) { if (old.phase !== 'combat') { assert.notEqual(old.phase, 'defeat'); old.startDay(); j.act('startDay'); } old.step(STEP, j.step(robot.input())); old.events.length = 0; }
   const d = JSON.parse(j.text(old)); d.v = 3; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.map.walls, undefined); assert.equal(r.game.stats.kills, old.stats.kills); assert.equal(r.game.stats.hits, old.stats.hits);
-  const again = JSON.parse(r.journal.text(r.game)); assert.equal(again.v, 4); assert.equal(again.config.walls, false); assert.equal((await replay(JSON.stringify(again), make, STEP)).game.stats.hits, old.stats.hits);
+  const again = JSON.parse(r.journal.text(r.game)); assert.equal(again.v, VERSION); assert.equal(again.config.walls, false); assert.equal((await replay(JSON.stringify(again), make, STEP)).game.stats.hits, old.stats.hits);
   // Une partie neuve a les murs ; le Grand Siège, qui a ses propres remparts, ne change pas.
   assert.ok(make(config).map.obstacles[0].box); assert.equal(make({ ...config, map: 'M001', scale: 'grand' }).map.walls, undefined);
 });

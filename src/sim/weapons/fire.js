@@ -33,7 +33,7 @@ export function contact(s, c) {
   if (w.freezeAt) { f.chill = (f.chilled > 0 ? f.chill : 0) + 1; f.chilled = 3; if (f.chill >= w.freezeAt && !isStill(f)) { f.chill = 0; freeze(s, f, w.freezeFor ?? 1.2);
     for (const run of w.frozen ?? []) run(s, f, w); } }
   // Givre autour du point touché : une part des dégâts et le froid, sans le ralentir deux fois ni pousser (W017).
-  if (w.hoar && !c.area && c.source === 'main') for (const o of near(s, f.x, f.z, w.hoar, f)) s.damage(o, 'torso', w.hoarShare, middle(o), c.d, c.distance, { damage: w.damage, source: 'main', element: w.element, area: true, weapon: w });
+  if (w.hoar && !c.area && c.source === 'main') { const list = near(s, f.x, f.z, w.hoar, f); if (list.length) s.emit('hoar', { p: c.p, foe: f, list: list.map(middle) }); for (const o of list) s.damage(o, 'torso', w.hoarShare, middle(o), c.d, c.distance, { damage: w.damage, source: 'main', element: w.element, area: true, weapon: w }); }
   for (const run of w.touch ?? []) run(s, c, w);
 }
 const isStill = f => f.frozen > 0;

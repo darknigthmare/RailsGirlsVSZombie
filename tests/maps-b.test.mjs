@@ -45,17 +45,18 @@ for (const id of IDS) test(`${id} : la horde atteint chaque emplacement`, () => 
 
 for (const id of IDS) test(`${id} : une journée 1 et une journée 9 se jouent, à l'identique`, () => {
   // La part d'infectés abattus se juge sur trois parties : une seule graine bascule au moindre réglage d'arme, sans que la carte ait changé.
-  let slain = 0, sent = 0;
+  // L'événement de la carte aussi : en M011 il demande 38 s de surproduction, qu'un réseau tombé avant n'atteint pas. Il doit venir dans deux parties sur trois au moins.
+  let slain = 0, sent = 0, shown = 0;
   const day = (d, seed = 7) => {
     const s = open(id, d, { seed }); let kills = 0; const total = s.queue.length, ids = new Set();
     run(s, 125, () => { const f = s.foes.filter(o => front(s, o) > 2).sort((a, b) => front(s, a) - front(s, b))[0], any = s.foes[0], turn = s.track.loop && any && !f ? 1 : 0; return {
       move: turn, fire: !!f && s.gun.heat < 90, aim: f && aim(s, { x: f.x, y: f.h * 0.65, z: f.z }), climb: s.time % 9 < 0.02 ? (s.time % 18 < 9 ? 1 : -1) : 0, skill: true, defend: true };
       }, () => { for (const e of s.drain()) { ids.add(e.type); if (e.type === 'death' && !e.silent) kills++; } });
     finite(s); assert.ok(s.phase === 'shop' || s.phase === 'defeat', s.phase); slain += kills; sent += total;
-      assert.ok(ids.has('map') || d === 1); return JSON.stringify([s.phase, kills, s.credits, s.gens.map(g => g.hp)]);
+      shown += ids.has('map'); return JSON.stringify([s.phase, kills, s.credits, s.gens.map(g => g.hp)]);
   };
   assert.equal(day(1), day(1)); assert.ok(slain > sent * 0.3, `${id} jour 1 : ${slain}/${sent}`);
-  slain = sent = 0; for (const seed of [7, 1, 2]) day(9, seed); assert.ok(slain > sent * 0.3, `${id} jour 9 : ${slain}/${sent}`);
+  slain = sent = shown = 0; for (const seed of [7, 1, 2]) day(9, seed); assert.ok(slain > sent * 0.3, `${id} jour 9 : ${slain}/${sent}`); assert.ok(shown >= 2, `${id} : événement de carte dans ${shown} parties sur 3`);
 });
 
 test('M007 : le ciel change à la sortie du tunnel ; sans règles de météo, il ne compte pas', () => {
