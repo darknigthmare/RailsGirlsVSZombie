@@ -43,7 +43,7 @@ const RECIPES = {
   wood: () => pbr({ color: 0x5a3d26, roughness: 0.92 }, { scale: 2.5, bump: 0.02, vary: 0.8 }),
   planks: () => pbr({ color: 0x6b4c32, roughness: 0.9 }, { scale: 2, bump: 0.02, vary: 0.6, color: PLANK, flake: 0 }),
   bark: () => pbr({ color: 0x4a3a2e, roughness: 0.97 }, { space: 'object', scale: 2.2, bump: 0.05, color: BARK, key: 'bark' }),
-  leaf: () => pbr({ color: 0x1e3a24, roughness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.9, grime: 0.2 }),
+  leaf: () => pbr({ color: 0x1e3a24, roughness: 0.85, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.9, grime: 0.2, leaf: 0.8 }),
   needle: () => pbr({ color: 0x24442b, roughness: 0.88, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.7, grime: 0.1, color: NEEDLE, pars: NEEDLE_UV, key: 'aiguilles' }),
   frosted: () => pbr({ color: 0x20382c, roughness: 0.9, side: T.DoubleSide }, { scale: 3, bump: 0.02, vary: 0.15, grime: 0, pars: NEEDLE_UV, color: `${NEEDLE}{float sn=smoothstep(.42,.62,n3(vO*vec3(9.,5.,9.))*.55+(1.-abs(vUvM.x-.5)*2.)*.32+.12);if(gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.69,.79),sn);gDetail=mix(gDetail,.7,sn);}`, key: 'aiguilles givre' }),
   dead: () => pbr({ color: 0x3a3029, roughness: 0.98 }, { space: 'object', scale: 3, bump: 0.03, vary: 0.8 }),

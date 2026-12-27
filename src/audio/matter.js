@@ -3,7 +3,7 @@ import { cue as C, noise as N, tone as O, ring as M, grain as G } from './cues.j
 
 // Sol dominant de chaque carte et matière d'un objet : mêmes réponses que les effets d'impact (src/render/fx/impacts.js), un essai vérifie qu'elles restent d'accord.
 export const GROUND = { M001: 'asphalt', M002: 'tile', M003: 'tile', M004: 'asphalt', M005: 'concrete', M006: 'concrete', M007: 'earth', M008: 'concrete', M009: 'water', M010: 'metal', M011: 'concrete', M012: 'tile', M013: 'metal', M014: 'concrete', M015: 'earth', M016: 'earth', M017: 'earth', M018: 'snow', M019: 'sand', M020: 'concrete' };
-const PROP = [[/verre|verriere|glass|vitre/, 'glass'], [/bois|caisse|crate|chest|tree|arbre/, 'wood'], [/givre|glace|ice/, 'ice'], [/sac|sand/, 'sand'], [/stone|tomb|mausol|bell/, 'concrete']];
+const PROP = [[/brique|brick|cheminee|chimney/, 'brick'], [/verre|verriere|glass|vitre/, 'glass'], [/bois|caisse|crate|chest|tree|arbre/, 'wood'], [/givre|glace|ice/, 'ice'], [/sac|sand/, 'sand'], [/stone|tomb|mausol|bell/, 'concrete']];
 export const propMatter = prop => PROP.find(([r]) => r.test(String(prop?.kind).toLowerCase()))?.[1] ?? 'metal';
 const BODY = [[/machine|drone|robot|turret|robo|servo|mech/i, 'machine'], [/magma|lave|cinder|ember|burn/i, 'magma'], [/givre|frost|\bice\b|frozen|cryo/i, 'ice'], [/squelette|skelet|bone|grave/i, 'bone'], [/spectr|ghost|shade|wraith|phantom/i, 'spectre'], [/bark|root|wood|racine/i, 'wood']];
 export const bodyOf = f => f?.matter ?? BODY.find(([r]) => r.test([f?.name, ...(f?.tags ?? [])].join(' ')))?.[1] ?? 'flesh';
@@ -14,6 +14,8 @@ export const MATTERS = {
   tile: [M('glass', 0, 0.12, 0.7, 1450), N(0, 0.02, 0.8, { hp: 3000 }), M('glass', 0.05, 0.09, 0.3, 2350, { rep: [4, 0.045, 1.25, 2, 0.8] })],
   metal: [M('plate', 0, 0.3, 0.9, 540), N(0, 0.012, 0.8, { hp: 4000 }), O('sine', 0.01, 0.2, 0.2, 4200, 2700)],
   machine: [M('bar', 0, 0.16, 0.8, 1180), ...C.arc(0.01, 0.12, 0.6), N(0, 0.02, 0.6, { bp: 2200, q: 2 })],
+  brick: [N(0, 0.035, 0.9, { bp: 1900, q: 0.9 }), M('bone', 0, 0.08, 0.5, 620), G(0.02, 0.3, 0.7, 110, { rate2: 18, g: 0.006, bp: 1700 })],
+  ash: [N(0, 0.16, 0.8, { a: 0.006, lp: 800, lp2: 200 }), G(0.02, 0.2, 0.3, 180, { g: 0.002, bp: 1900, q: 0.7 })],
   glass: [M('glass', 0, 0.35, 0.7, 2500), M('glass', 0.03, 0.2, 0.6, 3300, { rep: [7, 0.04, 1.2, -1.6, 0.88] }), N(0, 0.05, 0.8, { hp: 5200 })],
   wood: [M('wood', 0, 0.14, 1, 380), N(0, 0.05, 0.6, { bp: 1200, q: 1 }), ...C.crack(0.02, 700, 2, 0.4)],
   water: [N(0, 0.14, 0.8, { a: 0.006, bp: 1500, bp2: 500, q: 0.9 }), ...C.bubbles(0.03, 4, 0.6, 420)],

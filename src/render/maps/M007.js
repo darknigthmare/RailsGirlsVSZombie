@@ -4,6 +4,14 @@ import { DECK, LINE, regionAt } from '../../sim/maps/M007.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock,
   cable, hose, suitcase, bundle } from './partsB.js';
 
+// Rayons : l'astre entre les sapins ; dans le tunnel, le jour de la bouche qui s'éloigne.
+const SHAFTS = { forest: [
+      { from: [-21, 19, -46], to: [-6, 0, -17], r0: 0.8, r: 2.2, power: 0.07, when: 'astre', soft: 0.45 },
+      { from: [-13, 20, -52], to: [0, 0, -22], r0: 0.7, r: 2, power: 0.075, when: 'astre', soft: 0.45 },
+      { from: [8, 20, -54], to: [4, 0, -30], r0: 0.7, r: 2, power: 0.055, when: 'astre', soft: 0.45 },
+      { from: [19, 19, -46], to: [9, 0, -18], r0: 0.8, r: 2.2, power: 0.065, when: 'astre', soft: 0.45 }], tunnel: [
+      { from: [-1.5, 6, -60], to: [-3, 0, -14], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 },
+      { from: [1.5, 6.5, -60], to: [3.5, 0, -16], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 }] };
 // Longueur d'un tronçon de paysage, portée visible, niveau du ballast sous le wagon.
 const CHUNK = 30, FAR = 240, LOW = -2.3, LOOP = LINE.reduce((n, [, l]) => n + l, 0);
 // Plancher : tôle larmée, caillebotis d'axe, planches des bords, traces de bottes. Tout ce qui n'est pas wagon est découpé.
@@ -95,7 +103,7 @@ export default class LastTrain extends Place {
         this.gate.visible = this.back.visible = false; if (this.sky.shelter.length) this.sky.shelter = []; }
       this.ribs.visible = this.bulbs.visible = !!tun; this.ties.position.z = -((S % 0.8) + 0.8) % 0.8;
       const in_ = here.kind === 'tunnel' ? 1 : 0; this.inside += (in_ - this.inside) * Math.min(1, dt * 5); const o = this.open, i = this.inside; Object.assign(this.sky, {
-        light: o.light * (1 - i * 0.9), fill: o.fill * (1 - i * 0.55), ambient: o.ambient * (1 - i * 0.6), env: o.env * (1 - i * 0.7), fog: o.fog * (1 + i * 0.5) });
+        shafts: i > 0.5 ? this.gate.visible ? SHAFTS.tunnel : [] : here.kind === 'forest' ? SHAFTS.forest : [], light: o.light * (1 - i * 0.9), fill: o.fill * (1 - i * 0.55), ambient: o.ambient * (1 - i * 0.6), env: o.env * (1 - i * 0.7), fog: o.fog * (1 + i * 0.5) });
         this.powder.visible = i < 0.6 && here.kind !== 'town';
       // Trois lumières courent d'une lampe à l'autre : la salle pulse au rythme du train.
       const gap = here.kind === 'tunnel' ? 10 : 30, lampAt = Math.floor((S + 6) / gap); this.passing.forEach((l, j) => {

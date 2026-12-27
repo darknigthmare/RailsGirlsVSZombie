@@ -22,6 +22,8 @@ const RETICLE = { cross: 'M-11 0H-4M4 0H11M0-11V-4M0 4V11', dot: 'M-1.5 0h3', ci
 const GROAN = { fr: 'râle', en: 'groan', kind: 'horde', tone: 'enemy' }; // cris de fond sans légende propre
 const WARN = { spit: 1, warn: 1 };
 
+// Marque de touche. La tête garde la croix, en rose ; le point faible est un losange ambre : la forme suffit à les distinguer.
+export const MARKS = { hit: 'M-21-21-10-10M21-21 10-10M-21 21-10 10M21 21 10 10', weak: 'M-6-20 0-26 6-20M20-6 26 0 20 6M6 20 0 26-6 20M-20 6-26 0-20-6' };
 export class Hud {
   constructor(app, root) {
     this.app = app; this.root = root; this.last = {}; this.alerts = []; this.sounds = []; this.subs = []; this.tutorial = new Tutorial(app, this); this.x = innerWidth / 2; this.y = innerHeight / 2;
@@ -43,10 +45,18 @@ export class Hud {
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; this.el[id].textContent = v; } }
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
-  mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.classList.add('on', kind); }
+  mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.setAttribute('d', MARKS[kind] ?? MARKS.hit); m.classList.add('on', kind); }
   say(text, sub = '', s = 1.8) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.add('on'); this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
-  fly(p, text) { if (!p || p.behind || this.app.options.hud === 'minimal') return; const n = document.createElement('div'); n.className = 'fly'; n.textContent = text; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; this.root.append(n); setTimeout(() => n.remove(), 700); }
-  reset() { this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly', this.root).forEach(n => n.remove()); }
+  // Le crédit gagné part de l'infecté et file au compteur, qui ne monte et ne réagit qu'à son arrivée. Mouvement réduit : la somme s'affiche sous le compteur, rien ne se déplace.
+  fly(p, text) {
+    if (!p || p.behind || this.app.options.hud === 'minimal') return; const v = Number(text) || 0, c = this.el['h-cr'], calm = this.app.options.motion < 0.5, now = performance.now();
+    const land = () => { this.due = Math.max(0, (this.due ?? 0) - v); if (!c.isConnected) return; c.classList.remove('got'); void c.offsetWidth; c.classList.add('got'); };
+    if (calm) { land(); const o = this.gain; if (o?.n.isConnected && now < o.until) { o.v += v; o.n.textContent = '+' + o.v; o.until = now + 900; return; } const n = document.createElement('i'), g = this.gain = { n, v, until: now + 900 }; n.className = 'gain'; n.textContent = text; c.after(n); const wait = () => { const left = g.until - performance.now(); if (left > 0) setTimeout(wait, left + 5); else n.remove(); }; wait(); return; }
+    if ((this.flying ?? 0) >= 14) { land(); return; } if (!this.spot || now > this.spot.until) { const r = c.getBoundingClientRect(); this.spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, until: now + 500 }; }
+    const n = document.createElement('div'), of = this.trip ?? 0; n.className = 'fly'; n.textContent = text; n.style.cssText = `left:${p.x}px;top:${p.y}px;--dx:${Math.round(this.spot.x - p.x)}px;--dy:${Math.round(this.spot.y - p.y)}px`; this.root.append(n); this.flying = (this.flying ?? 0) + 1; this.due = (this.due ?? 0) + v;
+    setTimeout(() => { n.remove(); if (of !== (this.trip ?? 0)) return; this.flying--; land(); }, 720);
+  }
+  reset() { this.trip = (this.trip ?? 0) + 1; this.flying = this.due = 0; this.alerts = []; this.sounds = []; this.subs = []; this.last = {}; this.el['h-edge'].replaceChildren(); this.el['h-subs'].replaceChildren(); this.el['h-say'].classList.remove('on'); $$('.fly, .gain', this.root).forEach(n => n.remove()); }
 
   // --- Alertes : une flèche au bord, un repère court contre le réticule ------------------------------
   alert({ kind = 'event', label = '', x, y = 2, z, foe = null, seconds = 1.8, level = 'warn' }) {
@@ -99,7 +109,7 @@ export class Hud {
     const left = boss ? Math.max(0, s.rules.enrage - s.bossTime) : s.rush?.wait > 0 ? s.rush.wait : s.left ?? 0, sec = Math.ceil(left); this.set('h-d', s.rush && !s.config.training ? (boss ? t('hud.rush', { i: s.rush.index, n: s.rush.total }) : t('hud.relay')) : boss ? t('hud.final') : s.phase === 'judgment' ? '' : t('day', { n: s.day })); this.set('h-t', s.phase === 'judgment' ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); el['h-t'].classList.toggle('low', left < 10);
     if (this.notes && (this.notes.left -= dt) <= 0) this.notes = null; this.set('h-w', this.notes ? this.notes.list.join('  ') : t('MET.' + (s.site?.sky ?? s.weather)) + (s.dayEvent ? ', ' + (tr('EVH.' + s.dayEvent) ?? bible.dayEvents[s.dayEvent]?.name) : ''));
     for (const r of this.radio ?? []) if (!r.said && s.phase === 'combat' && s.dayTime >= r.at) { r.said = true; this.subtitle({ who: r.who, text: r.text }); }
-    const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need, hot: s.mission.noise >= 60 } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(s.credits)); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
+    const goal = s.mission ? { text: s.mission.line, value: s.mission.progress, goal: s.mission.need, hot: s.mission.noise >= 60 } : s.rush && !s.config.training ? { text: `${boss ? '' : t('hud.next') + '. '}${t('hud.downed', { i: s.bossesDown ?? 0, n: s.rush.total })}`, value: s.bossesDown ?? 0, goal: s.rush.total } : s.mode.objective?.(s), target = s.rules.chargeTarget; this.meter(s, goal, target); this.set('h-cr', num(Math.max(0, s.credits - (this.due ?? 0)))); this.set('h-co', s.combo > 2 ? `×${s.combo}` : ''); el['h-co'].style.setProperty('--c', clamp(s.comboTime / (2.5 + s.sum('comboTime')), 0, 1));
     this.boss(boss, s); this.gun(s, g); this.gens(s); this.skills(s, less); this.low(dt); this.edges(dt); this.radar(dt); this.grip(s); this.tempo(s); this.overlay(s); this.stakes(s); this.tutorial.frame(s, dt);
     for (const u of [...this.subs]) if ((u.left -= dt) <= 0) { u.n.remove(); this.subs = this.subs.filter(v => v !== u); }
   }

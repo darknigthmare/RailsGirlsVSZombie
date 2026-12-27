@@ -91,6 +91,8 @@ export class Sound {
   // Douille : elle tombe derrière la pilote une demi-seconde plus tard, sur le sol de la carte. Première sacrifiée quand il y a du monde.
   casing(id, x) { const c = calibreOf(id, familyOf(id)), up = this.game?.grand?.sheet?.kind, floor = !up || up === 'crete' ? floorOf(this.placed) : up === 'navire' ? 'metal' : 'dur'; if (!c || !this.mixer.quality || this.voices > SPARSE || !this.fighting) return; this.sound(`case:${c}:${floor}:${this.shots % 2}`, x, { bus: 'weapons', prio: 0, gap: 0.13, late: 0.05, name: 'case', at: this.c.currentTime + (c === 'lourd' ? 0.7 : 0.36) + Math.random() * 0.12, rate: 0.94 + Math.random() * 0.12, gain: 0.8, pan: 0.25 + Math.random() * 0.3 }); }
   strike(matter, x, o = {}) { this.sound(`imp:${matter}:${this.shots % 2}`, x, { bus: 'weapons', prio: 1, gap: 0.07, late: 0.12, name: 'imp', rate: 0.92 + Math.random() * 0.16, ...o }); return null; }
+  // Balle arrêtée par le décor : un mur dit sa matière (end.matter, src/sim/maps/murs.js), le sol est celui de la carte. Un objet sonne avec propHit.
+  land(e) { const w = [e.end, ...(e.ends ?? [])].find(p => p?.solid); if (w) return this.strike(w.matter, w.x, { z: w.z }); if (e.end?.ground && !e.hit) this.strike(GROUND[this.placed] ?? 'concrete', e.end.x, { z: e.end.z }); return null; }
   body(f) { if (!f) return 'flesh'; let m = this.matters.get(f.matter ?? f.id); if (!m) this.matters.set(f.matter ?? f.id, m = bodyOf(f)); return m; }
   arm(id) { if (!id || this.armed === id || !isWeapon(id)) return; this.armed = id; this.trail = null; const f = handOf(id); if (id === 'W060') for (const k of OMEGA) this.bank.want(`w:${k}:${loops(k) ? 'loop' : 'shot:0'}`); if (winds(id)) this.bank.want(`w:${id}:charge`); if (ends(id)) this.bank.want(`w:${id}:end`); for (const k of loops(id) ? ['start', 'loop', 'end'] : ['shot:0', 'shot:1', 'shot:2']) this.bank.want(`w:${id}:${k}`, { first: true }); if (spins(id)) { this.bank.want(`w:${id}:spin`); this.bank.want(`w:${id}:stop`); } for (const a of HANDLING) this.bank.want(`h:${a}:${f}`); }
   // L'arme d'une ailière : son coup, et sa montée si elle en a une, cuits avant qu'elle ne tire.
@@ -153,11 +155,14 @@ export class Sound {
   heard(e) {
     const f = e.foe, x = e.x ?? f?.x ?? e.gen?.x ?? e.p?.x ?? 0, z = e.z ?? f?.z ?? e.gen?.z, y = e.y ?? f?.y ?? e.p?.y, at = z === undefined ? {} : { z, ...(y > 0 && { y }) }, id = f?.id, play = (n, o) => { this.play(n, x, { ...at, ...o }); return null; };
     switch (e.type) {
-      case 'fire': this.shot(e.weapon, (this.game?.pilot?.x ?? 0) * 0.4, this.game?.gun?.heat, e); if (e.end?.ground && !e.hit) this.strike(GROUND[this.placed] ?? 'concrete', e.end.x, { z: e.end.z }); return null;
+      case 'fire': this.shot(e.weapon, (this.game?.pilot?.x ?? 0) * 0.4, this.game?.gun?.heat, e); return this.land(e);
       case 'propHit': return e.prop ? this.strike(propMatter(e.prop), e.prop.x, { z: e.prop.z, prio: 2 }) : play('propHit');
+      // Dernière image d'un siège gagné : le râle du boss s'éteint, puis plus rien jusqu'au thème d'Elysium. Sa réplique attend le bilan.
+      case 'victory': this.hush(0, 3, 0.9); return null;
       case 'silence': if (e.foe) this.hush(0.2, 2.5); return null;
-      case 'secondaryFire': this.shot(e.weapon, x, 0, { secondary: true, charging: e.charging, inhale: e.inhale }); return null;
-      case 'wingFire': this.shot(e.weapon, e.end?.x ?? x, 0, { secondary: true, charging: e.released === undefined ? e.charging : undefined, inhale: e.inhale, who: 'aile' + (e.wing?.index ?? 0) }); return null;
+      case 'secondaryFire': this.shot(e.weapon, x, 0, { secondary: true, charging: e.charging, inhale: e.inhale }); return this.land(e);
+      case 'impact': { const p = e.projectile, on = p?.on; return on && !on.prop ? this.land({ end: { ...on, x: p.x, z: p.z } }) : null; }
+      case 'wingFire': this.shot(e.weapon, e.end?.x ?? x, 0, { secondary: true, charging: e.released === undefined ? e.charging : undefined, inhale: e.inhale, who: 'aile' + (e.wing?.index ?? 0) }); return this.land(e);
       case 'chargeStart': return play(`w:${winds(e.weapon) ? e.weapon : 'W053'}:charge`, { prio: 6 });
       // Suite d'une arme alternative. Un genre inconnu ne sonne pas ; la répétition fait monter les rivets et la série.
       case 'alt': { const a = AFTER[e.kind]; if (!a) return null; this.sound('alt:' + e.kind, x, { bus: 'weapons', prio: 3, gap: a[1], late: 0.2, ...at, rate: 1 + 0.06 * near(0, 6, (e.n ?? 1) - 1) }); return null; }
@@ -252,7 +257,7 @@ export class Sound {
     // Musique : le lieu choisit le morceau, la pression ouvre les couches.
     if (!this.dead) {
       const duel = fight && game.phase === 'boss', stage = near(0, 3, game?.boss?.stage ?? 0), combo = game?.combo ?? 0; if (fight && playing) this.chat.watch(combo, game.phase === 'combat' || duel, t); if (fight) this.guest = null; const weak = gens.some(g => g.hp > 0 && g.hp < (g.max ?? 100) * 0.25); this.player.pressure = !fight ? 2 : near(1, 5, 1 + level + (game.phase === 'boss' ? 1 : 0) + (weak ? 1 : 0) + (duel ? stage : 0) + (duel && (this.fury === game || (game.boss?.hp ?? 1) < (game.boss?.max ?? 1) * 0.15) ? 5 : 0) - (game.phase === 'judgment' ? 3 : 0)); this.player.stage = duel ? stage : 0; this.player.tier = fight ? tierOf(combo) : 0; this.player.star(fight || elysium ? this.guest ?? (game?.hero ? heroId(game.hero) : null) : null);
-      const auto = fight ? game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (room && this.scened > this.since ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
+      const auto = fight ? game.phase === 'victory' ? null : game.phase === 'boss' && boss ? BOSS_THEME[boss] ?? (boss === 'Z076P' ? 'B13' : 'B08') : TRACKS[map] ? map : 'M001' : elysium ? trackFor(room) ?? 'E01' : mode === 'end' ? (room && this.scened > this.since ? trackFor(room) : game?.phase === 'victory' && t - this.since > CALM ? 'E01' : null) : (mode === 'title' || !trackFor(mode) ? trackFor(room) : null) ?? trackFor(mode) ?? 'N01'; if (!this.player.rhythm) this.player.set(this.forced ?? auto);
       if (fight && game.phase === 'combat' && game.day >= (game.lastDay ?? 10) - 1 && !this.primed) { this.primed = true; const b = Object.values(bible.bosses).find(o => o.arena === map)?.id; if (b) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${b}:${s}`); this.player.load(BOSS_THEME[b]); } } if (!fight || game.day < 2) this.primed = false;
     }
     if (live) for (const f of game.foes ?? []) if (!this.met.has(f)) { if (f.boss) { for (const s of ['roar', 'signal', 'open', 'stage', 'death']) this.bank.want(`boss:${f.id}:${s}`); } else for (const a of ['signal', 'approach:0', 'death:0', 'act', 'approach:1', 'death:1', ...(PULSE[f.id] ? ['pulse'] : [])]) this.bank.want(`foe:${f.id}:${a}`); this.met.add(f); }

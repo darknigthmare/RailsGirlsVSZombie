@@ -61,6 +61,10 @@ test('EVH06 : on ne voit que les yeux, et ils paient', () => { const s = during(
 test('EVH07 : la caisse gardée 20 s rapporte 200 crédits, perdue rien', () => {
   for (const lost of [false, true]) { const s = during('EVH07'); s.credits = 0; run(s, 15); const c = s.allies[0]; assert.equal(c.kind, 'caisse'); if (lost) c.hp = 0; run(s, 21); assert.equal(s.credits, lost ? 0 : 200); assert.equal(s.allies.length, 0); }
 });
+test('EVH07 : la caisse gardée donne un coffre une fois sur dix ; une partie d’avant n’en donne pas', () => {
+  const chests = (luck, more) => { const s = during('EVH07', { more }); run(s, 15); s.lootRandom = () => luck; const got = []; s.dropChest = (x, z, from) => got.push(from); run(s, 21); assert.ok(s.credits >= 200); return got; };
+  assert.deepEqual(chests(0.05), ['ravitaillement']); assert.deepEqual(chests(0.5), []); assert.deepEqual(chests(0.05, { crate: false }), []);
+});
 test('EVH09 : la moitié du rail est coupée, l’épave se détruit', () => {
   const s = during('EVH09'); run(s, 27.5, { move: -1 }); assert.ok(s.railBlock); run(s, 5, { move: 1 }); assert.ok(s.pilot.u <= s.railBlock.from + 0.01, String(s.pilot.u)); s.hitProp(s.railBlock.wreck, 1e5); run(s, 0.1); assert.equal(s.railBlock, null); run(s, 5, { move: 1 }); assert.equal(s.pilot.u, s.track.max);
   const t = during('EVH09'); run(t, 27.5 + 25.2); assert.equal(t.railBlock, null); assert.ok(!t.props.some(p => p.kind === 'epave'));

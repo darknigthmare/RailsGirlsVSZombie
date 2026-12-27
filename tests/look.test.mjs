@@ -11,7 +11,7 @@ import { Contact, blob, BLOBS } from '../src/render/contact.js';
 import { SKIN_LIGHT, skinLight } from '../src/render/skinlight.js';
 import { graphicsOf, defaults, restore, GRAPHICS } from '../src/ui/settings.js';
 import { SHADOWS } from '../src/render/gi/glsl.js';
-import { dueTiles, fitTiles } from '../src/render/lights/shadows.js';
+import { dueTiles, fitTiles, Shadows } from '../src/render/lights/shadows.js';
 import { Water } from '../src/render/water.js';
 
 const compile = m => { const lib = m.isMeshBasicMaterial ? T.ShaderLib.basic : T.ShaderLib.standard, s = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }; m.onBeforeCompile(s, null); return s; };
@@ -32,7 +32,7 @@ test('lueur propre : elle passe dans l’alpha, jamais pour une matière transpa
 });
 test('AgX garde mieux l’ambre, la menthe et le violet qui brûlent ; ACES reste une courbe saine', () => {
   for (const h of [0xffcc66, 0x54a88a, 0x8b5cf6]) { const a = lin(h).map(v => v * 5), x = toneCurve(a), y = acesCurve(a.map(v => v * 0.8)); assert.ok(sat(x) >= sat(y) - 0.02, h.toString(16)); assert.ok(turn(a, x) <= turn(a, y) + 0.09, h.toString(16)); }
-  let last = -1; for (let i = -12; i < 7; i++) { const v = acesCurve([2 ** i, 2 ** i, 2 ** i]); assert.ok(v[1] >= last && v[1] <= 1); last = v[1]; } assert.match(gradePass().fragmentShader, /uTone>\.5\?aces/);
+  let last = -1; for (let i = -12; i < 7; i++) { const v = acesCurve([2 ** i, 2 ** i, 2 ** i]); assert.ok(v[1] >= last && v[1] <= 1); last = v[1]; } assert.match(gradePass().fragmentShader, /uTone>\.5\?film/);
 });
 test('le choix de la courbe passe du menu à l’image et survit à l’enregistrement', () => {
   const o = defaults(); assert.equal(graphicsOf(o, 1).tone, 'agx'); o.graphics.tone = 'aces'; assert.equal(resolve(1, graphicsOf(o, 1)).tone, 'aces'); assert.equal(restore(JSON.parse(JSON.stringify(o)), defaults()).graphics.tone, 'aces'); assert.equal(restore({ graphics: { tone: 'x' } }, defaults()).graphics.tone, 'auto'); assert.ok(GRAPHICS.tone.includes('aces'));
@@ -54,4 +54,8 @@ test('calendrier des ombres : la pointe reste sous le budget, rien n’attend in
   for (let f = 0; f < 400; f++) { const mirror = f % 2 ? 0 : 140e3, all = [...new Set([...dueTiles(3, 1, f), ...late])], due = fitTiles(all, { cost, age: done.map(d => f - d), room: { calls: 200, triangles: 1.2e6 - 420e3 - mirror } }); late = all.filter(i => !due.includes(i)); for (const i of due) done[i] = f; done.forEach((d, i) => { worst[i] = Math.max(worst[i], f - d); }); peak = Math.max(peak, 420e3 + mirror + due.reduce((s, i) => s + cost[i].triangles, 0)); }
   assert.ok(peak <= 1.2e6, String(peak)); assert.equal(worst[0], 0); assert.ok(Math.max(...worst) <= 13, worst.join());
   assert.deepEqual(fitTiles([0, 1, 2], { cost, room: { calls: 0, triangles: 0 }, must: [false, false, true] }), [0, 2], 'une tuile périmée passe toujours'); assert.deepEqual(fitTiles([0, 1, 2], { cost, age: [0, 20, 30], room: { calls: 0, triangles: 0 } }), [0, 2], 'la plus en retard finit par passer, une par image');
+});
+test('un pas d’astre ne refait pas toutes les cascades à la fois ; un saut, si', () => {
+  const sun = new T.DirectionalLight(), sh = new Shadows(sun, { cascades: 3, locals: 0, map: 64, pcf: 4, block: 0 }), s = sh.shadow, turn = deg => s.toSun.set(Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180), 0), shoot = () => { const n = s.getViewportCount(); for (let i = 0; i < n; i++) s.updateMatrices(sun, i); return [...s.due]; };
+  assert.deepEqual(shoot(), [0, 1, 2]); let most = 0; const seen = new Set(); for (let i = 1; i < 40; i++) { turn(i * 0.3); const due = shoot(); most = Math.max(most, due.length); due.forEach(d => seen.add(d)); } assert.equal(most, 2); assert.equal(seen.size, 3); turn(40); assert.deepEqual(shoot(), [0, 1, 2]); sh.dispose();
 });

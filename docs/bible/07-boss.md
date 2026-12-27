@@ -22,7 +22,7 @@ Bourreau de Blackgate enfermé avec ses condamnés, trois mètres de haut, cagou
 | III. La rage | 25 % | Cagoule arrachée, vitesse ×1,5, *Triple couperet* | Trois respirations, une par coup | Après le troisième coup, 4 s, visage exposé (×2,5) |
 
 **Ce qu'il teste** : le déplacement (I), le choix de cible (II), le sang-froid (III).
-**Mort** : il s'effondre en travers du rail, la hache reste plantée. **Récompenses** : tenue *Warden Black*, livrée assortie, trophée, entrée de codex.
+**Mort** : il s'effondre en travers du rail, la hache reste plantée. **Récompenses** : tenue C233 *Black Ops*, livrée *Warden Black* ([D62](17-decisions.md)), trophée, entrée de codex.
 **Durée simulée** : 66 à 118 s en Crise 0, 78 à 125 s en Crise I, selon le profil et l'arme.
 
 ## Les 29 autres

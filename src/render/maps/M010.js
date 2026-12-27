@@ -23,7 +23,14 @@ const SURFACE = /* glsl */`
 export default class Refinery extends Place {
   constructor(ctx) {
     super('M010', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
-this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
+this.sky = {
+      // L'astre perce les fumées entre les cuves.
+      shafts: [
+      { from: [-36, 30, -78], to: [-9, 0, -20], r0: 1.2, r: 2.4, power: 0.1, color: 0xffa050, soft: 0.2 },
+      { from: [-20, 33, -80], to: [-1, 0, -28], r0: 1, r: 2.2, power: 0.12, color: 0xffb060, soft: 0.2 },
+      { from: [-2, 31, -80], to: [7, 0, -21], r0: 1.1, r: 2.3, power: 0.1, color: 0xffa050, soft: 0.2 },
+      { from: [16, 30, -78], to: [15, 0, -27], r0: 1, r: 2.2, power: 0.09, color: 0xff9040, soft: 0.2 }],
+       hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
   ambient: 0.6, env: 0.75, fog: 0.4, fogTop: 20, city: 0, stars: 0, moon: false, genesis: 0.12, rays: 0.55, clouds: { cover: 0.16, low: 0.3 }, look: {
   shadow: [1.02, 0.96, 0.98], light: [1.06, 0.99, 0.9], sat: 1.12, exposure: 1.02 } };
     this.view = { shop: { pos: [-6.5, 3.7, 7.5], look: [1.5, 3.4, -18] } };

@@ -40,7 +40,16 @@ function hole(R, w, h, rough, n = 26) {
 export default class extends World {
   constructor({ scene, renderer, quality }) {
     super(scene, renderer, quality); const { M, R, states } = this;
-    this.sky = { cityColor: [0.42, 0.13, 0.22] };
+    // À l'aube et au crépuscule, la lumière entre dans la rue par la trouée du ciel, à gauche ou à droite de la tour selon l'astre.
+    this.sky = { cityColor: [0.42, 0.13, 0.22], shafts: [
+      { from: [-24, 44, -116], to: [-10, 0, -36], r0: 0.5, r: 2.2, power: 0.05, when: 'low', side: -1, soft: 0.1 },
+      { from: [-24, 44, -116], to: [-1, 0, -28], r0: 0.35, r: 1.5, power: 0.062, when: 'low', side: -1, soft: 0.1 },
+      { from: [-24, 44, -116], to: [7, 0, -24], r0: 0.6, r: 2.6, power: 0.05, when: 'low', side: -1, soft: 0.1 },
+      { from: [-24, 44, -116], to: [15, 0, -32], r0: 0.3, r: 1.3, power: 0.055, when: 'low', side: -1, soft: 0.1 },
+      { from: [24, 44, -116], to: [10, 0, -36], r0: 0.5, r: 2.2, power: 0.05, when: 'low', side: 1, soft: 0.1 },
+      { from: [24, 44, -116], to: [1, 0, -28], r0: 0.35, r: 1.5, power: 0.062, when: 'low', side: 1, soft: 0.1 },
+      { from: [24, 44, -116], to: [-7, 0, -24], r0: 0.6, r: 2.6, power: 0.05, when: 'low', side: 1, soft: 0.1 },
+      { from: [24, 44, -116], to: [-15, 0, -32], r0: 0.3, r: 1.3, power: 0.055, when: 'low', side: 1, soft: 0.1 }] };
     // Feux de voitures et fumées derrière les toits.
     this.fires.push([-8.4, 0.75, -21.5, 1.5], [-9.2, 0.7, -21.9, 1], [-3.2, 0.7, -29.6, 1.4], [7, 0.8, -60, 2.2], [-31, 30, -52, 9, 1], [28, 34, -78, 12, 1], [-8.6, 1.4, -21.7, 2.6, 1], [-3.4, 1.4, -29.5, 2.4, 1]);
     this.busFire = this.fires.length; this.fires.push([BUS.x - 1.6, 0.6, BUS.z + 1.6, 2.1, 0, 1], [BUS.x, 0.8, BUS.z, 2.5, 0, 1], [BUS.x + 1.2, 0.7, BUS.z - 2.4, 1.8, 0, 1], [BUS.x, 2.4, BUS.z, 5, 1, 1]);

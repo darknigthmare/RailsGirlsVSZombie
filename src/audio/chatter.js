@@ -2,7 +2,7 @@
 // situation : [chance, repos propre en secondes, retard, durée de validité]
 const RULE = { day: [1, 5, 1.2, 6], boss: [1, 20, 1.6, 6], signature: [1, 4, 0.25, 2.5], skill: [0.5, 22, 0.25, 1.5], overheat: [0.6, 24, 0.5, 2], alert: [1, 16, 0.9, 3], hurt: [0.55, 14, 0.4, 1.5], reload: [0.22, 34, 0.3, 1.2], combo: [1, 25, 0.3, 2.5], kill: [0.05, 26, 0.2, 1], combat: [1, 38, 0, 3], victory: [1, 5, 1.2, 4], defeat: [1, 5, 0.6, 3] };
 const RANK = ['combat', 'kill', 'reload', 'skill', 'overheat', 'combo', 'hurt', 'day', 'boss', 'signature', 'alert', 'defeat', 'victory'];
-const FROM = { day: 'day', boss: 'boss', signature: 'signature', skill: 'skill', overheat: 'overheat', critical: 'alert', genDown: 'alert', pilotHit: 'hurt', reload: 'reload', death: 'kill', victory: 'victory', defeat: 'defeat' };
+const FROM = { day: 'day', boss: 'boss', signature: 'signature', skill: 'skill', overheat: 'overheat', critical: 'alert', genDown: 'alert', pilotHit: 'hurt', reload: 'reload', death: 'kill', defeat: 'defeat' };
 // Son bref sans parole, tout de suite : effort et choc.
 const CRY = { dash: ['effort', 2.5], defend: ['effort', 1.5], pilotHit: ['hurt', 1.6] };
 // Silence après une réplique : sept secondes, ou une et demie si la suite est urgente (alerte, boss, signature, début et fin).

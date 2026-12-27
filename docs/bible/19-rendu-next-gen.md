@@ -33,9 +33,9 @@
 - **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
 - **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
 
-### Les douze techniques demandées
+### Les techniques demandées
 
-État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre chaque effet en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
+État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre les effets en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
 
 | Technique | Ce qui existe | Qualités | Preuve |
 |---|---|---|---|
@@ -51,9 +51,15 @@
 | Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+| Rayons (god rays) | Faisceaux propres au lieu : aube et crépuscule entre les immeubles (M001), rosace (M017), grille (M009), verrière (M003), fumées (M010), forêt et tunnel (M007). Coupés par la horde et le décor. Plus une passe d'écran autour de l'astre et la brume éclairée | Faisceaux dès la Moyenne ; Basse : passe d'écran et cônes de lampes | L, M, N |
+| Diffusion dans l'air | Au-delà de trente mètres, l'air prend la couleur du ciel de l'heure et de la météo, bleu d'abord | Toutes, dehors | O |
+| Albédo | Garde automatique : ni noir ni blanc impossibles, métaux à part. Plages de sept et vingt mètres, plus chaudes ou plus froides | Toutes | P |
+| Cascades d'ombres | Trois ou quatre découpes alignées sur leurs points ; l'astre avance par pas d'un quart de degré pour que les bords ne fourmillent pas | Une découpe en Basse | D |
+| Courbe filmique | AgX et ACES : noirs un peu ouverts ; ACES garde la teinte du rose et de l'ambre. Réglages, Image, « Rendu des couleurs » | Toutes | J |
+| Instances GPU | Décor, équipages, herbes, débris et douilles réunis (chapitre 15). Restent seuls : l'héroïne, les infectés animés et les tronçons du train | Toutes | Mesure |
 | Projections de particules | Eau, neige, sable, cendre, brique, terre, bois, verre, métal, sang : une gerbe par matière, un seul appel de dessin (D263) | Toutes, contact doux dès la Moyenne | [Planche](images/projections.jpg) |
 
-Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
+Lisibilité constatée sur la planche : nette pour D à G et I à O ; modérée pour A, B et C ; faible pour H, sous la pluie, et pour P, visible surtout de jour et à l'échelle d'une place. L est volontairement douce, pour ne pas voiler la horde ; M porte la couleur des verres jusqu'au sol. Les rayons du lieu demandent la brume en volume : ils n'existent pas en Basse.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
@@ -62,7 +68,7 @@ Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `to
 Le ciel est un personnage : il annonce la suite.
 
 - **Heure** : une partie va du crépuscule du jour 1 à l'aube du jour 10. Chaque journée avance d'un cran ; à l'intérieur d'une journée, le soleil ou la lune bouge réellement.
-- **Nuages** : trois couches (voile haut, nuages moyens, plafond bas), sculptées par carte, poussées par le même vent que la fumée et les cheveux.
+- **Nuages** : deux couches : un voile haut de cirrus et un champ en volume, dont le type glisse du stratus au cumulonimbus. Le plafond bas est un réglage de ce champ, pas une troisième couche. Sculptées par carte, poussées par le même vent que la fumée et les cheveux.
 - **Ombres de nuages** sur la ville, rayons entre les immeubles, éclairs qui illuminent la masse *de l'intérieur*.
 - **Judgment** perce le plafond : le rayon ouvre un trou circulaire, l'onde de choc repousse les nuages, et le ciel reste troué pendant le combat de boss.
 - **Signature Genesis** : une lueur violette sous les nuages, plus large à chaque acte. Seule couleur interdite ailleurs.
@@ -155,19 +161,23 @@ Tout ce qui gicle passe par une seule nappe de grains, suivie par la carte graph
 
 | Source | Ce qui part |
 |---|---|
-| Balle | La matière touchée : gouttes et nappe d'eau, flocons, grains, éclats de brique, de bois, de verre, étincelles. Ce qui couvre le sol part avec : pluie, neige, cendre, sable |
+| Balle, projectile | La matière touchée, chacune avec sa silhouette : cône de poussière et colonne qui retombe (béton, terre, brique, avec leurs éclats), copeaux longs (bois), éclats à facettes (verre, glace), étincelles étirées qui rebondissent (métal), flocons légers (cendre), gouttes et nappe (eau), panache et flocons (neige), grains (sable). Ce qui couvre le sol part avec |
+| Mur, objet, façade | Même réponse, dans la normale du mur ou vers la tireuse pour un objet, avec un son par matière. Un mur plein dit lui-même sa matière (`mat`, `src/sim/maps/murs.js`) ; une balle qui n'a rien touché cherche la façade dessinée (`src/render/fx/facades.js`) |
+| Trace de balle | Ce qui reste sur le mur ou l'objet, posé selon la normale : trou entouré d'un éclat clair (béton), rouge à vif (brique), étoile de fissures (verre), bosse à rebord et rayure (métal), fente à lèvres claires (bois) |
+| Judgment | Cendre qui descend autour du point brûlé pendant le rayon, puis quatre secondes de plus |
 | Pas | Gouttes dans une flaque, neige, sable, cendre ou fine poussière ; cinq pas au plus par dixième de seconde |
 | Chair | Fines gouttelettes dans l'axe du tir, nappe déchirée, puis traînée au sol couchée dans le même sens. Violence réduite : poussière claire seulement, aucune trace. Aucun effet sur les tenues |
 | Mutation | Gerbe sombre en couronne, soumise au même réglage |
 | Vent et eau | Crêtes arrachées et flocons d'écume (M014), poudrerie (M018 et toute carte enneigée ventée), vapeur (M010, M011), braises poussées par le vent (M010 et zones de feu), pluie qui gicle sur les auvents et les toits |
 
-- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase.
+- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase ; un éclat ou une étincelle rebondit une fois. Contour, taille, rotation et teinte changent d'un grain à l'autre.
 - **Plafond** : 420, 1 400 et 2 600 grains vivants en Basse, Moyenne et Haute. Plein, le décor renonce ; un impact passe toujours.
-- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %.
+- **Traces de balles** (`src/render/fx/holes.js`, D275) : 64, 160 ou 320 gardées en Basse, Moyenne ou Haute, en un seul appel ; les plus anciennes s'effacent en fondu. Dès la Moyenne, chaque trace est projetée sur la surface réellement dessinée : elle suit le relief, ne flotte pas, et part avec un objet détruit. Rien sur les corps, les héroïnes ni leurs tenues. [Planche](images/traces.jpg) : au cadrage du jeu, puis de près.
+- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %. Un tir soutenu au même endroit perd en densité au lieu d'empiler sa poussière.
 - **Mouvement réduit** : moitié moins de grains, étirement presque nul, plus d'embruns arrachés aux crêtes. « Effets météo réduits » coupe les deux tiers des projections continues.
-- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 258 appels et 1,07 M de triangles en moyenne, 301 appels au pic. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
-- **Lisibilité constatée** sur la [planche](images/projections.jpg) : nette pour l'eau, la neige, le sable, le sang et les quatre cartes ; discrète pour le béton, la terre, le bois et le métal sur sol sombre et mouillé.
-- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Une balle ne touche que le sol, les infectés et les objets : une façade ne projette pas encore de brique.
+- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 243 appels et 1,03 M de triangles en moyenne, 283 appels et 1,15 M au pic, plus un appel quand des traces de balles existent. Les cascades d'ombre lointaines suivent l'astre chacune à son tour : refaites ensemble, elles montaient le pic à 1,32 M ; douilles et gravats ne portent ombre qu'en Haute et n'entrent plus dans les reflets. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
+- **Lisibilité constatée** sur la [planche](images/projections.jpg), au cadrage du jeu, trois balles par essai : béton, brique, bois, verre, métal, sable et neige se reconnaissent à leur silhouette ; la terre et la cendre restent plus douces, sur un sol de leur couleur ; les pas dans la neige restent discrets.
+- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Les façades sont des formes simples (boîtes, piliers, enceintes, tunnel), comparées au décor par `node tools/qa/facades.mjs` : arbres (M016), mobilier et décor mobile laissent passer la balle sans réponse ; en Basse, les objets ne gardent pas de trace, faute de surface lisible où la poser ; le Grand Siège garde la seule réponse de son sol et de ses murs de règle.
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 

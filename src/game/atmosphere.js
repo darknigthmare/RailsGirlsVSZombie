@@ -49,6 +49,8 @@ export function setSky(app, day, weather, now) {
 // Changement de région en roulant (M007) : le ciel suivant est déjà là, il arrive en deux secondes et le sol suit vite. strike (0 à 1) : la neige qui frappe à la sortie du tunnel, puis se calme en six secondes.
 export function crossSky(app, day, weather, strike = 0) { setSky(app, day, weather); const S = app.climate; S.quick = 2; S.pace = WEATHER_LOOK[weather].snow ? 7 : 20; S.burst = strike * (app.options?.clear ? 0.4 : 1); }
 const BLAST = { snow: 1.5, blow: 1.3, storm: 1.6, fog: 0.03, bank: 0.35, frost: 0.8, curtain: 0.8 };
+// Siège gagné (page 02, « La dernière image ») : ce qui tombait s'arrête, le vent retombe, et la cendre neige partout, même sous un toit. Mouvement réduit : quelques flocons, aucune braise.
+export function ashen(W, k, calm = false) { if (k <= 0) return W; const dry = 1 - Math.min(1, k * 2.5); for (const n of ['rain', 'snow', 'sand', 'hail', 'bolts', 'blow', 'curtain']) W[n] *= dry; W.storm *= 1 - 0.8 * k; W.ash = calm ? 0.25 * k : Math.max(W.ash * (1 - k), 0.85 * k); W.ember = calm ? 0 : Math.max(W.ember * (1 - k), 0.22 * k); return W; }
 function blast(W, b) { for (const k in BLAST) W[k] = Math.max(W[k], W[k] + (BLAST[k] - W[k]) * b); return W; }
 
 // Usure du décor, de 0 (jour 1) à 1 : les jours passent, les générateurs tombent. Les cartes s'en servent pour leurs trois états.
@@ -62,7 +64,7 @@ function turn(S, light, dt, now) {
 
 // Applique la météo du moment, l'heure et le ciel de la carte à toutes les lumières.
 function compose(app, dt, now) {
-  const S = app.climate, M = { ...DEFAULTS, ...app.world?.sky }, g = app.game, sky = app.sky, u = sky.uniforms, map = app.mapId ?? 'M001', W = S.now = blast(blend(S.from, WEATHER_LOOK[S.weather], S.k), S.burst ?? 0), indoor = !!M.indoor, soft = app.options.clear ? 0.5 : 1; sky.camera = app.camera ?? sky.camera; sky.driven = true;
+  const S = app.climate, M = { ...DEFAULTS, ...app.world?.sky }, g = app.game, sky = app.sky, u = sky.uniforms, map = app.mapId ?? 'M001', W = S.now = ashen(blast(blend(S.from, WEATHER_LOOK[S.weather], S.k), S.burst ?? 0), S.last ?? 0, (app.options.motion ?? 1) < 0.5), indoor = !!M.indoor, soft = app.options.clear ? 0.5 : 1; sky.camera = app.camera ?? sky.camera; sky.driven = true;
   // L'heure. Le jour fractionnaire choisit la palette de signature de la carte.
   const goal = goalHour(g, map, app.options); if (goal.drift && Number.isFinite(S.hour)) goal.hour = Math.max(goal.hour, S.hour); S.hour = now ? goal.hour : stepHour(S.hour, goal, dt); const run = g?.phase === 'combat' && g.left !== undefined ? 0.9 * clamp(g.dayTime / Math.max(1, g.dayTime + g.left)) : g?.phase === 'shop' ? 0.92 : 0, dg = S.day + run; S.dayF = now ? dg : S.dayF + (dg - S.dayF) * Math.min(1, dt * 0.25);
   const H = heavens(map, S.hour), e = H.sun.elevation, L0 = horizonLight(e, H.moon.lit), lumi = 0.25 + 1.6 * L0;
@@ -91,7 +93,9 @@ function compose(app, dt, now) {
   const alone = gi.cfg?.probes ? 0 : 1, day = smooth(-3, 20, e) * (M.room ? 0 : indoor ? 0.35 : 1) * (0.6 + 0.4 * W.sun), up = mix3(P.zenith, P.horizon, 0.45), most = Math.max(...up); if (app.ambient) { app.ambient.color.setRGB(...mix3([0.35, 0.43, 0.8], up.map(v => 0.25 + 0.6 * v / most), M.room ? 0 : day)); app.ambient.intensity = 0.55 * (1 + (0.3 + 2.3 * alone) * day) * M.ambient * (1 + G.uSnow.value * 0.7) * (1.1 - 0.15 * night) * (1.25 - 0.25 * W.sun); }
   const h = P.horizon, z = P.zenith; app.baseTint ??= new T.Color(); app.baseTint.setRGB(...h.map((v, i) => v * 0.3 + z[i] * 0.42 + W.tint[i] * W.mix * lumi * 0.22)); if (M.fogColor) app.baseTint.lerp(new T.Color(...M.fogColor), M.fogMix ?? 1);
   G.uFogTint.value.copy(app.baseTint); G.uFogSun.value.setRGB(...sunC.map(v => v * power * 0.3 * (M.fogSun ?? 1) * (0.55 + 0.45 * smooth(50, 8, S.dir.y * 57)))); G.uFogTop.value = M.fogTop; G.uFog.value = W.fog * M.fog * (app.options.clear ? 0.5 : 1) * (gi.cfg?.volume ? 0.6 : 1); /* l'air en volume de la lumière globale ajoute déjà le sien */ G.uBank.value = W.bank * soft; G.uCloud.value = indoor ? 0 : W.shade * (1 - W.low * 0.5);
-  G.uAirMix.value = (indoor || M.room ? 0 : 0.85) * (M.fogColor ? 1 - (M.fogMix ?? 1) : 1) * (1 - W.mix * 0.4);
+  G.uAirMix.value = (indoor || M.room ? 0 : 0.85) * (M.fogColor ? 1 - 0.6 * (M.fogMix ?? 1) : 1) * (1 - W.mix * 0.4);
+  // Air du lointain : plus chargé par temps voilé, allégé avec l'option « effets météo réduits ».
+  G.uAirFar.value = indoor || M.room ? 0 : 0.0021 * (0.75 + 0.25 * Math.min(W.haze, 3)) * (M.air ?? 1) * (app.options.clear ? 0.5 : 1);
   const hz = Math.max(0, G.uFog.value - 0.011) * 9 * (M.room ? 0 : 1), hc = G.uFogTint.value, hs = G.uFogSun.value; u.uHaze.value.set(hc.r * 1.08 + hs.r * 0.06, hc.g * 1.08 + hs.g * 0.06, hc.b * 1.08 + hs.b * 0.06, hz);
   // Ce qui tombe, et où.
   G.uRain.value = W.rain * (app.options.clear ? 0.35 : 1); G.uSnowFall.value = W.snow * soft; G.uAshFall.value = W.ash * soft; G.uSandFall.value = W.sand * soft; G.uEmber.value = W.ember * soft; if (now) for (const k of ['uWet', 'uSnow', 'uAsh', 'uSand']) G[k].value = memory(W)[k];
@@ -100,6 +104,7 @@ function compose(app, dt, now) {
   app.air = { cover: W.cover, dense: W.dense, wet: W.wet, rain: indoor ? W.rain * 0.45 : W.rain, fog: W.fog, storm: W.storm * M.wind, bolts: W.bolts, dull: W.sun, snow: W.snow, sand: W.sand, ash: W.ash, hail: W.hail, weather: S.weather, hour: H.hour, night, indoor }; app.rays = W.rays * (M.rays ?? 1) * (0.35 + 0.65 * smooth(38, 6, Math.asin(clamp(S.dir.y, -1, 1)) * 57.3));
   // Exposition : l'œil s'ouvre un peu la nuit, se ferme un peu à midi. Plage étroite, jamais d'éblouissement. Avec la lumière globale, l'image finale mesure déjà la scène et l'ouvre jusqu'à 1,3 : on lui laisse cette marge.
   const L = M.look; G.uExposure.value = (L.exposure ?? 1.12) * mix(1, 1.12, night) * (alone ? 1 : mix(0.86, 0.7, night)); const gr = app.post?.grade?.uniforms; if (gr?.uShadowTint) { gr.uShadowTint.value.set(...(L.shadow ?? [0.93, 0.98, 1.1])); gr.uLightTint.value.set(...(L.light ?? [1.05, 1, 0.95])); gr.uSat.value = (L.sat ?? 1.12) * (1 - W.blow * 0.12); gr.uExposure.value = G.uExposure.value; }
+  beamsOf(app, M, W, P, S, e);
   S.map = M; S.look = P; S.sunUp = e; app.scene.environmentIntensity = 1.15 * M.env * (1 + 0.6 * day * alone);
   if (now) { sky.render(true, true); app.scene.environment = sky.environment(); sky.sense(true); share(app, 1); G.uCloudMap.value = sky.clouds.shadow(S.dir, G.uCloudXf.value, G.uCloud.value, true); }
 }
@@ -107,6 +112,17 @@ const memory = W => ({ uWet: W.wet, uSnow: W.snow > 0 ? Math.min(1, W.snow * 1.3
 // Harmoniques et anneau d'air : la relecture arrive par à-coups, on la rejoint en douceur.
 function share(app, k) { const { sh, ring } = app.sky; if (!sh) return; for (let i = 0; i < 9; i++) G.uSH.value[i].lerp(V.set(...sh[i]), k); for (let i = 0; i < 5; i++) G.uAirRing.value[i].lerp(V.set(...ring[i]).multiplyScalar(0.62), k); }
 const V = new T.Vector3();
+// Faisceaux du lieu. sky.shafts = [{ from: [x, y, z], to: [x, y, z], r0, r, power, color, when }], huit au plus.
+//   when : 'low' (astre bas : aube et crépuscule), 'astre' (soleil ou lune, à toute heure) ; absent : lampe du décor, toujours. side ±1 : seulement si l'astre est de ce côté. color absente : celle de l'astre. soft : part du faisceau où il naît en douceur.
+export function beamsOf(app, M, W, P, S, e) {
+  const list = M.shafts ?? [], key = P.light, top = Math.max(...key.color, 1e-3), low = smooth(-7, 1, e) * smooth(38, 14, e), air = (0.35 + 0.8 * W.rays) * (app.options?.clear ? 0.6 : 1) * (1 - 0.6 * W.rain); let n = 0;
+  for (const s of list) {
+    let k = (s.power ?? 1) * air; if (s.when) k *= 0.35 + 0.65 * W.sun; if (s.when === 'low') k *= low; if (s.side) k *= smooth(-0.12, 0.12, S.dir.x * s.side); if (k < 0.004 || n >= 8) continue;
+    G.uRayA.value[n].set(...s.from, s.r0 ?? 0.6); G.uRayB.value[n].set(...s.to, s.r ?? 2); const c = s.color ? C.set(s.color) : C.setRGB(...key.color.map(v => v / top)); G.uRayC.value[n].set(c.r * k, c.g * k, c.b * k, s.soft ?? 0.04); n++;
+  }
+  G.uRays.value = n;
+}
+const C = new T.Color();
 
 // Lampadaires et enseignes blanches : éteints le jour, allumés au crépuscule. Une carte qui règle elle-même ses lampes garde la main.
 const near = o => { const e = o.matrixWorld.elements; return lit(e[12], e[13], e[14]); };
@@ -126,6 +142,7 @@ export function stepAtmosphere(app, dt, step) {
   // À la boutique, on voit déjà venir le ciel du lendemain, sans qu'il arrive.
   if (g?.phase === 'shop' && g.nextWeather && g.day < g.lastDay && WEATHER_LOOK[g.nextWeather] && S.weather !== g.nextWeather) { begin(S, g.nextWeather); S.cap = 0.34; }
   if (S.k < S.cap) S.k = Math.min(S.cap, S.k + step / (S.quick || WEATHER_LOOK[S.weather].seconds)); if (S.burst) S.burst = S.burst < 0.02 ? 0 : S.burst * Math.exp(-step / 2.2); 
+  S.last = g?.phase === 'victory' ? Math.min(1, (S.last ?? 0) + step / 1.8) : 0;
   // La composition (air, palettes, front) coûte environ une milliseconde de calcul : vingt fois par seconde suffisent, tout y est lent.
   const rainBefore = S.now?.rain ?? 0; if ((S.since = (S.since ?? 1) + step) >= 0.05) { compose(app, S.since, false); S.since = 0; }
   const M = S.map, W = S.now, indoor = !!M.indoor, soft = options.clear ? 0.5 : 1;
@@ -157,7 +174,7 @@ export function stepAtmosphere(app, dt, step) {
   // Précipitations.
   if (app.camera && app.scene) {
     const p = app.precip ??= new Precipitation(app.scene, Math.min(2, app.quality ?? 0)); if (app.fx?.rain?.parent) app.fx.rain.removeFromParent(); if (app.fx?.hidden && !app.fx.hidden.includes(p.rain)) app.fx.hidden.push(...p.meshes);
-    p.light.value.setRGB(G.uFogTint.value.r * 1.3 + G.uFogSun.value.r * 0.35 + 0.05, G.uFogTint.value.g * 1.3 + G.uFogSun.value.g * 0.35 + 0.055, G.uFogTint.value.b * 1.3 + G.uFogSun.value.b * 0.35 + 0.07).multiplyScalar(1 + fl * 1.5); p.dust.value = W.dust * (options.clear ? 0 : 1) + (M.dust ?? 0); p.blow.value = W.blow; p.ground.value = M.ground;
+    p.light.value.setRGB(G.uFogTint.value.r * 1.3 + G.uFogSun.value.r * 0.35 + 0.05, G.uFogTint.value.g * 1.3 + G.uFogSun.value.g * 0.35 + 0.055, G.uFogTint.value.b * 1.3 + G.uFogSun.value.b * 0.35 + 0.07).multiplyScalar(1 + fl * 1.5); p.dust.value = W.dust * (options.clear ? 0 : 1) + (M.dust ?? 0); p.blow.value = W.blow; p.bare.value = S.last ?? 0; p.ground.value = M.ground;
     // La rue fume quand le soleil revient sur le sol mouillé ; les nappes de brume rampent par temps de brouillard.
     p.hail.value = indoor ? 0 : W.hail * soft * smooth(0.35, 0.9, gust); p.mist.value = Math.max(W.bank, indoor ? 0 : 0.4 * smooth(0.3, 0.8, G.uWet.value) * (1 - W.rain) * clamp(S.light.force / 2.2) * W.sun) * soft; p.drip.value = indoor && !M.eaves ? 0 : Math.max(W.rain, smooth(0.35, 0.85, G.uWet.value) * 0.45); p.edges(S.eaves); p.update(step, app.camera.getWorldDirection(S.gaze ??= new T.Vector3()));
   }

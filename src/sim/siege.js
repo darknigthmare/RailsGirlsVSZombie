@@ -1,5 +1,5 @@
 // Moteur de partie. Aucun rendu, aucune horloge : tout passe par step(dt, input). Le contenu vit dans les modules voisins (voir docs/architecture.md).
-import { walled } from './maps/murs.js';
+import { landed, walled } from './maps/murs.js';
 import { data, bible, STEP, RAIL, SPAWN_Z, SLOTS, rng, clamp, dist, norm, hitCapsule, hitSphere, hitBox, inBox, Effects } from './core.js';
 import { weaponStats, weaponEffects, FIRE } from './weapons.js';
 import { applyElement, stepElements } from './elements.js';
@@ -267,14 +267,15 @@ export class Siege {
     this.grand?.trace(o, d, test, ignore); if (this.grand && !best) this.grand.graze(o, d, test, ignore); for (const p of this.props) if (!ignore?.includes(p)) test(hitSphere(o, d, p.x, p.y, p.z, p.r), p, 'prop');
     // Ce qui est dessiné comme un mur plein arrête les balles : obstacles hauts (tall = [rayon, hauteur], box = boîte qui suit l'obstacle) et murs de la carte (maps/murs.js).
     // Ce qui se tient dans l'épaisseur d'un mur reste touchable : personne n'est à l'abri parce qu'il traverse un décor.
-    if (!ignore?.includes(WALL)) { const t = this.wallAt(o, d, best?.foe); if (t !== null) test(t, WALL, 'prop'); }
+    if (!ignore?.includes(WALL)) { const w = this.wallHit(o, d, best?.foe); if (w) test(w.t, WALL, 'prop', w.wall); }
     return best;
   }
-  // Distance du premier mur sur le rayon, ou null. who : la cible visée, qu'un mur qui la contient ne protège pas.
-  wallAt(o, d, who = null) {
-    let best = null; const see = t => { if (t !== null && t > 0.05 && (best === null || t < best)) best = t; };
-    for (const w of this.map.obstacles ?? []) { if (!(w.r > 0)) continue; if (w.tall) { const y = w.y ?? 0; see(hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0])); } if (w.box) { const b = { ...w.box, x: w.x, z: w.z, y: w.y }; if (!(who && inBox(who, b))) see(hitBox(o, d, b)); } }
-    for (const w of this.map.walls ?? []) if (!(w.when && !w.when(this)) && !(who && inBox(who, w))) see(hitBox(o, d, w)); return best;
+  // Premier mur sur le rayon : { t, wall }, ou null. who : la cible visée, qu'un mur qui la contient ne protège pas.
+  wallAt(o, d, who = null) { return this.wallHit(o, d, who)?.t ?? null; }
+  wallHit(o, d, who = null) {
+    let best = null, wall = null; const see = (t, w) => { if (t !== null && t > 0.05 && (best === null || t < best)) { best = t; wall = w; } };
+    for (const w of this.map.obstacles ?? []) { if (!(w.r > 0)) continue; if (w.tall) { const y = w.y ?? 0; see(hitCapsule(o, d, w.x, y, y + w.tall[1], w.z, w.tall[0]), w); } if (w.box) { const b = { ...w.box, x: w.x, z: w.z, y: w.y }; if (!(who && inBox(who, b))) see(hitBox(o, d, b), w); } }
+    for (const w of this.map.walls ?? []) if (!(w.when && !w.when(this)) && !(who && inBox(who, w))) see(hitBox(o, d, w), w); return best === null ? null : { t: best, wall };
   }
   inWall(f) { return (this.map.walls ?? []).some(w => inBox(f, w)) || (this.map.obstacles ?? []).some(w => w.box && w.r > 0 && inBox(f, { ...w.box, x: w.x, z: w.z })); }
   // Un mur se dresse-t-il entre l'œil o et le point p ?
@@ -285,7 +286,7 @@ export class Siege {
     const struck = [], main = source === 'main', depth = (w.pierce ?? 0) + pierce + (main ? this.sum('pierce') : 0), full = main && this.sum('fullPierce') > 0; let power = 1, end = null, hit = false;
     for (let i = 0; i <= depth; i++) {
       const h = this.trace(o, d, struck); if (!h || h.t > (w.reach ?? 90)) break; struck.push(h.foe); const p = { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t }; end = p;
-      if (h.zone === 'prop') { this.hitProp(h.foe, damage * power); hit ||= !h.foe.wall; break; }
+      if (h.zone === 'prop') { this.hitProp(h.foe, damage * power); hit ||= !h.foe.wall; end = landed(p, h); break; }
       hit = true; this.damage(h.foe, h.zone, power, p, d, h.t, { damage, source, element, part: h.part, weapon: w }); power *= full ? 1 : 0.6;
     }
     if (hit && main && this.sum('ricochet') > this.combatRandom()) { const next = this.foes.filter(f => !struck.includes(f) && Math.hypot(f.x - end.x, f.z - end.z) < 4 + f.r)[0]; if (next) { const p = { x: next.x, y: (next.y ?? 0) + next.h * 0.65, z: next.z }; this.emit('arc', { kind: 'ricochet', a: end, b: p }); this.damage(next, 'torso', power, p, d, 10, { damage, source: 'ricochet', element, weapon: w }); } }
@@ -408,8 +409,8 @@ export class Siege {
       const l = Math.hypot(p.x - x0, p.y - y0, p.z - z0) || 1, h = this.trace({ x: x0, y: y0, z: z0 }, { x: (p.x - x0) / l, y: (p.y - y0) / l, z: (p.z - z0) / l }, p.struck);
       const near = h && h.t <= l + p.r ? h : (() => { const f = this.foes.find(o => !p.struck.includes(o) && !o.untouchable && !o.parts && Math.hypot(o.x - p.x, o.z - p.z) < o.r + p.r && p.y > (o.y ?? 0) && p.y < (o.y ?? 0) + o.h); return f && { foe: f, zone: 'torso' }; })();
       const end = () => { p.dead = true; if (p.radius) this.explode({ x: p.x, y: Math.max(0.1, p.y), z: p.z, r: p.radius, damage: p.damage, element: p.element, source: p.source, kind: p.kind }); p.onEnd?.(this, p); this.emit('impact', { projectile: p }); };
-      if (near) { p.struck.push(near.foe); if (near.zone === 'prop') this.hitProp(near.foe, p.damage / (p.weapon?.whole ?? 1)); else { if (p.onHit?.(this, p, near.foe, near)) continue; if (!p.radius) this.damage(near.foe, near.zone, 1, { x: p.x, y: p.y, z: p.z }, norm({ x: p.vx, y: p.vy, z: p.vz }), 12, { damage: p.damage, source: p.source, element: p.element, part: near.part }); } if (p.pierce > 0) p.pierce--; else { end(); continue; } }
-      if (p.y <= 0.05 + (this.grand && p.vy < 0 ? this.map.floor(p.x, p.z) : 0)) { if (p.bounce > 0) { p.bounce--; p.y = Math.max(0.06, p.y); p.vy = Math.abs(p.vy) * 0.6; } else { p.y = Math.max(0.05, p.y); end(); } } else if (p.t >= p.life) end();
+      if (near) { p.struck.push(near.foe); if (near.zone === 'prop') { p.on = landed({ x: p.x, y: p.y, z: p.z }, near); this.hitProp(near.foe, p.damage / (p.weapon?.whole ?? 1)); } else { if (p.onHit?.(this, p, near.foe, near)) continue; if (!p.radius) this.damage(near.foe, near.zone, 1, { x: p.x, y: p.y, z: p.z }, norm({ x: p.vx, y: p.vy, z: p.vz }), 12, { damage: p.damage, source: p.source, element: p.element, part: near.part }); } if (p.pierce > 0) { p.pierce--; p.on = null; } else { end(); continue; } }
+      if (p.y <= 0.05 + (this.grand && p.vy < 0 ? this.map.floor(p.x, p.z) : 0)) { if (p.bounce > 0) { p.bounce--; p.y = Math.max(0.06, p.y); p.vy = Math.abs(p.vy) * 0.6; } else { p.y = Math.max(0.05, p.y); p.on = { ground: true }; end(); } } else if (p.t >= p.life) end();
     }
     this.projectiles = this.projectiles.filter(p => !p.dead);
   }

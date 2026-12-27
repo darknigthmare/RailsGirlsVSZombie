@@ -6,9 +6,9 @@ import { Kit } from '../kit.js';
 // sway : amplitude au sommet, en mètres. uv.y vaut 0 à la racine et 1 à la pointe.
 function leafy(color, sway, tip) {
   const c = new T.Color(tip); return pbr({ color, roughness: 0.82, side: T.DoubleSide }, {
-    key: `flore${sway}_${tip}`, scale: 1.4, bump: 0, vary: 0.4, grime: 0.15, cover: 0.55, pars: 'varying vec2 vTip;', color: `diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)}),vTip.x),smoothstep(0.,.8,vTip.y));`,
-    // Un peu de lumière traverse la feuille quand l'astre est derrière.
-    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uFogSun*.55*vTip.y*pow(max(dot(normalize(vW-cameraPosition),uSunDir),0.),3.);',
+    key: `flore${sway}_${tip}`, scale: 1.4, bump: 0, vary: 0.4, grime: 0.15, cover: 0.55, leaf: 1, pars: 'varying vec2 vTip;', color: `diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)}),vTip.x),smoothstep(0.,.8,vTip.y));`,
+    // La lumière qui traverse vient de skinlight.js (leaf) ; ici, seulement la lueur de l'air derrière.
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uFogSun*.2*vTip.y*pow(max(dot(normalize(vW-cameraPosition),uSunDir),0.),3.);',
     patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTip;uniform vec3 uWind;uniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
       {vec3 o=vec3(0.);float sc=1.;
       #ifdef USE_INSTANCING
