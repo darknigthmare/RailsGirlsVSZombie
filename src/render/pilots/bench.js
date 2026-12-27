@@ -33,7 +33,7 @@ export function hair({ cut, hat }) {
   const attributes = pack([['position', f(H.pos), 3], ['normal', f(H.nor), 3], ['aTan', f(H.tan), 3], ['aHair', f(H.hair), 4], ['aTone', f(H.tone), 4]]), index = Uint32Array.from(H.idx), thick = [];
   // Vus de loin, les brins détachés ne couvrent plus un point : ni trait, ni ombre pour eux, et au poste de tir une grosse chevelure s'en passe.
   { let i = 0; for (const [a, b] of [...H.fins, [index.length, index.length]]) { for (; i < a; i++) thick.push(index[i]); i = b; } }
-  return { geo: { attributes, index, mid: index.length > 72000 ? coarse(attributes, thick, thick.length > 90000 ? 0.0075 : 0.004) : undefined, low: coarse(attributes, thick, 0.012) }, chains: H.chains, holo: H.holo, energy: H.energy, line };
+  return { geo: { attributes, index, mid: index.length > 72000 ? coarse(attributes, thick, thick.length > 90000 ? 0.0075 : 0.004) : undefined, low: coarse(attributes, thick, 0.012) }, chains: H.chains, holo: H.holo, energy: H.energy, line, root: H.root };
 }
 export function head({ hero, look }) { const h = headGeometry(formOf(hero, look).f), attributes = pack([['position', h.pos, 3], ['normal', h.nor, 3], ['aRef', h.ref, 4]]); return { geo: { attributes, index: h.idx, low: coarse(attributes, h.idx, 0.014), mid: coarse(attributes, h.idx, 0.006) } }; }
 // Tout ce qui manque pour une tenue, en un seul voyage. need : { outfit, hair, head }. warm : met seulement l'établi en route (corps de base, patrons), pour que le premier changement ne l'attende pas.
