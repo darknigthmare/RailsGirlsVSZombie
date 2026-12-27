@@ -78,7 +78,7 @@ export class Stream {
   // Prend en charge un décor qui vient d'être construit. Ne bloque pas : la carte s'affiche telle quelle, puis allégée dès que les Workers ont fini.
   enter(world, report) {
     this.leave(); const root = world?.root ?? world?.group; this.world = world; if (!root) return Promise.resolve(); this.occlusion.set(occludersOf(root)); const s = this.scenery = new Scenery(root, pool, { camera: this.app.camera }); this.props = new Rigs(this.app.scene, this.app.camera, () => [root], { probe: true });
-    return this.settled = s.build(report).then(() => { if (!s.gone) { this.props?.scan(); this.arrange(); this.updateLate(); } if (!s.gone) s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
+    return this.settled = s.build(report).then(() => { if (!s.gone) { this.props?.scan(); this.arrange(); this.updateLate(); } if (!s.gone) s.refined = s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
   }
   // Relit la composition de la scène : pièces nouvelles à réunir, objets à classer entre image, reflet et sonde. Rare : le décor bouge plus souvent qu'il ne change.
   arrange() {
@@ -105,8 +105,13 @@ export class Stream {
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
     // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.
     if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); const stop = performance.now() + 5000; while (on && performance.now() < stop) { this.work.run(24); await until0(); } }
-    report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
+    await this.fine(ghosts); report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
     this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
+  }
+  // Avant de lever le rideau : niveaux de détail du décor et des corps arrivés, puis posés d'un coup. Sans eux, la première image d’un Grand Siège était plus lourde (D276). Huit secondes au plus ; le reste se pose en jeu, un lot par image.
+  async fine(ghosts, most = 8000) {
+    const { scenery: s, work } = this, bodies = import('./lod.js').then(m => Promise.all(ghosts.filter(e => e.mesh?.isSkinnedMesh).map(e => m.levelsOf(e.st?.base ?? e.mesh.geometry).ready))); let on = true; Promise.allSettled([s?.refined, bodies]).then(() => { on = false; }); const stop = performance.now() + most; while (on && performance.now() < stop) { work.run(12); await until0(); }
+    if (s && !s.gone) for (let i = 0; i < 400 && (s.ready?.length || s.fine); i++) s.sync();
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
   sample(id, v, had) { if (v && id[0] === 'B') return null; try { const e = this.app.horde.make(id, v); if (v && (e.own?.make || had.some(q => q.key === e.key))) { this.app.horde.release(e); return null; } return e; } catch { return null; } }
