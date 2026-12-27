@@ -11,6 +11,7 @@ Une galerie s’ouvre = A tunnel opens
 Une explosion la referme = An explosion seals it
 Nœud endormi : ne pas tirer = Sleeping node: do not fire
 Le nœud frémit = The node stirs
+Secteur visé = Sector targeted
 Cessez le feu = Hold your fire
 Nœud atteint = Node reached
 Le nœud s’éveille = The node wakes

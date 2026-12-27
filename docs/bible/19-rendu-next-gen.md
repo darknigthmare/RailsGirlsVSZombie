@@ -57,9 +57,9 @@
 | Cascades d'ombres | Trois ou quatre découpes alignées sur leurs points ; l'astre avance par pas d'un quart de degré pour que les bords ne fourmillent pas | Une découpe en Basse | D |
 | Courbe filmique | AgX et ACES : noirs un peu ouverts ; ACES garde la teinte du rose et de l'ambre. Réglages, Image, « Rendu des couleurs » | Toutes | J |
 | Instances GPU | Décor, équipages, herbes, débris et douilles réunis (chapitre 15). Restent seuls : l'héroïne, les infectés animés et les tronçons du train | Toutes | Mesure |
-| Gouttes et embruns | Traités à part, avec les effets de combat ; la brume éclairée leur est ouverte en lecture | — | — |
+| Projections de particules | Eau, neige, sable, cendre, brique, terre, bois, verre, métal, sang : une gerbe par matière, un seul appel de dessin (D263) | Toutes, contact doux dès la Moyenne | [Planche](images/projections.jpg) |
 
-Lisibilité constatée sur la planche : nette pour A à O ; H reste légère sous la pluie. P est modérée : des plages plus chaudes ou plus froides au sol et sur les murs. M est volontairement douce, pour ne pas voiler la horde. Les rayons du lieu demandent la brume en volume : ils n'existent pas en Basse.
+Lisibilité constatée sur la planche : nette pour D à G et I à O ; modérée pour A, B et C ; faible pour H, sous la pluie, et pour P, visible surtout de jour et à l'échelle d'une place. M est volontairement douce, pour ne pas voiler la horde. Les rayons du lieu demandent la brume en volume : ils n'existent pas en Basse.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
@@ -68,7 +68,7 @@ Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `to
 Le ciel est un personnage : il annonce la suite.
 
 - **Heure** : une partie va du crépuscule du jour 1 à l'aube du jour 10. Chaque journée avance d'un cran ; à l'intérieur d'une journée, le soleil ou la lune bouge réellement.
-- **Nuages** : trois couches (voile haut, nuages moyens, plafond bas), sculptées par carte, poussées par le même vent que la fumée et les cheveux.
+- **Nuages** : deux couches : un voile haut de cirrus et un champ en volume, dont le type glisse du stratus au cumulonimbus. Le plafond bas est un réglage de ce champ, pas une troisième couche. Sculptées par carte, poussées par le même vent que la fumée et les cheveux.
 - **Ombres de nuages** sur la ville, rayons entre les immeubles, éclairs qui illuminent la masse *de l'intérieur*.
 - **Judgment** perce le plafond : le rayon ouvre un trou circulaire, l'onde de choc repousse les nuages, et le ciel reste troué pendant le combat de boss.
 - **Signature Genesis** : une lueur violette sous les nuages, plus large à chaque acte. Seule couleur interdite ailleurs.
@@ -154,6 +154,26 @@ Chaque effet a trois temps : **annonce, impact, trace**. Un effet sans trace est
 | Destruction | Façades, vitres, voitures, mobilier : trois états, transitions physiques |
 | Judgment | Une seconde de silence, trou dans les nuages, colonne de lumière, sol vitrifié, cendres |
 | Genesis | Racines violettes sous la peau et sous le bitume, qui pulsent au rythme de la musique. Sous le bitume : à chaque mutation, et en permanence à partir du jour 7 |
+
+### Projections
+
+Tout ce qui gicle passe par une seule nappe de grains, suivie par la carte graphique (`src/render/fx/spray.js`). L'eau des cartes utilise la même. Rien n'est une règle : ni dégât, ni score.
+
+| Source | Ce qui part |
+|---|---|
+| Balle | La matière touchée : gouttes et nappe d'eau, flocons, grains, éclats de brique, de bois, de verre, étincelles. Ce qui couvre le sol part avec : pluie, neige, cendre, sable |
+| Pas | Gouttes dans une flaque, neige, sable, cendre ou fine poussière ; cinq pas au plus par dixième de seconde |
+| Chair | Fines gouttelettes dans l'axe du tir, nappe déchirée, puis traînée au sol couchée dans le même sens. Violence réduite : poussière claire seulement, aucune trace. Aucun effet sur les tenues |
+| Mutation | Gerbe sombre en couronne, soumise au même réglage |
+| Vent et eau | Crêtes arrachées et flocons d'écume (M014), poudrerie (M018 et toute carte enneigée ventée), vapeur (M010, M011), braises poussées par le vent (M010 et zones de feu), pluie qui gicle sur les auvents et les toits |
+
+- **Dans l'image** : fondu au contact du décor, lumière du soleil, des tirs et des lampes, brume de la météo, étirement selon la vitesse, dérive au vent. Une goutte se pose au sol à l'instant calculé et s'y écrase.
+- **Plafond** : 420, 1 400 et 2 600 grains vivants en Basse, Moyenne et Haute. Plein, le décor renonce ; un impact passe toujours.
+- **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %.
+- **Mouvement réduit** : moitié moins de grains, étirement presque nul, plus d'embruns arrachés aux crêtes. « Effets météo réduits » coupe les deux tiers des projections continues.
+- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 258 appels et 1,07 M de triangles en moyenne, 301 appels au pic. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
+- **Lisibilité constatée** sur la [planche](images/projections.jpg) : nette pour l'eau, la neige, le sable, le sang et les quatre cartes ; discrète pour le béton, la terre, le bois et le métal sur sol sombre et mouillé.
+- **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Une balle ne touche que le sol, les infectés et les objets : une façade ne projette pas encore de brique.
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
 

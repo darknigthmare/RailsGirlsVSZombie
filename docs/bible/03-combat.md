@@ -54,8 +54,8 @@ dégâts = base × (1 + modules) × (1 + cartes) × zone × élément × (1 − 
 | Arme | Dégâts | Cadence | Chargeur | Recharge | Chaleur/tir | Tir continu avant surchauffe | Rôle |
 |---|---:|---:|---:|---:|---:|---|---|
 | W001 M60 Classic | 34 | 9,1/s | 100 | 1,8 s | 3 | 10,8 s | Régulière, pardonne tout |
-| W009 Minigun Classic | 22 | 15,4/s | 200 | 2,4 s | 3 | 3,6 s | Rafales, nettoie les Runners |
-| W017 Cryo Cannon | 95 | 2,9/s | 24 | 1,6 s | 8 | Vide son chargeur avant | Ralentit de 40 % pendant 1,5 s |
+| W009 Minigun Classic | 22 | 15,4/s | 200 | 2,4 s | 2,4 | 5,3 s | Rafales, nettoie les Runners |
+| W017 Cryo Cannon | 95 | 2,9/s | 24 | 1,6 s | 8 | Vide son chargeur avant | Ralentit de 40 % pendant 1,5 s, givre une zone de 1,5 m |
 
 Repères : un Walker (100 PV) tombe en 3 balles de M60 au torse, ou 2 dans la tête. Une Brute (600 PV) demande 2 s de M60 au torse.
 
@@ -66,7 +66,7 @@ Chaque tir réussi doit produire, dans cet ordre et en moins de 100 ms : marque 
 | Événement | Réponse |
 |---|---|
 | Touche | Croix blanche, 60 ms |
-| Tête | Croix rose, « clac » aigu, recul du buste |
+| Tête | Croix rose (losange ambre pour un point faible), « clac » aigu, recul du buste |
 | Mort | Croix pleine, micro-pause de 20 ms, crédit qui s'envole vers le compteur |
 | Brute abattue | Micro-pause de 60 ms, sol qui tremble, poussière |
 | Surchauffe | Sifflement, vapeur, canon rougi, réticule barré |

@@ -90,6 +90,6 @@ export class UI {
   title() { this.go('title', {}, { reset: true }); }
   // Soir de siège : bilan, carte, puis boutique. Avant le jour 1, la boutique seule.
   shop() { const g = this.app.game; this.go(g.phase === 'construction' ? 'shop' : 'report', {}, { reset: true }); }
-  result() { this.go('result', {}, { reset: true }); }
+  result(p = {}) { this.go('result', p, { reset: true }); }
   pause() { this.go('pause', {}, { reset: true }); }
 }

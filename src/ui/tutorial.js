@@ -21,7 +21,7 @@ export class Tutorial {
   finish() { this.learned[this.now.step.id] = 1; this.app.save(); this.now = null; this.show(''); }
   show(text) { const n = this.hud.el['h-hint']; n.textContent = text; n.classList.toggle('on', !!text); n.classList.toggle('wait', !!text); this.hud.lowT = 0; }
   frame(s, dt) {
-    if (!this.app.options.hints || !['combat', 'boss'].includes(s.phase)) { if (this.now) { this.now = null; this.show(''); } return; }
+    if (!this.app.options.hints || (s.mission?.kind === 'hush' && s.phase === 'combat') /* approche discrète : ne pas conseiller de tirer */ || !['combat', 'boss'].includes(s.phase)) { if (this.now) { this.now = null; this.show(''); } return; }
     if (this.now) { this.now.left -= dt; if (this.now.step.done(s, null, this.now.memo)) this.finish(); else if (this.now.left <= 0) { this.now = null; this.show(''); this.wait = 6; } return; }
     if ((this.wait = (this.wait ?? 0) - dt) > 0) return; const step = STEPS.find(o => !this.learned[o.id] && o.when(s)); if (!step) return;
     const c = this.app.controls; this.now = { step, left: 9, memo: { travelled: s.pilot.travelled } }; this.show(t('hint.' + step.id + ((c.device === 'touch' || document.body.classList.contains('touching')) && step.id !== 'heat' ? '.touch' : ''), { left: c.key('left'), right: c.key('right'), reload: c.key('reload'), defend: c.key('defend'), skill: c.key('skill'), signature: c.key('signature'), up: c.key('up'), down: c.key('down') }));

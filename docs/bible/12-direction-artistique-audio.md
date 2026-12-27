@@ -111,4 +111,4 @@ Quand le réseau s'éteint, tout se coupe pendant une seconde. Seul reste le né
 
 ## Provenance
 
-Tout asset est original ou sous licence compatible, avec source, auteur, licence et empreinte dans un manifeste. Une génération par IA se déclare comme telle. Rien n'est extrait d'un autre jeu. Un placeholder porte `placeholder` dans son identifiant, et une version publique n'en contient aucun.
+Tout asset est original ou sous licence compatible, avec source, auteur, licence et empreinte dans un [manifeste](../provenance.md), que les tests comparent au dépôt. Une génération par IA se déclare comme telle. Rien n'est extrait d'un autre jeu. Un placeholder porte `placeholder` dans son identifiant, et une version publique n'en contient aucun.

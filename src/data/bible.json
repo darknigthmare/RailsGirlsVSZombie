@@ -10721,7 +10721,7 @@
    "name": "Ravitaillement",
    "weight": "Mineur",
    "text": "Caisse à garder 20 s",
-   "answer": "+200 crédits"
+   "answer": "+200 crédits, 10 % de chance d'un coffre"
   },
   "EVH08": {
    "id": "EVH08",
