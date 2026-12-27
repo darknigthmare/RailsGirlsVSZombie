@@ -32,7 +32,7 @@ test('lueur propre : elle passe dans l’alpha, jamais pour une matière transpa
 });
 test('AgX garde mieux l’ambre, la menthe et le violet qui brûlent ; ACES reste une courbe saine', () => {
   for (const h of [0xffcc66, 0x54a88a, 0x8b5cf6]) { const a = lin(h).map(v => v * 5), x = toneCurve(a), y = acesCurve(a.map(v => v * 0.8)); assert.ok(sat(x) >= sat(y) - 0.02, h.toString(16)); assert.ok(turn(a, x) <= turn(a, y) + 0.09, h.toString(16)); }
-  let last = -1; for (let i = -12; i < 7; i++) { const v = acesCurve([2 ** i, 2 ** i, 2 ** i]); assert.ok(v[1] >= last && v[1] <= 1); last = v[1]; } assert.match(gradePass().fragmentShader, /uTone>\.5\?aces/);
+  let last = -1; for (let i = -12; i < 7; i++) { const v = acesCurve([2 ** i, 2 ** i, 2 ** i]); assert.ok(v[1] >= last && v[1] <= 1); last = v[1]; } assert.match(gradePass().fragmentShader, /uTone>\.5\?film/);
 });
 test('le choix de la courbe passe du menu à l’image et survit à l’enregistrement', () => {
   const o = defaults(); assert.equal(graphicsOf(o, 1).tone, 'agx'); o.graphics.tone = 'aces'; assert.equal(resolve(1, graphicsOf(o, 1)).tone, 'aces'); assert.equal(restore(JSON.parse(JSON.stringify(o)), defaults()).graphics.tone, 'aces'); assert.equal(restore({ graphics: { tone: 'x' } }, defaults()).graphics.tone, 'auto'); assert.ok(GRAPHICS.tone.includes('aces'));

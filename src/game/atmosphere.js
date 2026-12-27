@@ -91,7 +91,9 @@ function compose(app, dt, now) {
   const alone = gi.cfg?.probes ? 0 : 1, day = smooth(-3, 20, e) * (M.room ? 0 : indoor ? 0.35 : 1) * (0.6 + 0.4 * W.sun), up = mix3(P.zenith, P.horizon, 0.45), most = Math.max(...up); if (app.ambient) { app.ambient.color.setRGB(...mix3([0.35, 0.43, 0.8], up.map(v => 0.25 + 0.6 * v / most), M.room ? 0 : day)); app.ambient.intensity = 0.55 * (1 + (0.3 + 2.3 * alone) * day) * M.ambient * (1 + G.uSnow.value * 0.7) * (1.1 - 0.15 * night) * (1.25 - 0.25 * W.sun); }
   const h = P.horizon, z = P.zenith; app.baseTint ??= new T.Color(); app.baseTint.setRGB(...h.map((v, i) => v * 0.3 + z[i] * 0.42 + W.tint[i] * W.mix * lumi * 0.22)); if (M.fogColor) app.baseTint.lerp(new T.Color(...M.fogColor), M.fogMix ?? 1);
   G.uFogTint.value.copy(app.baseTint); G.uFogSun.value.setRGB(...sunC.map(v => v * power * 0.3 * (M.fogSun ?? 1) * (0.55 + 0.45 * smooth(50, 8, S.dir.y * 57)))); G.uFogTop.value = M.fogTop; G.uFog.value = W.fog * M.fog * (app.options.clear ? 0.5 : 1) * (gi.cfg?.volume ? 0.6 : 1); /* l'air en volume de la lumière globale ajoute déjà le sien */ G.uBank.value = W.bank * soft; G.uCloud.value = indoor ? 0 : W.shade * (1 - W.low * 0.5);
-  G.uAirMix.value = (indoor || M.room ? 0 : 0.85) * (M.fogColor ? 1 - (M.fogMix ?? 1) : 1) * (1 - W.mix * 0.4);
+  G.uAirMix.value = (indoor || M.room ? 0 : 0.85) * (M.fogColor ? 1 - 0.6 * (M.fogMix ?? 1) : 1) * (1 - W.mix * 0.4);
+  // Air du lointain : plus chargé par temps voilé, allégé avec l'option « effets météo réduits ».
+  G.uAirFar.value = indoor || M.room ? 0 : 0.0021 * (0.75 + 0.25 * Math.min(W.haze, 3)) * (M.air ?? 1) * (app.options.clear ? 0.5 : 1);
   const hz = Math.max(0, G.uFog.value - 0.011) * 9 * (M.room ? 0 : 1), hc = G.uFogTint.value, hs = G.uFogSun.value; u.uHaze.value.set(hc.r * 1.08 + hs.r * 0.06, hc.g * 1.08 + hs.g * 0.06, hc.b * 1.08 + hs.b * 0.06, hz);
   // Ce qui tombe, et où.
   G.uRain.value = W.rain * (app.options.clear ? 0.35 : 1); G.uSnowFall.value = W.snow * soft; G.uAshFall.value = W.ash * soft; G.uSandFall.value = W.sand * soft; G.uEmber.value = W.ember * soft; if (now) for (const k of ['uWet', 'uSnow', 'uAsh', 'uSand']) G[k].value = memory(W)[k];
@@ -100,6 +102,7 @@ function compose(app, dt, now) {
   app.air = { cover: W.cover, dense: W.dense, wet: W.wet, rain: indoor ? W.rain * 0.45 : W.rain, fog: W.fog, storm: W.storm * M.wind, bolts: W.bolts, dull: W.sun, snow: W.snow, sand: W.sand, ash: W.ash, hail: W.hail, weather: S.weather, hour: H.hour, night, indoor }; app.rays = W.rays * (M.rays ?? 1) * (0.35 + 0.65 * smooth(38, 6, Math.asin(clamp(S.dir.y, -1, 1)) * 57.3));
   // Exposition : l'œil s'ouvre un peu la nuit, se ferme un peu à midi. Plage étroite, jamais d'éblouissement. Avec la lumière globale, l'image finale mesure déjà la scène et l'ouvre jusqu'à 1,3 : on lui laisse cette marge.
   const L = M.look; G.uExposure.value = (L.exposure ?? 1.12) * mix(1, 1.12, night) * (alone ? 1 : mix(0.86, 0.7, night)); const gr = app.post?.grade?.uniforms; if (gr?.uShadowTint) { gr.uShadowTint.value.set(...(L.shadow ?? [0.93, 0.98, 1.1])); gr.uLightTint.value.set(...(L.light ?? [1.05, 1, 0.95])); gr.uSat.value = (L.sat ?? 1.12) * (1 - W.blow * 0.12); gr.uExposure.value = G.uExposure.value; }
+  beamsOf(app, M, W, P, S, e);
   S.map = M; S.look = P; S.sunUp = e; app.scene.environmentIntensity = 1.15 * M.env * (1 + 0.6 * day * alone);
   if (now) { sky.render(true, true); app.scene.environment = sky.environment(); sky.sense(true); share(app, 1); G.uCloudMap.value = sky.clouds.shadow(S.dir, G.uCloudXf.value, G.uCloud.value, true); }
 }
@@ -107,6 +110,17 @@ const memory = W => ({ uWet: W.wet, uSnow: W.snow > 0 ? Math.min(1, W.snow * 1.3
 // Harmoniques et anneau d'air : la relecture arrive par à-coups, on la rejoint en douceur.
 function share(app, k) { const { sh, ring } = app.sky; if (!sh) return; for (let i = 0; i < 9; i++) G.uSH.value[i].lerp(V.set(...sh[i]), k); for (let i = 0; i < 5; i++) G.uAirRing.value[i].lerp(V.set(...ring[i]).multiplyScalar(0.62), k); }
 const V = new T.Vector3();
+// Faisceaux du lieu. sky.shafts = [{ from: [x, y, z], to: [x, y, z], r0, r, power, color, when }], huit au plus.
+//   when : 'low' (astre bas : aube et crépuscule), 'astre' (soleil ou lune, à toute heure) ; absent : lampe du décor, toujours. side ±1 : seulement si l'astre est de ce côté. color absente : celle de l'astre.
+function beamsOf(app, M, W, P, S, e) {
+  const list = M.shafts ?? [], key = P.light, top = Math.max(...key.color, 1e-3), low = smooth(-7, 1, e) * smooth(38, 14, e), air = (0.35 + 0.8 * W.rays) * (app.options?.clear ? 0.6 : 1) * (1 - 0.6 * W.rain); let n = 0;
+  for (const s of list) {
+    let k = (s.power ?? 1) * air; if (s.when) k *= 0.35 + 0.65 * W.sun; if (s.when === 'low') k *= low; if (s.side) k *= smooth(-0.12, 0.12, S.dir.x * s.side); if (k < 0.004 || n >= 8) continue;
+    G.uRayA.value[n].set(...s.from, s.r0 ?? 0.6); G.uRayB.value[n].set(...s.to, s.r ?? 2); const c = s.color ? C.set(s.color) : C.setRGB(...key.color.map(v => v / top)); G.uRayC.value[n].set(c.r * k, c.g * k, c.b * k, 0); n++;
+  }
+  G.uRays.value = n;
+}
+const C = new T.Color();
 
 // Lampadaires et enseignes blanches : éteints le jour, allumés au crépuscule. Une carte qui règle elle-même ses lampes garde la main.
 const near = o => { const e = o.matrixWorld.elements; return lit(e[12], e[13], e[14]); };
