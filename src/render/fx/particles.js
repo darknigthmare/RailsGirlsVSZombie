@@ -2,21 +2,23 @@
 import * as T from 'three';
 import { G, FOG } from '../env.js';
 import { NOISE } from '../glsl.js';
+import { near, deep, AIR, SOFT } from './near.js';
 
 // Priorité d'affichage (page 12) : 0 signal, 1 impact, 2 tir, 3 ambiance, 4 décor. Quand le budget est plein, on supprime par la fin.
 export const KIND = { spark: 0, smoke: 1, blood: 2, fire: 3, ice: 4, goo: 5, flash: 6, bubble: 7, heart: 8, note: 9, petal: 10, star: 11, halo: 12, plus: 13, ball: 14, snow: 15, pixel: 16, feather: 17, cell: 18, glow: 19, sand: 20 };
 const SOLID = new Set(['smoke', 'blood', 'goo', 'ball', 'petal', 'feather', 'snow', 'sand']);
 export const LIGHTS = 4; // lumières brèves transmises aux fumées
 export const lit = { uLp: { value: Array.from({ length: LIGHTS }, () => new T.Vector4(0, -99, 0, 1)) }, uLc: { value: Array.from({ length: LIGHTS }, () => new T.Vector3()) } };
-const V = `attribute vec4 aPos,aVel,aCol,aData;varying vec2 q;varying vec4 c,d;varying vec3 w,vL,vD,vS;varying float vF;uniform vec4 uLp[${LIGHTS}];uniform vec3 uLc[${LIGHTS}];uniform vec3 uSunDir;
+const V = `attribute vec4 aPos,aVel,aCol,aData;varying vec2 q;varying vec4 c,d;varying vec3 w,vL,vD,vS;varying float vF;uniform vec4 uLp[${LIGHTS}];uniform vec3 uLc[${LIGHTS}];uniform vec3 uSunDir;${AIR}
 void main(){q=position.xy*2.;c=aCol;d=aData;float s=aPos.w;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
 if(aVel.w>.001){vec3 vv=normalize(aVel.xyz+1e-5),toC=normalize(cameraPosition-aPos.xyz);r=normalize(cross(vv,toC));u=vv*(1.+length(aVel.xyz)*aVel.w);}
 else{float a=aData.z;vec3 r0=r;r=cos(a)*r+sin(a)*u;u=cos(a)*u-sin(a)*r0;if(abs(d.x-10.)<.5||abs(d.x-17.)<.5)r*=cos(d.y*9.+d.z);}
 w=aPos.xyz+(r*position.x+u*position.y)*s;vL=vec3(0.);vD=vec3(0.,.001,0.);
 if(d.x<1.5||abs(d.x-14.)<.5||abs(d.x-20.)<.5)for(int i=0;i<${LIGHTS};i++){vec3 t=uLp[i].xyz-aPos.xyz;float l=length(t),k=1./(1.+l*l*.35)*smoothstep(uLp[i].w,uLp[i].w*.3,l);vL+=uLc[i]*k;vD+=t/max(l,.01)*dot(uLc[i],vec3(.33))*k;}
+if(d.x>.5&&d.x<1.5||d.x>19.5)vL+=airLight(aPos.xyz)*.35;
 vec3 a1=normalize(r),b1=normalize(u),n1=normalize(cross(a1,b1)),vd=normalize(vD);vD=vec3(dot(vd,a1),dot(vd,b1),dot(vd,n1));vS=vec3(dot(uSunDir,a1),dot(uSunDir,b1),dot(uSunDir,n1));
 float dc=distance(w,cameraPosition);vF=smoothstep(.25,1.1+s*.3,dc);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
-const F = `varying vec2 q;varying vec4 c,d;varying vec3 w,vL,vD,vS;varying float vF;${NOISE}${FOG}
+const F = `varying vec2 q;varying vec4 c,d;varying vec3 w,vL,vD,vS;varying float vF;${NOISE}${FOG}${SOFT}
 vec3 heat(float t){return t<.33?mix(vec3(.02,.004,.002),vec3(1.5,.2,.02),t*3.):t<.66?mix(vec3(1.5,.2,.02),vec3(3.,1.1,.18),t*3.-1.):mix(vec3(3.,1.1,.18),vec3(3.8,2.7,1.3),min(1.,t*3.-2.));}
 float heart(vec2 p){p.x=abs(p.x);p.y+=.55;p*=1.05;return p.x+p.y>1.?length(p-vec2(.25,.75))-.354:min(length(p-vec2(0.,1.)),length(p-.5*max(p.x+p.y,0.)))*sign(p.x-p.y);}
 void main(){float r=length(q),k=d.x,l=d.y,m=0.;vec3 col=c.rgb;float a=c.a,sd=d.z*9.;
@@ -42,16 +44,16 @@ else if(k<16.5){a*=step(max(abs(q.x),abs(q.y)),.8);col*=.6+.8*step(.5,h21(floor(
 else if(k<17.5){float e=abs(q.x+q.y*q.y*.2)-.28*sqrt(max(0.,1.-q.y*q.y));a*=smoothstep(.05,-.03,e);col*=.7+.4*step(.05,abs(q.x))+.2*sin(q.y*30.);m=1.;}
 else if(k<18.5){vec2 g=q*2.6;vec2 f=fract(g)-.5;float h=smoothstep(.36,.44,max(abs(f.x)*.87+abs(f.y)*.5,abs(f.y)));a*=smoothstep(1.,.55,r)*(.18+h+smoothstep(.16,.08,length(f)));}
 else{a*=exp(-r*r*4.);}
-if(k<1.5||abs(k-14.)<.5||k>19.5)a*=k<.5?1.:smoothstep(-.05,.45,w.y-d.w);a*=vF;
+if(k<1.5||abs(k-14.)<.5||k>19.5)a*=k<.5?1.:smoothstep(-.05,.45,w.y-d.w);if(k>.5&&k<1.5||abs(k-3.)<.5||abs(k-14.)<.5||k>19.5)a*=contact(.7);a*=vF;
 if(a<.004)discard;col=min(col,vec3(6.));
 if(m>.5){col=airFog(col,w,cameraPosition);gl_FragColor=vec4(col*a,a);}else{float cl=exp(-distance(w,cameraPosition)*uFog*.7);gl_FragColor=vec4(col*a*cl,0.);}}`;
 
-const material = () => new T.ShaderMaterial({ uniforms: { ...G, ...lit }, vertexShader: V, fragmentShader: F, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+const material = () => new T.ShaderMaterial({ uniforms: { ...G, ...lit, ...near }, vertexShader: V, fragmentShader: F, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
 class Layer {
   constructor(scene, max, order) {
     this.max = max; this.list = []; this.cursor = 0; const g = this.g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)); this.arr = [];
     for (const n of ['aPos', 'aVel', 'aCol', 'aData']) { const a = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); this.arr.push(a); }
-    this.mesh = new T.Mesh(g, material()); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; scene.add(this.mesh);
+    this.mesh = new T.Mesh(g, material()); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; this.mesh.onBeforeRender = (r, s, camera) => { deep(r, s, camera, this.mesh.material); }; scene.add(this.mesh);
   }
   // Place disponible selon la priorité : le décor s'arrête à 65 %, l'ambiance à 85 %, un signal passe toujours.
   add(p) {
