@@ -118,6 +118,12 @@ test('Les crises du Grand Siège montent sans marche arrière à partir de la Cr
 
 test('Les Crises III et IV ont leurs corrections par carte, sans effet sur les autres crises ni sur les parties enregistrées avant', () => {
   const make = (crisis, more) => { const s = new Siege({ seed: 3, map: 'M008', scale: 'grand', crisis, ...more }); s.startDay(); return s; }, same = (a, b, k) => { assert.equal(a.grand.tough, b.grand.tough, k); assert.equal(a.dailyCharge, b.dailyCharge, k); }, softer = (a, b, k) => { assert.ok(a.grand.tough < b.grand.tough, k); assert.ok(a.dailyCharge > b.dailyCharge, k); };
-  softer(make('IV'), make('IV', { rampart: 2 }), 'IV'); same(make('IV'), make('IV', { rampart: 3 }), 'IV'); softer(make('III'), make('III', { rampart: 3 }), 'III'); same(make('III', { rampart: 2 }), make('III', { rampart: 3 }), 'III');
+  softer(make('IV'), make('IV', { rampart: 2 }), 'IV'); softer(make('IV', { rampart: 3 }), make('IV'), 'IV, avant Z065'); softer(make('III'), make('III', { rampart: 3 }), 'III'); same(make('III', { rampart: 2 }), make('III', { rampart: 3 }), 'III');
   for (const k of ['0', 'I', 'II']) same(make(k), make(k, { rampart: 2 }), k); for (const [id, f] of Object.entries(SHEETS)) for (const c of [f.three, f.four]) { assert.ok((c?.peak ?? 1) > 0, id); assert.ok((c?.surge ?? 0) > -0.2, id); }
+});
+
+test('Z065 ne fait plus tomber de pierres sur un rempart depuis la plaine ; en haut, ou dans une partie enregistrée avant, si', () => {
+  const rocks = (over, more) => { const s = new Siege({ seed: 3, map: 'M008', scale: 'grand', crisis: 'II', ...more }); s.startDay(); s.grand.crowd = []; s.foes = []; const g = s.gens[0], f = s.spawn('Z065', g.x, over ? g.z : s.map.line(g.x) - s.map.foot - 5, { target: g }); f.speed = 0; f.hp = f.max = 1e6; if (over) { f.over = true; f.y = s.map.B; } let n = 0;
+    for (let i = 0; i < 60 * 12; i++) { s.step(1 / 60, {}); n += s.telegraphs.filter(t => t.kind === 'rocks' && !t.told).length; for (const t of s.telegraphs) t.told = true; } return n; };
+  assert.equal(rocks(false), 0); assert.ok(rocks(true) > 0); assert.ok(rocks(false, { rampart: 3 }) > 0);
 });
