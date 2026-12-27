@@ -47,7 +47,11 @@ export class Hud {
   html(id, key, make) { if (this.last[id] !== key) { this.last[id] = key; const v = make(); this.el[id].innerHTML = v.raw ?? v; } }
   cross(x, y) { this.x = x; this.y = y; this.el.cross.style.transform = `translate(${x}px,${y}px)`; }
   mark(kind) { const m = this.el['x-mark']; m.classList.remove('on', 'head', 'kill', 'plate', 'weak'); void m.getBoundingClientRect(); m.setAttribute('d', MARKS[kind] ?? MARKS.hit); m.classList.add('on', kind); }
-  say(text, sub = '', s = 1.8, danger = false) { text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${danger && icon('blast')}${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.toggle('threat', danger); n.classList.add('on'); this.sayLeft = s; this.sayAge = 0; this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000); }
+  // Un avis ordinaire n'efface pas un danger affiché depuis moins d'une seconde : il prend la place d'attente, sauf si un autre danger l'occupe.
+  say(text, sub = '', s = 1.8, danger = false) {
+    if (!danger && this.sayThreat && this.sayAge < 1 && this.sayLeft > 0) { if (!this.waiting?.danger) this.waiting = { title: text, text: sub, seconds: s, danger: false, left: 5 }; return; }
+    this.sayThreat = danger; text = say(text); sub = sub && say(sub); const n = this.el['h-say']; n.innerHTML = h`${danger && icon('blast')}${text}${sub && h`<small>${sub}</small>`}`.raw; n.classList.toggle('threat', danger); n.classList.add('on'); this.sayLeft = s; this.sayAge = 0; this.lowT = 0; clearTimeout(this.sayT); this.sayT = setTimeout(() => n.classList.remove('on'), s * 1000);
+  }
   // Annonces des cartes. Une seule place d'attente, jamais de file : un danger prend celle d'une information, une plus récente celle d'une plus ancienne.
   // Un danger coupe le message en cours après une seconde ; une information attend son tour, et s'efface si elle attend trop.
   announce(e) {
@@ -58,7 +62,7 @@ export class Hud {
   }
   waited(dt) {
     this.clock += dt; this.sayLeft -= dt; this.sayAge += dt; this.mapSounds.clear(); const n = this.waiting; if (!n) return; if (this.sayLeft > 0 && !(n.danger && this.sayAge >= 1)) { if ((n.left -= dt) <= 0) this.waiting = null; return; }
-    this.waiting = null; this.say(n.title, this.app.options.hud === 'full' || n.danger ? n.text : '', n.text ? 3 : 2.2, n.danger);
+    this.waiting = null; this.say(n.title, this.app.options.hud === 'full' || n.danger || n.seconds ? n.text : '', n.seconds ?? (n.text ? 3 : 2.2), n.danger);
   }
   // Le crédit gagné part de l'infecté et file au compteur, qui ne monte et ne réagit qu'à son arrivée. Mouvement réduit : la somme s'affiche sous le compteur, rien ne se déplace.
   fly(p, text) {

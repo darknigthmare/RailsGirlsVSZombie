@@ -83,3 +83,12 @@ test('Le soir, la façade de M001 se dit dans la boutique, pas deux fois', () =>
   assert.match(readFileSync(new URL('../src/ui/screens/evening.js', import.meta.url), 'utf8'), /class="tomorrow">.*decor\?\.notice/);
   for (const [f, src] of Object.entries(sources)) for (const m of src.matchAll(/decor\.notice = '([^']+)'/g)) assert.ok(word(m[1]), f);
 });
+test('Un avis ordinaire n’efface pas un danger affiché depuis moins d’une seconde', () => {
+  const node = { classList: { toggle() {}, add() {}, remove() {} }, innerHTML: '' }, h = Object.assign(Object.create(Hud.prototype), { app: { options: { hud: 'reduced' }, game: { phase: 'combat' } }, el: { 'h-say': node }, saidMap: new Map(), mapSounds: new Set(), waiting: null, clock: 0, sayLeft: 0, sayAge: 0, alert() {} }), on = s => assert.ok(node.innerHTML.includes(s), `${s} : ${node.innerHTML}`);
+  try {
+    h.announce(E('M009', 'flood', 'L’eau monte', { x: 0, z: -38 })); run(h, 0.1); on('L’eau monte');
+    h.say('Rail bloqué', 'Tirez sur l’épave', 1.6); on('L’eau monte'); run(h, 1.5); on('L’eau monte'); run(h, 1); on('Rail bloqué'); on('Tirez sur l’épave');
+    // Un danger qui attend garde sa place ; après une seconde, un avis ordinaire passe comme avant.
+    h.say('Zone', '', 2, true); h.announce(E('M019', 'heap', 'La voie s’ensable')); h.say('Objectif', '', 1.6); assert.equal(h.waiting.title, 'La voie s’ensable'); run(h, 1.1); on('La voie s’ensable'); run(h, 1.1); h.say('Objectif', '', 1.6); on('Objectif');
+  } finally { clearTimeout(h.sayT); }
+});
