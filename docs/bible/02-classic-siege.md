@@ -123,6 +123,17 @@ Deux temps chaque soir :
 
 Ces taux portent sur 150 parties simulées par arme, avec un tireur théorique et sans arme secondaire ni défense personnelle. Ils disent que la courbe a une forme saine, pas que le jeu est équilibré. Deux points à surveiller en test réel : la marche entre I et II est raide pour un joueur régulier, et la Cryo seule s'effondre en III faute de dégâts de zone.
 
+**Mesure dans le vrai jeu** ([D242 à D244](17-decisions.md)) : robot tireur, seul, Ashley, M001, 40 graines par case, `tools/balance/robot.mjs`.
+
+| Crise | Débutant (M60) | Régulier (M60) | Régulier (Minigun) | Régulier (Cryo) | Bon (M60) |
+|---|---:|---:|---:|---:|---:|
+| 0 | 10 % | 100 % | 98 % | 73 % | |
+| I | 0 % | 70 % | 38 % | 40 % | |
+| II | | 23 % | | | 100 % |
+| III | | | | | 100 % |
+
+Une case vaut à environ 15 points près. La main compte beaucoup : en Crise I, avec la M60, une erreur de visée de 1°, 1,2° (régulier) ou 1,4° donne 100, 70 ou 28 %. Le robot n'a ni arme secondaire ni défense achetée. Restent sous la cible en Crise I : Minigun et Cryo.
+
 La crise change le *nombre* d'infectés, jamais leurs points de vie en cachette.
 
 ## Assaut final
