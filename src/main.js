@@ -140,7 +140,7 @@ class App {
   async resume() {
     const text = read(RUN); if (!text) return false; this.sound.start({ quality: this.quality }); this.ui.close(); await progress(5, t('load.replay'));
     try {
-      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, v => progress(5 + v * 50), unpack, COMMANDS);
+      const { game, journal, extra } = await replay(text, c => { const g = this.create(c); this.watch(g); return g; }, STEP, (v, at) => progress(5 + v * 50, t('load.replay.at', at)), unpack, COMMANDS);
       this.journal = journal; await this.launch(extra.config, game); const fighting = !['construction', 'shop'].includes(game.phase);
       if (fighting) { this.setMode('fight'); for (const f of game.foes) this.horde.spawn(f); this.ui.close(); this.pause(true); } return true;
     } catch (e) { console.warn('reprise', e); this.savedRun = undefined; reveal(); this.home(); this.ui.toast(t('resume.kept'), 'bad'); return false; }

@@ -11,13 +11,13 @@ import { impulse } from '../src/audio/ambience.js';
 import { roomOf } from '../src/audio/rooms.js';
 import { SHEETS } from '../src/sim/grand/index.js';
 import { measure, distance, closest } from '../tools/qa/measure.mjs';
-import { fake } from './fixtures/audio-context.mjs';
+import { fake, steady } from './fixtures/audio-context.mjs';
 import { horde, run as fight } from './arsenal-outils.mjs';
 
 const ALT = Object.values(bible.weapons).filter(w => w.alt), shotOf = id => `w:${id}:${loops(id) ? 'loop' : 'shot'}`;
 const hear = key => { const m = measure(cook(key).channels); assert.equal(m.bad, 0, key); assert.equal(m.clip, 0, key + ' : saturé'); assert.ok(m.peak > 0.05 && m.peak <= 0.97, `${key} : crête ${m.peak}`); assert.ok(m.rms > 0.004, `${key} : niveau ${m.rms}`); assert.ok(Math.abs(m.dc) < 0.02, key + ' : décalage'); return { key, m }; };
 const least = (list, db) => { const [d, a, b] = closest(list, 1)[0]; assert.ok(d >= db, `${a} et ${b} : ${d.toFixed(2)} dB`); };
-const boot = () => { const c = fake(), s = new Sound(); s.start({ context: c, worker: false, quality: 1 }); return { c, s }; };
+const boot = () => { const c = fake(), s = steady(new Sound()); s.start({ context: c, worker: false, quality: 1 }); return { c, s }; };
 const made = (s, act) => { const old = new Set(s.mixer.voices); act(); return [...s.mixer.voices].filter(v => !old.has(v)); };
 
 test('tir, fin de tir, recharge : loin de l’arme d’origine, et chacune la sienne', () => {
@@ -82,5 +82,6 @@ test('Grand Siège : écho de la hauteur, horde plus lointaine, retour au siège
   const g = { ...base, grand: { sheet: SHEETS.M005, crowd: Array(200) } }; turn(g); assert.ok(level('horde') < low * 0.3, 'la foule de la plaine recule'); assert.ok(level('hordeDeep') > 0.35 && level('hordeDeep') < low * 0.75, 'elle gronde, plus bas qu’au sol'); assert.equal(level('hordeFar'), 0); assert.ok(s.loops.get('hordeDeep').v.nodes.some(n => n.frequency?.value < 2000)); assert.equal(s.hall, 'M005@' + SHEETS.M005.kind); assert.equal(s.placed, 'M005');
   // Au pied du mur et sur le chemin de ronde, elle revient au premier plan.
   turn({ ...g, foes: foes.map(f => ({ ...f, y: 17, z: -6 })) }); assert.ok(level('horde') > 0.6); turn(base); assert.equal(s.hall, 'M005'); assert.equal(level('hordeDeep'), 0);
-  turn(g, 4); const far = made(s, () => s.play('foe:Z001:approach', 0, { z: -120 }))[0], close = made(s, () => { c.advance(1); s.play('foe:Z001:approach', 0, { z: -20 }); })[0]; assert.ok(far.g.gain.value < close.g.gain.value * 0.5); s.dispose();
+  // Une seconde de silence d'abord : la horde crie au hasard, et le même cri à moins de 60 ms du précédent est refusé.
+  turn(g, 4); c.advance(1); const far = made(s, () => s.play('foe:Z001:approach', 0, { z: -120 }))[0], close = made(s, () => { c.advance(1); s.play('foe:Z001:approach', 0, { z: -20 }); })[0]; assert.ok(far.g.gain.value < close.g.gain.value * 0.5); s.dispose();
 });
