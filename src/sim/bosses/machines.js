@@ -128,8 +128,9 @@ const bow = (b, k) => { for (const id of ['head', 'mouth']) { const p = part(b, 
 const advance = (s, b, dt, k = 1) => { b.distance = Math.max(NEAR, b.distance - PACE * k * dt * (b.slow > 0 ? 0.85 : 1)); };
 // Un pas = un secteur : le tiers du rail et tous les générateurs qui s'y trouvent. L'annonce compte ceux qui tombent vraiment ; un secteur déjà vide ne s'annonce pas (D206).
 function stomp(s, b, sector) { b.sector = sector; const lane = LANES[sector + 1], mid = (lane[0] + lane[1]) / 2, q = place(s, b, mid, 9), cancel = () => b.state === 'stagger', t0 = s.map.tracks[0];
-  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, run() { const old = s.config.gaps === false, before = alive(s).length;
-    for (const g of alive(s)) if (Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36) s.hurtGen(g, old ? 46 : g.max * 5, b); if (old) return s.emit('sectorDown', { sector, x: q.x, z: q.z });
+  const hit = g => Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36, marks = s.config.gaps === false ? [] : alive(s).filter(hit).map(g => ({ x: g.x, z: g.z }));
+  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, marks, label: marks.length ? 'Secteur visé' : '', run() { const old = s.config.gaps === false, before = alive(s).length;
+    for (const g of alive(s)) if (hit(g)) s.hurtGen(g, old ? 46 : g.max * 5, b); if (old) return s.emit('sectorDown', { sector, x: q.x, z: q.z });
     const lost = before - alive(s).length; if (lost) { s.emit('sectorDown', { sector, lost, x: q.x, z: q.z }); notice(s, 'Secteur détruit', `${lost} générateur${lost > 1 ? 's' : ''} en moins`, { x: q.x, z: q.z }); } } }); }
 export const B026 = make({
   tough: 1.12,
