@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Siege, STEP } from '../src/sim/siege.js';
 import { MAPS } from '../src/sim/maps/index.js';
+import { BUS } from '../src/sim/maps/M001.js';
+import { LEAK } from '../src/sim/maps/murs.js';
 import { hitBox, inBox } from '../src/sim/core.js';
 import { Journal, replay } from '../src/ui/journal.js';
 import { Robot } from '../tools/balance/robot.mjs';
@@ -45,4 +47,13 @@ test('barbelés de M020 et purge de M012 : ils blessent qui s’abrite, jamais u
   const hurt = (id, at, set = () => {}, boss = false) => { const s = ready(id), f = s.spawn('Z001', at.x, at.z); set(s); f.boss = boss; f.speed = 0; const hp = f.hp; for (let t = 0; t < 1.2; t += STEP) { set(s); s.fx.run('step', { dt: STEP, input: {} }); } return hp - f.hp; };
   const o = MAPS.M020.obstacles[0], near = { x: o.x + 2.5, z: o.z }; assert.ok(hurt('M020', near) > 0); assert.equal(hurt('M020', near, undefined, true), 0); assert.equal(hurt('M020', { x: o.x + 6, z: o.z }), 0);
   const door = n => s => { for (const d of s.site.doors) d.closed = n; }; assert.ok(hurt('M012', { x: 0, z: -26 }, door(5)) > 0); assert.equal(hurt('M012', { x: 0, z: -26 }, door(0)), 0); assert.equal(hurt('M012', { x: 0, z: -20 }, door(5)), 0);
+});
+test('M001 : on tire par les fenêtres du bus ; sa caisse basse, ses montants et son toit arrêtent', () => {
+  const s = ready('M001'), { x, z, yaw, posts } = BUS; s.props = [];
+  const at = (u, v, y) => ({ x: x + u * Math.cos(yaw) + v * Math.sin(yaw), y, z: z - u * Math.sin(yaw) + v * Math.cos(yaw) }), hit = (u, y) => { const a = shot(at(u, 8, y), at(u, -8, y)); return !!s.trace(a.o, a.d)?.foe.wall; };
+  const window = (posts[1] + posts[2]) / 2; assert.equal(hit(window, 1.5), false); assert.equal(hit(window, 0.6), true); assert.equal(hit(window, 2.9), true); assert.equal(hit(posts[2], 1.5), true);
+});
+test('M010 : la citerne percée brûle derrière elle, annoncée, pas au premier jour', () => {
+  const play = day => { const s = new Siege({ seed: 5, map: 'M010' }); s.day = day; s.startDay(); s.queue = []; s.foes = []; s.events.length = 0; const f = s.spawn('Z001', LEAK.x, LEAK.z), hp = f.hp; for (let t = 0; t < 1.2; t += STEP) s.fx.run('step', { dt: STEP, input: {} }); return { lost: hp - f.hp, told: s.events.filter(e => e.type === 'map' && e.what === 'leak').length }; };
+  const first = play(1), later = play(4); assert.equal(first.lost, 0); assert.equal(first.told, 0); assert.ok(later.lost > 0); assert.equal(later.told, 1);
 });
