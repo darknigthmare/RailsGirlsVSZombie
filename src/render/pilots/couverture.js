@@ -256,29 +256,29 @@ cape gauche len=0.55|AAAAzMEAAAAA
 cape gauche len=0.7|AAAAzMkAEAAA
 capelet g=0.35 len=0.06|AJAAAPAAAAAA
 capelet g=0.4 len=0.07|AJAAAPAAAAAA
-capelet g=0.4 len=0.16|mZAAD_AAAAAA
+capelet g=0.4 len=0.16|CZAACfAAAAAA#19
 capelet g=0.5 len=0.05|AJAAAPAAAAAA
-capelet g=0.55|CZAAAPAAAAAA
+capelet g=0.55|AJAAAPAAAAAA#20
 capelet g=0.6 len=0.05|AJAAAPAAAAAA
 capelet g=0.7 len=0.06|AJAAAPAAAAAA
-capelet g=0.7 len=0.1|AJAAAPAAAAAA
-capelet g=0.8 len=0.12|AAAAAPAAAAAA
-capelet g=0.9 len=0.14|AAAAAPAAAAAA
-chemise|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise ample nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#19
-chemise courtes|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise courtes nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#19
-chemise fermee|______AAAAAA#19
-chemise fermee m=0.35|______AAAAAA#19
-chemise fermee m=0.5|______AAAAAA#19
-chemise lacet m=0.42|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise m=0.3|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise m=0.38 nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#19
-chemise m=0.44|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise m=0.46|______AAAAAA|______AAAAAA|_5____AAAAAA#19
-chemise nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#19
-collants|AA8AAA______#20
-collants couture|AA8AAA______#20
+capelet g=0.7 len=0.1|CZAAAPAAAAAA#21
+capelet g=0.8 len=0.12|CZAAAPAAAAAA#22
+capelet g=0.9 len=0.14|AJAAAPAAAAAA#23
+chemise|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise ample nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#24
+chemise courtes|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise courtes nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#24
+chemise fermee|______AAAAAA#24
+chemise fermee m=0.35|______AAAAAA#24
+chemise fermee m=0.5|______AAAAAA#24
+chemise lacet m=0.42|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise m=0.3|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise m=0.38 nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#24
+chemise m=0.44|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise m=0.46|______AAAAAA|______AAAAAA|_5____AAAAAA#24
+chemise nouee|__APD_AAAAAA|__APD_AAAAAA|_5APD_AAAAAA#24
+collants|AA8AAA______#25
+collants couture|AA8AAA______#25
 combi|____________#1
 combi ample genoux|____________#1
 combi ample low=0.2 ouvert|____________|_5__________#1
@@ -316,101 +316,101 @@ combi panneaux plis sans|____________#1
 combi panneaux sans|____________#1
 combi sans|____________#1
 combi surpique|____________#1
-corset back=1.4 boucles low=0.98 neck=montant|______AAAAAA#19
-corset back=1.4 busc neck=montant|______ACAAAA#19
-corset back=1.4 lacet neck=montant|______ACAAAA#19
-corset baleines busc neck=droit|-Q___wACAAAA|8A___wACAAAA#21,22,23
-corset baleines d=1.2 lacet neck=v volant|-Z___5ACAAAA#19,24,25
-corset baleines d=1.22 neck=v|_5___5ACAAAA#19
-corset baleines d=1.256 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,26,27
-corset baleines d=1.256 neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,26,27
+corset back=1.4 boucles low=0.98 neck=montant|______AAAAAA#24
+corset back=1.4 busc neck=montant|______ACAAAA#24
+corset back=1.4 lacet neck=montant|______ACAAAA#24
+corset baleines busc neck=droit|-Q___wACAAAA|8A___wACAAAA#26,27,28
+corset baleines d=1.2 lacet neck=v volant|-Z___5ACAAAA#24,29,30
+corset baleines d=1.22 neck=v|_5___5ACAAAA#24
+corset baleines d=1.256 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,31,32
+corset baleines d=1.256 neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,31,32
 corset baleines sous|AA__8AAAAAAA
-corset boucles d=1.2 neck=plongeant|-Z___5ACAAAA#24,28,29
-corset boucles d=1.25 neck=v|_5___5ACAAAA#19
-corset boucles d=1.254|-Q___wACAAAA|-Q___wACAAAA|8A___wACAAAA#19,30,31
-corset boucles d=1.255 neck=coeur|_w___wACAAAA|-Q___wACAAAA|8A___wACAAAA#19,32,33
-corset boucles d=1.26 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,19,30
-corset boucles d=1.27 lacet neck=droit|_w___wACAAAA|-Q___wACAAAA|8A___wACAAAA#34,21,35
-corset boucles low=0.97 neck=montant|_____5ACAAAA#19
-corset boucles neck=carre|-Z___5ACAAAA#36,37,38
-corset boucles neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,19,26
-corset boucles neck=droit|-Q___wACAAAA|8A___wACAAAA#21,22,23
+corset boucles d=1.2 neck=plongeant|-Z___5ACAAAA#29,33,34
+corset boucles d=1.25 neck=v|_5___5ACAAAA#24
+corset boucles d=1.254|-Q___wACAAAA|-Q___wACAAAA|8A___wACAAAA#24,35,36
+corset boucles d=1.255 neck=coeur|_w___wACAAAA|-Q___wACAAAA|8A___wACAAAA#24,37,38
+corset boucles d=1.26 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,24,35
+corset boucles d=1.27 lacet neck=droit|_w___wACAAAA|-Q___wACAAAA|8A___wACAAAA#39,26,40
+corset boucles low=0.97 neck=montant|_____5ACAAAA#24
+corset boucles neck=carre|-Z___5ACAAAA#41,42,43
+corset boucles neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,24,31
+corset boucles neck=droit|-Q___wACAAAA|8A___wACAAAA#26,27,28
 corset boucles sous|AA__8AAAAAAA
-corset busc d=1.2 neck=plongeant|-Z___5ACAAAA#24,28,29
-corset busc d=1.23 neck=v|_5___5ACAAAA#19
-corset busc d=1.258|_w___wACAAAA|-Q___wACAAAA#19,19,39
-corset busc d=1.26 neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,19,30
-corset busc d=1.262 neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,19,26
-corset busc d=1.285 neck=droit|_w___wACAAAA#19,19,34
-corset busc lacet neck=carre|-Z___5ACAAAA#36,37,38
-corset busc neck=carre|-Z___5ACAAAA#36,37,38
-corset busc neck=droit|-Q___wACAAAA|8A___wACAAAA#21,22,23
+corset busc d=1.2 neck=plongeant|-Z___5ACAAAA#29,33,34
+corset busc d=1.23 neck=v|_5___5ACAAAA#24
+corset busc d=1.258|_w___wACAAAA|-Q___wACAAAA#24,24,44
+corset busc d=1.26 neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,24,35
+corset busc d=1.262 neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,24,31
+corset busc d=1.285 neck=droit|_w___wACAAAA#24,24,39
+corset busc lacet neck=carre|-Z___5ACAAAA#41,42,43
+corset busc neck=carre|-Z___5ACAAAA#41,42,43
+corset busc neck=droit|-Q___wACAAAA|8A___wACAAAA#26,27,28
 corset busc sous|AA__8AAAAAAA
 corset busc sous volant|AA__8AAAAAAA
-corset d=1.18 lacet neck=plongeant volant|-Z___5ACAAAA#40,41,42
-corset d=1.21 lacet neck=plongeant|-Z___5ACAAAA#19,24,43
-corset d=1.23 lacet neck=v volant|_5___5ACAAAA#19
-corset d=1.24 neck=v|_5___5ACAAAA#19
-corset d=1.256 lacet volant|_w___wACAAAA|-Q___wACAAAA#19,26,27
-corset d=1.258 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#19,19,39
-corset d=1.262 lacet neck=coeur volant|_w___wACAAAA|-Q___wACAAAA#19,19,26
-corset d=1.264 lacet neck=coeur volant|_w___wACAAAA|_w___wACAAAA|-Q___wACAAAA#19
-corset d=1.33 lacet neck=bateau|_w___wACAAAA#19
-corset lacet neck=carre volant|-Z___5ACAAAA#36,37,38
-corset lacet neck=droit volant|-Q___wACAAAA|8A___wACAAAA#21,22,23
+corset d=1.18 lacet neck=plongeant volant|-Z___5ACAAAA#45,46,47
+corset d=1.21 lacet neck=plongeant|-Z___5ACAAAA#24,29,48
+corset d=1.23 lacet neck=v volant|_5___5ACAAAA#24
+corset d=1.24 neck=v|_5___5ACAAAA#24
+corset d=1.256 lacet volant|_w___wACAAAA|-Q___wACAAAA#24,31,32
+corset d=1.258 lacet neck=coeur|_w___wACAAAA|-Q___wACAAAA#24,24,44
+corset d=1.262 lacet neck=coeur volant|_w___wACAAAA|-Q___wACAAAA#24,24,31
+corset d=1.264 lacet neck=coeur volant|_w___wACAAAA|_w___wACAAAA|-Q___wACAAAA#24
+corset d=1.33 lacet neck=bateau|_w___wACAAAA#24
+corset lacet neck=carre volant|-Z___5ACAAAA#41,42,43
+corset lacet neck=droit volant|-Q___wACAAAA|8A___wACAAAA#26,27,28
 corset lacet sous|AA__8AAAAAAA
 cuissards|AAAAAAAAA_AA
-culotte anneaux c=0.5|AAAAAA_XAAAA#20
-culotte anneaux c=0.6|AAAAAA_XAAAA#20
-culotte anneaux c=0.7|AAAAAA_XAAAA#20
-culotte anneaux c=0.75|AAAAAA_XAAAA#20
-culotte anneaux c=0.8|AAAAAA_XAAAA#20
-culotte anneaux c=0.85|AAAAAA_XAAAA#20
-culotte anneaux c=0.9|AAAAAA_XAAAA#20
-culotte boutons c=0.35 haute|AA8AAA__AAAA|AA8AAA_fAAAA|AA8AAA_XAAAA#20
-culotte c=0.15 haute|AA8AAA__AAAA#20
-culotte c=0.3 haute|AA8AAA__AAAA|AA8AAA__AAAA|AA8AAA_XAAAA#20
-culotte c=0.35 haute|AA8AAA__AAAA|AA8AAA_fAAAA|AA8AAA_XAAAA#20
-culotte c=0.4 noeud|AAAAAA__AAAA|AAAAAA_XAAAA#20
-culotte c=0.45|AAAAAA_fAAAA|AAAAAA_XAAAA#20
-culotte c=0.45 noeuds|AAAAAA_fAAAA|AAAAAA_XAAAA#20
-culotte c=0.5|AAAAAA_XAAAA#20
-culotte c=0.5 haute|AA8AAA_XAAAA#20
-culotte c=0.55|AAAAAA_XAAAA#20
-culotte c=0.55 noeud|AAAAAA_XAAAA#20
-culotte c=0.6|AAAAAA_XAAAA#20
-culotte c=0.6 haute|AA8AAA_XAAAA#20
-culotte c=0.6 noeuds|AAAAAA_XAAAA#20
-culotte c=0.65 haute lacet|AA8AAA_XAAAA#20
-culotte c=0.65 volants|AAAAAA_XAAAA#20
-culotte c=0.7|AAAAAA_XAAAA#20
-culotte c=0.7 haute|AA8AAA_XAAAA#20
-culotte c=0.7 noeud|AAAAAA_XAAAA#20
-culotte c=0.75 haute|AA8AAA_XAAAA#20
-culotte c=0.8 haute|AA8AAA_XAAAA#20
-culotte c=0.85|AAAAAA_XAAAA#20
-culotte c=0.85 haute|AA8AAA_XAAAA#20
-culotte c=0.9 haute|AA8AAA_XAAAA#20
-culotte haute|AA8AAA_XAAAA#20
-culotte haute noeuds|AA8AAA_XAAAA#20
-culotte haute volants|AA8AAA_XAAAA#20
-culotte noeuds|AAAAAA_XAAAA#20
-culotte short|AAAAAA__AAAA#20
-culotte short volants|AAAAAA__AAAA#20
-culotte volants|AAAAAA_XAAAA#20
-echarpe|IQCEggAAAAAA#44
-echarpe off=0.01|IQCEggAAAAAA#44
-echarpe off=0.012|IQCEggAAAAAA#44
-echarpe off=0.018|IQCEggAAAAAA#44
-echarpe off=0.021|IQCEggAAAAAA#44
-echarpe off=0.022|IQCEggAAAAAA#44
-gilet|_5APD_AAAAAA#19
-gilet nu|_5APD_AAAAAA#19
-gilet radio|_5APD_AAAAAA#19
-harnais !croix hanches w=0.012|CZBmAJAAHAAA#45
-harnais !croix w=0.008|AJAAAJAAAAAA#46
-harnais off=0.0135 w=0.008|AJAAAJAAAAAA#47
-harnais w=0.009|AJAAAJAAAAAA#48
+culotte anneaux c=0.5|AAAAAA_XAAAA#25
+culotte anneaux c=0.6|AAAAAA_XAAAA#25
+culotte anneaux c=0.7|AAAAAA_XAAAA#25
+culotte anneaux c=0.75|AAAAAA_XAAAA#25
+culotte anneaux c=0.8|AAAAAA_XAAAA#25
+culotte anneaux c=0.85|AAAAAA_XAAAA#25
+culotte anneaux c=0.9|AAAAAA_XAAAA#25
+culotte boutons c=0.35 haute|AA8AAA__AAAA|AA8AAA_fAAAA|AA8AAA_XAAAA#25
+culotte c=0.15 haute|AA8AAA__AAAA#25
+culotte c=0.3 haute|AA8AAA__AAAA|AA8AAA__AAAA|AA8AAA_XAAAA#25
+culotte c=0.35 haute|AA8AAA__AAAA|AA8AAA_fAAAA|AA8AAA_XAAAA#25
+culotte c=0.4 noeud|AAAAAA__AAAA|AAAAAA_XAAAA#25
+culotte c=0.45|AAAAAA_fAAAA|AAAAAA_XAAAA#25
+culotte c=0.45 noeuds|AAAAAA_fAAAA|AAAAAA_XAAAA#25
+culotte c=0.5|AAAAAA_XAAAA#25
+culotte c=0.5 haute|AA8AAA_XAAAA#25
+culotte c=0.55|AAAAAA_XAAAA#25
+culotte c=0.55 noeud|AAAAAA_XAAAA#25
+culotte c=0.6|AAAAAA_XAAAA#25
+culotte c=0.6 haute|AA8AAA_XAAAA#25
+culotte c=0.6 noeuds|AAAAAA_XAAAA#25
+culotte c=0.65 haute lacet|AA8AAA_XAAAA#25
+culotte c=0.65 volants|AAAAAA_XAAAA#25
+culotte c=0.7|AAAAAA_XAAAA#25
+culotte c=0.7 haute|AA8AAA_XAAAA#25
+culotte c=0.7 noeud|AAAAAA_XAAAA#25
+culotte c=0.75 haute|AA8AAA_XAAAA#25
+culotte c=0.8 haute|AA8AAA_XAAAA#25
+culotte c=0.85|AAAAAA_XAAAA#25
+culotte c=0.85 haute|AA8AAA_XAAAA#25
+culotte c=0.9 haute|AA8AAA_XAAAA#25
+culotte haute|AA8AAA_XAAAA#25
+culotte haute noeuds|AA8AAA_XAAAA#25
+culotte haute volants|AA8AAA_XAAAA#25
+culotte noeuds|AAAAAA_XAAAA#25
+culotte short|AAAAAA__AAAA#25
+culotte short volants|AAAAAA__AAAA#25
+culotte volants|AAAAAA_XAAAA#25
+echarpe|IQCEggAAAAAA#49
+echarpe off=0.01|IQCEggAAAAAA#49
+echarpe off=0.012|IQCEggAAAAAA#49
+echarpe off=0.018|IQCEggAAAAAA#49
+echarpe off=0.021|IQCEggAAAAAA#49
+echarpe off=0.022|IQCEggAAAAAA#49
+gilet|_5APD_AAAAAA#24
+gilet nu|_5APD_AAAAAA#24
+gilet radio|_5APD_AAAAAA#24
+harnais !croix hanches w=0.012|CZBmAJAAHAAA#50
+harnais !croix w=0.008|AJAAAJAAAAAA#51
+harnais off=0.0135 w=0.008|AJAAAJAAAAAA#52
+harnais w=0.009|AJAAAJAAAAAA#53
 jambarts|AAAAAAAAAAA_
 jambarts neon|AAAAAAAAAAA_
 jambarts y=0.44|AAAAAAAAAAA_
@@ -542,164 +542,164 @@ jupe n=9 ouverte plaques|AA8AAA_3AAAA
 jupe n=9 plaques|AA8AAA_3AAAA
 jupe pareo|AAgAAA_f_LAA
 jupe sirene|AA8AAA______
-kimono court len=0.2 obi=B|________AAAA#19
-kimono court len=0.24 obi=F|________AAAA#19
-kimono court len=0.3 longobi obi=B|________AAAA#19
-kimono court len=0.3 longobi obi=S|________AAAA#19
-kimono court len=0.4 obi=B|________AAAA#19
-kimono court obi=B|________AAAA#19
-kimono len=0.6 obi=B|__________HH|_________vHF|_________tHF#19
-kimono len=0.7 longobi obi=S obip=chevrons|__________HH|_________vHF|_________tHF#19
-leggings|AA8AAA______#20
-leggings bande y=1.05|AA8AAA______#20
-leggings low=0.12 y=1.06|AA8AAA______#20
-leggings low=0.3|AA8AAA____HH#20
-leggings low=0.32|AA8AAA____HH#20
-leggings low=0.35|AA8AAA____HH#20
-leggings neon|AA8AAA______#20
-leggings y=1.02 zebre|AA8AAA______#20
-leggings zebre|AA8AAA______#20
-manteau boutons haut len=0.42|mZmZ___t_tAA#49,49,50
-manteau boutons len=0.62 poches revers|mZmZ___t_tHF#49,49,50
-manteau ceinture haut len=0.72|mZmZ___t_tHF#49,49,50
-manteau clous epaulettes len=0.68 roulees|mZmZ___t_tHF#49,49,50
-manteau epaulettes fl=0.16 len=0.7 revers|mZmZ___t_tHF#49,49,50
-manteau epaulettes len=0.88 revers traine|mZmZ___t_t_t#49,49,50
-manteau fl=0.08 len=0.42 revers roulees|mZmZ___t_tAA#49,49,50
-manteau fl=0.1 haut len=0.35 roulees|mZmZ___tHFAA#49,49,50
-manteau fl=0.1 haut len=0.7 zip|mZmZ___t_tHF#49,49,50
-manteau fl=0.18 len=0.74 roulees|mZmZ___t_tHF#49,49,50
-manteau fl=0.2 len=0.9 revers sans traine|mZmZ___t_t_t#49,49,50
-manteau len=0.5 poches roulees|mZmZ___t_tAA#49,49,50
+kimono court len=0.2 obi=B|________AAAA#24
+kimono court len=0.24 obi=F|________AAAA#24
+kimono court len=0.3 longobi obi=B|________AAAA#24
+kimono court len=0.3 longobi obi=S|________AAAA#24
+kimono court len=0.4 obi=B|________AAAA#24
+kimono court obi=B|________AAAA#24
+kimono len=0.6 obi=B|__________HH|_________vHF|_________tHF#24
+kimono len=0.7 longobi obi=S obip=chevrons|__________HH|_________vHF|_________tHF#24
+leggings|AA8AAA______#25
+leggings bande y=1.05|AA8AAA______#25
+leggings low=0.12 y=1.06|AA8AAA______#25
+leggings low=0.3|AA8AAA____HH#25
+leggings low=0.32|AA8AAA____HH#25
+leggings low=0.35|AA8AAA____HH#25
+leggings neon|AA8AAA______#25
+leggings y=1.02 zebre|AA8AAA______#25
+leggings zebre|AA8AAA______#25
+manteau boutons haut len=0.42|mZmZ___t_tAA#54,54,55
+manteau boutons len=0.62 poches revers|mZmZ___t_tHF#54,54,55
+manteau ceinture haut len=0.72|mZmZ___t_tHF#54,54,55
+manteau clous epaulettes len=0.68 roulees|mZmZ___t_tHF#54,54,55
+manteau epaulettes fl=0.16 len=0.7 revers|mZmZ___t_tHF#54,54,55
+manteau epaulettes len=0.88 revers traine|mZmZ___t_t_t#54,54,55
+manteau fl=0.08 len=0.42 revers roulees|mZmZ___t_tAA#54,54,55
+manteau fl=0.1 haut len=0.35 roulees|mZmZ___tHFAA#54,54,55
+manteau fl=0.1 haut len=0.7 zip|mZmZ___t_tHF#54,54,55
+manteau fl=0.18 len=0.74 roulees|mZmZ___t_tHF#54,54,55
+manteau fl=0.2 len=0.9 revers sans traine|mZmZ___t_t_t#54,54,55
+manteau len=0.5 poches roulees|mZmZ___t_tAA#54,54,55
 pans devant len=0.55 off=0.03|AAYAAAASAQAA
 pans devant len=0.6 off=0.014 pointe|AAAAAAASAAAA
 pans devant len=0.6 off=0.03 pointe|AAYAAAASASAA
 pans len=0.45 off=0.09|AAYAAASSSSAA
 pans len=0.5|AAAAAASSAAAA
 pans len=0.65 off=0.02|AAAAAASSAAAA
-pantalon|AA8AAA______#20
-pantalon ample|AA8AAA______#20
-pantalon ample bande evase|AA8AAA______#20
-pantalon ample cs=S|AA8AAA______#20
-pantalon ample rentre|AA8AAA____HH#20
-pantalon bande|AA8AAA______#20
-pantalon bande evase|AA8AAA______#20
-pantalon bande rentre|AA8AAA____HH#20
-pantalon bande slim|AA8AAA______#20
-pantalon cargo|AA8AAA______#20
-pantalon cargo cs=B|AA8AAA______#20
-pantalon cargo cs=S|AA8AAA______#20
-pantalon cargo rentre|AA8AAA____HH#20
-pantalon clous rentre slim|AA8AAA____HH#20
-pantalon clous slim|AA8AAA______#20
-pantalon evase|AA8AAA______#20
-pantalon evase y=1.05|AA8AAA______#20
-pantalon jodhpur rentre|AA8AAA____HH#20
-pantalon rentre|AA8AAA____HH#20
-pantalon rentre slim|AA8AAA____HH#20
-pantalon slim|AA8AAA______#20
-peignoir !fourrure len=0.65 m=0.44|_5mf___v_tHH|mZmZ___v_tHH#51,52,53
-peignoir !fourrure len=0.92 m=0.47|_5mf___v_t__|mZmZ___v_t__#51,52,53
-peignoir !fourrure len=0.95 m=0.48|_5mf___v_t__|mZmZ___v_t__#51,52,53
-peignoir len=0.4 m=0.25|_5mf___v_tAA|mZmZ___v_tAA#51,52,53
-peignoir len=0.45 m=0.3|_5mf___v_tAA|mZmZ___v_tAA#51,52,53
-peignoir len=0.5 m=0.2|_5mf___v_tAA|mZmZ___v_tAA#51,52,53
-peignoir len=0.55 m=0.2|_5mf___v_tAA|mZmZ___v_tAA#51,52,53
-peignoir len=0.6 m=0.35|_5mf___v_tHH|mZmZ___v_tHH#51,52,53
-peignoir len=0.6 m=0.42|_5mf___v_tHH|mZmZ___v_tHH#51,52,53
-peignoir len=0.7|_5mf___v_tHH|mZmZ___v_tHH#51,52,53
-peignoir len=0.75 m=0.42|_5mf___v_tHH|mZmZ___v_tHH#51,52,53
-peignoir len=0.8 m=0.3|_5mf___v_t__|mZmZ___v_t__#51,52,53
-peignoir len=0.85 m=0.46|_5mf___v_t__|mZmZ___v_t__#51,52,53
-peignoir len=0.95 m=0.46|_5mf___v_t__|mZmZ___v_t__#51,52,53
-plastron abdos arete|__D_D_AAAAAA#19
-plastron abdos arete neon noyau|__D_D_AAAAAA#19
-plastron abdos as=7 neon noyau|__D_D_AAAAAA#19
-plastron abdos as=8 low=1.19 noyau|__D_D_AAAAAA#19
-plastron abdos etoile galbe|__D_D_AAAAAA#19
-plastron abdos low=1.17|__D_D_AAAAAA#19
-plastron arete dos|__AAD_AAAAAA#19
-plastron arete galbe low=1.15|__AAD_AAAAAA#19
-plastron arete low=1.18|__AAD_AAAAAA#19
-plastron arete low=1.18 noyau|__AAD_AAAAAA#19
-plastron arete low=1.2 neon noyau|__AAD_AAAAAA#54
-plastron coeur galbe low=1.17|__AAD_AAAAAA#19
-plastron dos low=1.14 rivets|__AGD_AAAAAA#19
-plastron dos low=1.16 noyau rivets|__AAD_AAAAAA#19
-plastron galbe low=1.16|__AAD_AAAAAA#19
-plastron galbe low=1.2|__AAD_AAAAAA#54
-plastron galbe low=1.2 neon noyau|__AAD_AAAAAA#54
-plastron galbe low=1.2 noyau|__AAD_AAAAAA#54
-plastron low=1.14 rivets|__AGD_AAAAAA#19
-plastron low=1.15|__AAD_AAAAAA#19
-plastron low=1.17|__AAD_AAAAAA#19
-plastron low=1.18 noyau|__AAD_AAAAAA#19
-plastron low=1.2|__AAD_AAAAAA#54
-plastron low=1.2 noyau|__AAD_AAAAAA#54
-plastron low=1.22 rivets|D_AAAPAAAAAA#55
-plastron neon noyau|__AAD_AAAAAA#19
+pantalon|AA8AAA______#25
+pantalon ample|AA8AAA______#25
+pantalon ample bande evase|AA8AAA______#25
+pantalon ample cs=S|AA8AAA______#25
+pantalon ample rentre|AA8AAA____HH#25
+pantalon bande|AA8AAA______#25
+pantalon bande evase|AA8AAA______#25
+pantalon bande rentre|AA8AAA____HH#25
+pantalon bande slim|AA8AAA______#25
+pantalon cargo|AA8AAA______#25
+pantalon cargo cs=B|AA8AAA______#25
+pantalon cargo cs=S|AA8AAA______#25
+pantalon cargo rentre|AA8AAA____HH#25
+pantalon clous rentre slim|AA8AAA____HH#25
+pantalon clous slim|AA8AAA______#25
+pantalon evase|AA8AAA______#25
+pantalon evase y=1.05|AA8AAA______#25
+pantalon jodhpur rentre|AA8AAA____HH#25
+pantalon rentre|AA8AAA____HH#25
+pantalon rentre slim|AA8AAA____HH#25
+pantalon slim|AA8AAA______#25
+peignoir !fourrure len=0.65 m=0.44|_5mf___v_tHH|mZmZ___v_tHH#56,57,58
+peignoir !fourrure len=0.92 m=0.47|_5mf___v_t__|mZmZ___v_t__#56,57,58
+peignoir !fourrure len=0.95 m=0.48|_5mf___v_t__|mZmZ___v_t__#56,57,58
+peignoir len=0.4 m=0.25|_5mf___v_tAA|mZmZ___v_tAA#56,57,58
+peignoir len=0.45 m=0.3|_5mf___v_tAA|mZmZ___v_tAA#56,57,58
+peignoir len=0.5 m=0.2|_5mf___v_tAA|mZmZ___v_tAA#56,57,58
+peignoir len=0.55 m=0.2|_5mf___v_tAA|mZmZ___v_tAA#56,57,58
+peignoir len=0.6 m=0.35|_5mf___v_tHH|mZmZ___v_tHH#56,57,58
+peignoir len=0.6 m=0.42|_5mf___v_tHH|mZmZ___v_tHH#56,57,58
+peignoir len=0.7|_5mf___v_tHH|mZmZ___v_tHH#56,57,58
+peignoir len=0.75 m=0.42|_5mf___v_tHH|mZmZ___v_tHH#56,57,58
+peignoir len=0.8 m=0.3|_5mf___v_t__|mZmZ___v_t__#56,57,58
+peignoir len=0.85 m=0.46|_5mf___v_t__|mZmZ___v_t__#56,57,58
+peignoir len=0.95 m=0.46|_5mf___v_t__|mZmZ___v_t__#56,57,58
+plastron abdos arete|__D_D_AAAAAA#24
+plastron abdos arete neon noyau|__D_D_AAAAAA#24
+plastron abdos as=7 neon noyau|__D_D_AAAAAA#24
+plastron abdos as=8 low=1.19 noyau|__D_D_AAAAAA#24
+plastron abdos etoile galbe|__D_D_AAAAAA#24
+plastron abdos low=1.17|__D_D_AAAAAA#24
+plastron arete dos|__AAD_AAAAAA#24
+plastron arete galbe low=1.15|__AAD_AAAAAA#24
+plastron arete low=1.18|__AAD_AAAAAA#24
+plastron arete low=1.18 noyau|__AAD_AAAAAA#24
+plastron arete low=1.2 neon noyau|__AAD_AAAAAA#59
+plastron coeur galbe low=1.17|__AAD_AAAAAA#24
+plastron dos low=1.14 rivets|__AGD_AAAAAA#24
+plastron dos low=1.16 noyau rivets|__AAD_AAAAAA#24
+plastron galbe low=1.16|__AAD_AAAAAA#24
+plastron galbe low=1.2|__AAD_AAAAAA#59
+plastron galbe low=1.2 neon noyau|__AAD_AAAAAA#59
+plastron galbe low=1.2 noyau|__AAD_AAAAAA#59
+plastron low=1.14 rivets|__AGD_AAAAAA#24
+plastron low=1.15|__AAD_AAAAAA#24
+plastron low=1.17|__AAD_AAAAAA#24
+plastron low=1.18 noyau|__AAD_AAAAAA#24
+plastron low=1.2|__AAD_AAAAAA#59
+plastron low=1.2 noyau|__AAD_AAAAAA#59
+plastron low=1.22 rivets|D_AAAPAAAAAA#60
+plastron neon noyau|__AAD_AAAAAA#24
 portejarretelles|AAYAAAAAAAAA
-sac|mZAAAAAAAAAA#56
-short|AA8AAA__AAAA#20
-short ample low=0.72 sport|AA8AAA__HHAA#20
-short boutons low=0.85 y=1.05|AA8AAA__AAAA#20
-short cotes low=0.74 sport|AA8AAA__HHAA#20
-short cotes low=0.8 sport|AA8AAA__AAAA#20
-short cotes low=0.82 sport|AA8AAA__AAAA#20
-short franges|AA8AAA__AAAA#20
-short franges low=0.83|AA8AAA__AAAA#20
-short franges y=1.03|AA8AAA__AAAA#20
-short low=0.68 sport|AA8AAA__HHAA#20
-short low=0.68 sport y=0.98|AAAAAA__HHAA#20
-short low=0.7|AA8AAA__HHAA#20
-short low=0.7 sport|AA8AAA__HHAA#20
-short low=0.8 sport|AA8AAA__AAAA#20
-short low=0.82 sport|AA8AAA__AAAA#20
-short low=0.84 sport|AA8AAA__AAAA#20
-short sport|AA8AAA__AAAA#20
-short y=1.03|AA8AAA__AAAA#20
-short y=1.04|AA8AAA__AAAA#20
+sac|mZAAAAAAAAAA#61
+short|AA8AAA__AAAA#25
+short ample low=0.72 sport|AA8AAA__HHAA#25
+short boutons low=0.85 y=1.05|AA8AAA__AAAA#25
+short cotes low=0.74 sport|AA8AAA__HHAA#25
+short cotes low=0.8 sport|AA8AAA__AAAA#25
+short cotes low=0.82 sport|AA8AAA__AAAA#25
+short franges|AA8AAA__AAAA#25
+short franges low=0.83|AA8AAA__AAAA#25
+short franges y=1.03|AA8AAA__AAAA#25
+short low=0.68 sport|AA8AAA__HHAA#25
+short low=0.68 sport y=0.98|AAAAAA__HHAA#25
+short low=0.7|AA8AAA__HHAA#25
+short low=0.7 sport|AA8AAA__HHAA#25
+short low=0.8 sport|AA8AAA__AAAA#25
+short low=0.82 sport|AA8AAA__AAAA#25
+short low=0.84 sport|AA8AAA__AAAA#25
+short sport|AA8AAA__AAAA#25
+short y=1.03|AA8AAA__AAAA#25
+short y=1.04|AA8AAA__AAAA#25
 sous|____________#1
-soutif !fleurs licou|_wAADwAAAAAA#19
-soutif anneau bandeau|_wAADwAAAAAA#19
-soutif anneau corbeille|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#57,58,35
-soutif anneau licou|_wAADwAAAAAA#19
-soutif anneau plongeant|-ZAADwAAAAAA#19,19,59
-soutif anneau triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#60,61,62
-soutif balconnet|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif balconnet bretelles|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif balconnet bretelles noeud|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif balconnet bretelles volants|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif balconnet noeud|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif balconnet volants|_wAADwAAAAAA|-QAADwAAAAAA#19
-soutif bandeau|_wAADwAAAAAA#19
-soutif bandeau bretelles|_wAADwAAAAAA#19
-soutif bandeau bretelles noeud|_wAADwAAAAAA#19
-soutif bandeau lacet|_wAADwAAAAAA#19
-soutif bandeau neck|_wAADwAAAAAA#19
-soutif bandeau noeud|_wAADwAAAAAA#19
-soutif brassiere|_5AAD_AAAAAA#19
-soutif corbeille|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#57,58,35
-soutif corbeille noeud|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#57,58,35
-soutif corbeille volants|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#57,58,35
-soutif licou|_wAADwAAAAAA#19
-soutif noeud plongeant|-ZAADwAAAAAA#19,19,59
-soutif noeud triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#60,61,62
-soutif plongeant|-ZAADwAAAAAA#19,19,59
-soutif torsade|_wAADwAAAAAA#19
-soutif triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#60,61,62
-soutif triangle volants|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#60,61,62
-tablier bavette|Zg9mYAC_AAAA#63
-tablier bavette fl=0.13 len=0.18|Zg9mYACHAAAA#63
-tablier bavette len=0.14 sansnoeud|Zg9mAAAHAAAA#63
-tablier bavette len=0.17|Zg9mYACHAAAA#63
-tablier bavette len=0.18|Zg9mYACHAAAA#63
-tablier bavette len=0.2 sansnoeud|Zg9mAAAfAAAA#63
-tablier bavette len=0.2 w=0.8|ZgZmYACXAAAA#63
-tablier bavette len=0.24|Zg9mYAC_AAAA#63
-tablier bavette len=0.27 sansnoeud|Zg9mAAA_AAAA#63
-tablier bavette len=0.3 sansnoeud|Zg9mAAA_ACAA#63
-tablier bavette len=0.62 w=0.95|Zg9mYAC_A_AA#63
+soutif !fleurs licou|_wAADwAAAAAA#24
+soutif anneau bandeau|_wAADwAAAAAA#24
+soutif anneau corbeille|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#62,63,40
+soutif anneau licou|_wAADwAAAAAA#24
+soutif anneau plongeant|-ZAADwAAAAAA#24,24,64
+soutif anneau triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#65,66,67
+soutif balconnet|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif balconnet bretelles|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif balconnet bretelles noeud|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif balconnet bretelles volants|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif balconnet noeud|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif balconnet volants|_wAADwAAAAAA|-QAADwAAAAAA#24
+soutif bandeau|_wAADwAAAAAA#24
+soutif bandeau bretelles|_wAADwAAAAAA#24
+soutif bandeau bretelles noeud|_wAADwAAAAAA#24
+soutif bandeau lacet|_wAADwAAAAAA#24
+soutif bandeau neck|_wAADwAAAAAA#24
+soutif bandeau noeud|_wAADwAAAAAA#24
+soutif brassiere|_5AAD_AAAAAA#24
+soutif corbeille|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#62,63,40
+soutif corbeille noeud|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#62,63,40
+soutif corbeille volants|_wAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#62,63,40
+soutif licou|_wAADwAAAAAA#24
+soutif noeud plongeant|-ZAADwAAAAAA#24,24,64
+soutif noeud triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#65,66,67
+soutif plongeant|-ZAADwAAAAAA#24,24,64
+soutif torsade|_wAADwAAAAAA#24
+soutif triangle|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#65,66,67
+soutif triangle volants|-QAADwAAAAAA|-QAADwAAAAAA|8AAADwAAAAAA#65,66,67
+tablier bavette|Zg9mYAC_AAAA#68
+tablier bavette fl=0.13 len=0.18|Zg9mYACHAAAA#68
+tablier bavette len=0.14 sansnoeud|Zg9mAAAHAAAA#68
+tablier bavette len=0.17|Zg9mYACHAAAA#68
+tablier bavette len=0.18|Zg9mYACHAAAA#68
+tablier bavette len=0.2 sansnoeud|Zg9mAAAfAAAA#68
+tablier bavette len=0.2 w=0.8|ZgZmYACXAAAA#68
+tablier bavette len=0.24|Zg9mYAC_AAAA#68
+tablier bavette len=0.27 sansnoeud|Zg9mAAA_AAAA#68
+tablier bavette len=0.3 sansnoeud|Zg9mAAA_ACAA#68
+tablier bavette len=0.62 w=0.95|Zg9mYAC_A_AA#68
 tablier len=0.15 w=0.7|AAYAYACDAAAA
 tablier len=0.19|AA8AYACXAAAA
 tablier len=0.2|AA8AYACfAAAA
@@ -707,70 +707,70 @@ tablier len=0.22|AA8AYAC_AAAA
 tablier len=0.28 w=0.8|AAYAYAC_AAAA
 tablier len=0.4|AA8AYAC_AHAA
 tablier len=0.45 w=0.85|AA8AYAC_AXAA
-top|______AAAAAA#19
-top ample court d=1.3 neck=large noue|_5APD_AAAAAA|_wAPD_AAAAAA|_wAAD_AAAAAA#19
-top ample court d=1.31 neck=large tshirt|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top ample court d=1.33 manches neck=large|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top ample court d=1.35 manches neck=bateau|__APDwAAAAAA|__APDwAAAAAA|__AADwAAAAAA#19
-top ample court d=1.35 manches neck=large|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top ample court neck=large tshirt|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top ample court tshirt|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top ample d=1.32 m=0.1 neck=v|______AAAAAA#19
-top ample d=1.33 neck=large|______AAAAAA|_5____AAAAAA#19
-top ample manches neck=montant|______AAAAAA#19
-top arm=0.01 court d=1.33 low=1.09 neck=large|__APD_AAAAAA|_5APD_AAAAAA#19
-top back=1.1 d=1.18 low=0.99 neck=plongeant|-Z__-QAAAAAA#40,41,42
-top back=1.15 d=1.25 low=0.99 neck=v|_5__-QAAAAAA#19
-top back=1.3 court d=1.34 low=1.1 neck=carre|__APD5AAAAAA|_5APD5AAAAAA#19
-top boutons d=1.25 low=0.99 m=0.07 neck=v|_5____AAAAAA#19
-top boutons d=1.32 m=0.13 neck=carre|_5____AAAAAA#19
-top boutons m=0.11 neck=montant|______AAAAAA#19
-top boutons m=0.14 neck=montant|______AAAAAA#19
-top court d=1.26 lacet neck=v|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top court d=1.268 low=1.12 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#19
-top court d=1.27 low=1.1 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#19
-top court d=1.27 low=1.11 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#19
-top court d=1.27 low=1.13 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#19
-top court d=1.27 m=0.15 neck=v noue|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top court d=1.28 low=1.1 neck=licou|_2APD_AAAAAA#19
-top court d=1.28 low=1.12 neck=droit|_wAPDwAAAAAA#19,34,64
-top court d=1.28 neck=droit|_wAPDwAAAAAA|_wAPDwAAAAAA|_wAADwAAAAAA#19,34,64
-top court d=1.29 neck=droit|_wAPDwAAAAAA|_wAPDwAAAAAA|_wAADwAAAAAA#19
-top court d=1.3 lacet neck=v|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top court d=1.31 low=1.11 neck=large|_5APD_AAAAAA#19
-top court d=1.32 neck=v noue|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top court d=1.33 low=1.08 m=0.44 neck=bateau|_5APDwAAAAAA|_wAPDwAAAAAA#19
-top court d=1.33 low=1.13 neck=bateau|_5APDwAAAAAA|_wAPDwAAAAAA#19
-top court d=1.33 neck=large|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top court d=1.33 neck=large tshirt|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top court d=1.34 neck=rond|__APD_AAAAAA|__APD_AAAAAA|_5AAD_AAAAAA#19
-top court d=1.36 low=1.08 neck=rond tshirt|__APD_AAAAAA#19
-top court d=1.36 neck=rond|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top court low=1.14 neck=licou|_2AAD_AAAAAA#19
-top court neck=carre|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#19
-top court neck=large|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top court neck=licou neon|_2APD_AAAAAA|_2APD_AAAAAA|_2AAD_AAAAAA#19
-top court neck=montant sans|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top court neck=rond|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-top d=1.262 low=0.97 neck=coeur|_w___wAAAAAA|-Q___wAAAAAA#19,19,30
-top d=1.268 neck=coeur|_w___wAAAAAA|_w___wAAAAAA|-Q___wAAAAAA#19
-top d=1.27 low=0.99 neck=coeur|_w___wAAAAAA|_w___wAAAAAA|-Q___wAAAAAA#19
-top d=1.27 low=1.0 neck=coeur|_wD__wAAAAAA|_wD__wAAAAAA|-QD__wAAAAAA#19
-top d=1.29 low=0.99 neck=droit|_w___wAAAAAA#19
-top d=1.3 lacet neck=v|______AAAAAA#19
-top d=1.3 manches neck=v|______AAAAAA#19
-top d=1.31 m=0.12 neck=carre|_5____AAAAAA#19
-top d=1.34 low=0.99 m=0.32 neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#19
-top d=1.34 m=0.06 neck=v|______AAAAAA#19
-top d=1.34 manches neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#19
-top d=1.36 neck=rond|______AAAAAA#19
-top m=0.13 neck=carre poches|_5____AAAAAA#19
-top m=0.2 neck=montant|______AAAAAA#19
-top manches neck=montant|______AAAAAA#19
-top manches neck=rond|______AAAAAA#19
-top neck=montant sans|______AAAAAA#19
-top neck=rond tshirt|______AAAAAA#19
-top tshirt|______AAAAAA#19
+top|______AAAAAA#24
+top ample court d=1.3 neck=large noue|_5APD_AAAAAA|_wAPD_AAAAAA|_wAAD_AAAAAA#24
+top ample court d=1.31 neck=large tshirt|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top ample court d=1.33 manches neck=large|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top ample court d=1.35 manches neck=bateau|__APDwAAAAAA|__APDwAAAAAA|__AADwAAAAAA#24
+top ample court d=1.35 manches neck=large|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top ample court neck=large tshirt|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top ample court tshirt|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top ample d=1.32 m=0.1 neck=v|______AAAAAA#24
+top ample d=1.33 neck=large|______AAAAAA|_5____AAAAAA#24
+top ample manches neck=montant|______AAAAAA#24
+top arm=0.01 court d=1.33 low=1.09 neck=large|__APD_AAAAAA|_5APD_AAAAAA#24
+top back=1.1 d=1.18 low=0.99 neck=plongeant|-Z__-QAAAAAA#45,46,47
+top back=1.15 d=1.25 low=0.99 neck=v|_5__-QAAAAAA#24
+top back=1.3 court d=1.34 low=1.1 neck=carre|__APD5AAAAAA|_5APD5AAAAAA#24
+top boutons d=1.25 low=0.99 m=0.07 neck=v|_5____AAAAAA#24
+top boutons d=1.32 m=0.13 neck=carre|_5____AAAAAA#24
+top boutons m=0.11 neck=montant|______AAAAAA#24
+top boutons m=0.14 neck=montant|______AAAAAA#24
+top court d=1.26 lacet neck=v|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top court d=1.268 low=1.12 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#24
+top court d=1.27 low=1.1 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#24
+top court d=1.27 low=1.11 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#24
+top court d=1.27 low=1.13 neck=coeur|_wAPDwAAAAAA|_wAPDwAAAAAA|-QAPDwAAAAAA#24
+top court d=1.27 m=0.15 neck=v noue|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top court d=1.28 low=1.1 neck=licou|_2APD_AAAAAA#24
+top court d=1.28 low=1.12 neck=droit|_wAPDwAAAAAA#24,39,69
+top court d=1.28 neck=droit|_wAPDwAAAAAA|_wAPDwAAAAAA|_wAADwAAAAAA#24,39,69
+top court d=1.29 neck=droit|_wAPDwAAAAAA|_wAPDwAAAAAA|_wAADwAAAAAA#24
+top court d=1.3 lacet neck=v|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top court d=1.31 low=1.11 neck=large|_5APD_AAAAAA#24
+top court d=1.32 neck=v noue|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top court d=1.33 low=1.08 m=0.44 neck=bateau|_5APDwAAAAAA|_wAPDwAAAAAA#24
+top court d=1.33 low=1.13 neck=bateau|_5APDwAAAAAA|_wAPDwAAAAAA#24
+top court d=1.33 neck=large|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top court d=1.33 neck=large tshirt|__APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top court d=1.34 neck=rond|__APD_AAAAAA|__APD_AAAAAA|_5AAD_AAAAAA#24
+top court d=1.36 low=1.08 neck=rond tshirt|__APD_AAAAAA#24
+top court d=1.36 neck=rond|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top court low=1.14 neck=licou|_2AAD_AAAAAA#24
+top court neck=carre|_5APD_AAAAAA|_5APD_AAAAAA|_5AAD_AAAAAA#24
+top court neck=large|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top court neck=licou neon|_2APD_AAAAAA|_2APD_AAAAAA|_2AAD_AAAAAA#24
+top court neck=montant sans|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top court neck=rond|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+top d=1.262 low=0.97 neck=coeur|_w___wAAAAAA|-Q___wAAAAAA#24,24,35
+top d=1.268 neck=coeur|_w___wAAAAAA|_w___wAAAAAA|-Q___wAAAAAA#24
+top d=1.27 low=0.99 neck=coeur|_w___wAAAAAA|_w___wAAAAAA|-Q___wAAAAAA#24
+top d=1.27 low=1.0 neck=coeur|_wD__wAAAAAA|_wD__wAAAAAA|-QD__wAAAAAA#24
+top d=1.29 low=0.99 neck=droit|_w___wAAAAAA#24
+top d=1.3 lacet neck=v|______AAAAAA#24
+top d=1.3 manches neck=v|______AAAAAA#24
+top d=1.31 m=0.12 neck=carre|_5____AAAAAA#24
+top d=1.34 low=0.99 m=0.32 neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#24
+top d=1.34 m=0.06 neck=v|______AAAAAA#24
+top d=1.34 manches neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#24
+top d=1.36 neck=rond|______AAAAAA#24
+top m=0.13 neck=carre poches|_5____AAAAAA#24
+top m=0.2 neck=montant|______AAAAAA#24
+top manches neck=montant|______AAAAAA#24
+top manches neck=rond|______AAAAAA#24
+top neck=montant sans|______AAAAAA#24
+top neck=rond tshirt|______AAAAAA#24
+top tshirt|______AAAAAA#24
 traine fl=0.25 g=1.5 len=0.95|AAAAAA_A_A_A
 traine fl=0.26 g=1.9 len=0.95|AAAAAA_A_A_A
 traine fl=0.28 g=1.8 len=0.98|AAAAAA_A_A_A
@@ -789,48 +789,48 @@ traine g=2.0 len=0.75|AAAAAA_A_AXA
 traine g=2.0 len=0.8|AAAAAA_A_A_A
 traine g=2.0 len=0.9|AAAAAA_A_A_A
 ventre|AA__8AAAAAAA
-veste ample blouson zip|mZmZ__AAAAAA#49,49,50
-veste ample clous roulees zip|mZmZ__AAAAAA#49,49,50
-veste basques croisee epaulettes revers|mZmZ__AAAAAA#49,49,50
-veste blouson col courte epaulettes zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste blouson courte|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste blouson courte poches zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste blouson courte roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste blouson courte zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste blouson fermee haut zip|______AAAAAA#19
-veste boutons col courte poches roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste brandebourgs courte epaulettes haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste brandebourgs courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste brandebourgs courte haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste brandebourgs fermee haut raide|______AAAAAA#19
-veste clous courte epaulettes roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste clous courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste clous courte haut sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste clous courte poches roulees zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste clous courte sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste clous courte zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste col poches roulees zip|mZmZ__AAAAAA#49,49,50
-veste courte|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte croisee epaulettes haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte epaulettes poches revers|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte fermee haut zip|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#19
-veste courte haut poches sans zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte haut roulees zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte haut zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte ouvert revers roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte poches roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte poches sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte poches sans zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte queuedepie sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte revers sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste courte sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#49,49,50
-veste croisee epaulettes fermee haut|______AAAAAA#19
-veste epaulettes queuedepie revers rm=satin rs=S|mZmZ__AAAAAA#49,49,50
-veste epaulettes queuedepie revers sans|mZmZ__AAAAAA#49,49,50
-veste fermee haut poches zip|______AAAAAA#19
-veste haut poches sans zip|mZmZ__AAAAAA#49,49,50
-veste queuedepie revers rs=B|mZmZ__AAAAAA#49,49,50
+veste ample blouson zip|mZmZ__AAAAAA#54,54,55
+veste ample clous roulees zip|mZmZ__AAAAAA#54,54,55
+veste basques croisee epaulettes revers|mZmZ__AAAAAA#54,54,55
+veste blouson col courte epaulettes zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste blouson courte|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste blouson courte poches zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste blouson courte roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste blouson courte zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste blouson fermee haut zip|______AAAAAA#24
+veste boutons col courte poches roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste brandebourgs courte epaulettes haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste brandebourgs courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste brandebourgs courte haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste brandebourgs fermee haut raide|______AAAAAA#24
+veste clous courte epaulettes roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste clous courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste clous courte haut sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste clous courte poches roulees zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste clous courte sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste clous courte zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste col poches roulees zip|mZmZ__AAAAAA#54,54,55
+veste courte|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte croisee epaulettes haut raide|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte epaulettes poches revers|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte epaulettes sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte fermee haut zip|__APD_AAAAAA|__APD_AAAAAA|__AAD_AAAAAA#24
+veste courte haut poches sans zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte haut roulees zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte haut zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte ouvert revers roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte poches roulees|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte poches sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte poches sans zip|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte queuedepie sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte revers sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste courte sans|mZAJD_AAAAAA|mZAJD_AAAAAA|mZAAD_AAAAAA#54,54,55
+veste croisee epaulettes fermee haut|______AAAAAA#24
+veste epaulettes queuedepie revers rm=satin rs=S|mZmZ__AAAAAA#54,54,55
+veste epaulettes queuedepie revers sans|mZmZ__AAAAAA#54,54,55
+veste fermee haut poches zip|______AAAAAA#24
+veste haut poches sans zip|mZmZ__AAAAAA#54,54,55
+veste queuedepie revers rs=B|mZmZ__AAAAAA#54,54,55
 `;
 export const HEART = `
 _________________________________________________________________D
@@ -851,6 +851,11 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAgAdAOAAAAAAAAAAAAAgDw9A8H4AAAAAAAAwAHC
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAOAAAAAAAAAAAAAgDw5AcH4AAAAAAAAwAHC
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAgAdAOAAAAAAAAAAAAAgDw5AcH4AAAAAAAAwAHC
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAGAAAAAAAAAAAAAgDw5AcH4AAAAAAAAwAHC
+AAAAAAAAAAAAAAAAAAAAAAMcOcYY4A_A_DA_Aw_A8H4D8B-Dw_B-P8AD8B-B-D_h_D
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAwAPAMAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAQY4AHAIAAAAAAAAAAAQA4AAPAwBgAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAEYYYYACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAA______________________________________________D
 ___________________AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAA___________DAA___________________jx___________D

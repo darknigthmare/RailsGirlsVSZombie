@@ -153,7 +153,7 @@ export function clothMaterial(colors, state) {
           // Relief propre à la matière : il s'efface avant de devenir plus fin que le point d'écran.
           vec2 s2=vT.x>-50.?vT:vec2(atan(vR.x,vR.z+.02)*.105,vR.y);float ink=0.;
           #define VU(f) (1.-smoothstep(.16,.42,px*(f)))
-          if(gM==1||gM==14)ink=.5-.5*sin(s2.x*980.)*sin(s2.y*980.),h+=ink*.00034*VU(150.);
+          if(gM==1||gM==14)ink=.5-.5*sin(s2.x*3100.)*sin(s2.y*3100.),h+=ink*.00012*VU(500.);
           else if(gM==2){/* sergé d'un millimètre et demi, fil irrégulier : de loin il ne reste que le chiné de la chaîne */float n=n3(vR*70.);ink=(.5+.5*sin((s2.x+s2.y)*4200.+n*2.6))*(.55+.6*n);h+=ink*.00012*VU(670.);ink*=VU(670.);}
           else if(gM==3){float a1=n3(vR*175.),a2=n3(vR*330.+5.);h+=a1*.00042*VU(140.)+a2*.00020*VU(260.);ink=.55*smoothstep(.36,.22,a1)*VU(140.);}
           else if(gM==8){float r=abs(sin(s2.x*330.)),v=.5+.5*sin(s2.y*620.+abs(fract(s2.x*105.)-.5)*5.);h+=(r*.0010+v*.0004)*VU(105.);ink=(1.-r)*VU(105.);}
@@ -232,8 +232,11 @@ export function faceMaterial(u, state) {
         if(uMark.x>.5&&uMark.x<1.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.-uMark.yz;col=mix(col,vec3(.16,.07,.06),aa(length(mp)-uMark.w));}
         if(uMark.x>1.5&&uMark.x<2.5&&vR.z>.02){vec2 mp=vec2(vR.x,vR.y-1.5)*1000.;float f=0.;for(int i=0;i<16;i++){vec2 c=vec2(h11(float(i)*3.1)*56.-28.,34.+h11(float(i)*7.7)*13.);f=max(f,aa(length(mp-c)-.42-h11(float(i))*.3));}col=mix(col,col*vec3(.72,.50,.42),f*.8);}
         if(uMark.x>2.5&&vR.z>-.03){vec2 mp=vec2(abs(vR.x),vR.y-1.5)*1000.;float l=min(seg(mp,vec2(62.,60.),vec2(56.,34.),.35,.35),seg(mp,vec2(56.,34.),vec2(40.,16.),.35,.35));l=min(l,seg(mp,vec2(0.,8.-24.),vec2(0.,-34.),.3,.3));col=mix(col,vec3(.42,.55,.66),aa(l));float dt=length(mp-vec2(56.,34.))-1.5;if(dt<0.){col=vec3(.25,.75,1.)*1.4;gLit=1.;}}
+        // Naissance des cheveux : sous la lisière, la peau prend peu à peu la teinte des racines, brin par brin.
+        if(vF.z<.001&&uBang.y<89.){vec3 hd=vec3(vR.x/.0795,(vR.y-1.584)/.1165,(vR.z+.004)/(vR.z>0.?.0935:.1025));float az=atan(hd.x,hd.z)*57.3,aa1=abs(az),lo=aa1<38.?uBang.y:aa1<62.?mix(uBang.y,11.,smoothstep(38.,62.,aa1)):aa1<76.?mix(11.,-10.,smoothstep(62.,76.,aa1)):90.,q=atan(hd.y,length(hd.xz))*57.3-lo,st=n2(vec2(az*3.1,1.))*.6+n2(vec2(az*7.3,5.))*.4;
+          col=mix(col,uTint*uTint*.55+uTint*.25,.62*smoothstep(-2.6+3.4*st,2.6+1.6*st,q));col=mix(col,col*mix(vec3(1.),uSkin2,.55),smoothstep(-7.,0.,q)*step(aa1,76.));}
         // Ombre portée de la frange et du menton.
-        vec3 sh=normalize(uSunDir*mat3(modelMatrix));float bx=vR.x+clamp(sh.x,-.6,.6)*.010,bt=.5+.5*sin(bx*uBang.w+1.6*sin(bx*71.)),bl=uBang.x+uBang.y*abs(vR.x)*10.+uBang.z*(1.5*bt*bt-.9)-clamp(sh.y,0.,.8)*.004;float bs=smoothstep(bl-.0011,bl+.0011,vR.y)*step(0.,vR.z);bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
+        vec3 sh=normalize(uSunDir*mat3(modelMatrix));float bx=vR.x+clamp(sh.x,-.6,.6)*.010,bt=.5+.5*sin(bx*uBang.w+1.6*sin(bx*71.)),bl=uBang.x+uBang.z*(.55*bt*bt-.45+.7*(n2(vec2(bx*95.,3.))-.5))-clamp(sh.y,0.,.8)*.004;float bs=(.72*smoothstep(bl-.0068,bl+.0030,vR.y)+.28*smoothstep(bl-.0010,bl+.0016,vR.y))*step(0.,vR.z);/* pénombre large : l'ombre de la chevelure se fond dans le front */bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
         {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0045,-.0050,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
         diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;gThin=step(.001,vF.z);material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
@@ -255,17 +258,20 @@ const SWAY = /* glsl */`{int c=int(aHair.x+.5);if(c>0){float t=clamp(aHair.y,0.,
   else if(aTone.w<.5){float q=smoothstep(.12,.6,aTone.x)*.0028*(uBlow-.25);transformed+=vec3(sin(uTime*3.1+aHair.w*23.),.15*sin(uTime*2.2+aHair.w*31.),.6*cos(uTime*2.7+aHair.w*17.))*q;}}`;
 // Pointes : la mèche s'ouvre en brins de longueurs inégales, chacun fini en aiguille. vH.z compte de la racine (0) à la pointe (1) ; négatif : pas d'effilage.
 const FRAY = /* glsl */`void fray(vec4 h,vec4 q){if(h.z<.45||q.w>.5)return;float px=length(fwidth(vR));float s=q.z*2.6+h.w*31.,fs=fwidth(s);if(px>.0016||fs>.30)return;float c=floor(s),k=fract(sin(c*12.9898+floor(h.w*997.))*43758.5453),e=1.02-.42*k*k,w=clamp((e-h.z)*5.5,0.,1.)+smoothstep(.0005,.0015,px)*1.2+smoothstep(.05,.24,fs)*1.2;if(abs(fract(s)-.5)*2.>w+.02*step(h.z,e-.18))discard;}`;
+// Lisière de la calotte (vH.y : -1 au bord, -2 au premier rang) : les cheveux y naissent un à un, fins puis serrés ; le tondu s'y éclaircit.
+const LISIERE = /* glsl */`void lisiere(vec4 h,vec4 q){float t=-h.y-1.;if(t<-.05||t>1.||h.x>.5)return;t=clamp(t,0.,1.);float px=length(fwidth(vR));if(q.w>4.5){vec3 g=floor(vR*2100.);if(fract(sin(dot(g,vec3(12.9898,78.233,37.719)))*43758.5453)>smoothstep(-.02,.95,t))discard;return;}
+  float s=atan(vR.x,vR.z+.012)*230.,c=floor(s),k=fract(sin(c*12.9898)*43758.5453);if(abs(fract(s)-.5)*2.>clamp((t-.62*k)*3.2,0.,1.)+smoothstep(.0004,.0011,px))discard;}`;
 export function hairMaterial(u, state) {
   const m = new T.MeshToonMaterial({ side: T.DoubleSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHair,aTone;attribute vec3 aTan;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=aHair;vQ=aTone;vR=position;vTg=normalMatrix*aTan;${SWAY}`).replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mat4 modelMatrix;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;${FRAY}float gHd,gPh,gNr;uniform vec3 uHair,uHair2,uHair3,uScalp;uniform vec4 uHairK;uniform float uTime,uWet;${NOISE}${FOG}float gGl,gAo=1.;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mat4 modelMatrix;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;${FRAY}${LISIERE}float gHd,gPh,gNr;uniform vec3 uHair,uHair2,uHair3,uScalp;uniform vec4 uHairK;uniform float uTime,uWet;${NOISE}${FOG}float gGl,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       // aTone : bout, mèche de couleur, travers -1..1, type (0 cheveu, 1 lien, 2 lumière, 3 métal, 4 noir).
       .replace('#include <color_fragment>', `#include <color_fragment>
-        fray(vH,vQ);gGl=0.;gPh=vQ.z*(2.3+1.4*fract(vH.w*7.7))+vH.w*17.;gNr=1.-smoothstep(.0007,.0024,length(fwidth(vR)));gHd=(1.-smoothstep(.12,.55,fwidth(gPh)))*gNr*step(vQ.w,.5);vec3 col=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));col=mix(col,uHair3,step(.5,vQ.y));
+        fray(vH,vQ);lisiere(vH,vQ);gGl=0.;gPh=vQ.z*(2.3+1.4*fract(vH.w*7.7))+vH.w*17.;gNr=1.-smoothstep(.0007,.0024,length(fwidth(vR)));gHd=(1.-smoothstep(.12,.55,fwidth(gPh)))*gNr*step(vQ.w,.5);vec3 col=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));col=mix(col,uHair3,step(.5,vQ.y));
         float fib=sin(vQ.z*13.+vH.w*40.)*.5+.5*sin(vQ.z*29.+vH.w*11.),lk=fract(vH.w*37.17);vec3 sat=col*col/max(max(col.r,max(col.g,col.b)),.02);float vif=max(col.r,max(col.g,col.b))-min(col.r,min(col.g,col.b));col=mix(col,vec3(dot(col,vec3(.3,.6,.1))),.24*smoothstep(.35,.8,vif));col=mix(col,sat,.24*(1.-lk));col*=.80+.26*lk;float hn=gHd,fine=n2(vec2(vQ.z*17.+vH.w*91.,vH.y*2.+vR.y*5.))*.6+n2(vec2(vQ.z*43.+vH.w*37.,vR.y*8.))*.4;col*=1.+.10*fib+hn*.34*(fine-.5)-.30*smoothstep(.55,1.,abs(vQ.z))-.10*smoothstep(1.50,1.56,1.56-vR.y+1.5);if(vQ.w<.5){float rt=vH.z<0.?.30:vH.z;col*=mix(vec3(.50,.47,.53),vec3(1.),smoothstep(-.05,.42,rt));col*=1.+.16*smoothstep(.55,1.,rt); // racines sombres, pointes éclaircies par le jour
           float cr=abs(fract(gPh)-.5)*2.;col*=1.-gHd*.52*smoothstep(.80,.99,cr)*smoothstep(.0,.18,vH.z<0.?.1:vH.z);} // sillons entre les brins
         if(uHairK.z>.5&&uHairK.z<1.5)col=mix(col,.62+.38*cos(6.283*(vR.y*3.+vQ.z*.15+uTime*.08+vec3(0.,.33,.67))),.62);
@@ -298,7 +304,7 @@ export function plainLine(u, state, hair) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ,vH;varying vec3 vR;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;vH=aHair;vR=position;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normal*lw${hair ? '*.85' : '*.75*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 ${hair ? 'uHair,uHair2;uniform vec4 uHairK;varying vec4 vQ,vH;varying vec3 vR;' + FRAY : 'uSkin;'}`)
-      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\nfray(vH,vQ);{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.045+.16*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
+      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\nfray(vH,vQ);if(vH.y<-.95&&vH.y>-2.2&&vH.x<.5)discard;{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.045+.16*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
   };
   m.customProgramCacheKey = () => (hair ? 'pilote-trait-cheveux' : 'pilote-trait-tete'); return m;
 }
