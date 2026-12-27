@@ -31,7 +31,7 @@ Seuls fichiers binaires du dépôt. Aucun n'est chargé par le jeu.
 | Fichier | Ce que c'est | Origine | SHA-256 |
 |---|---|---|---|
 | `docs/bible/images/projections.jpg` | Planche des projections de particules | Captures du jeu | `9b6cc6584e83d2c7c776bc0c362f99918b663f8c3bb147cc9a8da9966df8a114` |
-| `docs/bible/images/techniques.jpg` | Planche des techniques de rendu, avec et sans | Captures du jeu | `00a4143aac85ec0738c5583e80a4a63fbeabe668860dd54ed36fa6fee72f1fb0` |
+| `docs/bible/images/techniques.jpg` | Planche des techniques de rendu, avec et sans | Captures du jeu | `a75e95324a760c69be6bff5e67eb531852eb474a52d2258314ab9ab3ff964a60` |
 
 ## Polices
 
