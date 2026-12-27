@@ -64,7 +64,14 @@ export default class extends Decor {
     this.pink = glow(0xff4f9e, 6); this.pink.onBeforeCompile = f => {
       f.vertexShader = f.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;').replace('#include <project_vertex>', '#include <project_vertex>\nvTube=mvPosition.xyz;'); f.fragmentShader = f.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTube;')
         .replace('#include <opaque_fragment>', 'float near=1.-smoothstep(3.,17.,1./gl_FragCoord.w),core=abs(dot(normalize(cross(dFdx(vTube),dFdy(vTube))),normalize(vTube)));outgoingLight*=mix(1.,.1+.3*pow(core,3.),near);outgoingLight+=vec3(.5,.3,.38)*near*pow(core,14.);\n#include <opaque_fragment>'); }; /* le bandeau ne brûle pas l’image quand le rail passe dessous */ this.gold = glow(0xffc36a, 5); this.pinkC = this.pink.color.clone(); this.goldC = this.gold.color.clone(); this.step = glow(0xff8fb8, 2.4);
-    this.sky = { indoor: true, room: { up: [0.05, 0.042, 0.062], side: [0.038, 0.024, 0.032], close: 0.3 }, sun: [-0.4, 0.82, -0.42], light: 1.35, fill: 0.4, fillColor: [0.95, 0.7, 0.75], ambient: 0.55, env: 0.75, fog: 0.5, fogTop: 15, fogColor: [0.062, 0.04, 0.054], fogMix: 0.6, rays: 0.6, dust: 0.5, floor: [0.025, 0.018, 0.02], shadow: 30, frontFrom: [0, -1], look: { shadow: [0.98, 0.93, 1.1], light: [1.08, 0.99, 0.93], sat: 1.14, exposure: 1.18 } };
+    this.sky = {
+      // Le jour ou la lune tombent par les quartiers crevés de la verrière.
+      shafts: [
+      { from: [-9, 18.5, -9], to: [-3, 0, -19], r0: 1, r: 2.4, power: 0.12, when: 'astre' },
+      { from: [-3, 19, -14], to: [4, 0, -24], r0: 0.9, r: 2.2, power: 0.1, when: 'astre' },
+      { from: [6, 18.5, -12], to: [12, 0, -21], r0: 1, r: 2.4, power: 0.1, when: 'astre' },
+      { from: [0, 19, -19], to: [-9, 0, -28], r0: 0.9, r: 2.3, power: 0.09, when: 'astre' }],
+       indoor: true, room: { up: [0.05, 0.042, 0.062], side: [0.038, 0.024, 0.032], close: 0.3 }, sun: [-0.4, 0.82, -0.42], light: 1.35, fill: 0.4, fillColor: [0.95, 0.7, 0.75], ambient: 0.55, env: 0.75, fog: 0.5, fogTop: 15, fogColor: [0.062, 0.04, 0.054], fogMix: 0.6, rays: 0.6, dust: 0.5, floor: [0.025, 0.018, 0.02], shadow: 30, frontFrom: [0, -1], look: { shadow: [0.98, 0.93, 1.1], light: [1.08, 0.99, 0.93], sat: 1.14, exposure: 1.18 } };
     this.view = { shop: { pos: [3.5, 2, -4.7], look: [0.2, 1.35, 0.8] } }; // le toit du kiosque gêne l'orbite par défaut
     MAPS.M003.tracks.forEach(t => railKit(s, t, { rail: M.steel, rust: M.rust, wood: M.dark, hazard: M.hazard }, { random: R, sleeper: 0.75 }));
 

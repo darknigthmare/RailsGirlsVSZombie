@@ -13,7 +13,15 @@ const canal = 'abs(p.x)>12.&&abs(p.x)<15.6?1.7:(p.y>-7.2&&p.y<-3.4-abs(p.x)*.09?
 export default class SewerNightmare extends Decor {
   constructor(ctx) {
     super(ctx, 9); const { M, R } = this, map = MAPS.M009, q = this.quality;
-    this.sky = { indoor: true, room: { up: [0.02, 0.035, 0.026], side: [0.05, 0.085, 0.055], close: 1 }, hours: [[1, 'storm']], sun: [0.12, 0.62, -0.75], sunColor: [0.75, 1, 0.8], light: 0.42, fill: 0.34, fillColor: [0.42, 0.6, 0.5], ambient: 0.42, env: 0.9, fogColor: [0.032, 0.054, 0.036], fog: 1.05, fogTop: 24, fogSun: 0.35, rays: 0.5, genesis: 0, city: 0, flash: 0.25, dust: 0.4, look: { shadow: [0.88, 1.02, 0.95], light: [1.03, 1.02, 0.9], sat: 1.1, exposure: 1.2 } };
+    this.sky = {
+      // Les pales de la grande grille découpent le jour en cinq lames.
+      shafts: [
+      { from: [-1.29, 9.64, -44.4], to: [-11, 0, -21], r0: 0.5, r: 1.7, power: 0.12, color: 0xb8ffd8 },
+      { from: [-1.3, 11.15, -44.4], to: [-5.5, 0, -17], r0: 0.5, r: 1.7, power: 0.12, color: 0xb8ffd8 },
+      { from: [0.0, 11.9, -44.4], to: [0, 0, -27], r0: 0.5, r: 1.7, power: 0.12, color: 0xb8ffd8 },
+      { from: [1.3, 11.15, -44.4], to: [5, 0, -18], r0: 0.5, r: 1.7, power: 0.12, color: 0xb8ffd8 },
+      { from: [1.29, 9.64, -44.4], to: [11, 0, -22], r0: 0.5, r: 1.7, power: 0.12, color: 0xb8ffd8 }],
+       indoor: true, room: { up: [0.02, 0.035, 0.026], side: [0.05, 0.085, 0.055], close: 1 }, hours: [[1, 'storm']], sun: [0.12, 0.62, -0.75], sunColor: [0.75, 1, 0.8], light: 0.42, fill: 0.34, fillColor: [0.42, 0.6, 0.5], ambient: 0.42, env: 0.9, fogColor: [0.032, 0.054, 0.036], fog: 1.05, fogTop: 24, fogSun: 0.35, rays: 0.5, genesis: 0, city: 0, flash: 0.25, dust: 0.4, look: { shadow: [0.88, 1.02, 0.95], light: [1.03, 1.02, 0.9], sat: 1.1, exposure: 1.2 } };
     const water = this.water = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'sewer', y: LOW, damp: 0.45, size: [2 * W + 1, 54], z: -20, depth: canal, bed: 'c*=.8+.3*step(.06,abs(fract(p.x*.5)-.5))*step(.06,abs(fract(p.y*.5)-.5));' }); this.waters.push(water);
     // Matières qui gardent la marque de l'eau.
     const wet = (o, d, k) => pbr(o, water.wet({ crack: 1, ...d }, k));
