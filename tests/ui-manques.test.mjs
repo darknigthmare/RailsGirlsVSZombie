@@ -89,3 +89,9 @@ test('Le repère du tempo dit « sur le temps » exactement quand la règle de L
   for (let i = 0; i < 200; i++) { s.time = i * 0.0137; hud.tempo(s); assert.equal(n.on, onBeat(s), `à ${s.time} s`); } assert.ok(!('hidden' in n.at)); assert.equal(n.children[2].at.d, 'M-15.0-38H15.0');
   hud.tempo(new Siege({ seed: 1, map: 'M001', hero: 'Ashley' })); assert.ok('hidden' in n.at);
 });
+
+test('Modules de tourelle : la valeur actuelle puis la suivante, et les balles seulement si leur nombre change', async () => {
+  const { moduleGain } = await import('../src/ui/screens/evening.js'), { shotsToKill } = await import('../src/sim/cards.js'), s = new Siege({ seed: 1, map: 'M001' }), random = s.combatRandom; let same = 0, less = 0;
+  for (let n = 0; n < 6; n++) { s.modules.power = n; const a = shotsToKill(s), l = moduleGain(s, 'power'); assert.equal(s.modules.power, n); s.modules.power++; const b = shotsToKill(s); assert.match(l[0], /^Dégâts par tir\s: [\d,]+\s→\s[\d,]+$/); if (a === b) { same++; assert.equal(l.length, 1); } else { less++; assert.ok(l[1].replace(/\s/g, ' ').endsWith(`${a} → ${b}`)); } }
+  assert.ok(same && less); assert.deepEqual(moduleGain(s, 'cooling').map(l => l.replace(/\s/g, ' ')), ['Chaleur évacuée par seconde : 18 → 20,7']); assert.equal(s.combatRandom, random);
+});

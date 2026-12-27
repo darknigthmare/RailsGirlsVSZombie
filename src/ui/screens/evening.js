@@ -3,7 +3,7 @@ import { RUSH } from '../../sim/modes/field.js';
 import { ARMORS, armorRepairCost } from '../../sim/armors.js';
 import { PROFILES, nextProfile } from '../../sim/platforms.js';
 import { h, raw, button, meter, download } from '../dom.js';
-import { say, t, tr, num, lang, pct } from '../text.js';
+import { say, t, tr, num, dec, lang, pct } from '../text.js';
 import { icon } from '../icons.js';
 import { amount, crisisName, ARMS } from './common.js';
 import { bible, data } from '../../sim/core.js';
@@ -97,10 +97,10 @@ export const shop = {
         <div class="row">${g.rules.repair ? button('repair', cost ? h`${t(cost > g.credits ? 'shop.repair.part' : 'shop.repair')} <span class="cr">${num(Math.min(cost, g.credits))}</span>` : t('shop.repaired'), { cls: cost ? 'go small' : 'ghost', off: !cost || !g.credits }) : h`<p class="note">${t('shop.norepair')}</p>`}${g.rules.repair && this.armor(g)}</div>
         ${g.rank('U148') > 0 && !gen && dual(g) && h`<p class="note">${t('dual.now', { name: dual(g).name })}</p>`}
         ${gen ? this.genCard(g, gen) : g.rules.build ? h`<h3>${t('shop.build')}</h3><p class="note">${p.id ? t('shop.place', { name: GENERATORS[p.id].name }) : t('shop.pick')}</p><div class="builds">${builds.map(x => h`<button class="item" data-act="pick" data-arg="${x.id}" data-hover="${'gen:' + x.id}" aria-pressed="${String(p.id === x.id)}" ${g.credits < g.genPrice(x.id) || !g.freeSlots().length ? raw('disabled') : ''}><span><b>${x.name}</b><small>${t('gen.x', { hp: x.hp, c: comma(x.charge) })}${x.text && x.text !== 'Aucun' ? `. ${x.text}` : ''}</small></span><span class="cr">${num(g.genPrice(x.id))}</span></button>`)}</div>` : h`<p class="note">${t('shop.nobuild')}</p>`}</section>
-      <section class="trade">${g.outbreak && outbreak(g)}<h2>${t('shop.modules')}</h2><div class="mods">${['power', 'cooling'].map(k => { const v = g.modulePrice(k), n = g.modules[k], b = data.modules[k].bonus; return h`<button class="item" data-act="module" data-arg="${k}" ${v === null || g.credits < v ? raw('disabled') : ''}><span><b>${t('module.' + k)}</b><small>${v === null ? t('module.max') : `${t('module.now', { a: Math.round(n * b * 100), b: Math.round((n + 1) * b * 100) })}${k === 'power' ? walker(g) : ''}`}</small><span class="pips">${Array.from({ length: data.modules[k].max }, (_, i) => h`<i class="${i < n ? 'had' : i === n ? 'new' : ''}"></i>`)}</span></span>${v !== null && h`<span class="cr">${num(v)}</span>`}</button>`; })}</div>
+      <section class="trade">${g.outbreak && outbreak(g)}<h2>${t('shop.modules')}</h2><div class="mods">${['power', 'cooling'].map(k => { const v = g.modulePrice(k), n = g.modules[k]; return h`<button class="item" data-act="module" data-arg="${k}" ${v === null || g.credits < v ? raw('disabled') : ''}><span><b>${t('module.' + k)}</b><small>${v === null ? t('module.max') : moduleGain(g, k).map(l => h`<span class="gainline">${l}</span>`)}</small><span class="pips">${Array.from({ length: data.modules[k].max }, (_, i) => h`<i class="${i < n ? 'had' : i === n ? 'new' : ''}"></i>`)}</span></span>${v !== null && h`<span class="cr">${num(v)}</span>`}</button>`; })}</div>
         ${this.profile(g, first)}${!first && h`<div class="split"><h2>${t('shop.stalls')}</h2><div class="grow"></div>${Shop.shopLevel(g) >= 8 && g.stalls.length > 1 && button('versus', t(p.versus ? 'shop.stalls.back' : 'shop.versus'), { cls: `ghost small ${p.versus ? 'on' : ''}` })}${button('reroll', h`${t('reroll')} <span class="cr">${g.rerollPrice}</span>`, { cls: 'ghost small', off: g.credits < g.rerollPrice || !g.stalls.length || Shop.canReroll?.(g) === false })}</div>${p.versus && Shop.shopLevel(g) >= 8 ? this.versus(g) : g.stalls.length ? h`<div class="stalls">${g.stalls.map(o => this.stall(g, o))}</div>` : h`<p class="note">${t('shop.empty')}</p>`}`}
         ${g.bench?.length > 0 && h`<p class="note">${t('shop.bench')}</p>`}</section></div>
-      <footer class="launch"><p class="tomorrow">${this.tomorrow(g, first)}</p>${!first && g.canLaunch && button('judge', t('shop.judge', { name: SUPERS[g.superweapon]?.name ?? 'Judgment' }), { cls: 'go big' })}${!last && button('next', coming(g) ? t('shop.boss', coming(g)) : t(first ? 'shop.start' : 'shop.next', { n: first ? 1 : g.day + 1 }), { cls: g.canLaunch && !first ? 'ghost' : 'go big', focus: true })}</footer>`;
+      <footer class="launch"><p class="tomorrow">${this.tomorrow(g, first)}${g.decor?.notice && h` <b class="warn">${icon('blast')}${say(g.decor.notice)}</b>`}</p>${!first && g.canLaunch && button('judge', t('shop.judge', { name: SUPERS[g.superweapon]?.name ?? 'Judgment' }), { cls: 'go big' })}${!last && button('next', coming(g) ? t('shop.boss', coming(g)) : t(first ? 'shop.start' : 'shop.next', { n: first ? 1 : g.day + 1 }), { cls: g.canLaunch && !first ? 'ghost' : 'go big', focus: true })}</footer>`;
   },
   // Poser, tourner, valider : la fiche du chantier. Un refus dit pourquoi.
   site(g, p) {
@@ -161,7 +161,12 @@ export const shop = {
 };
 // Un achat change la partie : l'image suit, la sauvegarde aussi.
 function done(ui) { ui.app.consume(); ui.app.store(); ui.draw(); }
-const walker = g => { const f = Cards.shotsToKill; if (!f) return ''; const a = f(g); g.modules.power++; const b = f(g); g.modules.power--; return `. ${t('shop.walker', { a, b })}`; };
+// Ce que le prochain rang d'un module change vraiment sur l'arme en main, cartes comprises : la valeur d'aujourd'hui, puis la suivante. Une ligne qui ne bouge pas ne se montre pas.
+const GAIN = { power: [['module.damage', g => Cards.shotDamage(g)], ['module.walker', g => Cards.shotsToKill(g)]], cooling: [['module.heat', g => g.cooling]] };
+export function moduleGain(g, k) {
+  const read = () => GAIN[k].map(([, f]) => dec(Number(f(g).toFixed(1)))), random = g.combatRandom; g.combatRandom = () => 1; let a, b; try { a = read(); g.modules[k]++; try { b = read(); } finally { g.modules[k]--; } } finally { g.combatRandom = random; }
+  return GAIN[k].flatMap(([key], i) => (a[i] === b[i] ? [] : [t(key, { a: a[i], b: b[i] })]));
+}
 
 // --- Résultat ---------------------------------------------------------------------------------
 // Même partie, nouvelle graine, avec la progression d'aujourd'hui.

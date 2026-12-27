@@ -9,6 +9,7 @@ import { loops, spins, ends, winds, handOf, isWeapon, familyOf, OMEGA } from './
 import { AFTER } from './alternates.js';
 import { PULSE } from './foes.js';
 import { intent } from './bosses.js';
+import { announcement } from '../game/announce.js';
 import { SAME, SUPER_HUSH, fxSpec, elementOf } from './effects.js';
 import { PLACES } from './ambience.js';
 import { SPACES, roomOf, spaceAt, firstOf } from './rooms.js';
@@ -189,7 +190,9 @@ export class Sound {
       case 'duo': return play(`duo:${e.id}`);
       case 'reloaded': return play('reloaded', { perfect: e.perfect });
       case 'propIn': return e.prop?.kind === 'chest' ? play('chest') : null;
-      case 'spawn': case 'shop': case 'map': case 'bossVoiceEnd': case 'zoneEnd': case 'telegraphEnd': return null;
+      // Annonce d'une carte : discrète, à sa place, sans passer devant les vraies alertes.
+      case 'map': { const n = announcement(e, this.game); if (n?.sound) this.play(n.sound, n.x ?? 0, { ...(n.z !== undefined && { z: n.z }), gain: n.gain, alert: false, prio: 4, gap: 1 }); return null; }
+      case 'spawn': case 'shop': case 'bossVoiceEnd': case 'zoneEnd': case 'telegraphEnd': return null;
       default: return fxSpec(e.type) || SAME[e.type] || HANDLING.has(e.type) ? play(e.type) : null;
     }
   }
