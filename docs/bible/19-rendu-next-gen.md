@@ -33,9 +33,9 @@
 - **Exposition maîtrisée.** L'adaptation de l'œil reste dans une plage étroite en combat : jamais d'éblouissement qui cache une menace.
 - **Contre-jour permanent.** Une source se trouve toujours derrière la horde. C'est elle qui découpe les silhouettes.
 
-### Les douze techniques demandées
+### Les techniques demandées
 
-État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre chaque effet en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
+État du prototype web. « Toutes » veut dire Basse, Moyenne, Haute et Cinéma. La planche [avec et sans](images/techniques.jpg) montre les effets en Moyenne, même cadrage ; les lettres renvoient à ses vignettes. Les infectés bougent un peu d'une vignette à l'autre.
 
 | Technique | Ce qui existe | Qualités | Preuve |
 |---|---|---|---|
@@ -51,8 +51,15 @@
 | Liseré Fresnel | L'air éclairé derrière un objet revient sur son bord | Toutes | I |
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
+| Rayons (god rays) | Faisceaux propres au lieu : aube et crépuscule entre les immeubles (M001), rosace (M017), grille (M009), verrière (M003), fumées (M010), forêt et tunnel (M007). Coupés par la horde et le décor. Plus une passe d'écran autour de l'astre et la brume éclairée | Faisceaux dès la Moyenne ; Basse : passe d'écran et cônes de lampes | L, M, N |
+| Diffusion dans l'air | Au-delà de trente mètres, l'air prend la couleur du ciel de l'heure et de la météo, bleu d'abord | Toutes, dehors | O |
+| Albédo | Garde automatique : ni noir ni blanc impossibles, métaux à part. Plages de sept et vingt mètres, plus chaudes ou plus froides | Toutes | P |
+| Cascades d'ombres | Trois ou quatre découpes alignées sur leurs points ; l'astre avance par pas d'un quart de degré pour que les bords ne fourmillent pas | Une découpe en Basse | D |
+| Courbe filmique | AgX et ACES : noirs un peu ouverts ; ACES garde la teinte du rose et de l'ambre. Réglages, Image, « Rendu des couleurs » | Toutes | J |
+| Instances GPU | Décor, équipages, herbes, débris et douilles réunis (chapitre 15). Restent seuls : l'héroïne, les infectés animés et les tronçons du train | Toutes | Mesure |
+| Gouttes et embruns | Traités à part, avec les effets de combat ; la brume éclairée leur est ouverte en lecture | — | — |
 
-Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
+Lisibilité constatée sur la planche : nette pour A à O ; H reste légère sous la pluie. P est modérée : des plages plus chaudes ou plus froides au sol et sur les murs. M est volontairement douce, pour ne pas voiler la horde. Les rayons du lieu demandent la brume en volume : ils n'existent pas en Basse.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
