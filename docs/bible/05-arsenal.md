@@ -40,7 +40,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 |---|---|---|---|---|---|---|
 | W015 | Iron Cannon | 85/30/70 | Obus simple | Demolisher : +50 % plaques | Shockwave : étourdit à 2 m | Recycler : 1 obus rendu par triple |
 | W016 | Titan Breaker | 95/20/55 | Anti-boss | Kneecap : jambes de boss ×1,5 | Quake : zone de ralentissement | Spotter : obus suivant préchargé |
-| W017 | Cryo Cannon | 65/40/90 | Ralentit et gèle | Absolute Zero : 4 impacts = gel | Crystal Storm : éclats à 3 m | Ice Wall : mur de 5 s |
+| W017 | Cryo Cannon | 65/40/90 | Ralentit et gèle ; le givre prend à 1,5 m | Absolute Zero : 4 impacts = gel | Crystal Storm : éclats à 3 m | Ice Wall : mur de 5 s |
 | W018 | Plasma Cannon | 90/35/65 | Boule lente, énorme | Starburst : 5 fragments | Dark Plasma : zone persistante | Energy Recycler : −20 chaleur si mort |
 | W019 | Gravity Cannon | 75/30/85 | Regroupe | Gravity Crush : dégâts par cible prise | Orbit : retient 3 s | Debris Shield : dévie les crachats |
 | W020 | Omega Cannon | 100/20/60 | Le dernier mot | Judgment Shell : +100 % boss blessé | Null Zone : suspend les mutations | Siege Mode : immobile, cadence ×1,5 |
@@ -63,7 +63,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 | W027 | Street Sweeper | 80/45/50 | Automatique | Block Party : +10 % par cible touchée | Curb : repousse | Pockets : tire en rechargeant |
 | W028 | Riot Breaker | 85/35/55 | Casse les boucliers | Can Opener : bouclier détruit = explosion | Bash : étourdit | Evidence : +50 % ferraille |
 | W029 | Double Carnage | 95/25/40 | Deux coups | Both Barrels : décharge double | Blowback : propulse la plateforme | Quick Break : recharge 0,6 s |
-| W030 | Frost Shotgun | 65/45/70 | Gèle en cône | Shatter : +60 % sur gelé | Black Ice : sol glissant | Cold Snap : −15 chaleur |
+| W030 | Frost Shotgun | 70/45/70 | Gèle en cône | Shatter : +60 % sur gelé | Black Ice : sol glissant | Cold Snap : −15 chaleur |
 | W031 | Plasma Scatter | 85/40/65 | Billes rebondissantes | Pinball : 3 rebonds | Mesh : filet d'énergie | Refund : billes perdues rendues |
 | W032 | Hellgate | 100/30/45 | Souffle de dragon | Ninth Circle : brûlure cumulable | Ash Wall : cloison de feu | Penance : surchauffe soigne 5 % |
 
@@ -112,7 +112,7 @@ Chaque arme a trois évolutions exclusives, `Wxxx-E01` à `E03` : offensive, con
 | W056 | Toxic Genesis | 75/65/85 | Retourne la mutation | Chimera : explosion des mutants | Turncoat : 1 infecté combat 6 s | Culture : +1 échantillon par élite |
 | W057 | Singularity Gun | 85/25/100 | Micro trou noir | Collapse Star : explosion finale | Accretion : attire plus loin | Slingshot : renvoie les crachats |
 | W058 | Bio Disruptor | 70/50/90 | Coupe régénération et liens | Apoptosis : 5 %/s sur mutants | Static Mind : disperse les meutes | Diagnosis : fiche complète |
-| W059 | Railgun Valkyrie | 100/20/95 | Rail magnétique | World Piercer II : perce le décor | Frost Lance : traînée de gel | Precision Core : tête = recharge |
+| W059 | Railgun Valkyrie | 100/30/95 | Rail magnétique | World Piercer II : perce le décor | Frost Lance : traînée de gel | Precision Core : tête = recharge |
 | W060 | Project Omega | 100/60/90 | Change de forme chaque jour | Red Form : dégâts | Blue Form : contrôle | White Form : soutien |
 
 **Règle anti-déchet** : une arme choisie par moins de 2 % ou plus de 12 % des joueurs qui la possèdent est retravaillée.

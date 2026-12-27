@@ -44,7 +44,7 @@ export const TABLE = {
   W015: { kind: 'shell', style: 'projectile', speed: 60, g: 6, radius: 1.5, splash: 0.5, visual: v('shell', 0xffb86a, { size: 0.12 }) },
   W016: { kind: 'shell', style: 'projectile', speed: 70, g: 4, radius: 1.6, splash: 0.4, knock: 2, visual: v('shell', 0xff8040, { size: 0.18 }), effect: { stats: {
     damage: (s, c) => (mine(c) && c.foe.boss ? 0.2 : 0), plateDamage: 0.5 } } },
-  W017: { kind: 'bullet', style: 'balle', element: G, area: true, freezeAt: 6, freezeFor: 0.8, visual: v('ice', C.Glace, { width: 0.08, length: 2 }) },
+  W017: { kind: 'bullet', style: 'balle', element: G, area: true, freezeAt: 6, freezeFor: 0.8, hoar: 1.5, hoarShare: 0.5, visual: v('ice', C.Glace, { width: 0.08, length: 2 }) },
   W018: { kind: 'orb', style: 'projectile', element: P, speed: 15, size: 0.55, radius: 2.8, splash: 0.7, visual: v('orb', C.Plasma, { size: 0.55 }) },
   W019: { kind: 'orb', style: 'projectile', element: 'Gravité', area: true, speed: 24, size: 0.35, radius: 3, knock: 0, splash: 0.8, wellR: 4.5, wellLife: 0.9, field: 1.6, visual: v('orb', C.Gravité,
     { size: 0.4 }), after: [(s, c) => lay(s, pull(c.x, c.z, c.w))] },
@@ -60,7 +60,7 @@ export const TABLE = {
   W027: shotgun(7, 0xffc070),
   W028: shotgun(9, 0xff9050, { shieldBreak: 1.5, effect: { stats: { plateDamage: 1.5 } } }),
   W029: shotgun(12, 0xffd090, { pattern: 3.4, magazine: 2, reload: 1.1, interval: 0.45, hot: 0.55 }),
-  W030: shotgun(9, C.Glace, { element: G, area: true, pattern: 4, freezeAt: 12, freezeFor: 1.4, falloff: [16, 28, 0.4] }),
+  W030: shotgun(9, C.Glace, { element: G, area: true, pattern: 3, freezeAt: 12, freezeFor: 1.4, falloff: [16, 28, 0.4] }),
   W031: { kind: 'balls', style: 'projectile', element: P, pellets: 6, pattern: 2.2, speed: 38, size: 0.12, hops: 1, life: 3, visual: v('ball', C.Plasma, { size: 0.12 }) },
   W032: shotgun(10, 0xff6020, { element: F, burn: 28, burnFor: 3, falloff: [12, 22, 0.25], visual: v('ember', 0xff6020, { width: 0.06, length: 0.8 }) }),
   // Lanceurs
@@ -88,7 +88,7 @@ export const TABLE = {
   W050: { kind: 'blade', style: 'projectile', element: P, speed: 34, size: 0.7, through: 2, life: 1.6, visual: v('blade', C.Plasma, { size: 1.1 }) },
   W051: { kind: 'beam', style: 'faisceau', element: G, area: true, width: 0.25, reach: 60, freezeAt: 14, freezeFor: 1.5, visual: v('frostbeam', C.Glace, { width: 0.1 }) },
   W052: { kind: 'bullet', style: 'laser', element: 'Électricité', shieldBreak: 3, visual: v('ion', 0x7fb0ff, { width: 0.07, length: 2 }), effect: { stats: { plateDamage: 2 } } },
-  W053: { kind: 'lance', style: 'rail', laser: true, full: 0.45, reach: 120, visual: v('lance', 0xd0f0ff, { width: 0.14 }) },
+  W053: { kind: 'lance', style: 'rail', laser: true, full: 0.35, hot: 0.7, reach: 120, visual: v('lance', 0xd0f0ff, { width: 0.14 }) },
   W054: { kind: 'beam', style: 'faisceau', laser: true, width: 0.3, reach: 100, visual: v('omega', 0xffffff, { width: 0.18 }) },
   // Expérimentales
   W055: { kind: 'wave', style: 'onde', element: 'Sonique', area: true, range: 22, angle: 0.36, push: 0.22, visual: v('wave', C.Sonique, { size: 1 }) },

@@ -62,7 +62,7 @@ export const pause = {
   },
   on: {
     resume: ui => ui.app.pause(false),
-    async restart(ui) { if (await ui.ask({ title: t('pause.restart'), text: t('pause.restart.x'), yes: t('pause.restart') })) { const { calendar, ...c } = ui.app.config; ui.app.start(c); } },
+    async restart(ui) { if (await ui.ask({ title: t('pause.restart'), text: t('pause.restart.x'), yes: t('pause.restart') })) { const { calendar, walls, threat0, arms, ...c } = ui.app.config; ui.app.start(c); } },
     async quit(ui) { if (await ui.ask({ title: t('pause.quit'), text: t('pause.quit.x'), yes: t('pause.quit') })) { ui.app.store(); ui.app.home(); } }
   },
   back(ui) { ui.app.pause(false); }

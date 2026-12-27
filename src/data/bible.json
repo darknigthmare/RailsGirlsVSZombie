@@ -1348,7 +1348,7 @@
    "power": 65,
    "rate": 40,
    "control": 90,
-   "text": "Ralentit et gèle",
+   "text": "Ralentit et gèle ; le givre prend à 1,5 m",
    "evolutions": [
     {
      "id": "W017-E01",
@@ -1684,7 +1684,7 @@
    "id": "W030",
    "name": "Frost Shotgun",
    "family": "Fusils à pompe",
-   "power": 65,
+   "power": 70,
    "rate": 45,
    "control": 70,
    "text": "Gèle en cône",
@@ -2446,7 +2446,7 @@
    "name": "Railgun Valkyrie",
    "family": "Expérimentales",
    "power": 100,
-   "rate": 20,
+   "rate": 30,
    "control": 95,
    "text": "Rail magnétique",
    "evolutions": [

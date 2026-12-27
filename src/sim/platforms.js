@@ -50,7 +50,7 @@ const covered = (s, o) => { const a = s.pilot.yaw, dx = o.x - s.pilot.x, dz = o.
 function stow(s) {
   const weapon = s.config.secondWeapon ?? ((s.swapped ? s.stowed?.weapon : s.weapon) === 'W009' ? 'W001' : 'W009'), evolution = s.config.secondEvolution ?? null;
     if (s.stowed?.asked === weapon + evolution) return s.stowed;
-  const base = s.fit(weaponStats(weapon, evolution, s.day)); return s.stowed = { asked: weapon + evolution, weapon, evolution, base, gun: {
+  const base = s.fit(weaponStats(weapon, evolution, s.day, s.config.arms)); return s.stowed = { asked: weapon + evolution, weapon, evolution, base, gun: {
     ammo: Math.max(1, Math.round(base.magazine * (1 + s.sum('magazine')))), heat: 0, reload: 0, reloadFull: 0, cooldown: 0, locked: false, spin: 0, firing: 0 } };
 }
 export function swapWeapon(s) {
