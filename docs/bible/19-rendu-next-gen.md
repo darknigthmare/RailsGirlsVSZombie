@@ -165,6 +165,8 @@ Tout ce qui gicle passe par une seule nappe de grains, suivie par la carte graph
 - **Plafond** : 420, 1 400 et 2 600 grains vivants en Basse, Moyenne et Haute. Plein, le décor renonce ; un impact passe toujours.
 - **Visée** : autour du viseur, ce qui flotte près de l'objectif s'efface à 88 %.
 - **Mouvement réduit** : moitié moins de grains, étirement presque nul, plus d'embruns arrachés aux crêtes. « Effets météo réduits » coupe les deux tiers des projections continues.
+- **Coût** : un appel de dessin et au plus 2 800 triangles en Moyenne. Combat chargé (40 infectés et un boss, M001) : 258 appels et 1,07 M de triangles en moyenne, 301 appels au pic. Environ 0,1 à 0,2 ms de calcul par image, sans carte graphique mesurée.
+- **Lisibilité constatée** sur la [planche](images/projections.jpg) : nette pour l'eau, la neige, le sable, le sang et les quatre cartes ; discrète pour le béton, la terre, le bois et le métal sur sol sombre et mouillé.
 - **Limite** : en Basse, pas de profondeur lisible, donc pas de contact doux, et la lumière des lampes fixes n'est pas captée. Une balle ne touche que le sol, les infectés et les objets : une façade ne projette pas encore de brique.
 
 La priorité d'affichage et les limites de flash de la [page 12](12-direction-artistique-audio.md#effets) s'appliquent à tous.
