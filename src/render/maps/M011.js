@@ -1,5 +1,6 @@
 // Reactor Meltdown (M011) : hall circulaire éventré, piscine Tcherenkov sous les passerelles, pont polaire, tours de refroidissement.
 import { gravel } from './street.js';
+import { emblem } from './emblemes.js';
 import { Water } from '../water.js';
 import { POOL, PANELS } from '../../sim/maps/M011.js';
 import { polar } from '../../sim/maps/toolsB.js';
@@ -171,7 +172,7 @@ export default class Reactor extends Place {
     for (const [a, r, h] of [[18, 120, 74], [-38, 135, 80], [96, 125, 76], [-104, 130, 72], [168, 128, 78]]) { const p = polar(a, r), prof = []; for (let i = 0; i <= 12; i++) {
       const t = i / 12; prof.push(new T.Vector2(24 * (0.62 + 0.55 * Math.pow(t - 0.68, 2) * 1.8), t * h)); } k.add(new T.LatheGeometry(prof, 32), M.concrete, p.x, 0, p.z);
       for (const y of [0.55, 0.8]) k.add(new T.TorusGeometry(15.4, 0.5, 4, 32), M.red, p.x, h * y + 6, p.z, Math.PI / 2, 0, 0); }
-    this.sectors(k, s, M, { lamp, blue, alarm, R }); this.stories(k, s, M, lamp, R); this.build(k); this.build(s);
+    this.sectors(k, s, M, { lamp, blue, alarm, R }); this.stories(k, s, M, lamp, R); emblem('M011', this, k); this.build(k); this.build(s);
     this.scatter(rock(0.18, 5), M.concrete, 380, (o, r) => { const a = r() * 6.283, rr = r() < 0.35 ? 10 + r() * 7.6 : 31 + r() * 12;
       o.position.set(Math.sin(a) * rr, 0.02, -Math.cos(a) * rr); const v = 0.2 + Math.pow(r(), 5) * 3; o.scale.set(v * (0.6 + r()), v * 0.7, v); o.rotation.set(r() * 6, r() * 6, r() * 6); });
 

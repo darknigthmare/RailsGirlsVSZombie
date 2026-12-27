@@ -1,4 +1,5 @@
 // Forgotten Village (M015) : une rue de bois et de lampions dans la brume. Au bout, l'arbre aux vœux éclaire la horde par derrière ; la cloche met les habitants à l'abri.
+import { emblem } from './emblemes.js';
 import { HOMES, SHELTERS, BELL, LANTERNS } from '../../sim/maps/M015.js';
 import { NEEDLE, NEEDLE_UV, pine } from './partsC.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, barrel, rock, cable, bundle, windy } from './partsB.js';
@@ -52,7 +53,7 @@ export default class ForgottenVillage extends Place {
     const g = this.g = { window: glow(0xffa246, 1.9), warm: glow(0xffb45e, 3.4) };
 
     this.floor(SURFACE, { puddles: 0.9 }); this.rails(k, M, { sleeper: 0.58 });
-    this.street(k, s, M, g, R); this.belfry(k, M); this.wishes(k, s, M, R); this.woods(k, M, R); this.stories(k, s, M, g, R); this.build(k); this.build(s); this.lights(M); this.people(M);
+    this.street(k, s, M, g, R); this.belfry(k, M); this.wishes(k, s, M, R); this.woods(k, M, R); this.stories(k, s, M, g, R); emblem('M015', this, k); this.build(k); this.build(s); this.lights(M); this.people(M);
 
     this.add(plumes([[-9, -9], [8, -14], [-7, -22], [9, -27], [-3, -33], [4, -40], [-12, -34], [13, -36]].map(([x, z], i) => ({
       x, y: 0.1, z, r: 2.2, h: 1.3, n: 5, dx: 3 + i % 3, dark: 0x3c4552, speed: 0.035, grow: 2.2 })), { opacity: 0.32 }));
@@ -171,7 +172,7 @@ export default class ForgottenVillage extends Place {
       o.scale.setScalar(0.7 + R() * 0.8); o.updateMatrix(); L.setMatrixAt(i, o.matrix); } L.frustumCulled = false; this.add(L);
     // Lampions suspendus et rubans de vœux.
     const body = [0.02, 0.16, 0.24, 0.26, 0.24, 0.16, 0.02].map((a, i) => new T.Vector2(a, -0.32 + i * 0.107)), hot = lantern(0xffa445, 3), count = this.quality ? 210 : 110,
-      B = new T.InstancedMesh(new T.LatheGeometry(body, 12), hot, count), col = new T.Color(), spots = []; for (let i = 0; i < count; i++) {
+      B = new T.InstancedMesh(new T.LatheGeometry(body, 9), hot, count), col = new T.Color(), spots = []; for (let i = 0; i < count; i++) {
       const p = tips[(i * 7) % tips.length], drop = 0.8 + R() * 3.4; o.position.set(p.x + (R() - 0.5) * 1.6, Math.max(2.6, p.y - drop), p.z + (R() - 0.5) * 1.6);
       o.rotation.set(0, R() * 6, 0); o.scale.setScalar(0.8 + R() * 1.1); o.updateMatrix(); B.setMatrixAt(i, o.matrix); B.setColorAt(i, col.setHSL(0.055 + R() * 0.05, 1, 0.42 + R() * 0.2));
       if (i % 6 === 0) spots.push({ x: o.position.x, y: o.position.y, z: o.position.z, size: 1.9, color: 0xff9a40, power: 1.1 });
@@ -226,9 +227,9 @@ export default class ForgottenVillage extends Place {
       this.plaque(-7.6, 1.75, -14.5 + 0.12, 0, 1.2, 0.5, 'EAU BONNE', 'goûtée ce matin', '#ffdca0', { back: '#2a1c12', size: 256 });
       k.box(M.timber, 0.14, 2.6, 0.14, 10.5, 1.3, -6.9, 0, 0, 0.05, 0.03); this.plaque(10.55, 2.2, -6.8, -0.2, 2, 0.75, 'FÊTE DES LAMPIONS', 'ce soir, si l’on est encore là', '#3a1d10', {
       back: '#e8c98c', power: 0.75 });
-    this.scatter(rock(0.14, 4), M.rock, 170, (o, r) => { const e = r() < 0.5 ? -1 : 1; o.position.set(e * (6.6 + r() * 6), 0.02, -3 - r() * 38); const v = 0.3 + r() * 1.3;
+    this.scatter(rock(0.14, 3), M.rock, 170, (o, r) => { const e = r() < 0.5 ? -1 : 1; o.position.set(e * (6.6 + r() * 6), 0.02, -3 - r() * 38); const v = 0.3 + r() * 1.3;
       o.scale.set(v, v * 0.6, v); o.rotation.set(r() * 6, r() * 6, 0); });
-    const tuft = new Kit(); for (let i = 0; i < 9; i++) { const b = new T.ConeGeometry(0.018, 0.42, 3, 1); b.translate(0, 0.2, 0);
+    const tuft = new Kit(); for (let i = 0; i < 9; i++) { const b = new T.ConeGeometry(0.018, 0.42, 3, 1, true); b.translate(0, 0.2, 0);
       tuft.add(b, M.moss, Math.cos(i) * 0.05, 0, Math.sin(i) * 0.05, Math.cos(i * 2.3) * 0.5, 0, Math.sin(i * 1.7) * 0.5); } const herb = windy(pbr({
       color: 0x4a5426, roughness: 1, side: T.DoubleSide }, { scale: 6, vary: 0.7, key: 'herbe' }), 0.5);
       this.scatter(tuft.build().children[0].geometry, herb, this.quality ? 1500 : 600, (o, r) => { const e = r() < 0.5 ? -1 : 1; const w = r();

@@ -1,4 +1,5 @@
 // Dead Harbor (M014) : jetée battue par la houle, portique qui déplace les abris, quais roulants, cargo échoué, phare tournant dans la pluie cuivrée.
+import { emblem } from './emblemes.js';
 import { chunk } from './street.js';
 import { floorRelief } from './aged.js';
 import { Decor, G, T, NOISE, FOG, pbr, glow, hex, container, chain, rock } from './partsC.js';
@@ -78,7 +79,7 @@ export default class DeadHarbor extends Decor {
     this.mast = [[-24, 7.4, -28.4], [-13, 10, -28]]; const bits = []; for (let i = 0; i < 240; i++) bits.push([this.rnd(-12.6, 12.6), 0.03, -2.5 - R() * 40, 0.04 + R() ** 3 * 0.22, 0.04 + R() * 0.05, 0.05 + R() * 0.15, R() * 6, R(), R()]); this.many(chunk(R, 1), M.concrete, bits);
     this.stage(0.35, 9, g => { container(g, M, M.boxRed, -17, 1.0, -9.5, 0.9, { rz: 0.42, open: true }); for (let i = 0; i < 16; i++) g.box(M.wood, 0.7, 0.5, 0.6, this.rnd(-12, -7), 0.25, this.rnd(-7.4, -6.2), 0, R() * 3, R() * 0.4); }); this.stage(0.65, 9, g => { g.box(M.copper, 0.8, 9, 0.8, 10.6, 1.2, -40, 1.2, 0.4, 0.3); for (let i = 0; i < 12; i++) g.box(M.pier, this.rnd(0.5, 1.5), this.rnd(0.3, 0.9), this.rnd(0.5, 1.3), this.rnd(8, 13), 0.2, this.rnd(-42, -37), R(), R() * 3, R()); });
     const fires = [this.flame(20.5, 8.6, -52, 5), this.flame(24, 9, -54, 6), this.flame(33, 8.8, -58, 5)]; this.fire = this.point(0xff6a22, 0, 60, 23, 13, -50, 1.3); this.tick((t, dt) => { const on = G.uDamage.value > 0.28; fires.forEach(f => { f.visible = on; }); this.fire.intensity = on ? 900 * (0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3)) : 0; });
-    this.bake();
+    emblem('M014', this, k); this.bake();
 
     // --- Ambiance ------------------------------------------------------------------------------------------------------------------------------
     this.backlight(6, 14, -170, 240, 80, 0xff8a3a, 0.4); this.flock({ count: 26, center: [6, 17, -34], radius: 24, color: 0x9a8f86, size: 0.5, speed: 0.32, flap: 6, height: 9 }); this.mist([[0, -0.6, -47, 60, 5, 0xffd2a8, 0.4], [-22, 0, -34, 26, 5, 0xffd2a8, 0.35], [24, 0, -36, 28, 5, 0xffd2a8, 0.35], [0, 4, -80, 150, 18, 0xffc99a, 0.45]]);

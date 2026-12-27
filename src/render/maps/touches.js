@@ -4,6 +4,7 @@ import * as T from 'three';
 import { glow } from '../env.js';
 import { pbr } from './aged.js';
 import { Kit, seeded } from '../kit.js';
+import { emblem } from './emblemes.js';
 import { Paint, cooler, flock, litter, pallet, placed, rag, scaffold, shroud, smokes, tent, windy } from './story.js';
 
 const RAD = Math.PI / 180, ROUGE = '#b3301d', CRAIE = '#d6cfba', JAUNE = '#d29a35', SOL = { rx: -Math.PI / 2, long: 2.4 }; // au sol, les lettres sont étirées comme un marquage de chaussée : elles restent lisibles en vue rasante
@@ -87,4 +88,4 @@ const TOUCHES = {
     r.done(); d.halos(H); flock(d, { count: 16, center: [-9, 31, -53], radius: 9, size: 0.5, speed: 0.55, flap: 12, height: 6 });
   },
 };
-export function touch(id, d, k, extra) { const P = new Paint(); TOUCHES[id](d, k, d.M, P, extra); if (P.row[2]) P.done(d); }
+export function touch(id, d, k, extra) { const P = new Paint(); TOUCHES[id](d, k, d.M, P, extra); if (P.row[2]) P.done(d); if (/M007|M012|M016/.test(id)) emblem(id, d, k, extra); }
