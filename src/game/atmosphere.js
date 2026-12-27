@@ -111,12 +111,12 @@ const memory = W => ({ uWet: W.wet, uSnow: W.snow > 0 ? Math.min(1, W.snow * 1.3
 function share(app, k) { const { sh, ring } = app.sky; if (!sh) return; for (let i = 0; i < 9; i++) G.uSH.value[i].lerp(V.set(...sh[i]), k); for (let i = 0; i < 5; i++) G.uAirRing.value[i].lerp(V.set(...ring[i]).multiplyScalar(0.62), k); }
 const V = new T.Vector3();
 // Faisceaux du lieu. sky.shafts = [{ from: [x, y, z], to: [x, y, z], r0, r, power, color, when }], huit au plus.
-//   when : 'low' (astre bas : aube et crépuscule), 'astre' (soleil ou lune, à toute heure) ; absent : lampe du décor, toujours. side ±1 : seulement si l'astre est de ce côté. color absente : celle de l'astre.
+//   when : 'low' (astre bas : aube et crépuscule), 'astre' (soleil ou lune, à toute heure) ; absent : lampe du décor, toujours. side ±1 : seulement si l'astre est de ce côté. color absente : celle de l'astre. soft : part du faisceau où il naît en douceur.
 function beamsOf(app, M, W, P, S, e) {
   const list = M.shafts ?? [], key = P.light, top = Math.max(...key.color, 1e-3), low = smooth(-7, 1, e) * smooth(38, 14, e), air = (0.35 + 0.8 * W.rays) * (app.options?.clear ? 0.6 : 1) * (1 - 0.6 * W.rain); let n = 0;
   for (const s of list) {
     let k = (s.power ?? 1) * air; if (s.when) k *= 0.35 + 0.65 * W.sun; if (s.when === 'low') k *= low; if (s.side) k *= smooth(-0.12, 0.12, S.dir.x * s.side); if (k < 0.004 || n >= 8) continue;
-    G.uRayA.value[n].set(...s.from, s.r0 ?? 0.6); G.uRayB.value[n].set(...s.to, s.r ?? 2); const c = s.color ? C.set(s.color) : C.setRGB(...key.color.map(v => v / top)); G.uRayC.value[n].set(c.r * k, c.g * k, c.b * k, 0); n++;
+    G.uRayA.value[n].set(...s.from, s.r0 ?? 0.6); G.uRayB.value[n].set(...s.to, s.r ?? 2); const c = s.color ? C.set(s.color) : C.setRGB(...key.color.map(v => v / top)); G.uRayC.value[n].set(c.r * k, c.g * k, c.b * k, s.soft ?? 0.04); n++;
   }
   G.uRays.value = n;
 }

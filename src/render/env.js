@@ -137,7 +137,7 @@ export function pbr(opts = {}, detail = {}) {
         ${world ? `// Grain à moyenne distance, posé après la couleur du décor : plaques de 50, 22 et 9 cm, assez larges pour se lire à quinze mètres et au-delà. Chaque échelle s'efface avant de devenir plus fine qu'un point.
         {float fp=length(fwidth(vW)),gr=(n3(vW*1.9+7.)-.5)*.7*(1.-smoothstep(.16,.42,fp))+(n3(vW*4.5+2.)-.5)*1.1*(1.-smoothstep(.07,.18,fp))+(n3(vW*11.)-.5)*.9*(1.-smoothstep(.03,.08,fp));gr*=mix(.35,1.,smoothstep(.3,.75,roughness))*min(uP.z*2.5,1.);diffuseColor.rgb*=max(.2,1.+uLook.x*.32*gr);gDetail+=gr*.3;
         // Et à grande échelle : des plages de sept et vingt mètres, plus chaudes ou plus froides, pour que la répétition ne se lise plus.
-        float mg=n3(vW*.14+vec3(3.,9.,5.))*.6+n3(vW*.05+11.)*.4-.5;diffuseColor.rgb*=1.+uAlbedo.y*mg*(.35+uP.z*.5)*vec3(1.15,1.,.82);}` : ''}
+        float mg=n3(vW*.14+vec3(3.,9.,5.))*.6+n3(vW*.05+11.)*.4-.5;diffuseColor.rgb*=1.+uAlbedo.y*mg*(.6+uP.z*.8)*vec3(1.15,1.,.82);}` : ''}
         ${fine && !matter ? MICRO : ''}
         ${crack ? `if(uDamage>.01){float ck=abs(fbm3(vW*.62+fbm3(vW*1.7)*.8)-.47),zone=smoothstep(.82-uDamage*.5,.9-uDamage*.42,n3(vW*.33+5.));float line=smoothstep(.02,.004,ck)*zone*uP2.z;float chip=smoothstep(.97-uDamage*.3,1.-uDamage*.28,n3(vW*1.15+2.)*.7+n3(vW*4.7)*.3)*uP2.z;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.17,.15)*(.5+b),chip);diffuseColor.rgb*=1.-.85*line;gDetail-=line*1.6+chip*1.2;diffuseColor.rgb*=1.-.45*uDamage*smoothstep(.45,.8,fbm3(vW*.21+11.))*uP2.z;}` : ''}
