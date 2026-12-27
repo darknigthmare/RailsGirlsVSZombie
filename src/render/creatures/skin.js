@@ -62,6 +62,8 @@ const LIGHT = /* glsl */`
   totalEmissiveRadiance+=uEyeC*gEye*7.*uState.y;
   // Chair translucide au bord, et liseré de ciel qui découpe la silhouette.
   float sk=clamp(1.-vM.y-abs(vM.z)*4.-vM.x,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*edge*smoothstep(-.1,-.45,vM.z)*.55;totalEmissiveRadiance+=diffuseColor.rgb*vec3(.3,.07,.04)*edge*sk+(uFogTint*.5+uFogSun*.2)*edge*.2;
+  // Peau traversée par la lumière de derrière : oreilles, doigts, membranes, bord des membres. Reçue, donc hors du halo.
+  {float thin=1.-abs(dot(normal,vd));thin=thin*thin*(.55+.9*max(vH.x,0.));gLitBy+=sqrt(max(diffuseColor.rgb,vec3(0.)))*vec3(1.,.27,.13)*(mix(uFogTint,airColor(normalize(vW-cameraPosition)),uAirMix)*1.5+uFogSun*.5)*thin*sk*uLook.w*.59;}
   totalEmissiveRadiance+=vec3(.03,.12,.2)*uState.x*.6+vec3(2.6,.55,.06)*gCrack*uSign.x*(.55+.45*sin(uTime*3.+vO.y*9.))+vec3(.9,.25,2.6)*gVein*uSign.y*drum+vec3(.1,.3,.02)*uSign.w*edge;
   if(uSign.z>0.){float z=abs(n3(vec3(vO*7.)+vec3(0.,uTime*9.,floor(uTime*14.)*3.7))-.5);totalEmissiveRadiance+=vec3(2.8,2.3,.5)*smoothstep(.025,.0,z)*uSign.z;}
   if(uState.z>0.)totalEmissiveRadiance+=uEdge*smoothstep(.1,.0,gDetail-uState.z*1.25);

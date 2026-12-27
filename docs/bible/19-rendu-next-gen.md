@@ -44,7 +44,7 @@
 | Bruit procédural | Grain, usure, coulures et auréoles calculés, sans image externe | Toutes | C |
 | Autres motifs (rugosité, creux, hauteur) | Cuits au chargement avec le relief ; l'eau de pluie suit les creux | Toutes | A et C |
 | Ombres directionnelles douces | Basse : neuf points pesés. Ensuite : pénombre qui s'élargit avec la distance | Toutes | D |
-| Diffusion sous la surface | Peau des infectés et feuillage ; morceau commun prêt pour les héroïnes, **pas encore branché** | Toutes | E |
+| Diffusion sous la surface | Peau des infectés et des héroïnes (même morceau de calcul), feuillage | Toutes | E |
 | Réflexion plane | Sol mouillé et eau, avec flou selon la rugosité | Toutes | F |
 | Caustiques | Fond de l'eau, murs, piliers et plafonds proches | Toutes | G |
 | Brume volumétrique | Basse : couches analytiques et cônes de lumière. Ensuite : volume éclairé | Toutes, volume dès la Moyenne | H |
@@ -52,7 +52,7 @@
 | Courbe ACES | Au choix dans les réglages ; AgX par défaut (D130) | Toutes | J |
 | Halo des surfaces émissives | Néons, yeux, cellules et traceurs d'abord (D131) | Toutes | K |
 
-Lisibilité constatée à distance de jeu : nette pour A, F, G, H, I, J et K ; discrète pour B, C, D et E, qui se lisent surtout de près. À renforcer si l'œil ne les cherche pas.
+Lisibilité constatée sur la planche : nette pour A, D, E (peau à contre-jour), F, G, H, I, J et K ; modérée pour B, visible surtout sous les pieds et les objets. C montre seulement la salissure ajoutée, qui reste discrète : le grain de base est cuit dans les matières et ne s'éteint pas.
 
 Réglages : `src/render/gi/quality.js` (`look`, `caustics`, `blobs`, `glow`, `tone`). Coût ajouté : aucune passe, un appel d'affichage pour les ombres de contact, quelques calculs par point. Aucun de ces effets ne clignote.
 
@@ -100,7 +100,7 @@ Une météo est **un état de jeu complet** : ciel, lumière, matières, son, ve
 | M004 | MET02, 04, 06 | Gyrophares bleus et rouges dans la brume |
 | M005 | MET04, 05 | Les projecteurs découpent la pluie |
 | M006 | MET02, 06, 07 | Un avion émerge du brouillard |
-| M007 | MET01, 04, 07, selon la région traversée | Sortie de tunnel en pleine neige |
+| M007 | MET07 en forêt, MET01 sur le viaduc, MET04 en ville ; le ciel change à la sortie du tunnel (D208) | Sortie de tunnel en pleine neige |
 | M008 | Aucune ; vapeur et poussière | Une fusée rouge descend dans le noir |
 | M009 | MET04 en surface, qui fait monter l'eau | Les tirs se reflètent sur la voûte |
 | M010 | MET10 | La torchère éclaire toute la horde |
