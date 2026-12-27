@@ -30,10 +30,10 @@ const ribs = () => Array.from({ length: 7 }, (_, i) => i).flatMap(i => both(s =>
 // Ce que le mur cache est rendu en temps (D246) : le lieu blesse qui s'abrite derrière, d'une part de sa vie par seconde. Ni les boss ni ce qui vole.
 const hurts = (id, C, near) => [{ id, on: { step(s, { dt }) {
   if ((s.site[id] = (s.site[id] ?? 0) + dt) < 0.5) return; s.site[id] = 0;
-  for (const f of [...s.foes]) if (!f.boss && !f.y && f.hp > 0 && !f.untouchable && near(s, f)) s.damage(f, 'torso', 1, { x: f.x, y: 0.5, z: f.z }, { x: 0, y: 1, z: 0 }, 0, { damage: f.max * C.share * 0.5, source: 'decor', area: true });
+  for (const f of [...s.foes]) if (!f.boss && !f.y && f.hp > 0 && !f.untouchable && f.hp > f.max * (C.spare ?? 0) && near(s, f)) s.damage(f, 'torso', 1, { x: f.x, y: 0.5, z: f.z }, { x: 0, y: 1, z: 0 }, 0, { damage: Math.min(f.max * C.share * 0.5, f.hp - f.max * (C.spare ?? 0)), source: 'decor', area: true });
 } } }];
-// M020 : les barbelés au pied des murs en T. M012 : la purge d'un sas fermé, côté couloir.
-export const WIRE = { r: 4.2, share: 0.3 }, PURGE = { r: 3.4, share: 0.4 };
+// M020 : les barbelés au pied des murs en T. M012 : la purge d'un sas fermé, côté couloir ; elle affaiblit la horde sans l'achever (spare).
+export const WIRE = { r: 4.2, share: 0.3 }, PURGE = { r: 3.4, share: 0.4, spare: 0.2 };
 const wire = hurts('barbeles', WIRE, (s, f) => s.map.obstacles.some(o => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < WIRE.r ** 2));
 const purge = hurts('purge', PURGE, (s, f) => f.z < WALL && DOORS.some((d, i) => s.site.doors[i].closed > 0 && Math.hypot(f.x - d.x, f.z - WALL) < PURGE.r));
 
@@ -45,7 +45,6 @@ export const SHAPES = {
   M005: { on: { 0: solid(2.2, 2.2, 2.6, 0.3), 1: solid(2.2, 2.2, 2.6, -0.3) }, walls: [box(-24, -35.5, 9.4, 2.7, 2.5, 0.35), off(25, -36, 2.6, 0.6, 0, 4.3, 2.2, 2.3)] },
   M006: { walls: [...TRUCKS.map(t => off(t.x, t.z, t.yaw, -0.12, 0, 6.5, 2.05, 2.75)), ...[[-33, -28, 0.4], [-33.2, -30.4, 0.5], [-30.6, -31, 0.1], [20, -35, -0.3], [22.8, -35.8, 0.1], [-12, -40, 0.6], [16.6, -36.6, 0.2]].map(([x, z, yaw]) => box(x, z, 2.4, 1.5, 1.8, yaw))] },
   M007: { on: { 0: solid(1.9, 1.3, 2.05, 0.05), 1: solid(1.9, 1.3, 1.65) } },
-  M008: { on: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, rock(0.63, 5.6)])) },
   M009: { walls: VALVES.map(([x, z]) => box(x, z - 0.75, 1.05, 1, 2.7)) },
   M010: { walls: [off(13.4, -27.2, 2.5, -0.1, 0, 7.6, 2.4, 3.1), off(13.4, -27.2, 2.5, 5.4, 0, 1.9, 2.3, 2.7), box(-12.2, -23.6, 3.5, 1.8, 1.85, 0.5)] },
   M011: { walls: [...[0, 1, 2, 3, 4, 5].flatMap(n => [-9, 9].map(e => { const p = polar(n * 60 + 30 + e, 36.6); return box(p.x, p.z, 1.8, 1.8, 4.1, (-(n * 60 + 30 + e) * RAD)); }))] },
