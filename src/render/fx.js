@@ -12,7 +12,8 @@ import { Areas, zoneStyle, GLYPH } from './fx/areas.js';
 import { Volumes } from './fx/volumes.js';
 import { Lights } from './fx/lights.js';
 import { BLAST, NAMED } from './fx/blasts.js';
-import { SURFACE, GROUND, bodyOf, jet } from './fx/impacts.js';
+import { SURFACE, GROUND, bodyOf, jet, propMatter } from './fx/impacts.js';
+import { facade } from './fx/facades.js';
 import { SHOT, FLYING, flyingKind, impact, disposeShots } from './fx/shots.js';
 import { elementOf, weaponStyle } from './fx/styles.js';
 
@@ -88,13 +89,22 @@ export class Fx {
   }
   ice(p, n = 10) { const y0 = this.floor(p.x, p.z, p.y); for (let i = 0; i < n * this.scale; i++) this.add('ice', p.x, p.y, p.z, { vx: rnd(3.5), vy: Math.random() * 3.4, vz: rnd(3.5), g: 8, life: 0.5 + Math.random() * 0.5, s0: 0.09 + Math.random() * 0.07, s1: 0.04, r: 0.5, gr: 1.1, b: 1.7, pr: 1, y0 }); this.mist(p.x, p.y, p.z, [0.4, 0.56, 0.7], 0.3, 0.7); }
 
+  // Point du décor sur le trajet d'une balle qui n'a rien touché. place : { game, bays }, posé par src/game/spray.js. Le Grand Siège a son propre terrain : ses murs répondent déjà par le sol.
+  wall(at, end) { if (this.height) return null; const x = end.x - at.x, y = end.y - at.y, z = end.z - at.z, l = Math.hypot(x, y, z); return l < 1 ? null : facade(this.map, at, { x: x / l, y: y / l, z: z / l }, l + (end.ground ? -0.3 : 0), this.place); }
   // Tir complet : bouche, trajet, impact. o : { end, hit, foe, prop, launched, power, form, eject, key }.
   shoot(at, end, weapon, o = {}) {
+    this.struck = null; if (!o.launched && !o.foe) { if (end.solid) o = { ...o, matter: o.matter ?? end.matter }; else if (end.prop) o = { ...o, matter: o.matter ?? propMatter({ kind: end.prop }) }; else if (end.miss && !o.prop) { const w = this.wall(at, end); if (w) { end = { ...w, solid: true }; o = { ...o, matter: w.matter }; this.struck = w; } }
+      if (o.pellets) { let n = 0; o = { ...o, pellets: o.pellets.map(p => { const w = p.solid ? p : p.miss ? this.wall(at, p) : null; if (w && n++ < 3) jet(this, w.matter, w, { x: -w.n.x, z: -w.n.z }, 0.4); return w ?? p; }) }; } }
     const st = weaponStyle(weapon, o.kind, o.element, o.form), skin = o.tint ? null : this.skins?.[weapon], color = o.tint ?? skin?.tracer ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
     // Skin d'arme : la gerbe de bouche et la douille suivent sa couleur.
     if (skin && o.eject && Math.random() < 0.6) this.burstOf(skin.spark, at.x, at.y, at.z, 2, 1.5, skin.tracer, { life: 0.5, s0: 0.13, s1: 0.05, vx: d.x * 5, vy: 0.4, vz: d.z * 5 });
     if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, skin && st.shell !== 'cell' ? skin.casing : st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
-    if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
+    if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
+  }
+  // Projectile arrivé : p.on dit ce qui l'a arrêté (mur, objet, sol), rien pour une cible ou une fin de vol. Une explosion garde sa propre gerbe ; contre un mur, elle arrache aussi la matière.
+  land(p, weapon, element) {
+    const on = p.on, m = on?.solid ? on.matter : on?.prop ? propMatter({ kind: on.prop }) : on?.ground ? this.surface : null, l = Math.hypot(p.vx ?? 0, p.vy ?? 0, p.vz ?? 0) || 1, d = { x: (p.vx ?? 0) / l, y: (p.vy ?? 0) / l, z: (p.vz ?? 0) / l }, at = { x: p.x, y: p.y, z: p.z, n: on?.n };
+    if (p.radius > 0) { if (on?.solid) jet(this, m, at, d, 1.8); return; } const st = weaponStyle(weapon, null, element); impact(this, at, d, m ?? 'none', st, st.color);
   }
   muzzle(at, end, weapon, signature) { return this.shoot(at, end, weapon, { tint: signature ? [4.2, 1, 2.4] : undefined }); }
   // Impact sur un infecté ; plate : blindage touché.

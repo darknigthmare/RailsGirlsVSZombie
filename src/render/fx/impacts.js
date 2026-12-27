@@ -2,32 +2,36 @@
 import { G } from '../env.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a;
-// Projections par matière : [genre, nombre, vitesse, jet vers le haut, options]. « ton » d'une poussière en rgb. Lancées par la nappe de spray.js, en plus des éclats en volume.
-const mote = (color, size = 0.028, o = {}) => ({ color, size, a: 0.9, life: 1.1, ...o }), haze = (color, size = 0.22, a = 0.3, o = {}) => ({ color, size, a, life: 0.95, ...o });
-const EARTHY = [0.13, 0.095, 0.065], GREY = [0.3, 0.285, 0.27], RED = [0.34, 0.125, 0.08], PALE = [0.82, 0.88, 0.96], DUNE = [0.46, 0.33, 0.2], ASHEN = [0.17, 0.165, 0.165], SEA = [0.8, 0.9, 0.95];
+// Projections par matière : [genre, nombre, vitesse dans l'axe (m/s), ouverture, options]. L'axe monte du sol ou sort du mur. Lancées par la nappe de spray.js, en plus des éclats en volume.
+// Une poussière freine vite (drag) : lancée à toutes les vitesses, elle dessine un cône plein, puis « g » la fait retomber en colonne.
+const EARTHY = [0.2, 0.14, 0.09], GREY = [0.52, 0.5, 0.47], RED = [0.5, 0.17, 0.1], PALE = [0.72, 0.79, 0.9], DUNE = [0.6, 0.43, 0.26], ASHEN = [0.27, 0.26, 0.255], SEA = [0.72, 0.84, 0.9], TIMBER = [0.72, 0.47, 0.24];
+const cone = (n, speed, open, color, size, a, o = {}) => ['mist', n, speed, open, { color, size, a, life: 1.25, g: 1.5, drag: 3.9, w: 0.35, ...o, size: size * 1.35, a: Math.min(1, a * 1.25) }], bits = (kind, n, speed, open, color, size, o = {}) => [kind, n, speed, open, { color, size: size * 1.25, a: 1, life: 1.2, drag: 0.5, ...o }];
 export const JET = {
-  water: [['drop', 16, 0.8, 4.4, { size: 0.042, color: SEA, a: 0.85, life: 1 }], ['drop', 9, 2.4, 1.7, { size: 0.026, color: SEA, a: 0.8, life: 0.8 }], ['sheet', 2, 0.35, 2.6, { size: 0.17, color: SEA, a: 0.5, life: 0.4, floor: -99 }], ['mist', 2, 0.4, 1.4, haze(SEA, 0.26, 0.26)]],
-  wet: [['drop', 11, 1.7, 2.6, { size: 0.026, color: SEA, a: 0.75, life: 0.8 }], ['mist', 1, 0.5, 0.9, haze(SEA, 0.2, 0.2)]],
-  snow: [['flake', 18, 1.5, 3.1, { size: 0.034, color: PALE, a: 0.95, life: 1.8 }], ['mist', 3, 0.7, 1.3, haze(PALE, 0.26, 0.4)]],
-  sand: [['grain', 18, 1.3, 3.2, mote(DUNE, 0.022)], ['mist', 3, 0.8, 1.2, haze(DUNE, 0.26, 0.4)]],
-  ash: [['flake', 12, 1.2, 1.9, { size: 0.03, color: ASHEN, a: 0.9, life: 2.4, g: 0.9 }], ['mist', 3, 0.7, 1.1, haze(ASHEN, 0.3, 0.42)]],
-  concrete: [['grain', 11, 1.7, 2.9, mote(GREY, 0.024)], ['mist', 2, 0.5, 1, haze(GREY, 0.2, 0.32)]],
-  brick: [['chip', 8, 1.9, 2.7, mote(RED, 0.07)], ['grain', 13, 1.7, 2.6, mote(RED, 0.024)], ['mist', 3, 0.7, 0.8, haze([0.36, 0.17, 0.12], 0.3, 0.5)]],
-  earth: [['grain', 15, 1.4, 3.3, mote(EARTHY, 0.034)], ['mist', 2, 0.6, 1, haze([0.2, 0.155, 0.115], 0.24, 0.36)]],
-  wood: [['chip', 12, 2, 2.8, mote([0.52, 0.33, 0.17], 0.08)], ['grain', 7, 1.5, 2, mote([0.5, 0.36, 0.22], 0.018)], ['mist', 1, 0.5, 0.7, haze([0.34, 0.25, 0.17], 0.26, 0.42)]],
-  glass: [['chip', 14, 2.4, 2.6, mote([1.5, 1.8, 1.95], 0.036, { a: 0.75 })], ['grain', 9, 2, 2, mote([1.7, 1.95, 2.1], 0.013)]],
-  metal: [['ember', 11, 3, 2.6, { size: 0.026, color: [3.2, 1.6, 0.5], a: 1, life: 0.55, g: 9, drag: 1, w: 0.1 }], ['grain', 4, 1.6, 2, mote([0.2, 0.2, 0.21], 0.02)]],
-  pale: [['grain', 7, 1.5, 1.8, mote([0.46, 0.43, 0.4], 0.02)], ['mist', 1, 0.6, 0.6, haze([0.46, 0.42, 0.4], 0.2, 0.3)]], // violence réduite
-  bone: [['chip', 7, 1.8, 2.4, mote([0.62, 0.56, 0.42], 0.034)], ['mist', 1, 0.5, 0.8, haze([0.5, 0.46, 0.38], 0.18, 0.32)]],
-  ice: [['chip', 10, 2.2, 2.7, mote([0.75, 1.1, 1.3], 0.04, { a: 0.8 })], ['mist', 2, 0.6, 0.7, haze([0.62, 0.78, 0.9], 0.24, 0.3)]],
-  magma: [['ember', 12, 1.8, 3, { size: 0.036, color: [3.4, 1, 0.16], a: 1, life: 1, g: 6, drag: 1, w: 0.4 }], ['mist', 1, 0.4, 1, haze([0.09, 0.08, 0.08], 0.26, 0.4)]]
+  water: [['drop', 18, 4.6, 0.3, { size: 0.05, color: SEA, a: 0.85, life: 1.1 }], ['drop', 9, 2.6, 0.9, { size: 0.032, color: SEA, a: 0.75, life: 0.8 }], ['sheet', 3, 3, 0.25, { size: 0.24, color: SEA, a: 0.55, life: 0.45, floor: -99 }], cone(2, 4, 0.3, SEA, 0.16, 0.26, { g: 0.6 })],
+  wet: [['drop', 6, 2.6, 0.75, { size: 0.022, color: [0.42, 0.5, 0.55], a: 0.6, life: 0.7 }], ['sheet', 1, 2, 0.4, { size: 0.15, color: [0.42, 0.5, 0.55], a: 0.4, life: 0.3, floor: -99 }]],
+  snow: [cone(7, 6.4, 0.42, PALE, 0.17, 0.62, { g: 0.8, life: 1.4 }), bits('grain', 8, 3.4, 0.5, PALE, 0.075, { drag: 1 }), bits('flake', 12, 2.8, 0.9, PALE, 0.042, { life: 1.9, drag: 2 })],
+  sand: [cone(10, 6.6, 0.42, DUNE, 0.17, 0.78, { g: 2, life: 1.15 }), bits('grain', 24, 4.2, 0.55, [0.4, 0.27, 0.15], 0.045)],
+  ash: [cone(4, 4, 0.55, ASHEN, 0.2, 0.55, { g: 0.2, life: 1.8, drag: 3.4 }), bits('flake', 16, 2.7, 1, ASHEN, 0.085, { life: 2.6, g: 0.55, drag: 1.7, w: 0.9 }), ['ember', 2, 2.4, 0.7, { size: 0.03, color: [2.6, 0.8, 0.14], a: 1, life: 1.6, w: 0.9 }]],
+  concrete: [cone(10, 7.2, 0.27, GREY, 0.13, 0.58), cone(3, 2.4, 1, GREY, 0.2, 0.42, { g: 0.6 }), bits('chip', 7, 4.6, 0.55, GREY, 0.07)],
+  brick: [cone(9, 6.6, 0.32, RED, 0.14, 0.7), bits('chip', 9, 4.4, 0.65, RED, 0.1), bits('grain', 8, 3.4, 0.7, [0.42, 0.2, 0.14], 0.035)],
+  earth: [cone(7, 6.4, 0.34, EARTHY, 0.17, 0.72, { g: 2.6, life: 0.95 }), bits('chip', 14, 5.2, 0.42, [0.15, 0.1, 0.06], 0.1, { life: 1.4 }), bits('grain', 8, 4, 0.6, EARTHY, 0.045)],
+  wood: [bits('splinter', 13, 4.8, 0.62, TIMBER, 0.3, { life: 1.5 }), bits('splinter', 7, 3.4, 0.9, [0.86, 0.66, 0.4], 0.16), cone(2, 3, 0.5, [0.45, 0.34, 0.22], 0.13, 0.36)],
+  glass: [bits('shard', 14, 4.2, 0.8, [0.62, 0.82, 0.9], 0.12, { life: 1.5 }), bits('shard', 12, 5.4, 0.7, [0.85, 1.05, 1.1], 0.055, { life: 1.2 })],
+  metal: [['spark', 17, 7.6, 0.75, { size: 0.03, color: [3.4, 1.75, 0.55], a: 1, life: 0.85 }], ['spark', 5, 3.4, 1, { size: 0.024, color: [4, 3, 1.8], a: 1, life: 0.4 }], cone(1, 1.6, 0.6, [0.3, 0.3, 0.31], 0.12, 0.3, { g: -0.3 })],
+  pale: [bits('grain', 7, 2.4, 0.7, [0.46, 0.43, 0.4], 0.03), cone(2, 2.4, 0.5, [0.46, 0.42, 0.4], 0.14, 0.36, { life: 0.7 })], // violence réduite
+  bone: [bits('chip', 8, 3.8, 0.7, [0.7, 0.63, 0.48], 0.065), bits('splinter', 4, 3.6, 0.7, [0.74, 0.68, 0.54], 0.13), cone(3, 3.6, 0.4, [0.5, 0.46, 0.38], 0.13, 0.42)],
+  ice: [bits('shard', 12, 4.2, 0.7, [0.5, 0.78, 0.95], 0.13, { life: 1.4 }), cone(4, 4.4, 0.4, [0.6, 0.76, 0.88], 0.15, 0.45, { g: 0.7 })],
+  magma: [['spark', 10, 4.6, 0.7, { size: 0.045, color: [3.6, 1.05, 0.16], a: 1, life: 1.1 }], cone(3, 3.4, 0.4, [0.1, 0.085, 0.08], 0.18, 0.6, { g: -0.2 })]
 };
 const LIKE = { asphalt: 'concrete', tile: 'concrete', armor: 'metal', machine: 'metal' };
-// d : direction du tir. Au sol la matière repart vers l'avant et vers le haut ; sur un objet elle revient vers le tireur. force : 1 pour une balle ordinaire.
+// Axe d'un jet : le sol le renvoie vers le haut et un peu vers l'avant, un mur dans sa normale (p.n), un objet vers le tireur.
+export function axis(p, d, low) { const [x, y, z] = low ? [(d?.x ?? 0) * 0.28, 1, (d?.z ?? 0) * 0.28] : p.n ? [p.n.x + (d?.x ?? 0) * 0.2, 0.42, p.n.z + (d?.z ?? 0) * 0.2] : d ? [-d.x, 0.55, -d.z] : [0, 1, 0], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
+// d : direction du tir. force : 1 pour une balle ordinaire. Un tir soutenu au même endroit ne s'empile pas : la densité baisse, le viseur reste lisible. Au loin (fx.eye : la caméra) le geste s'élargit un peu : une façade à 20 m répond aussi lisiblement que le sol à 8 m.
 export function jet(fx, name, p, d, force = 1, pr = 1) {
-  const list = JET[name] ?? JET[LIKE[name]]; if (!list || !fx.spray) return 0; const floor = fx.floor(p.x, p.z, p.y), low = p.y - floor < 0.25, lean = d ? (low ? 0.45 : -0.75) : 0; let sent = 0;
-  for (const [kind, n, wide, up, o] of list) for (let k = n * Math.min(1.8, 0.5 + force * 0.5) * fx.busy; k > 0; k--) {
-    if (Math.random() > k) break; const v = 0.35 + Math.random() * 0.65, a = Math.random() * 6.28, s = wide * Math.random() * (0.8 + force * 0.2), l = lean * up * v; if (fx.spray.emit(kind, p.x, p.y + 0.02, p.z, Math.cos(a) * s + (d?.x ?? 0) * l, up * v * (low ? 1 : 0.55) * (0.8 + force * 0.2), Math.sin(a) * s + (d?.z ?? 0) * l, { floor, pr, ...o, size: o.size * (kind === 'mist' || kind === 'sheet' ? 0.7 + Math.random() * 0.6 : 0.7 + Math.random() ** 2 * 2.4) })) sent++;
+  const list = JET[name] ?? JET[LIKE[name]]; if (!list || !fx.spray) return 0; const floor = fx.floor(p.x, p.z, p.y), low = p.y - floor < 0.25, A = axis(p, d, low), push = 0.45 + 0.55 * Math.min(2, force), load = 1 / (1 + (fx.dusty ?? 0) * 0.16), e = fx.eye, reach = e ? 1 + Math.min(1.3, Math.max(0, Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) - 7) * 0.045) : 1; let sent = 0; fx.dusty = (fx.dusty ?? 0) + force;
+  for (const [kind, n, speed, open, o] of list) for (let k = n * Math.min(1.8, 0.35 + force * 0.65) * fx.busy * load; k > 0; k--) {
+    if (Math.random() > k) break; const soft = kind === 'mist' || kind === 'sheet', v = speed * push * reach * (soft ? 0.12 + Math.random() * 0.88 : 0.4 + Math.random() * 0.6), a = Math.random() * 6.28, s = v * open * Math.sqrt(Math.random()), h = (Math.random() * 2 - 1) * s * 0.6 * (low ? 0.3 : 1);
+    if (fx.spray.emit(kind, p.x + A[0] * 0.03, p.y + 0.02, p.z + A[2] * 0.03, A[0] * v + Math.cos(a) * s, A[1] * v + h, A[2] * v + Math.sin(a) * s, { floor, pr, ...o, life: o.life * (0.75 + Math.random() * 0.5), size: o.size * (soft ? 0.7 + Math.random() * 0.6 : 0.55 + Math.random() ** 2 * 1.1) })) sent++;
   }
   return sent;
 }
@@ -35,7 +39,7 @@ export function jet(fx, name, p, d, force = 1, pr = 1) {
 export function coat(fx, p, d, force = 1, matter = '', pr = 1) {
   if (p.y - fx.floor(p.x, p.z, p.y) > 0.3 || fx.sheltered(p.x, p.y, p.z)) return; const u = k => G[k]?.value ?? 0; if (u('uSnow') > 0.25 && matter !== 'snow') jet(fx, 'snow', p, d, force * 0.8, pr); else if (u('uAsh') > 0.25 && matter !== 'ash') jet(fx, 'ash', p, d, force * 0.8, pr); else if (u('uSand') > 0.25 && matter !== 'sand') jet(fx, 'sand', p, d, force * 0.8, pr); if (u('uWet') > 0.35 && matter !== 'water' && matter !== 'snow') jet(fx, 'wet', p, d, force * (0.5 + u('uWet') * 0.6), pr);
 }
-const chips = (fx, p, d, kind, n, v, s, color) => fx.debris.burst(kind, p.x, p.y + 0.02, p.z, n, v, s, color, d ? { x: -d.x * 0.5, z: -d.z * 0.5 } : null, fx.floor(p.x, p.z, p.y));
+const chips = (fx, p, d, kind, n, v, s, color) => fx.debris.burst(kind, p.x, p.y + 0.02, p.z, n, v, s, color, p.n ? { x: p.n.x * 0.7, z: p.n.z * 0.7 } : d ? { x: -d.x * 0.5, z: -d.z * 0.5 } : null, fx.floor(p.x, p.z, p.y));
 const cloud = (fx, p, tone, s = 1, a = 0.42) => fx.add('smoke', p.x, p.y + 0.08, p.z, { vx: rnd(0.4), vy: 1.4, vz: rnd(0.4), drag: 2.3, w: 0.5, life: 0.75, s0: 0.16 * s, s1: 1 * s, a, r: tone[0], gr: tone[1], b: tone[2], pr: 1 });
 export const SURFACE = {
   concrete: (fx, p, d, s) => { fx.sparks(p.x, p.y, p.z, 3, 4, d); cloud(fx, p, [0.24, 0.22, 0.21], s); chips(fx, p, d, 'rock', 2, 2.4 * s, 0.045 * s, 0x77726c); fx.mark(p, 'hole', 0.24 * s, [0.03, 0.028, 0.027]); },
@@ -59,6 +63,7 @@ SURFACE.ash = (fx, p, d, s) => { cloud(fx, p, [0.15, 0.145, 0.145], s, 0.55); fx
 SURFACE.asphalt = SURFACE.concrete; SURFACE.tile = SURFACE.concrete;
 // Chaque matière lance sa projection en même temps que ses éclats.
 for (const [k, f] of Object.entries(SURFACE)) if (k !== 'flesh' && k !== 'spectre') SURFACE[k] = (fx, p, d, s) => { f(fx, p, d, s); jet(fx, k, p, d, s); coat(fx, p, d, s, k); };
+SURFACE.none = () => {}; // une cible : ses propres effets répondent, aucun éclat de décor
 // Sol dominant de chaque carte.
 export const GROUND = { M001: 'asphalt', M002: 'tile', M003: 'tile', M004: 'asphalt', M005: 'concrete', M006: 'concrete', M007: 'earth', M008: 'concrete', M009: 'water', M010: 'metal', M011: 'concrete', M012: 'tile', M013: 'metal', M014: 'concrete', M015: 'earth', M016: 'earth', M017: 'earth', M018: 'snow', M019: 'sand', M020: 'concrete' };
 // Matière d'un infecté, d'après ses mots-clés et son nom ; la chair par défaut.

@@ -38,7 +38,7 @@ function drift(app, fx, n) {
 }
 export function stepSpray(app, g, fx, step) {
   if (!fx.spray) return; const o = app.options ?? {}, quiet = (o.motion ?? 1) < 0.5, fight = app.mode === 'fight', w = typeof innerWidth === 'number' ? innerWidth : 1, h = typeof innerHeight === 'number' ? innerHeight : 1, p = app.pointer;
-  fx.sight(p ? p.x / w * 2 - 1 : 0, p ? 1 - p.y / h * 2 : 0, w / h, app.post?.volume, quiet); if (!fight) fx.aimless(); for (const s of [...(app.world?.waters ?? []), app.world?.water]) if (s) s.quiet = quiet; if (!step) return;
+  fx.sight(p ? p.x / w * 2 - 1 : 0, p ? 1 - p.y / h * 2 : 0, w / h, app.post?.volume, quiet); if (!fight) fx.aimless(); for (const s of [...(app.world?.waters ?? []), app.world?.water]) if (s) s.quiet = quiet; if (!step) return; fx.dusty = (fx.dusty ?? 0) * Math.exp(-step * 2.2); (fx.place ??= {}).game = g; fx.place.bays = app.world?.bays; fx.eye = app.camera?.position;
   const n = step * fx.busy * (o.clear ? 0.35 : 1); AMBIENT[app.mapId]?.(app, g, fx, n); drift(app, fx, n);
   // Zones et foyers de n'importe quelle carte : les braises partent avec le vent.
   for (const z of g?.zones ?? []) if (/feu|fire|burn/i.test(z.kind ?? '') || z.element === 'Feu') times(n * 3.5 * (z.r ?? 2), () => ember(fx, z.x, (z.y ?? 0) + 0.4, z.z, (z.r ?? 2) * 0.7));
