@@ -3,7 +3,7 @@ import { SHAPES } from '../shapes.js';
 import { INFECTED, install } from '../infected.js';
 import { ROSTERS } from '../director.js';
 import { data } from '../core.js';
-import { ABSENT, TUNING, weary } from './rules.js';
+import { ABSENT, TUNING, calm, level, weary } from './rules.js';
 
 const elite = id => INFECTED[id].tags.includes('Élites');
 export const pool = (s, day = s.day) => { const all = ROSTERS[s.map.id].filter(z => !ABSENT.has(z.id)), list = all.filter(z => z.fromDay <= day); return list.length ? list : [all[0]]; };
@@ -12,7 +12,7 @@ const draw = (random, list) => { let roll = random() * list.reduce((n, z) => n +
 // → [{ id, at (arrivée devant le mur), lane (emplacement visé), x, z, wave }], le même format que le directeur commun.
 export function tide(s) {
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, i = Math.min(day, rules.days.length) - 1, length = rules.days[i], threat = rules.threat[Math.min(i, rules.threat.length - 1)];
-  const raw = TUNING.bodies(threat) * rules.density * rules.crisis * (s.map.grand.share ?? 1), total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw) * TUNING.crisis(rules.crisis) * (1 + weary(s) * 1.5); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
+  const raw = TUNING.bodies(threat) * rules.density * rules.crisis * (s.map.grand.share ?? 1), total = Math.floor(TUNING.crowd(raw)); s.grand.tough = TUNING.tough(raw) * level(s).hp * calm(s) * (1 + weary(s) * 1.5); const list = pool(s), mass = list.filter(z => z.cost <= TUNING.mass.cost), heavy = list.filter(z => z.cost > TUNING.mass.cost);
   const waves = Math.min(7, 2 + Math.ceil(day * 0.5)), out = []; let elites = day < 7 ? 0 : day < 9 ? 1 : 2, last = -1;
   for (let w = 0; w < waves; w++) {
     // Une vague vise un bastion à la fois ; les suivantes changent de bastion. La troisième moitié du jour pousse le plus fort.

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Siege, STEP, bible } from '../src/sim/siege.js';
 import { SHEETS, TUNING, grandMap } from '../src/sim/grand/index.js';
 import { ROSTERS } from '../src/sim/director.js';
+import { Journal, replay } from '../src/ui/journal.js';
 import { play } from '../tools/balance/robot.mjs';
 
 const grand = (more = {}) => new Siege({ map: 'M005', seed: 3, scale: 'grand', ...more });
@@ -34,7 +35,7 @@ test('Même graine, même marée', () => { const go = () => { const s = grand();
 
 test('La foule est immense, visible dès l’aube, et une balle au loin compte', () => {
   const s = grand(); s.day = 1; s.startDay(); assert.ok(s.grand.crowd.length >= 55, `${s.grand.crowd.length} au jour 1`); assert.ok(s.grand.crowd.every(f => f.z < -s.map.foot - TUNING.line));
-  const f = s.grand.crowd[0], before = s.credits; s.step(STEP, { fire: true, aim: at(s, f) }); const r = s.trace(at(s, f).o, at(s, f).d); assert.ok(s.stats.kills >= 1 || r?.foe.far, `${s.stats.kills} mort(s), ${r?.foe?.id}`); for (let i = 0; i < 90 && !s.stats.kills; i++) s.step(STEP, { fire: true, aim: at(s, f) });
+  const f = s.grand.crowd[0], before = s.credits; s.step(STEP, { fire: true, aim: at(s, f) }); const r = s.trace(at(s, f).o, at(s, f).d); assert.ok(s.stats.kills >= 1 || r?.foe.far, `${s.stats.kills} mort(s), ${r?.foe?.id}`); for (let i = 0; i < 180 && s.grand.crowd.includes(f); i++) s.step(STEP, { fire: true, aim: at(s, f) });
   assert.ok(s.stats.kills > 0); assert.ok(s.credits > before); assert.ok(s.drain().some(e => e.type === 'farDeath')); assert.equal(s.grand.crowd.includes(f), false);
   const n = s.grand.crowd.length, c = s.grand.crowd[20]; s.explode({ x: c.x, z: c.z, r: 12, damage: 500 }); assert.ok(s.grand.crowd.length < n);
   const late = grand({ seed: 5 }); late.day = 10; late.startDay(); late.grand.start(); assert.ok(late.map); const big = grand({ seed: 5 }); big.phase = 'shop'; big.day = 9; big.startDay(); assert.ok(big.grand.crowd.length >= 220, `${big.grand.crowd.length} au jour 10`);
@@ -94,4 +95,18 @@ test('un tir qui frôle un corps compte en grand, jamais en taille normale', () 
 test('le Grand Siège tient dans chacun de ses modes, et une super-arme ouvre la foule lointaine', () => {
   for (const mode of TUNING.modes) { const s = grand({ mode }); assert.ok(s.grand, mode); s.startDay(); run(s, 12, { fire: true }); assert.ok(s.grand.crowd.length > 100 && s.time > 5, mode); }
   const s = grand({ superweapon: 'SW01' }); s.startDay(); run(s, 2); const before = s.grand.crowd.length, f = s.grand.crowd.reduce((a, b) => (b.z > a.z ? b : a)); s.superCharge = 100; s.super = null; s.fireSuper(); assert.ok(s.super, 'tir'); s.beam.x = f.x; s.beam.z = f.z; run(s, 1.2); assert.ok(s.stats.kills > 0, `${before} → ${s.grand.crowd.length}`);
+});
+
+test('Un boss reste lisible : agrippé il garde sa distance, libre il se tient plus loin que le pied du mur', () => {
+  for (const id of ['B001', 'B022', 'B028']) { const s = new Siege({ seed: 5, map: 'M010', scale: 'grand', boss: id }); s.phase = 'shop'; s.startBoss(id); let near = Infinity, held = 0; run(s, 40, {}, s => { const o = s.boss; if (!o || o.state === 'enter') return; s.pilot.hp = 100; const d = s.map.depth(o.x, o.z); near = Math.min(near, d); held = Math.max(held, o.hold?.k ?? 0); }); assert.ok(held > 0.98, `${id} : prise ${held}`); assert.ok(near >= TUNING.boss.clear, `${id} à ${near.toFixed(1)} m du rail`); }
+});
+
+test('Une partie enregistrée avant D268 et D269 garde ses règles', async () => {
+  const make = c => new Siege(structuredClone(c)), config = { seed: 3, map: 'M001', scale: 'grand', crisis: '0' }, old = make({ ...config, rampart: false }), now = make(config), j = new Journal(config); old.startDay(); now.startDay(); j.act('startDay');
+  assert.ok(now.grand.tough > old.grand.tough * 1.5); for (let i = 0; i < 300; i++) old.step(STEP, j.step({ fire: i % 40 < 20, aim: { o: { x: 0, y: 18, z: 4 }, d: { x: 0, y: -0.35, z: -0.937 } } }));
+  const d = JSON.parse(j.text(old)); assert.equal(d.v, 6); d.v = 5; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.config.rampart, false); assert.equal(r.game.config.gaps, undefined); assert.equal(r.game.stats.damage, old.stats.damage);
+});
+
+test('Les crises du Grand Siège montent sans marche arrière à partir de la Crise I', () => {
+  const l = ['I', 'II', 'III', 'IV'].map(k => TUNING.level[k]); for (let i = 1; i < 4; i++) { for (const k of ['hp', 'gen', 'pilot']) assert.ok(l[i][k] >= l[i - 1][k], `${k} ${i}`); assert.ok(l[i].charge <= l[i - 1].charge); }
 });

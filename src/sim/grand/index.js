@@ -5,7 +5,7 @@ import { clamp, data, hitCapsule, hitSphere } from '../core.js';
 import { INFECTED } from '../infected.js';
 import { SHEETS } from './sheets.js';
 import { BASTION, CREST, grandMap } from './place.js';
-import { EFFECT, TUNING as T, tune } from './rules.js';
+import { EFFECT, TUNING as T, old, tune } from './rules.js';
 import { SUPERS } from '../supers.js';
 import { body, swell, tide } from './horde.js';
 
@@ -189,14 +189,15 @@ export class Grand {
   // À intervalles, un boss debout se hisse contre le mur et s'y agrippe quelques secondes : un décalage ajouté après sa pensée et retiré avant, sans effet sur ses attaques.
   // b.hold = { y, z, k } : hauteur et place du parapet, et force de la prise (lu par l'image).
   grasp(b, dt) {
-    const M = this.map, C = T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
+    const M = this.map, was = old(this.s), C = was ? T.boss0 : T.boss, g = b.grip, free = b.hp > 0 && b.state !== 'enter' && !b.hidden && !b.untouchable && !b.stasis && b.y - g.y < 1.2;
     // Trop court pour ce mur, même dressé : contre lui, il disparaîtrait sous le parapet. Il reste à distance, bien en vue.
     g.short ??= b.h + Math.min(ahead(b, 0), 15) * 0.85 * (b.h < M.H) < M.H - 4;
-    const start = C.every - C.hold, wait = g.short || (veiled(b) && (g.t + dt) % C.every > start); if (free && !wait) g.t += dt; const hold = free && !wait && g.t % C.every > start; if (hold && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
-    g.k = clamp(g.k + (hold ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), rear = g.rear ??= Math.asin(clamp((M.H + 1.5 - b.h * 0.9 - M.H * C.lift) / ahead(b, 0), 0, 0.85)), want = M.line(b.x) - Math.max(CREST + b.h * C.reach, C.clear + ahead(b, 0.3) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4), low = clamp(1 - ((b.y ?? 0) - 1) / 4, 0, 1), rest = b.z + Math.min(0, M.line(b.x) - (g.far ??= this.sight(b)) - b.z) * low;
+    const start = C.every - C.hold, wait = !was && (g.short || veiled(b) && (g.t + dt) % C.every > start); if (free && !wait) g.t += dt; const hold = free && !wait && g.t % C.every > start; if (hold && !g.told) { g.told = true; this.say('Il s’agrippe au rempart', 'Visez la tête : elle est à votre hauteur.'); }
+    g.k = clamp(g.k + (hold ? dt / C.rise : -dt / C.rise), 0, 1); const e = g.k * g.k * (3 - 2 * g.k), rear = g.rear ??= Math.asin(clamp((M.H + 1.5 - b.h * 0.9 - M.H * C.lift) / ahead(b, 0), 0, 0.85)), want = M.line(b.x) - (was ? Math.max(CREST + b.r * 0.9, M.foot * 0.5, CREST + 0.8 + ahead(b, 0.5) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4) : Math.max(CREST + b.h * C.reach, C.clear + (ahead(b, 0.3) + (b.parts ? 0 : b.h * C.bow)) * Math.cos(rear) + b.h * Math.sin(rear) * 0.4)),
+      low = clamp(1 - ((b.y ?? 0) - 1) / 4, 0, 1), rest = b.z + (was ? 0 : Math.min(0, M.line(b.x) - (g.far ??= this.sight(b)) - b.z) * low);
     // Un corps long et bas se dresse contre le mur ; les tirs suivent la même inclinaison (local, dans siege.js).
     b.rear = rear * e;
-    g.z = rest + Math.max(0, want - rest) * e - b.z; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
+    g.z = was ? Math.max(0, want - b.z) * e : rest + Math.max(0, want - rest) * e - b.z; g.y = M.H * C.lift * e; b.z += g.z; b.y = (b.y ?? 0) + g.y; if (e) b.heading *= 1 - e;
     b.hold = { y: M.H + 0.5, z: M.line(b.x) - CREST - 0.1, k: e };
   }
   // B001 raisonne en coordonnées de rue : on lui prête son repère, décalé du pied du mur.
