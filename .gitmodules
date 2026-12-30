@@ -1,0 +1,3 @@
+[submodule ".ai-tools/agent-sprite-forge/upstream"]
+	path = .ai-tools/agent-sprite-forge/upstream
+	url = https://github.com/0x0funky/agent-sprite-forge.git
