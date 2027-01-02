@@ -21,6 +21,7 @@ Tout ce que contient le dépôt, d'où cela vient et sous quelle licence. `tests
 | `src/ui/*.css`, `*.html` | Mise en page | Code du projet | Projet |
 | `src/data/bible.json` | Registre du jeu, tiré de la bible par `tools/data/build.mjs` | Produit par le code | Projet |
 | `docs/**/*.md`, `docs/bible/data/*.json`, `README.md`, `AGENTS.md` | Bible et documentation | Écrit pour le projet | Projet |
+| `docs/bible/dlc/*.md`, `tests/dlc-fiches.test.mjs` | Fiches détaillées des extensions, et leur contrôle. Univers, noms et textes originaux | Écrit pour le projet | Projet |
 | `tests/**/*.mjs`, `tools/**/*.mjs`, `tools/**/*.js` | Tests, équilibrage, captures | Code du projet | Projet |
 | `package.json`, `package-lock.json`, `vite.config.js`, `.gitignore`, `.github/workflows/*.yml` | Réglages de construction | Code du projet | Projet |
 
