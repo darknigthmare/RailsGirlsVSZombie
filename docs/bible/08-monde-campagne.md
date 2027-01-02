@@ -214,6 +214,8 @@ Règles de rythme des cartes, en taille normale ([D283 à D288](17-decisions.md)
 
 Mesure : `node tools/balance/rythme.mjs toutes regulier 0 1-3`. Le robot « habitué » (`habitue`) se sert des objets de la carte, le robot « simple » les ignore : l'écart entre les deux dit ce que vaut la particularité d'une carte.
 
+**Reste à trancher.** Les vingt cartes ne sont pas de même difficulté en taille normale. Robot régulier, M60, deux graines en Crise I : M001, M007, M010, M012 et M019 gagnées deux fois, M013 et M018 une fois, les treize autres jamais. En Crise 0, trois graines : seules M005, M009 et M017 ne sont jamais gagnées. Le robot `bon` qui se sert de la carte gagne partout en Crise 0. Peu de graines : un ordre, pas des taux.
+
 ## Les 20 cartes en Grand Siège
 
 Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. Chaque lieu a sa structure : forme du rail, mur, garde-corps, consoles et repères. Les générateurs sont sur des consoles, 3 m sous le rail, pour laisser voir le vide. Hauteurs, profondeurs et nombres de consoles sont à confirmer (D80).
