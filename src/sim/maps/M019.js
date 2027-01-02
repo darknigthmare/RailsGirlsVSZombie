@@ -10,6 +10,7 @@ const thumper = i => prop('thumper' + i, 'thumper', THUMPERS[i][0], 1.05, THUMPE
 });
 export default {
   tracks: [straight(HALF)],
+  spare: [{ x: 0, z: -17.6 }],
   slots: places([[-10, -9], [-3.4, -9.4], [3.4, -9.4], [10, -9], [-6.8, -13.6], [6.8, -13.6], [0, -14]]),
   bounds: { x: 17, near: -7, far: -42 }, obstacles: [{ x: -13.8, z: -22, r: 1.8 }, { x: 14, z: -24.5, r: 2 }, { x: 3.8, z: -33, r: 1.3 }],
   // Ils marchent depuis l'horizon, ou sortent du sable plus près.

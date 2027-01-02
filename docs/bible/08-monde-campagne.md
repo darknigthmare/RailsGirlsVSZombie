@@ -203,6 +203,19 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
 | M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs ; murs en T entourés de barbelés qui blessent |
 
+La colonne « Gén. » compte les générateurs de la campagne. En siège classique, seul ou à deux, chaque carte offre au moins huit emplacements ([page 02](02-classic-siege.md#générateurs-et-charge), [D285](17-decisions.md)) : M002, M004, M007, M009, M015, M016, M018 et M019 en ajoutent un, M008 deux.
+
+Règles de rythme des cartes, en taille normale ([D283 à D288](17-decisions.md)) :
+
+- Hors « Dead Downtown », rien n'arrive pendant six secondes ? Un groupe entassé ailleurs dans la journée vient combler le trou. Ni l'espèce, ni le nombre, ni l'entrée ne changent.
+- **M009** : l'eau use chaque générateur de 0,7 point par seconde tant qu'elle est haute. Ouvrir les vannes reste la bonne réponse ; les ignorer ne condamne plus à lui seul.
+- **M014** : un quai bouge de 2,2 m au plus autour de sa place, et y ramène ses générateurs.
+- **M017** : un mausolée ne s'ouvre pas à moins de 12 s du précédent, et laisse sortir moins de Walkers en Crise 0 (×0,6, comme le reste de la horde).
+
+Mesure : `node tools/balance/rythme.mjs toutes regulier 0 1-3`. Le robot « habitué » (`habitue`) se sert des objets de la carte, le robot « simple » les ignore : l'écart entre les deux dit ce que vaut la particularité d'une carte.
+
+**Reste à trancher.** Les vingt cartes ne sont pas de même difficulté en taille normale. Robot régulier, M60, deux graines en Crise I : M001, M007, M010, M012 et M019 gagnées deux fois, M013 et M018 une fois, les treize autres jamais. En Crise 0, trois graines : seules M005, M009 et M017 ne sont jamais gagnées. Le robot `bon` qui se sert de la carte gagne partout en Crise 0. Peu de graines : un ordre, pas des taux.
+
 ## Les 20 cartes en Grand Siège
 
 Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. Chaque lieu a sa structure : forme du rail, mur, garde-corps, consoles et repères. Les générateurs sont sur des consoles, 3 m sous le rail, pour laisser voir le vide. Hauteurs, profondeurs et nombres de consoles sont à confirmer (D80).

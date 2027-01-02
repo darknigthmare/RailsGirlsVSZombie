@@ -19,6 +19,7 @@ function civilian(s) {
 
 export default {
   tracks: [ring(24, -0.5, 0.5, { z: 24 })],
+  spare: [{ x: 0, z: -17 }],
   slots: [[-6.4, -8], [-2.2, -9], [2.2, -9], [6.4, -8], [0, -13.4], [-4.6, -13], [4.6, -13]].map(([x, z]) => ({ x, z })),
   bounds: { x: 12, near: -7, far: -40 }, obstacles: [{ x: -7.6, z: -14.5, r: 0.8 }, { x: BELL.x, z: BELL.z, r: 1.3 }, { x: -3.2, z: -26, r: 1 }],
   // La rue, puis les deux venelles entre les maisons.

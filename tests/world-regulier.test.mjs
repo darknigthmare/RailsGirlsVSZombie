@@ -23,7 +23,7 @@ test('seule en Crise 0, une joueuse régulière gagne', () => { for (const seed 
 test('Crise 0 : menace à 0,6, et 0,7 pour une partie enregistrée avant', async () => {
   assert.equal(data.crisis['0'], 0.6); assert.equal(new Siege({ crisis: 'I', threat0: 0.7 }).rules.crisis, 1); assert.equal(new Siege({ crisis: '0' }).rules.crisis, 0.6);
   for (const mode of ['MODE001', 'MODE006']) {
-    const config = { seed: 21, mode, crisis: '0' }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3 }), j = new Journal(config), robot = new Robot(old, 'bon'); assert.equal(old.rules.crisis, 0.7);
+    const config = { seed: 21, mode, crisis: '0' }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3, rhythm: false }), j = new Journal(config), robot = new Robot(old, 'bon'); assert.equal(old.rules.crisis, 0.7);
     for (let n = 0; n < 6000; n++) { if (['construction', 'shop'].includes(old.phase)) { old.startDay(); j.act('startDay'); } old.step(STEP, j.step(robot.input())); old.events.length = 0; }
     const d = JSON.parse(j.text(old)); d.v = 3; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.rules.crisis, 0.7); assert.equal(r.game.stats.kills, old.stats.kills);
     const again = JSON.parse(r.journal.text(r.game)); assert.equal(again.v, VERSION); assert.equal((await replay(JSON.stringify(again), make, STEP)).game.rules.crisis, 0.7);
@@ -36,7 +36,7 @@ test('cinq armes : chiffres nouveaux, et anciens pour une partie enregistrée av
   assert.deepEqual(of('W009', 3), [22, 0.065, 200, 3, undefined, undefined, undefined]); assert.deepEqual(of('W017', 3), [95, 0.35, 24, 8, undefined, undefined, 0]); assert.deepEqual(of('W030', 3), [73.212, 0.277, 25, 6.933, 4, undefined, undefined]);
   assert.deepEqual(of('W053', 3), [228.079, 0.585, 17, 19.299, undefined, 0.45, undefined]); assert.deepEqual(of('W059', 3), [416.61, 1.042, 9, 29.163, undefined, undefined, undefined]); for (const id of ['W009', 'W017', 'W030', 'W053', 'W059']) assert.notDeepEqual(of(id), of(id, 3), id); assert.deepEqual(of('W001'), of('W001', 3));
   for (const weapon of ['W009', 'W017', 'W053']) {
-    const config = { seed: 4, crisis: 'I', weapon, secondaries: [{ weapon: 'W017', order: 'Focus' }] }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3 }), j = new Journal(config), robot = new Robot(old, 'bon');
+    const config = { seed: 4, crisis: 'I', weapon, secondaries: [{ weapon: 'W017', order: 'Focus' }] }, make = c => new Siege(structuredClone(c)), old = make({ ...config, walls: false, threat0: 0.7, arms: 3, rhythm: false }), j = new Journal(config), robot = new Robot(old, 'bon');
     for (let n = 0; n < 2400; n++) { if (old.phase !== 'combat') { old.startDay(); j.act('startDay'); } old.step(STEP, j.step(robot.input())); old.events.length = 0; }
     const d = JSON.parse(j.text(old)); d.v = 3; const r = await replay(JSON.stringify(d), make, STEP); assert.equal(r.game.stats.damage, old.stats.damage); assert.equal(r.game.config.arms, 3);
   }

@@ -33,6 +33,8 @@ La menace réelle est `arrondi inférieur(menace × densité 2 × crise)`. La co
 | 9 | 90 s | 260 | 132 | Tout ensemble | Trier |
 | 10 | 120 s | 320 | 159 | Dernière chance | Tenir |
 
+Sur M001, au jour 3, tous entrent par les deux rues, par paires, au même instant ; au jour 7, chaque Brute arrive entourée des six Walkers les plus proches ([D287](17-decisions.md)). C'est la même horde, autrement rangée.
+
 ### Rythme interne
 
 | Segment | Durée | Budget | Rôle |
@@ -52,7 +54,7 @@ Un infecté n'apparaît jamais dans le champ proche ni sur une installation. L'e
 
 Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max` des générateurs. Un générateur détruit ne produit rien.
 
-**La tension est voulue.** Cinq Standard Defender intacts donnent 7,5 % par jour, soit 75 % en dix jours. Il faut investir pour gagner. Huit emplacements au total, donc trois libres au départ.
+**La tension est voulue.** Cinq Standard Defender intacts donnent 7,5 % par jour, soit 75 % en dix jours. Il faut investir pour gagner. Huit emplacements au moins sur chaque carte, donc trois libres au départ ([D285](17-decisions.md)).
 
 | ID | Nom | Intégrité | Charge/jour | Prix | Cases | Effet | Slice |
 |---|---|---:|---:|---:|---|---|:-:|
@@ -131,6 +133,8 @@ Ces taux portent sur 150 parties simulées par arme, avec un tireur théorique e
 | I | 0 % | | | 70 % | 79 % | 85 % | |
 | II | | | | 23 % | | | 100 % |
 | III | | | | | | | 100 % |
+
+Repris sur 40 graines après le nouveau rangement des jours 3 et 7 ([D287](17-decisions.md)), sans écart qui dépasse l'erreur : débutant 28, 60 et 55 % ; régulier 68, 72 et 78 % en Crise I, 20 % en II ; bon 100 % en III. Les cases de la Crise 0 à 100 % n'ont pas été reprises. Dans le même lot de graines, les anciennes règles donnent 25 % au débutant.
 
 Une case vaut à environ 10 à 15 points près. La main compte beaucoup : en Crise I, avec la M60, une erreur de visée de 1°, 1,2° (régulier) ou 1,4° donne 100, 70 ou 28 %. Le robot n'a ni arme secondaire ni défense achetée. Le tireur théorique du premier tableau gagne plus souvent que le robot débutant en Crise 0. Seuls de vrais essais trancheront.
 

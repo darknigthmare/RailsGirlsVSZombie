@@ -1,4 +1,4 @@
-// Règles de chaque carte. Une carte : { tracks, links, slots, mouth(random, day), bounds, obstacles, props(s), start(s), step(s, dt), end(s), effects }.
+// Règles de chaque carte. Une carte : { tracks, links, slots, spare?, mouth(random, day), bounds, obstacles, props(s), start(s), step(s, dt), end(s), effects }.
 // Une voie : { min, max, loop?, at(u) → { x, y, z, yaw } }. yaw 0 regarde vers −z. Un lien : { track, u, dir?, to, toU } se prend en appuyant sur haut/bas.
 import { bible } from '../core.js';
 import { defaults, straight } from './common.js';
@@ -24,3 +24,8 @@ import M019 from './M019.js';
 import M020 from './M020.js';
 export { straight };
 export const MAPS = Object.fromEntries(Object.entries({ M001, M002, M003, M004, M005, M006, M007, M008, M009, M010, M011, M012, M013, M014, M015, M016, M017, M018, M019, M020 }).map(([id, m]) => [id, { ...defaults, ...bible.maps[id], ...m }]));
+
+// Huit emplacements au moins en siège classique, à une ou à deux (D285) : les cartes qui en ont moins ajoutent spare à la suite. Campagne, missions et autres modes gardent le compte de la bible ; rhythm: false : parties d'avant.
+export const ROOMY = ['MODE001', 'MODE011'];
+export const wide = id => ({ ...MAPS[id], slots: [...MAPS[id].slots, ...MAPS[id].spare ?? []] }); // le décor laisse libres toutes les places, quel que soit le mode
+export const roomy = (m, c) => (m.spare && c.rhythm !== false && ROOMY.includes(c.mode) ? { ...m, slots: [...m.slots, ...m.spare] } : m);

@@ -15,6 +15,7 @@ export const lit = (s, f) => f.boss || f.burn || Math.hypot(f.x - s.pilot.x, f.z
 
 export default {
   tracks: [straight(13), straight(13, 0, 0, 5.6)], links: [...both(0, -10, 1, -10, -1), ...both(0, 10, 1, 10, -1)],
+  spare: [{ x: -5, z: -14.2 }, { x: 5, z: -14.2 }],
   slots: [[-5, -9], [0, -9.6], [5, -9], [-11.4, -10], [11.4, -10], [0, -15]].map(([x, z]) => ({ x, z })),
   bounds: { x: 15, near: -8, far: -40 }, obstacles: PILLARS,
   // Les escaliers mécaniques, puis les deux tunnels latéraux.
