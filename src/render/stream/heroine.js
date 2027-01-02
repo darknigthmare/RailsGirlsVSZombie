@@ -10,7 +10,7 @@ export class Heroine {
   // Une fois par image, avant le rendu. height : hauteur de l'image en points.
   update(pilot, camera, height) {
     const body = pilot?.body; if (!body) return; if (this.of !== body) { this.free(); this.of = body; }
-    if (!this.list?.includes(body.geometry)) { this.base = body.geometry; this.level = 0; this.L = levelsOf(this.base, { steps: STEPS, rank: 1 }); this.list = [this.base]; }
+    if (!this.list?.includes(body.geometry)) { this.base = body.geometry; this.level = 0; this.L = levelsOf(this.base, { steps: STEPS, rank: 0 }); this.list = [this.base]; }
     const ready = this.L.state === 'prêt' && this.L.list.length; if (ready && this.list.length === 1) this.list.push(...this.L.list); this.double(pilot, ready);
     const seat = pilot.shown === 'Tourelle'; let n = 0; if (ready) // Au poste de tir, on la voit de dos et de loin : moins d'un point d'écart suffit, et son visage se passe de détail.
       { const d = P.setFromMatrixPosition(pilot.root.matrixWorld).setY(P.y + 1).distanceTo(camera.position), px = height * camera.projectionMatrix.elements[5] / 2 / Math.max(0.3, d - 0.5); n = Math.min(2, pickLevel(this.L.errors, px, this.level, this.limit * (seat ? 2 : 1))); }
