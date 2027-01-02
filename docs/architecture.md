@@ -71,6 +71,8 @@ Chaque mode vit dans `src/sim/modes/` ; `index.js` les assemble. En plus de `rul
 
 `node tools/balance/modes.mjs modes|chapitres|missions 6 I bon` mesure la difficulté avec le robot tireur.
 
+`node tools/balance/rythme.mjs M001,M014 regulier 0 1-3 [simple|habitue] [jours|bilan|causes|paires|json]` mesure le rythme des vingt cartes, jour par jour : première menace, infectés proches, côtés actifs, pression, vides, générateurs perdus, part de la carte dans les morts. `OLD=1` joue les règles d'avant D283, `NEUTRE=1` ôte les mécaniques de la carte. `paires` donne les cartes qui se ressemblent le plus. `habitue.mjs` est le robot qui se sert des objets de la carte.
+
 ## Partie à deux
 
 `src/sim/modes/seats.js` donne à la deuxième joueuse ses propres arme, héroïne, vie et énergie dans une seule simulation. `src/net` ne connaît ni rendu ni écran, sauf `remote.js` et `local.js` qui le relient au jeu :
