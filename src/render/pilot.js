@@ -9,6 +9,7 @@ import { fitOf, outfit as sewOutfit, hair as sewHair, head as sewHead } from './
 import { pool } from './workers/pool.js';
 import { HEROES, EXPRESSIONS, MIMICS, MANNERS } from './pilots/heroes.js';
 import { Rig, Strands, quat } from './pilots/rig.js';
+import { W, H, UP, BACK } from './pilots/drape.js';
 import { clothMaterial, clothLine, clothDepth, faceMaterial, hairMaterial, plainLine } from './pilots/shader.js';
 import { HAIR } from './pilots/hair.js';
 import { POSES } from './pilots/poses.js';
@@ -21,7 +22,7 @@ import { Speech } from './pilots/speech.js';
 
 export { COSTUMES, LEGENDS, OUTFITS, LEVELS, HAIR, EXPRESSIONS, MIMICS, POSES, HEROES as LOOKS };
 const vec = (...a) => new T.Vector4(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180;
-const BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
+const MB = new T.Matrix4(), BOUNCE = [0.15, 0.5, 1, 1.7], FLOW = [0.7, 1, 1, 1.25];
 
 // Réserve bornée de géométries partagées : on garde les dernières, on libère celles que personne ne porte.
 class Store {
@@ -35,7 +36,7 @@ class Store {
 const outfits = new Store(8), hairs = new Store(10), heads = new Store(20), props = new Store(16);
 export const cacheSize = () => outfits.map.size + hairs.map.size + heads.map.size + props.map.size;
 
-const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for (const [n, a] of Object.entries(attributes)) g.setAttribute(n, new T.BufferAttribute(a.array, a.size)); g.setIndex(new T.BufferAttribute(index, 1)); return g; }, put = r => { const geo = toGeo(r.geo); for (const k of ['low', 'mid']) { const l = r.geo[k]; if (!l) continue; const g = geo.userData[k] = new T.BufferGeometry(); for (const [n, a] of Object.entries(geo.attributes)) g.setAttribute(n, a); g.setIndex(new T.BufferAttribute(l, 1)); geo.addEventListener('dispose', () => g.dispose()); } return { ...r, geo }; }, low = geo => geo.userData.low ?? geo; // low : même forme en triangles larges, pour le trait et, de loin, les ombres
+const toGeo = ({ attributes, index }) => { const g = new T.BufferGeometry(); for (const [n, a] of Object.entries(attributes)) g.setAttribute(n, new T.BufferAttribute(a.array, a.size)); g.setIndex(new T.BufferAttribute(index, 1)); return g; }, put = r => { const geo = toGeo(r.geo); for (const k of ['low', 'mid', 'trait']) { const l = r.geo[k]; if (!l) continue; const g = geo.userData[k] = new T.BufferGeometry(); for (const [n, a] of Object.entries(geo.attributes)) g.setAttribute(n, a); g.setIndex(new T.BufferAttribute(l, 1)); geo.addEventListener('dispose', () => g.dispose()); } return { ...r, geo }; }, low = geo => geo.userData.low ?? geo; // low : même forme en triangles larges, pour le trait et, de loin, les ombres
 const keysOf = (hero, costume, { hair, level, look } = {}) => { if (!HEROES[hero]) hero = 'Ashley'; const w = resolve(hero, costume, level), cut = HAIR[hair] ? hair : HEROES[hero].cut; const form = hero + shapeKey(look, 'body'); return { hero, look: lookKey(look) ? look : undefined, form, head: hero + shapeKey(look, 'f'), id: w.id, level: w.level, cut, outfit: `${form}|${w.id}|${w.level}` }; };
 
 // Préparation en tâche de fond : coud dans un Worker ce qui manque, puis le range. ready() dit si dress() sera immédiat.
@@ -57,7 +58,7 @@ export const lapOf = d => { const k = Math.min(1, Math.max(0, (Math.acos(Math.mi
 export class Pilot {
   constructor(scene) {
     this.scene = scene; this.root = new T.Group(); this.model = new T.Group(); this.model.rotation.y = Math.PI; this.root.add(this.model); scene.add(this.root); this.motion = 1; this.physics = 1; this.size = new T.Vector2(); this.level = 2; this.worn = null; this.damage = 0;
-    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, fold: { value: new T.Vector4(0, 1, 0, 0) }, flex: { value: new T.Vector4() }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 } };
+    this.st = { cloth: vec(0, 0, 0, 1), wear: { value: 0 }, px: { value: 0.0009 }, glow: { value: 1 }, fold: { value: new T.Vector4(0, 1, 0, 0) }, flex: { value: new T.Vector4() }, skinShade: { value: new T.Color() }, hang: { value: Array.from({ length: 64 }, () => new T.Vector3()) }, blow: { value: 1 }, drape: { value: new T.DataTexture(new Uint8Array(W * H * 4), W, H) }, buste: { value: new T.Matrix4() } }; Object.assign(this.st.drape.value, { magFilter: T.LinearFilter, minFilter: T.LinearFilter });
     this.col = Array.from({ length: 12 }, () => new T.Color());
     const c = () => ({ value: new T.Color() }), v = () => ({ value: vec() }); this.face = { uE: { value: Array.from({ length: 7 }, () => vec()) }, uEye: { value: Array.from({ length: 4 }, () => vec()) }, uTrait: { value: Array.from({ length: 4 }, () => vec()) }, uIris: c(), uIris2: c(), uLash: c(), uBrow: c(), uLip: c(), uShade: c(), uMake: v(), uSkin: c(), uTint: c(), uBang: v(), uMark: v() }; this.uh = { uHair: c(), uHair2: c(), uHair3: c(), uScalp: c(), uHairK: v() };
     this.mat = { cloth: clothMaterial(this.col, this.st), line: clothLine(this.col, this.st), shade: clothDepth(this.st), face: faceMaterial(this.face, this.st), faceLine: plainLine(this.face, this.st), hair: hairMaterial(this.uh, this.st), hairLine: plainLine(this.uh, this.st, true) };
@@ -79,6 +80,7 @@ export class Pilot {
     warmUp();
     if (old.outfit) { outfits.drop(old.outfit); hairs.drop(old.hair); heads.drop(old.head); }
     if (this.hairKey !== kH || fresh) { this.hairKey = kH; for (const o of this.st.hang.value) o.set(0, 0, 0); this.strands = new Strands(H.chains, this.st.hang); }
+    this.st.drape.value.image.data.set(out.drape); this.st.drape.value.needsUpdate = true;
     this.paint(h, palette(want.id, hero, colors, h), H);
     this.rig.guard.pad = out.pad; const J = fit.joints.footL, f = arch(out.heel.h), a = J[1] * Math.cos(f) + (0.085 * fit.S - J[2]) * Math.sin(f) + out.heel.th; this.heel = { lift: Math.max(0, a - J[1]), ankle: Math.max(a, J[1]), pitch: f / D }; this.shown = null; if (fresh) { this.was = null; this.snap = true; this.playing = null; } return this;
   }
@@ -195,9 +197,11 @@ export class Pilot {
     const amp = BOUNCE[this.level] * m * (this.playing || name === 'Tourelle' ? 0.5 : 1); for (const [i, n] of [[0, 'bustR'], [1, 'bustL']]) { const s = this.bust[i], J = rig.rest[n], C = rig.rest.chest; for (let k = 0; k < 2; k++) { s.v.addScaledVector(push, 0.16 * d / 2 * amp).addScaledVector(s.p, -(i ? 165 : 158) * d / 2).multiplyScalar(Math.exp(-7.5 * d / 2)); s.p.addScaledVector(s.v, d / 2); } const lim = 0.008 * (0.4 + amp); s.p.clampLength(0, lim); b[n].position.set(J.x - C.x + s.p.x * 0.5, J.y - C.y + s.p.y, J.z - C.z + s.p.z * 0.3); b[n].quaternion.setFromEuler(new T.Euler(-s.p.y * 7, s.p.x * 5, 0)); }
     const c = this.sway, f = FLOW[this.level] * m, tx = (velocity * 0.05 - wind * 0.10) * f, tz = (this.kick * 0.07 + Math.abs(velocity) * 0.006) * -f; c.v.x += ((tx - c.p.x) * 60 + push.x * 0.55 * f) * d; c.v.y += (-c.p.y * 70 + push.y * 0.3 * f) * d; c.v.z += ((tz - c.p.z) * 60 + push.z * 0.55 * f) * d; c.v.multiplyScalar(Math.exp(-6 * d)); c.p.addScaledVector(c.v, d); c.p.x = clamp(c.p.x, -0.45, 0.45); c.p.y = clamp(c.p.y, -0.1, 0.25); c.p.z = clamp(c.p.z, -0.35, 0.3); st.cloth.set(c.p.x, c.p.y, c.p.z, (0.5 + Math.abs(wind)) * m);
     st.blow.value = m * (still ? 0.25 : 0.45 + Math.min(0.9, Math.abs(wind))); this.strands.step(d, this.head, b.chest, this.fit.head, { wind: -wind, time: t, amount: still ? 0.3 : m, stick: G.uWet.value > 0.5 ? G.uWet.value : 0 });
+    // Du repère des cheveux à celui du buste, pour les poser sur l'étoffe.
+    const k = 1 / this.fit.S; st.buste.value.copy(b.chest.matrixWorld).invert().multiply(this.head.matrixWorld).premultiply(MB.makeScale(k, k, k).setPosition(0, -UP, -BACK));
   }
 
   clearBody() { if (!this.rig) return; this.prop(null, 0); this.model.clear(); this.skeleton.dispose(); this.propName = null; }
-  dispose() { this.gone = true; this.clearBody(); if (this.keys.outfit) { outfits.drop(this.keys.outfit); hairs.drop(this.keys.hair); heads.drop(this.keys.head); this.keys = {}; } for (const m of Object.values(this.mat)) m.dispose(); this.root.removeFromParent(); this.rig = null; }
+  dispose() { this.gone = true; this.clearBody(); if (this.keys.outfit) { outfits.drop(this.keys.outfit); hairs.drop(this.keys.hair); heads.drop(this.keys.head); this.keys = {}; } for (const m of Object.values(this.mat)) m.dispose(); this.st.drape.value.dispose(); this.root.removeFromParent(); this.rig = null; }
 }
 export { quat };
