@@ -74,10 +74,35 @@ Fiches de texte lues par les assistants de code. Rien n'en passe dans le jeu. «
 | `.agents/skills/{audio-design,create-game-assets,game-ai,game-feel,game-ui-ux,gamedev-router,input-systems,level-design,performance-optimization,physics-tuning,router,save-systems,tower-defense}/SKILL.md` | Adaptateurs vers gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
 | `.agents/skills/3dviz-pro-max/SKILL.md` | Adaptateur vers viettranx/3dviz-pro-max | MIT |
 | `.agents/skills/codegraph/SKILL.md` | colbymchenry/codegraph | MIT |
-| `.agents/skills/speckit-router/SKILL.md` | github/spec-kit | MIT |
+| `.agents/skills/{speckit-analyze,speckit-checklist,speckit-clarify,speckit-constitution,speckit-converge,speckit-implement,speckit-plan,speckit-router,speckit-specify,speckit-tasks}/SKILL.md` | github/spec-kit | MIT |
 | `.agents/skills/spritecast/SKILL.md` | Sunghwan0112/spritecast | MIT |
 | `.agents/skills/ponytail/SKILL.md` | Fiche importée, auteur non nommé | MIT |
 | `.agents/skills/sand3d/SKILL.md` | Sandflow-ai/sand3d | À vérifier |
-| `.agents/skills/{caveman,claude-mem,obscura,speckit-workflow}/SKILL.md` | Fiches importées | À vérifier |
+| `.agents/skills/obscura/**/*` | Fiche importée avec sa licence | Apache-2.0 |
+| `.agents/skills/{caveman,claude-mem,speckit-workflow}/SKILL.md` | Fiches importées | À vérifier |
 | `.agents/skills/fidelity-followers/SKILL.md` | darknigthmare/Skills-FidelityFollowers | À vérifier |
+| `.agents/skills/level-design-master/SKILL.md` | Point d’entrée vers darknigthmare/Skills-LevelDesignMaster | À vérifier |
+| `.agents/skills/nextgen-contextual-tech/**/*` | darknigthmare/Skills-NextGenContextualTech, révision b723ed93 | À vérifier |
+| `.agents/skills/gamefactory-3a/SKILL.md` | Adaptateur vers OpenDCAI/GameFactory-3A, révision b185ac5b | Apache-2.0 |
+| `.agents/skills/img2threejs/SKILL.md` | Adaptateur vers img2threejs/img2threejs | À vérifier |
+| `.agents/skills/{codeart2d,generate2dmap,generate2dmedia,generate2dsprite,video2dsprite}/SKILL.md` | Adaptateurs vers 0x0funky/agent-sprite-forge, révision b04eff28 | MIT |
 | `.agents/skills/{anime-character-3d,glamour-studio,gore-vfx,modular-wardrobe,rail-shooter,reference-fidelity-audit,roguelite-balancing,secondary-motion,superweapon-system,zombie-horde-director}/SKILL.md` | Écrit pour le projet | Projet |
+| `.claude/skills/{audio-design,create-game-assets,game-ai,game-feel,game-ui-ux,gamedev-router,input-systems,level-design,performance-optimization,physics-tuning,router,save-systems,tower-defense}/SKILL.md` | Adaptateurs vers gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| `.claude/skills/3dviz-pro-max/SKILL.md` | Adaptateur vers viettranx/3dviz-pro-max | MIT |
+| `.claude/skills/codegraph/SKILL.md` | colbymchenry/codegraph | MIT |
+| `.claude/skills/{speckit-analyze,speckit-checklist,speckit-clarify,speckit-constitution,speckit-converge,speckit-implement,speckit-plan,speckit-router,speckit-specify,speckit-tasks}/SKILL.md` | github/spec-kit | MIT |
+| `.claude/skills/spritecast/SKILL.md` | Sunghwan0112/spritecast | MIT |
+| `.claude/skills/ponytail/SKILL.md` | Fiche importée, auteur non nommé | MIT |
+| `.claude/skills/sand3d/SKILL.md` | Sandflow-ai/sand3d | À vérifier |
+| `.claude/skills/obscura/**/*` | Fiche importée avec sa licence | Apache-2.0 |
+| `.claude/skills/{caveman,claude-mem,speckit-workflow}/SKILL.md` | Fiches importées | À vérifier |
+| `.claude/skills/fidelity-followers/SKILL.md` | darknigthmare/Skills-FidelityFollowers | À vérifier |
+| `.claude/skills/level-design-master/SKILL.md` | Point d’entrée vers darknigthmare/Skills-LevelDesignMaster | À vérifier |
+| `.claude/skills/nextgen-contextual-tech/**/*` | darknigthmare/Skills-NextGenContextualTech, révision b723ed93 | À vérifier |
+| `.claude/skills/gamefactory-3a/SKILL.md` | Adaptateur vers OpenDCAI/GameFactory-3A, révision b185ac5b | Apache-2.0 |
+| `.claude/skills/img2threejs/SKILL.md` | Adaptateur vers img2threejs/img2threejs | À vérifier |
+| `.claude/skills/{codeart2d,generate2dmap,generate2dmedia,generate2dsprite,video2dsprite}/SKILL.md` | Adaptateurs vers 0x0funky/agent-sprite-forge, révision b04eff28 | MIT |
+| `.claude/skills/{anime-character-3d,glamour-studio,gore-vfx,modular-wardrobe,rail-shooter,reference-fidelity-audit,roguelite-balancing,secondary-motion,superweapon-system,zombie-horde-director}/SKILL.md` | Écrit pour le projet | Projet |
+| `.claude/skills/{art-bible,asset-audit,asset-spec,balance-check,bug-report,bug-triage,changelog,code-review,consistency-check,content-audit,create-control-manifest,day-one-patch,design-review,estimate,help,hotfix,launch-checklist,localize,map-systems,milestone-review,onboard,patch-notes,perf-profile,playtest-report,project-stage-detect,propagate-design-change,qa-plan,quick-design,regression-suite,release-checklist,retrospective,reverse-document,scope-check,security-audit,settings,skill-improve,skill-test,soak-test,sprint-plan,sprint-status,start,team-audio,team-combat,team-level,team-live-ops,team-narrative,team-polish,team-qa,team-release,team-ui,tech-debt,test-evidence-review,test-flakiness,test-helpers,ux-review,vertical-slice}/SKILL.md` `.claude/skills/{adopt,architecture-decision,architecture-review,brainstorm,create-architecture,create-epics,create-stories,design-system,dev-story,gate-check,prototype,review-all-gdds,setup-engine,smoke-check,story-done,story-readiness,test-setup,ux-design}/**/*` | Socle « Shadow Codec Ops », importé par la PR 3 | À vérifier |
+| `.ai-tools/agent-sprite-forge/*` `.gitmodules` | Lien facultatif vers 0x0funky/agent-sprite-forge, non téléchargé | MIT |
+| `.ai-tools/gamefactory-3a/*` | Lecteur et empreintes pour OpenDCAI/GameFactory-3A | Apache-2.0 |
