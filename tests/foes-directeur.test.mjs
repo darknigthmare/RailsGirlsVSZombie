@@ -25,7 +25,9 @@ test('le tirage de référence est celui d’origine, à l’infecté près', ()
     while (b >= 1) { const options = pool.filter(z => z.cost <= b); let roll = random() * options.reduce((n, z) => n + z.weight, 0);
     const z = options.find(o => (roll -= o.weight) < 0) ?? options[0]; b -= z.cost; list.push({ id: z.id, at: start + random() * length, ...s.map.mouth(random, day) }); } carry = b;
     start += length; }); return list.sort((a, b) => a.at - b.at); };
-  for (const day of [1, 4, 7, 10]) { const a = new Siege({ seed: day }), b = new Siege({ seed: day }); a.day = b.day = day; assert.deepEqual(schedule(a), old(b)); }
+  for (const day of [1, 4, 7, 10]) { const a = new Siege({ seed: day, rhythm: false }), b = new Siege({ seed: day }); a.day = b.day = day; assert.deepEqual(schedule(a), old(b)); }
+  // Depuis D287, les jours 3 et 7 rangent autrement la même horde ; les huit autres restent ceux d'origine.
+  for (let day = 1; day <= 10; day++) { const a = new Siege({ seed: day }), b = new Siege({ seed: day }); a.day = b.day = day; const now = schedule(a), was = old(b); if (day !== 3 && day !== 7) assert.deepEqual(now, was); else { assert.deepEqual(now.map(e => e.id).sort(), was.map(e => e.id).sort()); assert.notDeepEqual(now, was); } }
 });
 test('les vingt cartes ont une faune, et les 80 infectés vivent quelque part hors du final', () => {
   assert.equal(Object.keys(ROSTERS).length, 20); const seen = new Set();

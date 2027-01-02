@@ -18,7 +18,7 @@ import { INFECTED, BEHAVIOURS, MAX_FOES } from './infected.js';
 import { MUTATIONS } from './mutations.js';
 import { schedule } from './director.js';
 import { BOSSES } from './bosses/index.js';
-import { MAPS } from './maps/index.js';
+import { MAPS, roomy } from './maps/index.js';
 import { MODES } from './modes/index.js';
 import { WEATHER_EFFECTS, rollWeather, visibility, seen } from './weather.js';
 import { DAY_EVENTS, rollDayEvent } from './dayevents.js';
@@ -35,7 +35,7 @@ export class Siege {
     const c = this.config = { seed: 1, hero: 'Ashley', weapon: 'W001', crisis: '0', map: 'M001', mode: 'MODE001', platform: 'T001', superweapon: 'SW01', secondaries: [], ...config };
     this.mode = MODES[c.mode] ?? MODES.MODE001; this.mode.prepare?.(c, config); const seed = c.seed;
     this.seed = seed; this.hordeRandom = rng(seed); this.shopRandom = rng(seed ^ 0x51ed27); this.weatherRandom = rng(seed ^ 0x9e3779); this.combatRandom = rng(seed ^ 0x2545f4); this.lootRandom = rng(seed ^ 0x1b873593);
-    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : c.walls === false ? MAPS[c.map] ?? MAPS.M001 : walled(MAPS[c.map] ?? MAPS.M001);
+    this.crisis = c.crisis; if (c.scale && !wantsGrand(c)) delete c.scale; this.map = c.scale ? grandMap(c.map) : c.walls === false ? roomy(MAPS[c.map] ?? MAPS.M001, c) : roomy(walled(MAPS[c.map] ?? MAPS.M001), c);
     this.rules = { days: data.days, threat: data.threat, density: data.density, crisis: (c.crisis === '0' && c.threat0) || data.crisis[c.crisis], chargeTarget: data.chargeTarget, startCredits: data.startCredits, gens: data.initialGenerators, dayBonus: data.dayBonus, intactBonus: data.intactGeneratorBonus, creditsPerThreat: data.creditsPerThreat, repair: true, build: true, freeCard: true, boss: c.boss ?? 'B001', enrage: data.boss.enrageSeconds, weather: false, events: false, ...this.mode.rules?.(c) };
     this.fx = new Effects(this); this.fx.set('perks', c.perks ?? []); // progression permanente, voir src/meta/economy.js
     if (c.scale) this.grand = new Grand(this);

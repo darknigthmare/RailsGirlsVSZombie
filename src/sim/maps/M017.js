@@ -19,8 +19,8 @@ export default {
   step(s, dt) {
     const o = s.site; stepLater(s); climb(s, dt, 0.9); o.shut = o.shut.map(v => Math.max(0, v - dt));
     if (s.phase === 'combat' && (o.next -= dt) <= 0) {
-      const closed = o.open.map((v, i) => (v ? -1 : i)).filter(i => i >= 0); o.next = Math.max(9, 19 - s.day);
-      if (closed.length) { const i = closed[Math.floor(s.combatRandom() * closed.length)], p = polar(TOMBS[i].a, 22); o.open[i] = 0.01; o.left[i] = 4 + Math.min(5, s.day); say(s, 'open', 'Un mausolée s’ouvre', p); s.telegraph({ kind: 'tomb', x: p.x, z: p.z, r: 2.6, seconds: 2, run: () => { if (o.open[i]) { o.open[i] = 1; restore(s, seal(i)); } } }); }
+      const closed = o.open.map((v, i) => (v ? -1 : i)).filter(i => i >= 0); o.next = Math.max(s.config.rhythm === false ? 9 : 12, 19 - s.day);
+      if (closed.length) { const i = closed[Math.floor(s.combatRandom() * closed.length)], p = polar(TOMBS[i].a, 22); o.open[i] = 0.01; o.left[i] = s.config.rhythm === false ? 4 + Math.min(5, s.day) : Math.round((4 + Math.min(5, s.day)) * Math.min(1, s.rules.crisis)); say(s, 'open', 'Un mausolée s’ouvre', p); s.telegraph({ kind: 'tomb', x: p.x, z: p.z, r: 2.6, seconds: 2, run: () => { if (o.open[i]) { o.open[i] = 1; restore(s, seal(i)); } } }); }
     }
     if ((o.beat += dt) >= 1.7) { o.beat = 0; o.open.forEach((v, i) => { if (v < 1) return; if (o.left[i]-- > 0 && s.foes.length < 60) { const p = polar(TOMBS[i].a + (s.combatRandom() - 0.5) * 4, 23); s.spawn('Z001', p.x, p.z, { free: true }); } else if (o.left[i] < 0) { o.open[i] = 0; s.props = s.props.filter(q => q.id !== 'seal' + i); } }); }
   }

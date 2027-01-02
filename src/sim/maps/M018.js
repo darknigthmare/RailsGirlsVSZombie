@@ -10,6 +10,7 @@ const heater = i => prop('heater' + i, 'heater', HEATERS[i][0], 0.85, HEATERS[i]
 const crack = i => prop('crack' + i, 'crack', CRACKS[i][0], 0.12, CRACKS[i][1], 1.25, 260, 'Glace fissurée', s => { const [x, z] = CRACKS[i]; s.site.holes[i] = { x, z, r: 2.9, t: 0, life: 15 }; say(s, 'break', 'La glace cède', { x, z }); after(s, 24, () => { s.site.holes[i] = null; restore(s, crack(i)); }); });
 export default {
   tracks: [straight(HALF)],
+  spare: [{ x: 0, z: -17 }],
   slots: places([[-9.5, -8.8], [-3.2, -9.6], [3.2, -9.6], [9.5, -8.8], [-6.4, -13], [6.4, -13], [0, -13.2]]),
   bounds: { x: 16, near: -7, far: -41 }, obstacles: [{ x: -13, z: -15, r: 1.3 }, { x: 13.6, z: -16.5, r: 1.4 }],
   mouth(random, day) { const m = day < 3 ? 0 : Math.floor(random() * 3) - 1; return { x: m * 12 + (random() - 0.5) * (m ? 6 : 16), z: -40 }; },

@@ -30,6 +30,7 @@ const couple = s => { Object.assign(s.site, { tail: 'attached', tailZ: 0, tailV:
 
 export default {
   tracks: [straight(7.4)],
+  spare: [{ x: 0, z: -17.6 }],
   slots: [[-5.6, -8.6], [-1.9, -9.2], [1.9, -9.2], [5.6, -8.6], [0, -14], [-4.6, -14], [4.6, -14]].map(([x, z]) => ({ x, z })),
   bounds: { x: 8, near: -6, far: -43 }, obstacles: [{ x: -3.4, z: -21, r: 1.1 }, { x: 4.2, z: -23.5, r: 1.1 }, { x: 0.6, z: -36, r: 1 }],
   // De la queue du train ; dès le jour 3, ils grimpent aussi par les flancs.

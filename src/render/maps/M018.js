@@ -4,7 +4,7 @@ import { relief } from './aged.js';
 import { Decor, rgb, G, T, NOISE, FOG, pbr, glow, hex, rock, pine, chain, container, skyline } from './partsC.js';
 import { Water } from '../water.js';
 import { Paint, flood, flock, pallet, placed, rag, shroud, windy } from './story.js';
-import { MAPS } from '../../sim/maps/index.js';
+import { wide } from '../../sim/maps/index.js';
 import { CRACKS, CUTS, HALF, HEATERS, LAKE } from '../../sim/maps/M018.js';
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,7 +20,7 @@ const CLEAR = [[31, -45, 13], [24, -38, 9], [-39, -54, 10], [-27, -25, 7], [-30,
 
 export default class WhiteDeath extends Decor {
   constructor(ctx) {
-    super(ctx, 18); const { M, R } = this, q = this.quality, map = MAPS.M018;
+    super(ctx, 18); const { M, R } = this, q = this.quality, map = wide('M018');
     const sky = (sun, sc, z, h, n) => ({ sun, sunColor: sc, zenith: z, horizon: h, night: n });
     this.sky = { hours: [[1, sky([-0.3, 0.17, -1], [1.35, 1.5, 1.75], [0.035, 0.075, 0.14], [0.36, 0.47, 0.6], 0.75)], [4, sky([-0.2, 0.2, -1], [0.95, 1.2, 1.6], [0.018, 0.042, 0.09], [0.2, 0.3, 0.42], 1)], [8, sky([0.1, 0.2, -1], [0.9, 1.15, 1.5], [0.016, 0.038, 0.085], [0.18, 0.28, 0.4], 1)], [10, sky([0.2, 0.12, -1], [1.9, 1.55, 1.5], [0.06, 0.1, 0.18], [0.55, 0.5, 0.58], 0.5)]], aurora: 2.6, city: 0, genesis: 0, fog: 0.6, fogTop: 14, light: 1.4, fill: 0.5, fillColor: rgb(0xa9c6f0), ambient: 0.62, clouds: { cover: -0.22, low: -0.35, veil: -0.3 }, wind: 1.4, frontFrom: [-0.2, -0.98], shadow: 30, floor: [0.09, 0.11, 0.14], look: { shadow: [0.92, 1, 1.1], light: [1.02, 1.01, 1], sat: 1.08, exposure: 0.68 } };
     const snow = this.snow = pbr({ color: 0xd6e2ee, roughness: 0.86 }, { scale: 0.5, bump: 0.05, vary: 0.1, grime: 0, cover: 0, wet: 0, key: 'neige', color: `{vec2 p=vW.xz;float near=smoothstep(.1,.02,max(fwidth(p.x),fwidth(p.y)));vec2 wp=p+vec2(n2(p*.5),n2(p*.5+7.))*1.6;float s=sin(dot(wp,vec2(.3,1.5))+fbm2(p*.45)*9.)*.5+.5,f=fbm2(wp*vec2(1.7,6.));s=s*s*(3.-2.*s);gDetail=gDetail*.35+s*.55*mix(.4,1.,near)+f*.28*near;diffuseColor.rgb*=.86+.16*s;float tr=step(abs(vW.z),1.6);{ /* Congères : dos blancs, creux bleus. Entre elles, la glace vive que le vent a mise à nu. */ vec2 dq=vec2(p.x*.16+n2(p*.21)*1.3,p.y*.42);float dn=fbm2(dq+vec2(0.,n2(p*.11)*2.)),cr=smoothstep(.36,.66,dn);diffuseColor.rgb*=mix(vec3(.44,.58,.8),vec3(1.12),cr);

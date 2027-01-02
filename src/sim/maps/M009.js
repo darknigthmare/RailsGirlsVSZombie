@@ -10,6 +10,7 @@ const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 
 });
 export default {
   tracks: [bowl(20, 0.72, QUAY)],
+  spare: [{ x: 0, z: -18 }],
   slots: places([[-8.4, -11.6], [-2.9, -13.4], [2.9, -13.4], [8.4, -11.6], [-6, -17.6], [6, -17.6], [0, -8.6]]),
   bounds: { x: 13, near: -7, far: -40 }, obstacles: PILLARS,
   // Le grand tunnel, puis les deux collecteurs latéraux ; par hautes eaux, ils remontent des canaux.
@@ -27,6 +28,6 @@ export default {
     else if (o.phase === 'warn' && o.t <= 0) { o.phase = 'high'; o.t = 13; }
     else if (o.phase === 'high' && o.t <= 0) { o.phase = 'dry'; o.t = s.weather === 'MET04' ? 11 : 16; say(s, 'ebb', 'L’eau redescend'); }
     o.level = near(o.level, o.phase === 'high' ? HIGH : LOW, dt * (o.purge > 0 ? 0.5 : 0.24));
-    if (o.level > 0.3) { o.bite = (o.bite ?? 0) + dt; if (o.bite >= 0.5) { for (const g of s.gens) if (g.hp > 0) s.hurtGen(g, 0.55, { id: 'eau', map: true }); o.bite = 0; } }
+    if (o.level > 0.3) { o.bite = (o.bite ?? 0) + dt; if (o.bite >= 0.5) { for (const g of s.gens) if (g.hp > 0) s.hurtGen(g, s.config.rhythm === false ? 0.55 : 0.35, { id: 'eau', map: true }); o.bite = 0; } }
   }
 };
