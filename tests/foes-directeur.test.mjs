@@ -8,7 +8,7 @@ import { INFECTED, MAX_FOES } from '../src/sim/infected.js';
 const MODE = Object.keys(bible.modes)[0], full = (more = {}) => { const s = new Siege({ seed: 1, ...more.config }); Object.assign(s.rules, { fullRoster: true }, more.rules);
   s.day = more.day ?? 1; return s; };
 const costOf = e => (e.mutation ? Math.ceil(INFECTED[e.id].cost * 1.25) : INFECTED[e.id].cost), total = list => list.reduce((n, e) => n + costOf(e), 0);
-const budget = (s, day) => Math.floor(s.rules.threat[day - 1] * s.rules.density * s.rules.crisis);
+const budget = (s, day) => Math.floor(s.rules.threat[day - 1] * s.rules.density * s.rules.crisis * (s.pace ?? 1));
 
 test('par défaut, le Classic Siege tire ses quatre espèces, tout le budget, sans mutation', () => {
   for (let seed = 1; seed <= 6; seed++) for (let day = 1; day <= 10; day++) {

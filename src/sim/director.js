@@ -38,14 +38,17 @@ const DAYS = [[1, 1], [2, 2], [4, 3], [5, 4], [7, 5], [8, 6], [12, 7], [16, 8], 
 const entry = (word, main) => { const [id, day] = word.split('@'), { cost } = bible.infected[id];
   return { id, cost, fromDay: Number(day) || data.infected[id]?.fromDay || DAYS.find(([c]) => cost <= c)[1], weight: (id === 'Z001' ? 45 : 40 / (1 + cost)) * (main ? 2.5 : 1) }; };
 // ROSTERS[mapId] = [{ id, cost, fromDay, weight }]. Le Walker est partout.
-export const ROSTERS = Object.fromEntries(Object.entries(FAUNA).map(([map, [main, more]]) => { const list = [entry('Z001'), ...main.split(' ').filter(Boolean).map(w => entry(w, true)),
-  ...more.split(' ').map(w => entry(w))]; return [map, list.filter((z, i) => list.findIndex(o => o.id === z.id) === i)]; }));
+const listed = ([main, more]) => { const list = [entry('Z001'), ...main.split(' ').filter(Boolean).map(w => entry(w, true)),
+  ...more.split(' ').map(w => entry(w))]; return list.filter((z, i) => list.findIndex(o => o.id === z.id) === i); };
+export const ROSTERS = Object.fromEntries(Object.entries(FAUNA).map(([map, words]) => [map, listed(words)]));
+// Taille normale, depuis D291 : mêmes espèces, autres fréquences. Les rats (un point, cinquante PV, sept d'un coup) faisaient de M009 la carte la plus peuplée ; M008 reste celle des rats, M009 devient celle de ce qui vit dans l'eau.
+const RETUNED = Object.fromEntries(Object.entries({ M009: ['Z061@2 Z039 Z046', 'Z003 Z006 Z022 Z023 Z026 Z033@8 Z035 Z043 Z047 Z069 Z079'] }).map(([map, words]) => [map, listed(words)]));
 
 const plain = s => !s.rules.fullRoster && s.map.id === 'M001';
 // Espèces que cette partie peut voir, tous jours confondus (utile au préchargement et au bestiaire).
 export function roster(s) {
   const r = s.rules; if (r.rosterOnly?.length) return r.rosterOnly.map(id => ({ ...entry(id, false), fromDay: 1 }));
-  const list = plain(s) ? REFERENCE : ROSTERS[s.map.id] ?? ROSTERS.M001;
+  const list = plain(s) ? REFERENCE : (s.config.rhythm !== false && !s.grand && RETUNED[s.map.id]) || (ROSTERS[s.map.id] ?? ROSTERS.M001);
     return [...list, ...(r.rosterAdd ?? []).filter(id => !list.some(z => z.id === id)).map(id => ({ ...entry(id, true), fromDay: 1 }))];
 }
 
@@ -169,7 +172,7 @@ export function schedule(s) {
   if (s.grand) return s.grand.schedule();
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, at = Math.min(day, rules.days.length) - 1, length = rules.days[at],
     threat = rules.threat[Math.min(at, rules.threat.length - 1)];
-  const total = Math.floor(threat * rules.density * rules.crisis), season = rules.rosterDay ?? day, all = roster(s); let pool = all.filter(z => z.fromDay <= season);
+  const total = Math.floor(threat * rules.density * rules.crisis * (s.pace ?? 1)), season = rules.rosterDay ?? day, all = roster(s); let pool = all.filter(z => z.fromDay <= season);
     if (!pool.length) pool = [all.reduce((a, b) => (b.fromDay < a.fromDay ? b : a))];
   const forced = [rules.formation ?? []].flat().filter(id => FORMATIONS[id]), reference = plain(s) && !forced.length, list = []; let start = 0, carry = 0;
   const g = pen(s, pool, day, forced.length > 0), even = s.config.rhythm !== false; g.end = length;
