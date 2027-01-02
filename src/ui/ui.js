@@ -6,7 +6,7 @@ import { Hud } from './hud.js';
 import { bible } from '../sim/core.js';
 import { SCREENS } from './screens/index.js';
 
-const FOCUS = 'button:not(:disabled),input,select,textarea,a[href],[tabindex="0"]';
+const FOCUS = 'button:not(:disabled),input,select,textarea,summary,a[href],[tabindex="0"]';
 export class UI {
   constructor(app) {
     this.app = app; this.menu = $('#menu'); this.stack = []; this.screens = SCREENS; setLang(app.options.lang); this.hud = new Hud(app, $('#hud'));
@@ -35,7 +35,7 @@ export class UI {
   back() { const s = this.now; if (s?.back) return s.back(this, this.p); this.app.sound.play('ui'); this.pop(); }
   pop() { if (this.stack.length < 2) return; this.leave(); this.stack.pop(); this.enter(); }
   leave() { const s = this.now; if (s && !this.closed) s.leave?.(this, this.p); }
-  enter() { const { now: s, p } = this; this.closed = false; this.hovered = null; this.menu.hidden = false; s.enter?.(this, p); if (this.now !== s) return; this.app.scene3d?.(s.stage ? s.stage(this, p) : null); this.draw(true); }
+  enter() { const { now: s, p } = this; this.closed = false; this.hovered = null; this.menu.hidden = false; this.app.sound?.scene?.(s.id); s.enter?.(this, p); if (this.now !== s) return; this.app.scene3d?.(s.stage ? s.stage(this, p) : null); this.draw(true); }
   // Ferme les menus pour laisser la place au combat.
   close() { this.leave(); this.stack = []; this.closed = true; this.menu.hidden = true; this.menu.replaceChildren(); this.app.scene3d?.(null); }
   hide() { this.close(); }
@@ -46,7 +46,7 @@ export class UI {
     menu.className = 'screen ' + (s.cls ?? 'full') + ' s-' + s.id; menu.innerHTML = s.view(this, p).raw; menu.setAttribute('aria-label', title || 'Dead Siege');
     for (const n of $$('[data-scroll],.left', menu)) { const v = scroll[n.dataset.scroll ?? 'left']; if (v) n.scrollTop = v; } menu.scrollTop = first ? 0 : top; s.drawn?.(this, p, menu);
     if (first) { if (this.keys || document.activeElement === document.body) ($('[data-focus]:not(:disabled)', menu) ?? $('.go:not(:disabled)', menu) ?? $('.tabs [aria-selected=true]', menu) ?? $(FOCUS, menu))?.focus({ preventScroll: true }); if (title) this.tell(title); }
-    else if (key) { const list = $$(FOCUS, menu); (list.find(n => (key[0] && n.dataset.act === key[0] && n.dataset.arg === key[1]) || (key[2] && n.dataset.in === key[2])) ?? list[Math.min(at, list.length - 1)])?.focus({ preventScroll: true }); }
+    else if (key) { const list = $$(FOCUS, menu); (list.find(n => (key[0] && n.dataset.act === key[0] && n.dataset.arg === key[1]) || (key[2] && n.dataset.in === key[2])) ?? $('[data-focus]:not(:disabled)', menu) ?? list[Math.min(at, list.length - 1)])?.focus({ preventScroll: true }); if (this.keys) document.activeElement.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
     this.rail();
   }
   // Le wagon rejoint l'élément choisi : c'est la seule animation des menus (120 ms).
@@ -61,7 +61,7 @@ export class UI {
   trap(e, root) { const l = $$(FOCUS, root), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); }
   // Déplacement dans l'espace, pour les flèches et la manette : l'élément le plus proche dans la direction demandée.
   step(dx, dy) {
-    const root = this.modal ? $('#dialog') : this.menu, list = $$(FOCUS, root).filter(n => n.offsetParent), a = root.contains(document.activeElement) ? document.activeElement : null; if (!a) { list[0]?.focus(); return; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, least = Infinity;
+    const root = this.modal ? $('#dialog') : this.menu, list = $$(FOCUS, root).filter(n => n.offsetParent && n.checkVisibility?.() !== false), a = root.contains(document.activeElement) ? document.activeElement : null; if (!a) { list[0]?.focus(); return; } const r = a.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let best = null, least = Infinity;
     for (const n of list) { if (n === a) continue; const q = n.getBoundingClientRect(), x = q.x + q.width / 2 - cx, y = q.y + q.height / 2 - cy, along = x * dx + y * dy; if (along <= 3) continue; const gap = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), side = Math.abs(dx ? y : x), score = along + gap * 4 + side * 0.4; if (score < least) { least = score; best = n; } }
     best?.focus(); best?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -90,6 +90,6 @@ export class UI {
   title() { this.go('title', {}, { reset: true }); }
   // Soir de siège : bilan, carte, puis boutique. Avant le jour 1, la boutique seule.
   shop() { const g = this.app.game; this.go(g.phase === 'construction' ? 'shop' : 'report', {}, { reset: true }); }
-  result() { this.go('result', {}, { reset: true }); }
+  result(p = {}) { this.go('result', p, { reset: true }); }
   pause() { this.go('pause', {}, { reset: true }); }
 }

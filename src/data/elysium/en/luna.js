@@ -63,7 +63,7 @@ V: Every thirty-two bars.
 =
 V: You counted the hearts?
 - I had to count something.
-- I started a long time ago, you know. I'm twenty-three, and I don't know what music I like. I know what works.
+- I started a long time ago, you know. I'm twenty-five, and I don't know what music I like. I know what works.
 V: And right now?
 - Right now I'd like something slow. Something nobody would buy.
 * You put on something slow. She dances with her eyes closed. She goes off on the wrong foot and, instead of apologising, she carries on from there.

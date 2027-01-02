@@ -51,7 +51,7 @@ export default {
       if (gap(g, f) < 3.4) strike(s, f, g, g === s.pilot ? 3 : 7); set(f, 'fly'); } } },
     states: { fly(s, f, dt) { if (loud(s)) f.heard = s.time; const near = s.time - (f.heard ?? -9) < 1.5; f.prey = near ? s.pilot : goalOf(s, f);
       f.orbit += dt * 3; go(s, f, { x: f.prey.x + Math.sin(f.orbit) * 1.1, z: f.prey.z - 0.8 + Math.cos(f.orbit * 1.7) * 0.8 }, dt, near ? 1.4 : 0.6);
-      const y = gap(f, f.prey) < 5 ? 1.7 : f.high; f.y += clamp(y + Math.sin(f.age * 7) * 0.35 - f.y, -1, 1) * 4 * dt; } },
+      const y = gap(f, f.prey) < 5 ? 1.7 + (s.grand ? s.map.H : 0) : f.high; f.y += clamp(y + Math.sin(f.age * 7) * 0.35 - f.y, -1, 1) * 4 * dt; } },
     hit(s, f, c) { if (c.element === 'Sonique') { c.value *= 2; s.stun(f, 2); } }
   },
   // Gratte le sol une seconde, puis charge tout droit là où la plateforme se trouvait.

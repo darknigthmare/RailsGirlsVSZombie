@@ -20,7 +20,7 @@ test('Chaque texte du catalogue a sa version anglaise', () => {
   assert.deepEqual(PAIRS.filter(p => !p.box || p.fr === undefined || p.en === undefined || p.en === '').map(where).slice(0, 20), []);
   // Le compte par table suit la bible : une entrée ajoutée sans traduction casse ce test.
   const count = (table, path) => new Set(PAIRS.filter(p => p.table === table && p.path === path).map(p => p.id)).size;
-  for (const [table, path, n] of [['cards', 'text', 200], ['weapons', 'text', 60], ['infected', 'text', 80], ['bosses', 'ask', 30], ['maps', 'light', 20], ['modes', 'text', Object.keys(bible.modes).length], ['heroes', 'story', 20], ['missions', 'text', MISSIONS.length], ['archives', 'text', 120], ['sources costumes', 'sources.0', 300]]) assert.equal(count(table, path), n, `${table}.${path}`);
+  for (const [table, path, n] of [['cards', 'text', 200], ['weapons', 'text', 80], ['infected', 'text', 80], ['bosses', 'ask', 30], ['maps', 'light', 20], ['modes', 'text', Object.keys(bible.modes).length], ['heroes', 'story', 20], ['missions', 'text', MISSIONS.length], ['archives', 'text', 120], ['sources costumes', 'sources.0', 300]]) assert.equal(count(table, path), n, `${table}.${path}`);
   assert.equal(PAIRS.filter(p => p.table === 'weapons' && p.path === 'evolutions[].text').length, Object.values(bible.weapons).reduce((n, w) => n + w.evolutions.length, 0));
 });
 

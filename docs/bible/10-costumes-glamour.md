@@ -70,6 +70,42 @@ Dans le code, tout affichage d'une tenue passe par `levelFor(options, costumeId)
 
 Les 300 noms figurent en [annexe](18-annexe-catalogues.md). **Aucune collection n'est réservée au QG** : Glamour Lingerie et Nightwear se portent au combat comme les autres.
 
+## Collection Legends : vingt tenues hors registre
+
+Une tenue spéciale par héroïne, C301 à C320, **en plus** des 300 du registre ([D145](17-decisions.md)). Elle change la silhouette par l'armure, la cape, la coiffe et la lumière.
+
+- **Apparence seule** : aucun bonus de combat, de crédits ou de score.
+- **Gagnée en jouant**, jamais contre de l'argent réel, jamais tirée d'un coffre au hasard.
+- **Réservée à son héroïne**, avec une seule version, couverte de la tête aux pieds : elle est identique quel que soit le niveau de tenue, et n'a donc pas de version glamour ([D146](17-decisions.md)).
+- **Matière animée sobre** : veines, étoiles, courant, braise ou nacre changent sur plusieurs secondes, sans clignotement ([D147](17-decisions.md)).
+- **Armure de plaques** : le plastron est une seule pièce à arête centrale, jamais moulée sur la poitrine, avec placard riveté, filets roulés, gravure et cuir dessous. Gantelets et jambières sont articulés de la même façon ([D146](17-decisions.md)).
+- **Repliée au poste de tir** : dans la tourelle, cape raccourcie, ailes et disques rabattus, gardes de hanche resserrées sans découvrir la tenue ([D178](17-decisions.md)), lumières au moins divisées par deux ; tout se déploie de nouveau au salon et aux victoires ([D147](17-decisions.md)).
+- **Rien ne flotte** : l'aile part du dos par un bras et des plumes de couverture, la gravure s'efface avec l'éloignement au lieu de tacher ([D178](17-decisions.md)).
+- Les six couleurs restent modifiables. L'usure et la pluie s'y voient comme ailleurs.
+
+| ID | Héroïne | Nom | Ce qu'on voit |
+|---|---|---|---|
+| C301 | Ashley | Dawn Ace | Armure d'as émaillée rose sur combinaison kaki, cuir brun, acier gravé et voilure de chrome repliée dans le dos. |
+| C302 | Raven | Last Rampart | Acier noir en écailles, cape déchirée où couve une braise, couronne de lames. |
+| C303 | Akira | Ghost Signal | Réseau de lumière cyan qui court sur une coque sombre, anneau brisé derrière les épaules. |
+| C304 | Victoria | North Star Admiral | Grand manteau d'amirale bleu nuit, carte du ciel sous la cape, étoile d'or dans le dos. |
+| C305 | Elena | Grand Forge | Plaques de laiton rivetées, tablier de cuir incandescent, grand rouage au dos. |
+| C306 | Jillian | Crimson Silence | Long manteau noir fermé, col de lames, un seul fil rouge qui respire. |
+| C307 | Nyx | Toxic Regent | Armure d'insecte violette, éclats d'acide aux épaules, crête de verre. |
+| C308 | Morgan | Caldera | Roche sombre fendue de lave, cape de braises, coiffe en flammes de cuivre. |
+| C309 | Rebecca | White Vigil | Voile blanc et turquoise, deux grandes ailes de plumes, lumière douce au plastron. |
+| C310 | Sasha | Golden Bolt | Armure de sprinteuse or patiné sur bleu nuit, sangles de cuir, ailerons d'éclairs et courant sur la combinaison. |
+| C311 | Luna | Starlight Finale | Robe de scène aux reflets de nacre, anneau de rampe et longue traîne étoilée. |
+| C312 | Scarlet | Scarlet Thorn | Robe d'escrimeuse bordeaux, tricorne noir, col de pétales, ronces d'or sur corselet noir. |
+| C313 | Mei | Clockwork Garden | Atelier en fleur : cuirasse de laiton gravé, émail jade, cuir brun, fleur rose et ailes de libellule en verre peint. |
+| C314 | Freya | Rimebound | Glace taillée sur acier clair, bois de givre et lourde cape de fourrure. |
+| C315 | Carmen | Sirocco | Voiles sable et terre cuite, soleil de bronze, turquoise au front. |
+| C316 | Iris | Astrolabe | Manteau d'archiviste blanc et vert, col de pages, sphères célestes en rotation figée. |
+| C317 | Bianca | Comet Run | Blanc de course et rouge aviation, longs ailerons, sillage lumineux sur les flancs. |
+| C318 | Yuki | Ink Moon | Soie indigo, croissant de lune, étole flottante semée d'étoiles. |
+| C319 | Roxanne | Chrome Thunder | Mur d'enceintes dans le dos, cuir noir et chrome, veines rouges au rythme lent. |
+| C320 | Aurora | Plasma Heart | Coque de nacre ouverte sur un cœur de plasma, halo segmenté, étincelles en orbite. |
+
 ## Trouver des tenues en combat
 
 Une horde a traversé des boutiques, des théâtres et des valises. On y retrouve des **coffres de garde-robe**.
@@ -87,6 +123,33 @@ Une horde a traversé des boutiques, des théâtres et des valises. On y retrouv
 - Au niveau Tactical, la version couverte s'affiche. Le contenu du coffre reste acquis.
 
 Chances non testées, à régler en jeu.
+
+## Gagner les tenues Legends
+
+Une tenue Legends récompense un exploit avec son héroïne : la porter au niveau 20 et battre, avec elle, le boss qui lui répond ([D143](17-decisions.md)). Jamais en boutique, jamais dans un coffre, jamais portée par une autre.
+
+| Tenue | Nom | Héroïne | Boss |
+|---|---|---|---|
+| C301 | Dawn Ace | Ashley | B001 Executioner |
+| C302 | Last Rampart | Raven | B002 Warden |
+| C303 | Ghost Signal | Akira | B028 Colossus |
+| C304 | North Star Admiral | Victoria | B004 General |
+| C305 | Grand Forge | Elena | B021 Iron Corpse |
+| C306 | Crimson Silence | Jillian | B022 Lazarus |
+| C307 | Toxic Regent | Nyx | B014 Crocodile Alpha |
+| C308 | Caldera | Morgan | B007 Hydra |
+| C309 | White Vigil | Rebecca | B005 Patient Zero |
+| C310 | Golden Bolt | Sasha | B020 Worm |
+| C311 | Starlight Finale | Luna | B018 Hive Heart |
+| C312 | Scarlet Thorn | Scarlet | B016 Mother |
+| C313 | Clockwork Garden | Mei | B024 War Machine |
+| C314 | Rimebound | Freya | B012 Plague Bear |
+| C315 | Sirocco | Carmen | B011 Cerberus |
+| C316 | Astrolabe | Iris | B009 Regenerator Prime |
+| C317 | Comet Run | Bianca | B013 Raven King |
+| C318 | Ink Moon | Yuki | B003 Butcher |
+| C319 | Chrome Thunder | Roxanne | B010 Flesh Titan |
+| C320 | Plasma Heart | Aurora | B030 Omega |
 
 ## Signatures de la slice
 
@@ -138,6 +201,53 @@ Sept noms de la V0.8 absents du registre C001–C300 et deux doublons sont ici r
 
 L1 est toujours présente et opaque. Aucune combinaison de pièces ne peut la retirer.
 
+### Ce que le jeu sait faire
+
+Les 300 tenues sont des recettes écrites : une ligne par tenue, ses six couleurs, puis ses pièces (`src/data/costumes.js`). Une couturière en code coupe chaque pièce sur le corps, sans modèle importé (`src/render/pilots`). Les six couleurs changent pour toutes. Quatorze matières existent : les douze ci-dessus, plus le velours et la fourrure. Chaque pièce porte la liste des niveaux où elle se voit ; la version Tactical ajoute une combinaison de dessous partout où l'étoffe manque.
+
+Chaque genre de pièce a sa place parmi les 24 emplacements ([D179](17-decisions.md)) :
+
+| Couche | Emplacements | Pièces |
+|---|---|---|
+| L1 | sous-couche haute, sous-couche basse | soutien-gorge, culotte, porte-jarretelles, combinaison de dessous (les deux). Le jeu complète toujours ce qui manque |
+| L2 | haut, bas, jupe | haut, chemise, corset ; pantalon, short, leggings ; jupe, traîne, tablier, pans. La combinaison prend haut et bas ; le body prend haut et sous-couche basse |
+| L3 | veste | veste, manteau, kimono, peignoir |
+| L4 | torse, épaules, bras, cuisses, jambes | plastron, plaque de ventre, gilet, harnais, bretelles, écharpe ; épaulettes, épaulières, manches ballon ; gantelets, manches, poignets, bracelets, brassard, câbles ; cuissards, bas, collants, holster, jarretière, sangles ; jambarts, jambières, genouillères |
+| L5 | tête, cheveux, lunettes, masque, oreilles, collier, gants, ceinture, chaussures, dos | coiffures de tête et bandeaux ; ruban, fleur ; lunettes, visière ; masque ; oreilles, boucles, casque audio ; cravate, foulard, col ; gants ; ceinture, chaînes, fourreau ; bottes, escarpins, sandales, baskets, geta ; cape, ailes, sac, réacteur, étui |
+| L6 | décoration | médailles, fourragère, emblème, roses, guirlande, liserés lumineux, drone |
+
+### Atelier de tenue
+
+Un onglet du dressing ([D180](17-decisions.md)). On part d'une tenue, on touche un emplacement, on choisit parmi les pièces des tenues que l'on possède, puis une matière. L'aperçu suit chaque geste. Les couleurs se règlent dans leur onglet. Un bouton rend la tenue d'origine, un autre annule le dernier geste. Les tenues composées se rangent avec les 20 enregistrées, avec un nom si l'on veut, et se partagent par un code court « DT1. ». Le code ne dit ni l'héroïne ni la coiffure. Un code qui cite une tenue non possédée s'essaie sans se porter, et l'écran dit laquelle manque.
+
+Une tenue Legends reste entière : ni départ, ni source de pièces.
+
+**Garanties** ([D181](17-decisions.md)), vérifiées sur toutes les poses possibles d'une pièce qui habille, puis sur 3 000 compositions longues :
+
+- la sous-couche est là, opaque, et sa matière ne se change pas ;
+- aux niveaux Glamour, Ecchi et Ecchi accentué, une composition couvre au moins autant, zone par zone (buste, ventre, dos, bassin, cuisses, jambes), qu'une des 300 tenues au même niveau. Un haut assemblé couvre en plus chaque point serré du buste et de l'entrejambe que toutes les 300 couvrent ([D235](17-decisions.md)). Hors contenu adulte, il faut aussi un vrai haut au niveau Glamour et un vrai bas à tous les niveaux : des collants n'en sont pas un ;
+- une pièce d'étoffe venue d'une tenue adulte rend la composition adulte : sans l'option, elle se montre en version Tactical. Des gants ou des oreilles n'y changent rien ;
+- la version Tactical couvre toujours ;
+- aucun effet sur la protection, le combat ou le score.
+
+**Ce qui ne va pas ensemble** ([D182](17-decisions.md)). Deux pièces voisines venues de tenues différentes se portent ensemble si une des 300 tenues les associe déjà, ou si l'essai en image est bon. Sinon le jeu refuse, d'une phrase. Le tableau complet est calculé par `refusals()` dans `src/render/pilots/compose.js` ; en résumé :
+
+| Pièce | Refuse notamment | Accepte |
+|---|---|---|
+| Veste | plastron, chemise, bretelles, gantelets, ailes, réacteur | gilet, corset, haut, cape |
+| Manteau | gilet, plastron, épaulières, cape, sac, short, pantalon, tablier, jambarts | gantelets, combinaison, jupe |
+| Jupe | pantalon, short, cuissards | jambarts, genouillères, bas |
+| Pantalon | short, jupe, kimono, manteau, jambarts | cuissards, genouillères |
+| Plastron | veste, manteau, chemise, corset, gilet, body | haut, combinaison, cape |
+| Cape | manteau, chemise, harnais, réacteur | veste, plastron, épaulières |
+| Coiffure de tête | toute autre coiffure de tête, le plus souvent la visière | lunettes, sauf béret, calot et voile |
+
+Chaque paire permise entre deux tenues est cousue sur trois compositions au moins, debout et assise au poste, à chaque niveau où elle existe, puis les plus croisées sont regardées en image ([D236](17-decisions.md)). `node tools/qa/traversees.mjs paires` refait la mesure.
+
+**Sur une jupe** ([D265](17-decisions.md)), tablier, traîne, pans, cape et manteau se posent sur l'étoffe et bougent avec elle. `node tools/qa/traversees.mjs jupes 1` mesure ce qui passe dessous, une pose sur sept. Sous l'étoffe posée, la jupe n'est plus dessinée, sauf sur trois centimètres le long des bords ([D267](17-decisions.md)). Restent visibles : quelques bords en pose au sol, en tailleur ou penchée.
+
+La matière portée est toujours marquée, même quand la tenue ne la précise pas ; une matière propre à la tenue reste proposée pour y revenir ([D237](17-decisions.md)).
+
 ## Apparence et protection : deux inventaires
 
 Le profil de protection est invisible et indépendant du costume. On peut porter un maillot avec l'armure la plus lourde.
@@ -157,13 +267,15 @@ Le profil de protection est invisible et indépendant du costume. On peut porter
 
 Protection effective = résistance × (0,25 + 0,75 × intégrité). Réparation : 2 crédits par point.
 
-**Usure visuelle** : cinq états, de la poussière à la plaque fendue. Désactivable, remise à neuf gratuite hors mission. Elle ne découvre jamais le corps.
+**Usure visuelle** : cinq états, de la poussière à la plaque fendue, selon les coups reçus et l'état de l'armure. Désactivable, remise à neuf gratuite hors mission. C'est une peinture : elle ne découvre jamais le corps, ne retire aucune pièce et ne dépend pas du niveau de tenue ([D201](17-decisions.md)).
 
 ## Dressing et studio photo
 
-- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage.
-- Filtres par collection, couleur, matière, niveau, source. Favoris, tenue aléatoire, 20 tenues enregistrées.
-- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions, 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local.
+- Essayage immédiat, y compris des pièces verrouillées, dans la vraie pose de pilotage. Le décor est une loge, glace et ampoules comprises ([D157](17-decisions.md)).
+- Filtres par collection, couleur, matière, niveau, source. Couleurs et matières se lisent dans la recette et les teintes de la tenue, pas dans son nom ; onze couleurs, Legends et tenues composées comprises ([D183](17-decisions.md)). Favoris, tenue aléatoire, 20 tenues enregistrées.
+- Studio : caméra libre, focale, trois sources de lumière, 170 poses, 60 expressions ([D127](17-decisions.md)), 30 décors, 25 filtres, groupes jusqu'à quatre. Export PNG local. Chaque décor éclaire la scène à sa façon tant que la joueuse ne règle rien ([D155](17-decisions.md), [D157](17-decisions.md)).
+- La pose de défaite n'est pas proposée. Avec un visage de douleur, de peur, de chagrin ou de larmes, la tenue est montrée en version couverte ([D92](17-decisions.md)).
+- Une tenue gagnée s'essaie depuis l'écran de résultat.
 - La caméra du studio évite les angles sous la jupe : butée basse à hauteur de genou.
 
 ## Contrôle qualité d'une tenue

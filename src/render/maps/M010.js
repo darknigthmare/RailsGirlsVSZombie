@@ -1,6 +1,8 @@
 // Inferno Refinery (M010) : raffinerie en feu, torchère géante derrière la horde, tours de distillation, racks de tuyaux, passerelle haute.
+import { cab, wheel } from './vehicles.js';
 import { touch } from './touches.js';
 import { LEAKS, FIRE_MAX } from '../../sim/maps/M010.js';
+import { LEAK } from '../../sim/maps/murs.js';
 import { Place, T, G, Kit, stock, glow, flames, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, barrier, rock, cable,
   hose } from './partsB.js';
 
@@ -21,7 +23,14 @@ const SURFACE = /* glsl */`
 export default class Refinery extends Place {
   constructor(ctx) {
     super('M010', ctx); const R = this.random, k = new Kit(), s = new Kit(), q = this.quality;
-this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
+this.sky = {
+      // L'astre perce les fumées entre les cuves.
+      shafts: [
+      { from: [-36, 30, -78], to: [-9, 0, -20], r0: 1.2, r: 2.4, power: 0.1, color: 0xffa050, soft: 0.2 },
+      { from: [-20, 33, -80], to: [-1, 0, -28], r0: 1, r: 2.2, power: 0.12, color: 0xffb060, soft: 0.2 },
+      { from: [-2, 31, -80], to: [7, 0, -21], r0: 1.1, r: 2.3, power: 0.1, color: 0xffa050, soft: 0.2 },
+      { from: [16, 30, -78], to: [15, 0, -27], r0: 1, r: 2.2, power: 0.09, color: 0xff9040, soft: 0.2 }],
+       hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], zenith: [0.038, 0.024, 0.02], horizon: [0.66, 0.2, 0.05], night: 0.15 }]], light: 0.8, fill: 0.5,
   ambient: 0.6, env: 0.75, fog: 0.4, fogTop: 20, city: 0, stars: 0, moon: false, genesis: 0.12, rays: 0.55, clouds: { cover: 0.16, low: 0.3 }, look: {
   shadow: [1.02, 0.96, 0.98], light: [1.06, 0.99, 0.9], sat: 1.12, exposure: 1.02 } };
     this.view = { shop: { pos: [-6.5, 3.7, 7.5], look: [1.5, 3.4, -18] } };
@@ -123,9 +132,9 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       k.rod(M.hazard, 1.78, 0.5, o.x, 1.3, o.z, 0, 0, 0, 1.78, 26); ladder(s, M.dark, o.x, 0.4, 4.6, o.z + 1.8); s.box(lamp, 0.26, 0.16, 0.2, o.x + 0.9, 4.2, o.z + 1.55); }
     const tk = new Kit(), truck = new T.Group(); tk.rod(M.silver, 1.25, 7, 0, 1.95, 0, 0, 0, Math.PI / 2, 1.25, 24);
       tk.add(new T.SphereGeometry(1.25, 20, 10), M.silver, -3.5, 1.95, 0, 0, 0, 0, 0.35, 1, 1); tk.add(new T.SphereGeometry(1.25, 20, 10), M.silver, 3.5, 1.95, 0, 0, 0, 0, 0.35, 1, 1);
-      tk.box(M.hazard, 6.6, 0.34, 0.05, 0, 1.6, 1.24); tk.box(M.dark, 9.6, 0.24, 1.6, 0.8, 0.66, 0); tk.box(M.red, 2, 2.3, 2.3, 5.4, 1.75, 0, 0, 0, 0, 0.14);
-      tk.box(M.glass, 0.06, 0.85, 1.9, 6.42, 2.2, 0); for (const e of [-1, 1]) { tk.box(M.glass, 1.1, 0.75, 0.05, 5.6, 2.25, e * 1.16); for (const wx of [-2.9, -1.8, 5.4]) {
-      tk.add(new T.TorusGeometry(0.36, 0.17, 8, 20), M.rubber, wx, 0.5, e * 1); tk.rod(M.steel, 0.24, 0.2, wx, 0.5, e * 1, Math.PI / 2); } } this.build(tk, truck);
+      tk.box(M.hazard, 6.6, 0.34, 0.05, 0, 1.6, 1.24); tk.box(M.dark, 9.6, 0.24, 1.6, 0.8, 0.66, 0); cab(tk, M, 6.4, M.red, { w: 2.3, base: 0.75, h: 1.95 });
+      for (const e of [-1, 1]) { for (const wx of [-2.9, -1.8, 5.4]) {
+      wheel(tk, M, wx, 0.5, e, 0.52, 0.34, { side: e }); } } this.build(tk, truck);
       truck.position.set(13.4, 0, -27.2); truck.rotation.set(0, 2.5, 0); this.add(truck);
     this.stage(truck, { crack: 3, fall: 6, run: (n, v) => { n.rotation.x = v * 0.42; n.position.y = v * 0.16; } });
     // Grillage du fond et portail arraché.
@@ -149,6 +158,9 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
       for (const [x, y, z, w, h] of [[-23.5, 20.4, -40, 3, 5], [12.4, 2.6, -27.6, 2.6, 3.4], [15.2, 1.4, -26.4, 2, 2.4], [-20.5, 0.4, -49, 5, 7], [24, 5.8, -36, 2.4, 3], [-11.8, 0.7, -29,
       0.9, 1.4]]) F.push([x, y, z, w, h]);
     this.flames = this.add(flames(F));
+    // Citerne percée : la nappe brûle derrière elle, là où elle blesse (LEAK, murs.js). Pas au premier jour.
+    const S = []; for (let i = 0; i < 16; i++) { const d = Math.sqrt((i + 0.4) / 16) * LEAK.r * 0.92, a = i * 2.39996; S.push([LEAK.x + Math.cos(a) * d, 0, LEAK.z + Math.sin(a) * d, 2 + R() * 1.2, 4.6 + R() * 3]); }
+    this.spill = this.add(flames(S, { speed: 1.1 })); this.spillJet = this.add(flames([[12.9, 1.5, -28.7, 1.3, 3.2]], { speed: 2.4 })); this.spillGlow = this.add(halos([{ x: LEAK.x, y: 3, z: LEAK.z, size: 9, color: 0xff6a1e, power: 0.6 }]));
     // Chaque incendie : un tapis de flammes qui s'allume du centre vers le bord.
     this.carpet = []; const C = []; for (let f = 0; f < 3; f++) for (let i = 0; i < 34; i++) { const d = Math.sqrt((i + 0.6) / 34), a = i * 2.39996 + f; const big = 1 - d * 0.5;
       C.push([LEAKS[f].x + Math.cos(a) * d * FIRE_MAX, 0, LEAKS[f].z + Math.sin(a) * d * FIRE_MAX, (1.5 + R() * 1.1) * big + 0.5, (2 + R() * 2.4) * big + 0.5]);
@@ -166,6 +178,7 @@ this.sky = { hours: [[1, { sun: [-0.13, 0.24, -1], sunColor: [2.8, 1.02, 0.3], z
     const far = []; for (let i = 0; i < (q ? 150 : 80); i++) far.push([(R() - 0.5) * 66, 0, -47 - R() * 26, 0.95 + R() * 0.25]); this.add(crowd(far, { color: 0x0b0706, rim: [1.1, 0.34, 0.07] }));
 
     this.ticks.push((t, calm, dt, game, site) => {
+      const lit = !game?.map || (!!game.map.walls && game.day > 1); this.spill.visible = this.spillJet.visible = this.spillGlow.visible = lit;
       const n = calm ? 1 : 0.86 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 17.1 + 1); this.torch.intensity = this.torch.base * n; this.halo.set(0, 0.34 * n);
       LEAKS.forEach((l, i) => {
         const f = site?.fires?.[i], r = f?.r ?? (site ? 0 : [4.6, 0, 3][i]), v = this.valves[i], gas = f ? f.gas : r > 0; this.fires[i].set(l.x, l.z, r, 0);

@@ -1,6 +1,6 @@
 // Revêtements calculés : carrelage, plaques de plafond, parpaings, dalles de béton, bardage. Joints, carreaux cassés et bande peinte sont dans la matière, sans texture.
 import * as T from 'three';
-import { pbr } from '../env.js';
+import { pbr } from './aged.js';
 
 const f = v => Number(v).toFixed(4), v3 = c => { const k = new T.Color(c); return `vec3(${f(k.r)},${f(k.g)},${f(k.b)})`; };
 // a × b : taille d'un carreau en mètres. seam : largeur du joint, line : sa couleur, offset : décalage d'un rang sur l'autre, vary : écart de teinte.
@@ -9,7 +9,7 @@ export function tiled(color, a, b, { seam = 0.012, line = 0x1c1c1e, offset = 0, 
   const glsl = `{vec3 tn=abs(normalize(vWN));vec2 tp=tn.y>.6?vW.xz:${ring ? `vec2(atan(vW.x,-vW.z)*${f(ring)},vW.y)` : '(tn.x>.7?vW.zy:vW.xy)'};vec2 tc=vec2(${f(a)},${f(b)}),tq=tp/tc;tq.x+=${f(offset)}*mod(floor(tq.y),2.);vec2 te=tc*.5-abs(fract(tq)-.5)*tc;
     float tw=clamp(${f(seam * 2.5)}/max(fwidth(tp.x)+fwidth(tp.y),1e-4),0.,1.),ts=smoothstep(${f(seam)},${f(seam * 0.45)},min(te.x,te.y))*tw,ti=h21(floor(tq)+3.);
     diffuseColor.rgb*=1.+(ti-.5)*${f(vary * 2)};${bands.map(([lo, hi, c]) => `diffuseColor.rgb=mix(diffuseColor.rgb,${v3(c)}*(.8+.4*ti),step(${f(lo)},vW.y)*step(vW.y,${f(hi)})*step(tn.y,.6));`).join('')}
-    float tg=step(1.-(uDamage*.9+.1)*${f(lost)},h21(floor(tq)+11.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.15,.14)*(.6+.8*gDetail),tg);
+    float tg=step(1.-(uDamage*.9+.1)*${f(lost)},h21(floor(tq)+11.))${a * b > 0.6 ? '*mix(smoothstep(.47,.52,fbm2(tp*1.3)+.1*n2(tp*9.)),1.,step(.6,tn.y))' : ''};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.15,.14)*(.6+.8*gDetail),tg);
     diffuseColor.rgb=mix(diffuseColor.rgb,${v3(line)},ts*.85);gDetail+=(ti-.5)*${f(tilt)}-ts*.45-tg*.5;}`;
   return pbr({ color, roughness, metalness }, { key: `tile${[a, b, seam, line, offset, vary, lost, ring, tilt, JSON.stringify(bands)].join('_')}`, scale: 1.6, bump: 0.012, grime: 0.5, ...detail, color: glsl + (detail.color ?? '') });
 }

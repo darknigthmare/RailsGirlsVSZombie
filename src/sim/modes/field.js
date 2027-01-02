@@ -1,17 +1,17 @@
 // Les modes qui posent leur propre objectif sur le terrain.
 import { bible, data } from '../core.js';
+import { BOSSES } from '../bosses/index.js';
 import { INFECTED } from '../infected.js';
 import { HOLD, add, civils, convoy, cost, curve, faceOf, facing, holdDays, mark, notice, pick, prop, rnd, shuffle, spot, stepConvoys } from './tools.js';
 import { WORLD, bossShop } from './sieges.js';
 
 const left = s => Math.max(0, Math.ceil(s.left ?? 0));
 
-// --- MODE005 Boss Rush : boutique tous les trois boss. config.training = { boss, phase } : entraînement sur une phase. ---
+// --- MODE005 Boss Rush : boutique tous les trois boss. config.training = { boss } avec config.bossPhase : entraînement contre un seul boss, dès une phase (src/meta/practice.js). ---
 export const RUSH = Object.keys(bible.bosses).filter(id => id !== 'B030').concat('B030'); // Omega ferme la marche
 const rushHp = i => 11800 + 700 * i;
 function nextBoss(s) {
-  const t = s.config.training, r = s.rush, b = s.startBoss(t?.boss ?? RUSH[r.index], { hp: rushHp(r.index) }); r.wait = 0; r.index++;
-  if (t?.phase > 1) b.hp = b.max * [1, 0.6, 0.25][Math.min(3, t.phase) - 1];
+  const t = s.config.training, r = s.rush, b = s.startBoss(BOSSES[t?.boss] ? t.boss : RUSH[r.index], t ? {} : { hp: rushHp(r.index) }); r.wait = 0; r.index++;
 }
 export const MODE005 = {
   options: [{ key: 'series', label: 'Nombre de boss', type: 'choice', values: [5, 10, 20, 30], value: 5 }],

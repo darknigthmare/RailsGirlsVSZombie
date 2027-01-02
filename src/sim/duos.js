@@ -22,4 +22,6 @@ const DUO = {
   DU10: { seconds: 12, effect: { stats: { credits: 0.5, critDamage: 0.3, damage: (s, c) => (isMain(c) ? 0.25 : 0) } }, start: s => reveal(s, 12) }
 };
 export const DUOS = Object.fromEntries(Object.values(bible.duos).map(d => [d.id, { ...d, ...DUO[d.id] }]));
+// Duo utilisable dans cette partie. config.duoLocked : figé au départ quand la paire ne l'a pas encore ouvert (meta/duos.js).
+export const duoOf = s => (s.partner && !s.config?.duoLocked ? duoFor(s.hero, s.partner) : undefined);
 export const duoFor = (a, b) => Object.values(DUOS).find(d => d.pair.includes(a) && d.pair.includes(b));

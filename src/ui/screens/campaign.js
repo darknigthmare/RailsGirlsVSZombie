@@ -61,7 +61,7 @@ export const briefing = {
   }
 };
 // Les scènes d'une fin, puis son générique. e vient de seeEnding().
-export const tellEnding = (ui, e) => scene(ui, e.scenes, { set: 'terminal', then: () => ui.go('ending', { ending: { name: e.name, image: e.image } }) });
+export const tellEnding = (ui, e) => { ui.app.sound?.scene?.('end:' + e.id); scene(ui, e.scenes, { set: 'terminal', then: () => ui.go('ending', { ending: { name: e.name, image: e.image } }) }); };
 // La fin de l'histoire : son nom, son image, ce que la joueuse a traversé, et ce qu'il reste à voir.
 export const ending = {
   id: 'ending', title: 'end.title', cls: 'ending', stage: () => ({ kind: 'none', set: 'terminal', ...WIDE }),

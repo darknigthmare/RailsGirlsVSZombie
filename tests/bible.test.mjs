@@ -10,7 +10,7 @@ const ids = (prefix, count, width = 3) => Array.from({ length: count }, (_, i) =
 const rows = (text, prefix) => [...text.matchAll(new RegExp(`^\\| (${prefix}\\d+) \\|`, 'gm'))].map(m => m[1]);
 
 const catalogs = [
-  ['04-heroines.md', 'H', 20], ['05-arsenal.md', 'W', 60], ['05-arsenal.md', 'T', 20],
+  ['04-heroines.md', 'H', 20], ['05-arsenal.md', 'T', 20],
   ['06-bestiaire.md', 'Z', 80], ['09-roguelite.md', 'U', 200], ['08-monde-campagne.md', 'M', 20],
   ['16-modes-dlc.md', 'MODE', 24], ['16-modes-dlc.md', 'DLC', 16], ['03-combat.md', 'SYN', 28],
   ['02-classic-siege.md', 'GEN', 12, 2], ['03-combat.md', 'SW', 10, 2], ['03-combat.md', 'DU', 10, 2],
@@ -18,6 +18,10 @@ const catalogs = [
 ];
 for (const [file, prefix, count, width] of catalogs)
   test(`${file} : ${count} entrées ${prefix}, dans l'ordre et sans doublon`, () => assert.deepEqual(rows(read(file), prefix), ids(prefix, count, width)));
+
+// Les 60 armes classiques, puis les 20 armes alternatives W101 à W120.
+test('05-arsenal.md : 60 entrées W et 20 alternatives, dans l\'ordre et sans doublon', () =>
+  assert.deepEqual(rows(read('05-arsenal.md'), 'W'), [...ids('W', 60), ...ids('W', 20, 2).map(id => 'W1' + id.slice(1))]));
 
 test('30 boss : Executioner détaillé et 29 fiches', () =>
   assert.deepEqual(['B001', ...rows(read('07-boss.md'), 'B')], ids('B', 30)));

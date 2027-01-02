@@ -24,7 +24,7 @@ Tout est remappable. Aucune action n'exige de marteler une touche.
 - Vitesse du Rail Defender : 6 m/s, atteinte en 0,25 s, arrêt en 0,2 s. Course : 28 m.
 - **La secousse ne dévie jamais le tir.** Le recul se vit sur cinq couches séparées : mécanique, plateforme, pilote, caméra, son.
 
-**Visée** : rayon du réticule vers la scène, puis contrôle de la ligne depuis le canon. Si un obstacle gêne, le réticule se barre. Les membres comptent comme des touches valides.
+**Visée** : rayon du réticule vers la scène, puis contrôle de la ligne depuis le canon. Si un obstacle gêne, le réticule se barre. Tout ce qui se voit comme un mur plein et cache un infecté jusqu'à la tête (1,6 m et plus) arrête les tirs : béton, bunkers, conteneurs, camions, wagons, mausolées, gros troncs, rochers. Voitures, murets, grillages, barbelés, toiles et poteaux minces les laissent passer (D245). Les membres comptent comme des touches valides.
 
 ## Modèle de tir
 
@@ -54,8 +54,8 @@ dégâts = base × (1 + modules) × (1 + cartes) × zone × élément × (1 − 
 | Arme | Dégâts | Cadence | Chargeur | Recharge | Chaleur/tir | Tir continu avant surchauffe | Rôle |
 |---|---:|---:|---:|---:|---:|---|---|
 | W001 M60 Classic | 34 | 9,1/s | 100 | 1,8 s | 3 | 10,8 s | Régulière, pardonne tout |
-| W009 Minigun Classic | 22 | 15,4/s | 200 | 2,4 s | 3 | 3,6 s | Rafales, nettoie les Runners |
-| W017 Cryo Cannon | 95 | 2,9/s | 24 | 1,6 s | 8 | Vide son chargeur avant | Ralentit de 40 % pendant 1,5 s |
+| W009 Minigun Classic | 22 | 15,4/s | 200 | 2,4 s | 2,4 | 5,3 s | Rafales, nettoie les Runners |
+| W017 Cryo Cannon | 95 | 2,9/s | 24 | 1,6 s | 8 | Vide son chargeur avant | Ralentit de 40 % pendant 1,5 s, givre une zone de 1,5 m |
 
 Repères : un Walker (100 PV) tombe en 3 balles de M60 au torse, ou 2 dans la tête. Une Brute (600 PV) demande 2 s de M60 au torse.
 
@@ -66,7 +66,7 @@ Chaque tir réussi doit produire, dans cet ordre et en moins de 100 ms : marque 
 | Événement | Réponse |
 |---|---|
 | Touche | Croix blanche, 60 ms |
-| Tête | Croix rose, « clac » aigu, recul du buste |
+| Tête | Croix rose (losange ambre pour un point faible), « clac » aigu, recul du buste |
 | Mort | Croix pleine, micro-pause de 20 ms, crédit qui s'envole vers le compteur |
 | Brute abattue | Micro-pause de 60 ms, sol qui tremble, poussière |
 | Surchauffe | Sifflement, vapeur, canon rougi, réticule barré |
@@ -74,7 +74,7 @@ Chaque tir réussi doit produire, dans cet ordre et en moins de 100 ms : marque 
 
 Micro-pauses et secousses se règlent de 0 à 100 %.
 
-**Combo** : une élimination toutes les 2,5 s l'entretient. À 10, 25, 50 et 100, la musique gagne une couche. Le combo nourrit la jauge de signature, pas les crédits, pour ne pas punir les joueurs prudents.
+**Combo** : une élimination toutes les 2,5 s l'entretient. À 10, 25, 50 et 100, la musique gagne une couche : percussions, arpège aigu, cuivres, puis chœur scandé. Elles se retirent une par temps quand il se rompt ([D195](17-decisions.md)). Le combo nourrit la jauge de signature, pas les crédits, pour ne pas punir les joueurs prudents.
 
 ## Éléments
 
@@ -143,7 +143,7 @@ L'outil de chaque pilote figure sur sa [fiche](04-heroines.md). Aucune agrippe n
 
 ## Super-armes
 
-La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100.
+La super-arme est l'objectif du Classic Siege. Dans les autres modes, elle se recharge en continu : 2 points par seconde et par générateur debout, tir à 100. En assaut final, le réseau est coupé : elle se nourrit alors des dégâts portés au boss, une charge pleine pour 60 % de sa vie ([D205](17-decisions.md)).
 
 | ID | Nom | Durée | Effet | Ce qu'on retient |
 |---|---|---:|---|---|
@@ -162,7 +162,7 @@ Trois variantes chacune (puissance, contrôle, soutien), une seule par partie. I
 
 ## Duos
 
-Débloqués à l'affinité A3 des deux pilotes, ou par une mission dédiée pour qui ignore l'affinité. Une utilisation par partie.
+Débloqués à l'affinité A3 des deux pilotes, ou par une mission dédiée pour qui ignore l'affinité : celle de l'une ou de l'autre, gagnée avec les deux à bord. Une utilisation par partie. L'écran d'équipement montre ce qu'il manque. Un duo ouvert le reste ; Sandbox, Laboratoire et défis les ouvrent tous ([D190](17-decisions.md)).
 
 | ID | Duo | Attaque | Effet |
 |---|---|---|---|

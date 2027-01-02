@@ -22,7 +22,7 @@ export class Screen {
     this.pyramid = pass({ tHalf: half }, `uniform sampler2D tHalf;void main(){ivec2 p=ivec2(gl_FragCoord.xy),s=textureSize(tHalf,0);int x=0,w=(s.x+1)/2;float z=1e9;for(int l=1;l<=4;l++){w=(s.x+(1<<l)-1)>>l;if(p.x<x+w){int k=1<<l;ivec2 b=ivec2(p.x-x,p.y)*k;if(b.y>=s.y){o=vec4(1e4);return;}int e=max(1,k>>2);for(int j=0;j<k;j+=e)for(int i=0;i<k;i+=e)z=min(z,texelFetch(tHalf,min(b+ivec2(i,j),s-1),0).a);o=vec4(z);return;}x+=w;}o=vec4(1e4);}`);
     const [S, N] = cfg.ssgi ?? [1, 4];
     // Trente-deux secteurs par plan : un obstacle mince ne bouche que les secteurs qu'il couvre, et chaque secteur neuf apporte la couleur de ce qui le bouche.
-    this.bounce = pass({ tHalf: half, tG0: src.tG0, ...V, uReach: { value: 3.6 }, uThick: { value: 0.45 } }, `${VIEW}${PACK}${NOISE1}uniform sampler2D tHalf,tG0;uniform mat4 uCam;uniform float uReach,uThick;
+    this.bounce = pass({ tHalf: half, tG0: src.tG0, ...V, uReach: { value: 3.6 }, uThick: { value: 1.1 } }, `${VIEW}${PACK}${NOISE1}uniform sampler2D tHalf,tG0;uniform mat4 uCam;uniform float uReach,uThick;
       uint span(float a,float b){a=clamp(a,0.,1.);b=clamp(b,0.,1.);uint s=uint(a*31.99),n=uint(floor((b-a)*32.+.5));return n==0u?0u:n>=32u?4294967295u:((1u<<n)-1u)<<s;}
       float bits(uint v){v=v-((v>>1u)&0x55555555u);v=(v&0x33333333u)+((v>>2u)&0x33333333u);return float((((v+(v>>4u))&0xF0F0F0Fu)*0x1010101u)>>24u);}
       void main(){vec4 c=texelFetch(tHalf,ivec2(gl_FragCoord.xy),0);if(c.a>180.){o=vec4(0.,0.,0.,1.);return;}vec2 res=vec2(textureSize(tHalf,0));vec3 P=posAt(vUv,c.a),V=normalize(-P),n=normalize(mat3(uCam)*giNormal(texture(tG0,vUv)));P+=n*(.01+c.a*.002);

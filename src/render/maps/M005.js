@@ -1,8 +1,10 @@
 // Blackgate Prison : la cour entre trois quartiers de cellules. Repère : le mirador central, dont le phare jaune balaie toute la carte, et la grille noire du nord.
 // Zones : rails et mirador, cour nord, grille d'entrée, quartier ouest, quartier est, quartier sud.
+import { crevices, ruts, shards, washers } from './marks.js';
 import * as T from 'three';
 import { grow, hedge, ivy } from './flora.js';
-import { glow, pbr } from '../env.js';
+import { glow } from '../env.js';
+import { pbr, floorRelief } from './aged.js';
 import { Decor, crowd, placed } from './base.js';
 import { railKit } from './rail.js';
 import { tiled, ribbed } from './skins.js';
@@ -11,6 +13,11 @@ import { Paint, barricade, cabinet, cooler, drain, flock, litter, mist, pallet, 
 import { MAPS } from '../../sim/maps/index.js';
 import { BLOCKS, CELLS } from '../../sim/maps/M005.js';
 
+// Grands murs : soubassement repeint en vert, liseré, coulures noires sous le couronnement, impacts, enduit tombé sur la brique.
+const WALLS = `{vec3 wa=abs(normalize(vWN));if(wa.y<.6){vec2 u=vec2(wa.x>wa.z?vW.z:vW.x,vW.y);float dr=smoothstep(.5,.85,n2(vec2(u.x*1.5,u.y*.08))*.7+n2(vec2(u.x*5.,u.y*.2))*.45)*smoothstep(1.5,9.,u.y);diffuseColor.rgb*=1.-.62*dr;
+  float gr=step(u.y,2.6),pe=smoothstep(.42,.5,fbm2(u*.9+3.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.13)*(.7+.5*n2(u*3.)),gr*pe*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.36,.08),step(abs(u.y-2.68),.07)*pe);
+  float fl=smoothstep(.56,.585,fbm2(u*.27+11.));vec2 b=vec2(u.x/.5,u.y/.19);b.x+=.5*mod(floor(b.y),2.);vec2 e=abs(fract(b)-.5);float mo=max(step(.4,e.y),step(.45,e.x));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.21,.095,.06)*(.6+.8*h21(floor(b))),vec3(.10,.095,.085),mo),fl);gDetail-=fl*(.3+.4*mo);
+  vec2 hc=floor(u/1.4),hf=fract(u/1.4)-.5-(vec2(h21(hc),h21(hc+9.))-.5)*.6;float ho=step(.82,h21(hc+21.))*smoothstep(.12,.09,length(hf)+n2(u*9.)*.05);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.042,.04),ho);}}`;
 const FLOOR = /* glsl */`
   big=fbm2(vW.xz*.09+6.);vec2 p=vW.xz;vec2 sl=p/4.,se=abs(fract(sl)-.5);float joint=smoothstep(.488,.496,max(se.x,se.y))*clamp(.04/max(fwidth(sl.x)+fwidth(sl.y),1e-4),0.,1.),id=h21(floor(sl));
   diffuseColor.rgb=mix(vec3(.17,.168,.16),vec3(.235,.228,.21),id)*(.55+.75*big)*(.9+.2*h21(floor(p*70.))*smoothstep(.8,.2,fwidth(p.x*70.)));diffuseColor.rgb*=1.-joint*.6;gDetail-=joint*.4;
@@ -20,6 +27,9 @@ const FLOOR = /* glsl */`
   float yl=step(abs(abs(p.x)-27.2),.09)*step(-9.,p.y)*step(p.y,23.)+step(abs(p.y-27.2),.09)*step(abs(p.x),14.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.4,.05),clamp(yl,0.,1.)*w*.9);
   vec2 q=abs(p-vec2(0.,6.5))-vec2(9.8,3.3);float loopD=abs(length(max(q,0.))+min(max(q.x,q.y),0.)-3.2);ballast=max(step(loopD,1.5),step(abs(p.y+4.6),1.4)*step(abs(p.x),9.8));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.165,.155)*(.35+1.2*n2(p*17.)),ballast);gDetail+=ballast*n2(p*17.)*1.4;
 `;
+
+// Cour : crevasses d'émeute, dalles soulevées devant la grille, traces du fourgon.
+const YARD = 'diffuseColor.rgb*=1.55;' + crevices({ f: 0.15, w: 0.014 }) + shards('smoothstep(4.4,3.,length((vW.xz-vec2(4.8,-15.))*vec2(1.,1.4))+n2(vW.xz*1.1)*1.4)', { size: 0.85, gap: 0.09, vary: 0.4, tilt: 0.14 }) + ruts('vW.x+4.6-sin(vW.z*.11)*2.4', { gauge: 0.92, w: 0.2, dark: [0.35, 0.33, 0.3], deep: 0.01, mask: 'step(vW.z,-6.5)' });
 
 function tower(k, M, wall, h, light) {
   // Mirador : fût octogonal, cabine vitrée en porte-à-faux, coursive, toit, antenne.
@@ -37,8 +47,8 @@ function block(k, s, M, wall, bars, inside, L, doors, R) {
 
 export default class extends Decor {
   constructor(ctx) {
-    super(ctx, { seed: 7219, ground: { surface: FLOOR, color: 0xffffff, crack: 0.6, key: 'prison', size: 200 } });
-    const { M, R, k, s, states: [neat, worn, ruin] } = this, wall = tiled(0x7c786c, 0.8, 0.4, { offset: 0.5, seam: 0.016, line: 0x3a3833, bands: [[0, 1.5, 0x4c4a3c]], vary: 0.1, lost: 0.05, roughness: 0.9 }), big = tiled(0x6f6c62, 3, 2.2, { seam: 0.04, line: 0x2c2a26, vary: 0.08, lost: 0.03, roughness: 0.92 }), gate = pbr({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.7 }, { grime: 0.5 }), roof = ribbed(0x3b3d3c, 0.4);
+    super(ctx, { seed: 7219, ground: { surface: FLOOR + YARD + floorRelief('M005'), color: 0xffffff, crack: 0.6, puddles: 0.4, key: 'prison', size: 200 } });
+    const { M, R, k, s, states: [neat, worn, ruin] } = this, wall = tiled(0x7c786c, 0.8, 0.4, { offset: 0.5, seam: 0.016, line: 0x3a3833, bands: [[0, 1.5, 0x4c4a3c]], vary: 0.1, lost: 0.05, roughness: 0.9 }), big = tiled(0x6f6c62, 3, 2.2, { seam: 0.04, line: 0x2c2a26, vary: 0.14, lost: 0.04, roughness: 0.92, emissive: washers([1.5, 0.95, 0.42], { step: 7.6, y0: 7.6, reach: 8, k: 3.2, all: true }), color: WALLS }), gate = pbr({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.7 }, { grime: 0.5 }), roof = ribbed(0x3b3d3c, 0.4);
     this.beam = glow(0xffd877, 11); this.beamC = this.beam.color.clone(); this.lampM = glow(0xffc65c, 7); const red = glow(0xff2a18, 6), inside = [new T.MeshBasicMaterial({ color: 0x050505 }), glow(0xffb45c, 0.16)];
     this.sky = { cityColor: [0.32, 0.24, 0.1], city: 0.5, fog: 1.05, light: 0.85, fogSun: 0.8, look: { shadow: [0.92, 0.98, 1.08], light: [1.1, 1.02, 0.86], sat: 1.04 }, shadow: 34 }; this.view = { shop: { pos: [4.8, 2.3, -4.2], look: [0, 1.3, 0.4] } };
     MAPS.M005.tracks.forEach(t => railKit(s, t, { rail: M.steel, rust: M.rust, wood: M.wood, hazard: M.hazard }, { random: R }));
@@ -63,6 +73,12 @@ export default class extends Decor {
     for (let i = 0; i < 27; i++) { const x = -6.5 + i * 0.5, up = Math.abs(x) < 5.4 ? 5.6 : 0.2; k.rod(gate, 0.07, 9.8 - up, x, up + (9.8 - up) / 2, -42.6, 0, 0, 0, 0.07, 6); k.add(new T.ConeGeometry(0.11, 0.5, 5), gate, x, up - 0.2, -42.6, Math.PI); } for (const y of [6.4, 8.2, 9.6]) k.box(gate, 13.4, 0.22, 0.18, 0, y, -42.6); for (const e of [-1, 1]) { const l = placed(k, e * 6.6, 0, -42, e * 1.05); for (let i = 0; i < 10; i++) l.rod(gate, 0.06, 5, -e * i * 0.46, 2.6, 0, 0, 0, 0, 0.06, 6); for (const y of [0.4, 2.6, 4.8]) l.box(gate, 4.3, 0.2, 0.14, -e * 2.1, y, 0); }
     this.many(q => razor(q, M.steel, 8.6, 0.42), [...[-29, -20.4, -12.2, 12.2, 20.4, 29].map(x => [x, 9.35, -43]), ...[-38, -29.4, -20.8, -13].flatMap(z => [[-33.6, 9.35, z, Math.PI / 2], [33.6, 9.35, z, Math.PI / 2]])], { cast: false });
     for (let i = 0; i < 8; i++) { if (i === 3 || i === 4) continue; building2(k, M, roof, big, -60 + i * 17, -66 - (i % 3) * 8, R); }
+
+    // Ce que les détenus et la troupe ont peint, pendu et tendu sur l'enceinte.
+    { const paint = new Paint(1024), z = -42.24; paint.put('SECTOR 2', 9, 2, -18, 5.4, z, 0, { color: '#d9c48a' }); paint.put(['NO ONE', 'GETS OUT'], 5.6, 3.2, 18.8, 5.2, z, 0, { color: '#b9281c', drip: true });
+      for (const [x, text, back] of [[-13.4, ['CURFEW', '21:00'], '#b9a878'], [-15, ['WANTED'], '#a39a84'], [13.3, ['RATIONS', 'BLOCK B'], '#b9a878']]) paint.put(text, 1.15, 1.6, x, 1.9, z, 0, { back, color: '#2a1a14', rz: (x % 1) * 0.12 }); paint.done(this);
+      for (const x of [-26.6, -19, -11.4, 11.4, 19, 26.6]) { k.box(M.dark, 0.9, 0.16, 0.7, x, 7.95, -41.95, 0.2, 0, 0, 0.02); k.box(this.lampM, 0.7, 0.05, 0.5, x, 7.84, -41.9, 0.2, 0, 0, 0); this.glowAt(0xffc65c, 4, 5, x, 7.6, -41.5); }
+      for (const [a, b, sag] of [[[-33, 15, -41], [-8.4, 13.6, -42], 3.2], [[33, 15, -41], [8.4, 13.6, -42], 3.2], [[-33, 14.6, -41], [-8.4, 12.8, -42], 4.4], [[-8.4, 13.8, -41], [8.4, 13.8, -41], 1.1]]) k.tube(M.rubber, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; }), 0.05, 16, 4); }
 
     // --- Cour : panneaux de basket, gradins, bancs de musculation, postes de garde, bus cellulaire --------------
     for (const e of [-1, 1]) { const l = placed(k, e * 9.8, 0, -20, -e * Math.PI / 2); l.rod(M.dark, 0.1, 3.6, 0, 1.8, 0); l.box(M.dark, 0.1, 0.1, 1.2, 0, 3.4, 0.6); l.box(M.lampOff, 1.8, 1.1, 0.05, 0, 3.5, 1.2); l.box(M.red, 0.6, 0.45, 0.02, 0, 3.35, 1.24); l.add(new T.TorusGeometry(0.23, 0.018, 6, 20), M.red, 0, 3.05, 1.5, Math.PI / 2); }

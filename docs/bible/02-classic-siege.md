@@ -11,7 +11,7 @@ arme              ↑                              │              ↑
 crise             └──────── charge < 100 % ──────┘── 100 % ─────┘
 ```
 
-**Défaite** dans trois cas seulement, toujours annoncés à l'écran :
+**Défaite** dans trois cas seulement, toujours annoncés à l'écran (dernier générateur debout, charge manquante au matin du dernier jour, enrage du boss 30 s avant) :
 - *Réseau éteint* : plus aucun générateur debout.
 - *Fenêtre manquée* : charge inférieure à 100 % à la fin du jour 10.
 - *Débordement* : le boss n'est pas abattu avant son enrage (180 s).
@@ -33,6 +33,8 @@ La menace réelle est `arrondi inférieur(menace × densité 2 × crise)`. La co
 | 9 | 90 s | 260 | 132 | Tout ensemble | Trier |
 | 10 | 120 s | 320 | 159 | Dernière chance | Tenir |
 
+Sur M001, au jour 3, tous entrent par les deux rues, par paires, au même instant ; au jour 7, chaque Brute arrive entourée des six Walkers les plus proches ([D287](17-decisions.md)). C'est la même horde, autrement rangée.
+
 ### Rythme interne
 
 | Segment | Durée | Budget | Rôle |
@@ -52,7 +54,7 @@ Un infecté n'apparaît jamais dans le champ proche ni sur une installation. L'e
 
 Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max` des générateurs. Un générateur détruit ne produit rien.
 
-**La tension est voulue.** Cinq Standard Defender intacts donnent 7,5 % par jour, soit 75 % en dix jours. Il faut investir pour gagner. Huit emplacements au total, donc trois libres au départ.
+**La tension est voulue.** Cinq Standard Defender intacts donnent 7,5 % par jour, soit 75 % en dix jours. Il faut investir pour gagner. Huit emplacements au moins sur chaque carte, donc trois libres au départ ([D285](17-decisions.md)).
 
 | ID | Nom | Intégrité | Charge/jour | Prix | Cases | Effet | Slice |
 |---|---|---:|---:|---:|---|---|:-:|
@@ -68,6 +70,8 @@ Charge gagnée chaque soir = somme des `charge × intégrité / intégrité max`
 | GEN10 | Reserve Vault | 150 | 0 | 700 | 2×2 | Garde 10 points d'excédent pour un second tir | |
 | GEN11 | Genesis Core | 140 | 2,5 | 1200 | 3×3 | Double les échantillons, attire les mutants | |
 | GEN12 | Omega Reactor | 200 | 5 | 2000 | 3×3 | Campagne terminée uniquement | |
+
+La réserve du GEN10 se lit pendant le siège : points gardés sur dix, puis « Second tir prêt » face au boss ([D191](17-decisions.md)).
 
 Les effets de GEN02 et GEN11 sur les cibles sont des ajouts de cette édition : ils donnent à chaque générateur une raison d'être *placé*, et pas seulement acheté.
 
@@ -113,13 +117,26 @@ Deux temps chaque soir :
 
 | Crise | Menace | Pour qui | Récompenses | Taux de victoire simulé |
 |---|---:|---|---:|---|
-| 0 Initiation | ×0,7 | Première partie | ×0,8 | Débutant 13–42 %, régulier 100 % |
-| I Alerte | ×1 | Joueur régulier | ×1 | Régulier 73–89 %, expert 100 % |
-| II Brèche | ×1,25 | Bon joueur | ×1,25 | Régulier 0–2 %, expert 89–100 % |
-| III Effondrement | ×1,5 | Expert | ×1,6 | Expert 93–95 % (M60, Minigun), 5 % (Cryo seule) |
+| 0 Initiation | ×0,6 | Première partie | ×0,8 | Débutant 70–91 %, régulier 100 % |
+| I Alerte | ×1 | Joueur régulier | ×1 | Régulier 67–90 %, expert 100 % |
+| II Brèche | ×1,25 | Bon joueur | ×1,25 | Régulier 1–2 %, expert 94–100 % |
+| III Effondrement | ×1,5 | Expert | ×1,6 | Expert 93–95 % (M60, Minigun), 6 % (Cryo seule) |
 | IV Extinction | ×2 | Équipement permanent requis | ×2,2 | 0 % avec l'arsenal de départ |
 
 Ces taux portent sur 150 parties simulées par arme, avec un tireur théorique et sans arme secondaire ni défense personnelle. Ils disent que la courbe a une forme saine, pas que le jeu est équilibré. Deux points à surveiller en test réel : la marche entre I et II est raide pour un joueur régulier, et la Cryo seule s'effondre en III faute de dégâts de zone.
+
+**Mesure dans le vrai jeu** ([D242 à D244, D250, D251](17-decisions.md)) : robot tireur, seul, Ashley, M001, 40 ou 80 graines par case, `tools/balance/robot.mjs`. Ces taux sont la référence du réglage. Cibles : débutant 13 à 42 % en Crise 0 avec la M60, régulier 73 à 89 % en Crise I.
+
+| Crise | Débutant (M60) | Débutant (Minigun) | Débutant (Cryo) | Régulier (M60) | Régulier (Minigun) | Régulier (Cryo) | Bon (M60) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 30 % | 55 % | 50 % | 100 % | | | 100 % |
+| I | 0 % | | | 70 % | 79 % | 85 % | |
+| II | | | | 23 % | | | 100 % |
+| III | | | | | | | 100 % |
+
+Repris sur 40 graines après le nouveau rangement des jours 3 et 7 ([D287](17-decisions.md)), sans écart qui dépasse l'erreur : débutant 28, 60 et 55 % ; régulier 68, 72 et 78 % en Crise I, 20 % en II ; bon 100 % en III. Les cases de la Crise 0 à 100 % n'ont pas été reprises. Dans le même lot de graines, les anciennes règles donnent 25 % au débutant.
+
+Une case vaut à environ 10 à 15 points près. La main compte beaucoup : en Crise I, avec la M60, une erreur de visée de 1°, 1,2° (régulier) ou 1,4° donne 100, 70 ou 28 %. Le robot n'a ni arme secondaire ni défense achetée. Le tireur théorique du premier tableau gagne plus souvent que le robot débutant en Crise 0. Seuls de vrais essais trancheront.
 
 La crise change le *nombre* d'infectés, jamais leurs points de vie en cachette.
 
@@ -128,7 +145,7 @@ La crise change le *nombre* d'infectés, jamais leurs points de vie en cachette.
 1. **Le choix.** À 100 %, au bilan, le joueur peut lancer Judgment. Il peut aussi jouer les jours restants pour s'équiper, au risque de reperdre son réseau : la charge acquise ne baisse pas, mais *réseau éteint* reste une défaite.
 2. **Le tir.** Quatre secondes de rayon orbital, guidé par le joueur. Il vide la carte, coupe tous les générateurs et ouvre le sol.
 3. **Le boss.** Executioner entre. Trois phases, 105 à 125 s pour un joueur régulier en Crise I simulée. Détails en [page 07](07-boss.md).
-4. **La dernière image.** Silence, neige de cendres, puis la musique d'Elysium. L'héroïne choisie prend la pose.
+4. **La dernière image.** Silence, neige de cendres, puis la musique d'Elysium. L'héroïne choisie prend la pose. Une touche passe au bilan ([D270](17-decisions.md)).
 
 ## Après la partie
 
@@ -140,7 +157,13 @@ Bilan : rang, précision, générateurs sauvés, meilleur combo, cause de la dé
 
 ## Événements de journée
 
-Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la boutique la veille.
+Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la boutique la veille, avec leur poids et la réponse possible, puis rappelés en grand à l'aube du jour même.
+
+**Dans Classic Siege**, un événement mineur tombe au jour 5 et un majeur au jour 8, sans rien cocher ; les autres jours n'en ont pas ([D193](17-decisions.md)). Le ciel n'y compte toujours pas, sauf la pluie et le brouillard quand ils sont l'événement du jour ([D42](17-decisions.md)). Le jour de brouillard, les deux projecteurs sont déjà allumés et le restent la moitié du jour.
+
+**« Siège complet »** ajoute, sur la même partie : un ciel dont la pluie, le vent et la brume comptent chaque jour ; un événement possible tous les jours à partir du 5, deux fois sur trois ; le bestiaire entier au lieu des quatre espèces du tableau. La super-arme se choisit dans les deux cas.
+
+**Ailleurs** : le Daily Challenge a déjà les événements de Siège complet, rien n'y change. Le Grand Siège n'a ces événements qu'avec « Siège complet » : sa courbe a été réglée sans eux. Une partie enregistrée avant ce changement se termine sans événement, telle qu'elle a commencé ([D194](17-decisions.md)). Les huit mutations sont en [page 06](06-bestiaire.md).
 
 | ID | Événement | Poids | Effet | Réponse possible |
 |---|---|---|---|---|
@@ -150,7 +173,7 @@ Un majeur au plus par journée, jamais avant le jour 5. Toujours annoncés à la
 | EVH04 | Renfort élite | Majeur | Un élite, prime ×2 | Garder ses munitions |
 | EVH05 | Pluie | Mineur | Électricité +25 %, feu −25 % | Changer d'élément |
 | EVH06 | Blackout | Majeur | Nuit, yeux luisants | Viser les yeux |
-| EVH07 | Ravitaillement | Mineur | Caisse à garder 20 s | +200 crédits |
-| EVH08 | Mutation | Majeur | Un quart des infectés mute | Voir [page 06](06-bestiaire.md) |
+| EVH07 | Ravitaillement | Mineur | Caisse à garder 20 s | +200 crédits, 10 % de chance d'un coffre |
+| EVH08 | Mutation | Majeur | Un quart des infectés mute | Abattre les mutants en premier |
 | EVH09 | Rail bloqué | Majeur | Moitié du rail coupée 25 s | Tirer sur l'épave |
 | EVH10 | Accalmie | Mineur | −30 % de menace, −30 % de revenu | Construire |

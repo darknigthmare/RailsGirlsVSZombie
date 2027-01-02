@@ -14,6 +14,12 @@ import { clamp, norm } from '../core.js';
 
 export const K = s => (s.k ??= { day: {}, seen: new Set() });
 export const seen = (s, key) => K(s).seen.has(key);
+// Ce que le mode permet. Une carte, une technologie ou un ravitaillement qui n'y changerait rien n'est jamais proposé (D213).
+export const charging = s => s.sum('launchEarly') > -1e6 && s.charge < s.rules.chargeTarget; // la charge mène à un tir, et il en manque encore
+export const mending = s => s.rules.repair !== false && s.gens.length > 0;                     // les générateurs peuvent être soignés
+export const daily = s => !s.rush;                                                             // des journées de combat, payées et closes par un bilan
+export const superable = s => s.sum('launchEarly') > -1e6 || s.rules.superCharge > 0 || s.superIn > 0;
+export const rewarded = s => s.mode.id !== 'MODE008';                                         // la partie rapporte des ressources
 // Vrai les n premières fois de la journée.
 export function once(s, id, n = 1) { const d = K(s).day; if ((d[id] ?? 0) >= n) return false; d[id] = (d[id] ?? 0) + 1; return true; }
 // Minuterie : vrai une fois toutes les `seconds`.
@@ -78,7 +84,7 @@ export function ignite(s, f, dps, seconds, { spread = false } = {}) {
 export function chill(s, f, amount, seconds) { if (f.hp <= 0 || f.immune?.includes('Glace')) return; s.element(f, 'Glace', { source: 'card', slow: amount }); s.slow(f, amount, seconds); s.fx.run('chill', { foe: f }); }
 export function freeze(s, f, seconds) {
   if (f.hp <= 0 || f.immune?.includes('Glace')) return; if (f.boss || f.noStun) { s.slow(f, 0.6, seconds); return; }
-  f.frozenUntil = Math.max(f.frozenUntil ?? 0, s.time + seconds); s.element(f, 'Glace', { source: 'card' }); if (f.hp <= 0) return; s.stun(f, seconds); s.emit('freeze', { foe: f, seconds });
+  f.frozenUntil = Math.max(f.frozenUntil ?? 0, s.time + seconds); f.frozen = Math.max(f.frozen ?? 0, seconds); s.element(f, 'Glace', { source: 'card' }); if (f.hp <= 0) return; s.stun(f, seconds); s.emit('freeze', { foe: f, seconds });
 }
 // Gelé : figé, ou ralenti d'au moins 40 % par le froid (Cryo Cannon compris).
 export const frozen = (s, f) => (f.frozenUntil ?? 0) > s.time || f.frozen > 0 || (f.slow > 0 && f.slowBy >= 0.4 && f.marks?.Glace > 0);
@@ -101,7 +107,7 @@ export function shield(s, target, points, seconds = Infinity) {
   target.shield = Math.max(target.shield ?? 0, points * (1 + s.sum('shield'))); target.shieldFull = target.shield; target.shieldLeft = Math.max(target.shieldLeft ?? 0, seconds * (1 + s.sum('supportTime'))); s.emit('shield', { target, points: target.shield });
 }
 export function absorb(s, target, c) { if (!(target.shield > 0) || !(c.value > 0)) return; const eaten = Math.min(target.shield, c.value); target.shield -= eaten; c.value -= eaten; if (target.shield <= 0) { target.shield = 0; s.emit('shieldDown', { target }); } }
-export function heal(s, target, value) { if (target.hp <= 0) return 0; const before = target.hp; target.hp = Math.min(target.max, target.hp + value); if (target.hp > before) s.emit('heal', { target, value: target.hp - before }); return target.hp - before; }
+export function heal(s, target, value) { if (target.hp <= 0 || (target.gen && s.rules.repair === false)) return 0; const before = target.hp; target.hp = Math.min(target.max, target.hp + value); if (target.hp > before) s.emit('heal', { target, value: target.hp - before }); return target.hp - before; }
 // Révéler : un point faible apparaît sur chaque infecté qui n'en montrait pas, et tous les autres s'allument (s.reveal).
 export function reveal(s, seconds) { s.revealUntil = Math.max(s.revealUntil ?? 0, s.time + seconds * (1 + s.sum('supportTime'))); s.emit('reveal', { seconds }); }
 

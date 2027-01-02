@@ -2,7 +2,7 @@
 import { after, bowl, climb, near, places, prop, restore, say, stepLater, walks } from './toolsC.js';
 
 export const LOW = -0.55, HIGH = 0.5, QUAY = 0.9, VALVES = [[-10.9, -15.5], [10.9, -15.5]], TUNNELS = [[0, -40], [-14, -27], [14, -27]];
-export const PILLARS = [-1, 1].flatMap(k => [-20, -29, -38].map(z => ({ x: k * 8.6, z, r: 0.95 })));
+export const PILLARS = [-1, 1].flatMap(k => [-20, -29, -38].map(z => ({ x: k * 8.6, z, r: 0.95, tall: [0.9, 11], mat: 'concrete' })));
 const flooded = s => s.site.level > 0.12;
 const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 0.75, 130, 'Vanne de purge', s => {
   const o = s.site; o.purge = 13; o.valves[i] = 1; o.wave = 1; say(s, 'valve', 'Vanne ouverte : le bassin se vide', { x: VALVES[i][0], z: VALVES[i][1] });
@@ -10,6 +10,7 @@ const valve = i => prop('valve' + i, 'valve', VALVES[i][0], 1.55, VALVES[i][1], 
 });
 export default {
   tracks: [bowl(20, 0.72, QUAY)],
+  spare: [{ x: -6.4, z: -5.6 }, { x: 6.4, z: -5.6 }], order: [0, 1, 2, 3, 6, 7, 8, 4, 5],
   slots: places([[-8.4, -11.6], [-2.9, -13.4], [2.9, -13.4], [8.4, -11.6], [-6, -17.6], [6, -17.6], [0, -8.6]]),
   bounds: { x: 13, near: -7, far: -40 }, obstacles: PILLARS,
   // Le grand tunnel, puis les deux collecteurs latéraux ; par hautes eaux, ils remontent des canaux.
@@ -27,6 +28,6 @@ export default {
     else if (o.phase === 'warn' && o.t <= 0) { o.phase = 'high'; o.t = 13; }
     else if (o.phase === 'high' && o.t <= 0) { o.phase = 'dry'; o.t = s.weather === 'MET04' ? 11 : 16; say(s, 'ebb', 'L’eau redescend'); }
     o.level = near(o.level, o.phase === 'high' ? HIGH : LOW, dt * (o.purge > 0 ? 0.5 : 0.24));
-    if (o.level > 0.3) { o.bite = (o.bite ?? 0) + dt; if (o.bite >= 0.5) { for (const g of s.gens) if (g.hp > 0) s.hurtGen(g, 0.55, { id: 'eau', map: true }); o.bite = 0; } }
+    if (o.level > 0.3) { o.bite = (o.bite ?? 0) + dt; if (o.bite >= 0.5) { for (const g of s.gens) if (g.hp > 0) s.hurtGen(g, s.config.rhythm === false ? 0.55 : 0.35 * Math.min(1, s.rules.crisis), { id: 'eau', map: true }); o.bite = 0; } }
   }
 };

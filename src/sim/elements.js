@@ -1,6 +1,6 @@
 // Éléments et réactions (page 03). Un impact marque la cible 4 s ; un second élément déclenche la réaction de la paire, 2 s de recharge par cible, jamais en chaîne.
 // Événement 'reaction' { id, name, foe, x, y, z, elements: [ancien, nouveau] }, puis crochet 'reaction' (mêmes champs) pour les cartes.
-// Statistiques lues : reactionCooldown (s, U074 = −0,8), shock (bonus de SYN001, U071 = 0,15), arcJumps (sauts de SYN008, U072 = 2), reactionPower (dégâts des réactions).
+// Statistiques lues : reactionCooldown (s, U074 = −0,8), shock (bonus de SYN001, U071 = 0,15), arcJumps (sauts de SYN008, U072 = 2).
 // États posés sur un infecté, en secondes restantes, lisibles par le rendu et les comportements :
 //   frozen gelé · silenced pas de capacité (cris, crachats, invocations) · noRegen, healCut soins coupés ou −80 % · desync hors de sa meute · erring marche au hasard · blind aveuglé
 //   charmed combat les siens · traced marqué (+12 %) · brittle, fragile, purified · disabled implants et boucliers éteints · prone plaqué au sol. noCorpse (booléen) : rien à dévorer ni à relever.
@@ -10,7 +10,7 @@ import { blast, breakPlate, burn, chain, closest, disable, distract, interrupt, 
 // Couleurs de lisibilité (page 06) : violet réservé à Genesis.
 export const ELEMENT_COLORS = { Feu: 0xff7a26, Glace: 0x7fd8ff, Électricité: 0xffe14a, Corrosion: 0x8dff4a, Plasma: 0xff6fae, Gravité: 0xb8c4d8, Sonique: 0xfff1c8, Genesis: 0xa050ff };
 const SOURCE = { source: 'reaction' };
-const boom = (s, f, r, damage, element, kind, more = {}) => blast(s, { x: f.x, y: (f.y ?? 0) + f.h * 0.5, z: f.z, r, damage: damage * (1 + s.sum('reactionPower')), element, kind, ...SOURCE, ...more });
+const boom = (s, f, r, damage, element, kind, more = {}) => blast(s, { x: f.x, y: (f.y ?? 0) + f.h * 0.5, z: f.z, r, damage: damage, element, kind, ...SOURCE, ...more });
 const zone = (s, f, o) => lay(s, { x: f.x, z: f.z, ...SOURCE, ...o }, 5);
 
 // Une fonction par réaction : (s, f, c). c.d : direction du coup qui l'a déclenchée.
@@ -25,7 +25,7 @@ export const REACTIONS = {
     s.push(o, x * 1.8, z * 1.8); } },
   SYN007: (s, f) => { f.noRegen = 6; },
   SYN008: (s, f) => { const struck = [f]; for (let i = 0, a = f; i < 1 + s.sum('arcJumps'); i++) { const all = near(s, a.x, a.z, 7, struck), o = closest(all.filter(q => q.frozen > 0 || q.marks.Glace),
-    a.x, a.z) ?? closest(all, a.x, a.z); if (!o) break; chain(s, middle(a), o, { damage: 80 * (1 + s.sum('reactionPower')), jumps: 0, kind: 'cristal', struck, ...SOURCE }); a = o; } },
+    a.x, a.z) ?? closest(all, a.x, a.z); if (!o) break; chain(s, middle(a), o, { damage: 80, jumps: 0, kind: 'cristal', struck, ...SOURCE }); a = o; } },
   SYN009: (s, f) => { f.fragile = 4; },
   SYN010: (s, f) => boom(s, f, 3, 70, 'Glace', 'éclats', { knock: 0 }),
   SYN011: (s, f) => { if (f.boss) s.slow(f, 0.15, 1.5); else { s.stun(f, 1.5); f.stasis = 1.5; } },
@@ -41,7 +41,7 @@ export const REACTIONS = {
   SYN020: (s, f) => zone(s, f, { kind: 'acidPool', r: 2, life: 3, dps: 45, slow: 0.2, element: 'Corrosion' }),
   SYN021: (s, f) => { if (!breakPlate(s, f)) { if (f.shield > 0 && !f.boss) f.shield = 0; else s.hurt(f, 40, SOURCE); } },
   SYN022: (s, f) => { f.healCut = 6; },
-  SYN023: (s, f) => { const { x, z } = f; zone(s, f, { kind: 'lightWell', r: 4, life: 0.8, pull: 6 }); later(s, 0.8, () => blast(s, { x, z, r: 3, damage: 110 * (1 + s.sum('reactionPower')),
+  SYN023: (s, f) => { const { x, z } = f; zone(s, f, { kind: 'lightWell', r: 4, life: 0.8, pull: 6 }); later(s, 0.8, () => blast(s, { x, z, r: 3, damage: 110,
     element: 'Plasma', kind: 'singularité', ...SOURCE })); },
   SYN024: (s, f) => { for (const o of near(s, f.x, f.z, 3)) { const l = Math.hypot(o.x - s.pilot.x, o.z - s.pilot.z) || 1; s.push(o, (o.x - s.pilot.x) / l * 4, (o.z - s.pilot.z) / l * 4);
     } s.emit('explosion', { x: f.x, y: 1, z: f.z, r: 3, element: 'Plasma', kind: 'pulsation' }); },
@@ -56,7 +56,7 @@ export const reactionFor = (a, b) => PAIRS.get(a + '+' + b) ?? null;
 export const reactionBonus = (s, f) => { const shock = f.brittle > 0 ? 0.35 + s.sum('shock') : 0, pure = f.purified > 0 && isMutant(f) ? 0.35 : 0; return Math.max(shock, pure); };
 
 export function applyElement(s, f, element, more = {}) {
-  if (!element || f.immune?.includes(element) || f.hp <= 0) return; const marks = f.marks ??= {};
+  if (!element || f.hp <= 0 || (f.immune?.includes(element) && !(s.sum('ignoreResist', { foe: f, element }) > 0))) return; const marks = f.marks ??= {};
   if (element === 'Glace') s.slow(f, 0.4, 1.5);
   // Dégâts nés d'une réaction : ils blessent mais ne marquent pas, donc jamais de chaîne.
   if (more.source === 'reaction' || s.reacting) return;

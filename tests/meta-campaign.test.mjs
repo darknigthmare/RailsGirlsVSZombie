@@ -5,6 +5,7 @@ import { Siege, bible, rng, STEP } from '../src/sim/siege.js';
 import { Profile } from '../src/meta/profile.js';
 import * as camp from '../src/meta/campaign.js';
 import { STORY, storyOf } from '../src/meta/story.js';
+import { CHAPTERS } from '../src/sim/modes/chapters.js';
 import { addReputation, donate, partners } from '../src/meta/factions.js';
 
 const HEROES = Object.values(bible.heroes).map(h => h.name), words = t => t.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
@@ -25,6 +26,16 @@ test('vingt chapitres écrits : briefing, appel radio, 4 à 8 répliques de fin,
     for (const l of [...s.briefing, ...s.radio, ...s.outro]) { assert.ok(others.has(l.who) || own.has(l.who) || (ch.number === 13 && l.who === 'Aurora'), `${ch.number} ${l.who}`); assert.ok(l.text.length < 260, l.text); } for (const r of ch.recruits) met.add(r);
   }
   for (const h of HEROES) for (const back of [false, true]) for (const n of [19, 20]) { const p = new Profile(); p.data.campaign.away = { name: h }; if (back) p.data.heroes[h].events[Object.keys(p.data.heroes[h].events)[0] ?? 'EVT001'] = true; const s = storyOf(n, p), all = [...s.briefing, ...s.radio, ...s.outro]; assert.ok(!all.some(l => l.text.includes('{absente}'))); assert.ok(s.outro.length >= 4 && s.outro.length <= 8, `${h} ${n} ${s.outro.length}`); if (n === 19 || !back) assert.ok(!all.some(l => l.who === h), `${h} parle au ${n}`); }
+});
+
+test('chaque appel radio tombe pendant son chapitre, et la façade du chapitre 1 cède avant la fin', () => {
+  for (const ch of bible.chapters) for (const r of STORY[ch.number].radio) { const day = r.day ?? r[0]; assert.ok(day >= 1 && day <= (CHAPTERS[ch.number].days ?? CHAPTERS[ch.number].waves), `chapitre ${ch.number}, jour ${day}`); }
+  const told = (config, day) => { const s = new Siege({ seed: 5, ...config }); while (s.day < day) { if (s.phase !== 'combat') s.startDay(); if (s.day < day) { while (s.phase === 'combat') { s.queue = []; s.foes = []; s.step(STEP, {}); } s.events.length = 0; } } return s; };
+  const one = camp.chapterConfig(new Profile(), 1), title = s => s.events.find(e => e.type === 'map' && e.kind === 'facade')?.title;
+  assert.equal(title(told(one, 3)), 'La façade ouest se fissure'); const six = told(one, 6); assert.equal(title(six), 'La façade ouest a cédé'); assert.equal(six.decor.breach, true);
+  const radio = STORY[1].radio.find(r => (r.who ?? r[1]) === 'Ashley'); assert.equal(radio.day ?? radio[0], 6);
+  assert.equal(told({ ...one, breach: false }, 6).decor.breach, false, 'une partie d’avant garde sa façade');
+  assert.equal(told({}, 6).decor.breach, false); assert.equal(told({}, 9).decor.breach, true);
 });
 
 test('campagne entière : ordre, recrues, civils, départ au chapitre 19, archives sans doublon', () => {
@@ -65,6 +76,10 @@ function play(mission, seed) {
   }
   return s;
 }
+test('les 10 missions de faction se jouent jusqu’au bout et se gagnent', { timeout: 58000 }, () => {
+  const bad = []; for (const m of camp.FACTION_MISSIONS) { let ok = false, why = ''; for (let seed = 1; seed <= 3 && !ok; seed++) { const s = play(m, seed); ok = s.phase === 'victory'; why = `${s.phase} ${s.reason} ${s.mission.progress}/${s.mission.need} jour ${s.day}`; } if (!ok) bad.push(`${m.id} ${m.name} ${why}`); }
+  assert.deepEqual(bad, []);
+});
 test('les 64 missions se jouent jusqu’au bout et se gagnent au moins une fois avec un joueur automatique', { timeout: 58000 }, () => {
   const bad = []; for (const m of [...camp.MISSIONS, ...camp.FESTIVAL_MISSIONS]) { let ok = false, why = ''; for (let seed = 1; seed <= 3 && !ok; seed++) { const s = play(m, seed); assert.ok(s.phase === 'victory' || s.phase === 'defeat', `${m.id} ${s.phase}`); assert.ok(Number.isFinite(s.stats.damage) && Number.isFinite(s.mission.progress), m.id); ok = s.phase === 'victory'; why = `${s.reason} ${s.mission.progress}/${s.mission.need} jour ${s.day}`; } if (!ok) bad.push(`${m.id} ${m.name} (${m.rule.kind}) ${why}`); }
   assert.deepEqual(bad, []);

@@ -6,7 +6,7 @@
   "threat": [10, 15, 20, 30, 45, 60, 80, 100, 130, 160],
   "density": 2,
   "rhythm": { "duration": [0.1, 0.3, 0.4, 0.2], "budget": [0.1, 0.3, 0.45, 0.15] },
-  "crisis": { "0": 0.7, "I": 1, "II": 1.25, "III": 1.5, "IV": 2 },
+  "crisis": { "0": 0.6, "I": 1, "II": 1.25, "III": 1.5, "IV": 2 },
   "chargeTarget": 100,
   "startCredits": 400,
   "creditsPerThreat": 5,
@@ -32,7 +32,7 @@
   },
   "weapons": {
     "W001": { "name": "M60 Classic", "damage": 34, "interval": 0.11, "magazine": 100, "reload": 1.8, "heat": 3, "slow": 0 },
-    "W009": { "name": "Minigun Classic", "damage": 22, "interval": 0.065, "magazine": 200, "reload": 2.4, "heat": 3, "slow": 0 },
+    "W009": { "name": "Minigun Classic", "damage": 22, "interval": 0.065, "magazine": 200, "reload": 2.4, "heat": 2.4, "slow": 0 },
     "W017": { "name": "Cryo Cannon", "damage": 95, "interval": 0.35, "magazine": 24, "reload": 1.6, "heat": 8, "slow": 0.4 }
   },
   "heat": { "max": 100, "coolingPerSecond": 18, "restartAt": 35 },

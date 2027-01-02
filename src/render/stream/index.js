@@ -41,7 +41,7 @@ import { shelves, shareBudget, shelf } from './cache.js';
 import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf } from './quality.js';
 import { measure } from './geometry.js';
 import { percentile } from './limits.js';
-import { screenSize } from './lod.js';
+import { screenSize, levelsOf } from './lod.js';
 import { FLYING } from '../fx/shots.js';
 import { shell } from '../fx/shells.js';
 
@@ -78,7 +78,7 @@ export class Stream {
   // Prend en charge un décor qui vient d'être construit. Ne bloque pas : la carte s'affiche telle quelle, puis allégée dès que les Workers ont fini.
   enter(world, report) {
     this.leave(); const root = world?.root ?? world?.group; this.world = world; if (!root) return Promise.resolve(); this.occlusion.set(occludersOf(root)); const s = this.scenery = new Scenery(root, pool, { camera: this.app.camera }); this.props = new Rigs(this.app.scene, this.app.camera, () => [root], { probe: true });
-    return this.settled = s.build(report).then(() => { if (!s.gone) { this.props?.scan(); this.arrange(); this.updateLate(); } if (!s.gone) s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
+    return this.settled = s.build(report).then(() => { if (!s.gone) { this.props?.scan(); this.arrange(); this.updateLate(); } if (!s.gone) s.refined = s.refine().catch(e => console.warn('niveaux du décor', e)); return s; }, e => console.warn('décor', e));
   }
   // Relit la composition de la scène : pièces nouvelles à réunir, objets à classer entre image, reflet et sonde. Rare : le décor bouge plus souvent qu'il ne change.
   arrange() {
@@ -92,7 +92,8 @@ export class Stream {
   // --- Avant une partie ------------------------------------------------------------------------------------------------------------------
   // Fabrique ce que la partie va demander, rend le reste, compile et envoie tout. report(k, texte) reçoit une progression réelle de 0 à 1. ids : espèces et boss déjà connus de l'appelant.
   async prepare(game, ids = null, report = () => {}) {
-    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.foes.plug(horde); this.release(keep); await trim(keep); forget(keep);
+    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.dressed(8000).catch(() => {}); // demandé avant les corps : la file est encore vide
+    this.foes.plug(horde); this.release(keep); await trim(keep); forget(keep);
     await forge(list, k => report(k * 0.45, 'Les corps prennent forme')); await deliver(); let step = 0; // les variantes en retard arrivent par la file de la horde, sans ses niveaux lointains : les nôtres les remplacent
     // Un exemplaire de chaque : le jeu les garde en réserve, prêts à servir.
     const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
@@ -105,8 +106,19 @@ export class Stream {
     // Portraits des lointains, puis une vraie image complète : ciel, reflets et finitions sont compilés ici, pas sous les yeux du joueur.
     // Au-delà de cinq secondes, les portraits finissent en jeu, dans le budget de la file.
     if (shots.length) { let on = true; Promise.allSettled(shots).then(() => { on = false; }); const stop = performance.now() + 5000; while (on && performance.now() < stop) { this.work.run(24); await until0(); } }
-    report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
+    await this.fine(ghosts); report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
     this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
+  }
+  // Niveaux de l'héroïne et de ce qui l'entoure (plateforme, armes, générateurs, engins) : elle est dessinée cinq fois par image avec ses ombres et son reflet, personne ne pèse autant sans eux.
+  // Appelé aussi quand une partie démarre sans chargement : tenue changée, même carte.
+  async dressed(most = 3000) {
+    const { app, heroine } = this; if (!app.pilot?.body) return; heroine.update(app.pilot, app.camera, this.view.height); this.arrange(); const shapes = new Set([this.gear, this.props].flatMap(r => r?.parts.map(p => p.o.geometry) ?? [])); let late;
+    await Promise.race([Promise.allSettled([heroine.L?.ready, ...[...shapes].map(g => levelsOf(g).ready)]), new Promise(r => { late = setTimeout(r, most); })]); clearTimeout(late); heroine.update(app.pilot, app.camera, this.view.height); this.arrange();
+  }
+  // Avant de lever le rideau : niveaux de détail du décor, des corps et de l'héroïne arrivés, puis posés d'un coup. Sans eux, la première image d’un Grand Siège était plus lourde (D276). Huit secondes au plus ; le reste se pose en jeu, un lot par image.
+  async fine(ghosts, most = 8000) {
+    const { scenery: s, work } = this, bodies = import('./lod.js').then(m => Promise.all(ghosts.filter(e => e.mesh?.isSkinnedMesh).map(e => m.levelsOf(e.st?.base ?? e.mesh.geometry).ready))); let on = true; Promise.allSettled([s?.refined, bodies, this.dressed(most)]).then(() => { on = false; }); const stop = performance.now() + most; while (on && performance.now() < stop) { work.run(12); await until0(); }
+    if (s && !s.gone) for (let i = 0; i < 400 && (s.ready?.length || s.fine); i++) s.sync();
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.
   sample(id, v, had) { if (v && id[0] === 'B') return null; try { const e = this.app.horde.make(id, v); if (v && (e.own?.make || had.some(q => q.key === e.key))) { this.app.horde.release(e); return null; } return e; } catch { return null; } }
@@ -128,7 +140,7 @@ export class Stream {
   frameStart() { this.t0 = performance.now(); }
   before(dt) {
     const { app, view } = this, { camera, renderer } = app; this.tick++; renderer.info.reset(); renderer.getDrawingBufferSize(size); view.height = size.y; camera.updateMatrixWorld(); clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(clip); this.occlusion.draw(camera);
-    if (this.pending) this.push(); if (app.horde) { this.foes.plug(app.horde); this.foes.update(camera, dt, view); } const o = this.occlusion; if (this.scenery) { this.scenery.sync(); for (const b of this.scenery.batches) b.height = size.y; this.scenery.each(p => { p.hidden = o.on && !p.off && p.r < 14 && o.hides(p.x, p.y, p.z, p.r); }); }
+    if (this.pending) this.push(); if (app.horde) { this.foes.plug(app.horde); this.foes.high = app.game?.grand && app.world?.crowd?.join ? app.world.crowd : null; this.foes.update(camera, dt, view); } const o = this.occlusion; if (this.scenery) { this.scenery.sync(); for (const b of this.scenery.batches) b.height = size.y; this.scenery.each(p => { p.hidden = o.on && !p.off && p.r < 14 && o.hides(p.x, p.y, p.z, p.r); }); }
     LENS.tick = this.tick; if (this.tick % 24 === 1) this.arrange(); this.gear?.sync(); this.props?.sync(); this.heroine.limit = this.quality.tier > 1 ? 0.3 : 0.45; this.heroine.update(app.pilot, camera, size.y); const sh = app.sun?.shadow; if (sh && 'onTile' in sh === false) sh.onTile = (i, sun) => this.foes.tile(i, sun); this.foes.impostors?.light(app.sun, app.ambient, app.scene.environmentIntensity); for (const p of this.textures.list) if (p.host) { const q = p.host; q.getWorldPosition(P); p.t.userData.want(screenSize(camera, size.y, p.reach, P.distanceTo(camera.position)), true); } this.textures.step(dt);
     this.missing = ChunkStream.missing; this.gpu.begin();
   }

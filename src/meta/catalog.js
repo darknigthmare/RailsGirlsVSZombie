@@ -116,7 +116,7 @@ export function catalog() {
   if (cache) return cache; costumeSources = buildCostumes(); const entry = (kind, id, name, sources, more) => ({ kind, id, name, sources, price: sources.find(s => s.type === 'shop')?.cost ?? null, ...more });
   const own = (list, f) => Object.fromEntries(list.map(o => [o.id, f(o)])), vals = Object.values;
   return cache = {
-    weapons: own(vals(bible.weapons), w => entry('weapons', w.id, w.name, ['W001', 'W009', 'W017'].includes(w.id) ? [source.start()] : [source.shop('vincent', { R01: WEAPON_PRICES[weaponTier(w.id)] }, isOmega(w.id) ? 'campaign' : undefined)], { family: w.family })),
+    weapons: own(vals(bible.weapons), w => entry('weapons', w.id, w.name, w.alt ? [source.mission(w.mission, missionName(w.mission)), source.affinity(w.hero, w.affinity)] : ['W001', 'W009', 'W017'].includes(w.id) ? [source.start()] : [source.shop('vincent', { R01: WEAPON_PRICES[weaponTier(w.id)] }, isOmega(w.id) ? 'campaign' : undefined)], { family: w.family, ...(w.alt && { alt: true, base: w.base, hero: w.hero }) })),
     platforms: own(vals(bible.platforms), t => entry('platforms', t.id, t.name, ['T001', 'T002'].includes(t.id) ? [source.start()] : [source.shop('bruno', { R01: PLATFORM_PRICES[HEAVY[t.id] ?? 0] }, t.id === 'T020' ? 'campaign' : undefined)])),
     supers: own(vals(bible.supers), s => entry('supers', s.id, s.name, s.id === 'SW01' || s.id === 'SW10' ? SUPERS[s.id] : [...SUPERS[s.id], source.shop('weiss', { R01: 20000, R03: 300 })])),
     armors: own(vals(bible.armors), a => entry('armors', a.id, a.name, ARMOR_PRICES[a.id] ? [source.shop('grant', { R01: ARMOR_PRICES[a.id], R02: Math.round(ARMOR_PRICES[a.id] / 40) }, a.id === 'ARM10' ? 'campaign' : undefined)] : [source.start()])),
@@ -127,4 +127,4 @@ export function catalog() {
 export const entryOf = (kind, id) => catalog()[kind]?.[id] ?? null;
 export const sourcesOf = (kind, id) => entryOf(kind, id)?.sources ?? [];
 // Objets dont une condition vient d'être remplie et que le profil n'a pas encore.
-export function claimable(p) { const list = []; for (const kind of ['costumes', 'supers']) for (const e of Object.values(catalog()[kind])) if (!p.has(kind, e.id)) { const s = e.sources.find(o => met(p, o)); if (s) list.push({ kind, id: e.id, name: e.name, reason: s.text }); } return list; }
+export function claimable(p) { const list = []; for (const kind of ['costumes', 'supers', 'weapons']) for (const e of Object.values(catalog()[kind])) if (!p.has(kind, e.id) && (kind !== 'weapons' || e.alt)) { const s = e.sources.find(o => met(p, o)); if (s) list.push({ kind, id: e.id, name: e.name, reason: s.text }); } return list; }

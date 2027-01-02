@@ -13,6 +13,7 @@ function raise(s, i) {
 }
 export default {
   tracks: [main, west, east], links: [...tie(west, 1, -9), ...tie(east, 2, 9)],
+  spare: [{ x: 0, z: -7.2 }, { x: -16, z: -6 }, { x: 16, z: -6 }], order: [0, 1, 4, 5, 6, 7, 8, 9],
   slots: [[-5, -9.5], [5, -9.5], [-27, 8], [27, 8], [0, -14], [-20, -7], [20, -7]].map(([x, z]) => ({ x, z })), bounds: { x: 46, near: 18, far: -40 },
   obstacles: [[-9, -17, 1.8], [10.5, -26, 1.8], [-29, 14, 1.8], [30, 0, 1.8]].map(([x, z, r]) => ({ x, z, r })),
   mouth(random, day) {

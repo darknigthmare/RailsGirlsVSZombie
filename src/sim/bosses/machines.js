@@ -1,6 +1,7 @@
 // B023 à B026 : le code couleur, le désarmement, l'habitude, l'inévitable.
 import { gap, local, front, reach, place, go, home, put, part, show, struck, wear, segment, zoneRail, sideRail, pilotSide, pilotK, strike, alive, anyGen, strikeGen, menace, annexe, annexes,
   dismiss, prop, propsOf, clearProps, every, deflect, chance, pick, wound, set, shift, make, defaultAim } from './kit.js';
+import { notice } from '../modes/tools.js';
 
 const expose = id => ({ open: true, in: (s, b) => { show(b, true, id); part(b, id).hot = true; }, out: (s, b) => { show(b, false, id); part(b, id).hot = false; } });
 const LANES = [[-1.05, -0.36], [-0.34, 0.34], [0.36, 1.05]];
@@ -20,7 +21,7 @@ export const B023 = make({
       dt) { home(s, b, Math.sin(b.t * 0.5) * 0.4, 18, 3, dt); if (every(b, dt, 3.2, 1)) zap(s, b); }, to: 'punish' },
     punish: { time: 1.8, in(s, b) { strike(s, b, { kind: 'pulse', ...sideRail(s, b.side = pilotSide(s)), hurt: 26, seconds: 2.4 }); menace(s, b, { kind: 'pulse', harm: 40, seconds: 1.7 }); } },
     decoded: { time: 5.4, ...expose('reactor'), in(s, b) { clearProps(s, b); show(b, false, 'shield'); expose('reactor').in(s, b); wound(s, b, 0.02); } },
-    swarm: { in(s, b) { show(b, true, 'shield'); b.code = 0; [0, 1, 2, 0].forEach((code, i) => annexe(s, b, 'drone', place(s, b, (i - 1.5) * 0.4, 14), { hp: 850 * b.k, code, rank: i,
+    swarm: { in(s, b) { show(b, true, 'shield'); b.code = 0; [0, 1, 2, 0].forEach((code, i) => annexe(s, b, 'drone', place(s, b, (i - 1.5) * 0.4, 14), { hp: 740 * b.k, code, rank: i,
       timer: 1 + i, act(s, f, dt) {
       const a = s.bossTime * 0.7 + i * 1.57, q = place(s, b, Math.sin(a) * 0.75, 11 + Math.cos(a) * 3); go(s, f, q, 6, dt); f.y = 3.2 + Math.sin(a * 2) * 0.6;
         f.heading = Math.atan2(s.pilot.x - f.x, s.pilot.z - f.z); f.lit = f === annexes(s, b, 'drone').sort((x, y) => x.rank - y.rank)[0]; if (f.lit) b.code = code;
@@ -57,6 +58,7 @@ const guns = {
 const armed = name => ({ time: 2.1, in: (s, b) => { b.weaponUp = Object.keys(MODULES).find(k => MODULES[k] === name); for (const id of mounted(b)) part(b, id).hot = id === b.weaponUp;
   guns[name](s, b); } });
 export const B024 = make({
+  tough: 1.16,
   depth: 18, limits: [0.68, 0.36, 0], cycle: [['scan'], ['salvage', 'scan'], ['berserk', 'cooling']],
   setup: (s, b) => { for (const id of mounted(b)) part(b, id).hot = true; },
   states: {
@@ -112,7 +114,7 @@ export const B025 = make({
   hit(s, b, c) {
     const z = zoneOf(c), v = c.value / (c.zone === 'head' ? 2 : c.zone === 'leg' ? 0.8 : 1); if (!b.open) b.study[z] += v; if (b.adapt?.zones.includes(z) && !b.open) {
       // La plaque ne laisse rien passer, mais s'acharner dessus finit par le déséquilibrer, bien plus tard qu'en changeant de cible.
-      deflect(s, b, c); if ((b.strain = (b.strain ?? 0) + v) > b.max * 0.13) { b.strain = 0; set(s, b, 'confused'); } return; }
+      deflect(s, b, c); if ((b.strain = (b.strain ?? 0) + v) > b.max * (c.area ? 0.07 : 0.13)) { b.strain = 0; set(s, b, 'confused'); } return; }
     if (b.adapt && !b.open && (b.fresh += v) > b.max * (b.stage === 2 ? 0.045 : 0.05)) set(s, b, 'confused');
   },
   aim(s, b) { if (b.open || !b.stage) return b.stage || b.open ? defaultAim(s, b) : { foe: b, part: part(b, 'chest') }; const z = ['torso', 'head',
@@ -124,10 +126,12 @@ export const B025 = make({
 const FAR = 72, NEAR = 13, PACE = (FAR - NEAR) / 90;
 const bow = (b, k) => { for (const id of ['head', 'mouth']) { const p = part(b, id), o = b.base.find(q => q.id === id); p.y = o.y - 5.2 * k; p.z = o.z + 2.6 * k; } };
 const advance = (s, b, dt, k = 1) => { b.distance = Math.max(NEAR, b.distance - PACE * k * dt * (b.slow > 0 ? 0.85 : 1)); };
-// Un pas = un secteur : le tiers du rail et tous les générateurs qui s'y trouvent.
+// Un pas = un secteur : le tiers du rail et tous les générateurs qui s'y trouvent. L'annonce compte ceux qui tombent vraiment ; un secteur déjà vide ne s'annonce pas (D206).
 function stomp(s, b, sector) { b.sector = sector; const lane = LANES[sector + 1], mid = (lane[0] + lane[1]) / 2, q = place(s, b, mid, 9), cancel = () => b.state === 'stagger', t0 = s.map.tracks[0];
-  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, run() {
-    for (const g of alive(s)) if (Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36) s.hurtGen(g, 46, b); s.emit('sectorDown', { sector, x: q.x, z: q.z }); } }); }
+  const hit = g => Math.abs(gap(t0, local(s, g.x, g.z).u, front(s, b)) / reach(s) - mid) < 0.36, marks = s.config.gaps === false ? [] : alive(s).filter(hit).map(g => ({ x: g.x, z: g.z }));
+  strike(s, b, { kind: 'step', ...zoneRail(s, ...lane), hurt: 30, seconds: 2.6, cancel, marks, label: marks.length ? 'Secteur visé' : '', run() { const old = s.config.gaps === false, before = alive(s).length;
+    for (const g of alive(s)) if (hit(g)) s.hurtGen(g, old ? 46 : g.max * 5, b); if (old) return s.emit('sectorDown', { sector, x: q.x, z: q.z });
+    const lost = before - alive(s).length; if (lost) { s.emit('sectorDown', { sector, lost, x: q.x, z: q.z }); notice(s, 'Secteur détruit', `${lost} générateur${lost > 1 ? 's' : ''} en moins`, { x: q.x, z: q.z }); } } }); }
 export const B026 = make({
   tough: 1.12,
   depth: FAR, limits: [0.68, 0.36, 0], cycle: [['approach'], ['step'], ['tower', 'fists', 'roarLow']],

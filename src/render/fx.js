@@ -3,29 +3,33 @@
 import * as T from 'three';
 import { G } from './env.js';
 import { Particles } from './fx/particles.js';
+import { Spray, CAP } from './fx/spray.js';
+import { near, lightFrom, free } from './fx/near.js';
 import { Lines } from './fx/lines.js';
 import { Debris } from './fx/debris.js';
 import { Decals } from './fx/decals.js';
+import { Holes } from './fx/holes.js';
 import { Areas, zoneStyle, GLYPH } from './fx/areas.js';
 import { Volumes } from './fx/volumes.js';
 import { Lights } from './fx/lights.js';
 import { BLAST, NAMED } from './fx/blasts.js';
-import { SURFACE, GROUND, bodyOf } from './fx/impacts.js';
+import { SURFACE, GROUND, bodyOf, jet, propMatter } from './fx/impacts.js';
+import { facade } from './fx/facades.js';
 import { SHOT, FLYING, flyingKind, impact, disposeShots } from './fx/shots.js';
 import { elementOf, weaponStyle } from './fx/styles.js';
 
 const rnd = a => (Math.random() - 0.5) * 2 * a, len = d => Math.hypot(d.x, d.y ?? 0, d.z) || 1;
 export class Fx {
   constructor(scene, quality = 1) {
-    this.scene = scene; this.quality = quality; this.scale = [0.5, 1, 1.5][quality]; this.level = 1; this.calm = false; this.wind = 0.6; this.map = 'M001'; this.time = 0;
-    this.particles = new Particles(scene, quality); this.soft = this.particles.soft; this.hot = this.particles.hot; this.lines = new Lines(scene, quality); this.debris = new Debris(scene, quality); this.decals = new Decals(scene, quality); this.areas = new Areas(scene, quality); this.volumes = new Volumes(scene); this.lights = new Lights(scene, quality);
+    this.scene = scene; this.quality = quality; this.scale = [0.5, 1, 1.5][quality]; this.level = 1; this.calm = false; this.wind = 0.6; this.map = 'M001'; this.time = 0; this.quiet = false;
+    this.particles = new Particles(scene, quality); this.soft = this.particles.soft; this.hot = this.particles.hot; this.spray = new Spray(scene, CAP[quality], 8); this.lines = new Lines(scene, quality); this.debris = new Debris(scene, quality); this.decals = new Decals(scene, quality); this.holes = new Holes(scene, quality); this.areas = new Areas(scene, quality); this.volumes = new Volumes(scene); this.lights = new Lights(scene, quality);
     // fx.light(x, y, z, couleur, puissance, rayon, secondes) : seul point d'entrée des lumières brèves. fx.lights.list les garde pour la lumière globale.
     this.light = (x, y, z, color, power, radius, seconds) => this.lights.add(x, y, z, color, power * (this.calm ? 0.55 : 1), radius, seconds); Object.assign(this.light, { intensity: 0, position: new T.Vector3(), color: new T.Color() }); this.boom = this.lights.brightest;
     this.timers = []; this.streamers = []; this.flying = new Map(); this.models = {}; this.held = {}; this.heats = []; this.spears = [];
     // Pluie : rideaux de gouttes autour de la caméra, entièrement sur GPU.
     const n = [900, 2200, 4200][quality], rg = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)), seed = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seed[i] = Math.random(); rg.setAttribute('aSeed', new T.InstancedBufferAttribute(seed, 4)); rg.instanceCount = n;
     this.rain = new T.Mesh(rg, new T.ShaderMaterial({ uniforms: { ...G, uWind: { value: 0.6 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec4 aSeed;uniform float uTime,uWind;varying float a;varying vec2 q;void main(){vec3 box=vec3(34.,17.,34.);vec3 b=aSeed.xyz*box;b.y-=uTime*(17.+aSeed.w*7.);b.x+=uTime*uWind*2.;vec3 o=cameraPosition-vec3(box.x*.5,5.,box.z*.88);vec3 p=o+mod(b-o,box);vec3 dir=normalize(vec3(uWind*.11,-1.,0.));vec3 r=normalize(cross(dir,cameraPosition-p));p+=r*position.x*.011+dir*position.y*(.5+aSeed.w*.45);q=uv;a=smoothstep(.4,3.,distance(p,cameraPosition))*smoothstep(26.,8.,distance(p,cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;varying vec2 q;uniform float uRain,uFlashLight;uniform vec3 uFogTint,uFogSun;void main(){float e=sin(q.y*3.14)*sin(q.x*3.14);gl_FragColor=vec4((uFogTint*1.1+uFogSun*.22+.05+uFlashLight*.5)*e*a*uRain*.5,1.);}' })); this.rain.frustumCulled = false; this.rain.renderOrder = 10; scene.add(this.rain);
-    this.hidden = [this.rain, this.decals.mesh, this.areas.mesh, this.soft.mesh];
+    this.hidden = [this.rain, this.decals.mesh, this.areas.mesh, this.soft.mesh, this.spray.mesh, this.holes.mesh];
   }
   // Violence visible : accepte aussi l'ancien réglage oui ou non.
   set gore(v) { this.level = v === true ? 1 : v === false ? 0 : Math.max(0, Math.min(3, Number(v) || 0)); }
@@ -33,7 +37,16 @@ export class Fx {
   set goreLevel(v) { this.gore = v; }
   // Hauteur du sol. Une carte à étages peut fournir la sienne avec fx.height = (x, z, y) => hauteur.
   floor(x, z, y = 0) { if (this.height) return this.height(x, z, y) ?? 0; return this.map === 'M001' && Math.abs(x) > 13.6 ? 0.2 : 0; }
-  get surface() { return G.uSnow?.value > 0.5 ? 'snow' : G.uWet.value > 0.85 && GROUND[this.map] !== 'snow' ? 'water' : GROUND[this.map] ?? 'concrete'; }
+  get surface() { return G.uSnow?.value > 0.5 ? 'snow' : G.uAsh?.value > 0.55 ? 'ash' : G.uSand?.value > 0.55 ? 'sand' : G.uWet.value > 0.85 && GROUND[this.map] !== 'snow' ? 'water' : GROUND[this.map] ?? 'concrete'; }
+
+  // Densité des projections : qualité, moitié moins en mouvement réduit.
+  get busy() { return this.scale * (this.quiet ? 0.45 : 1); }
+  // Sous un toit, rien ne vient du ciel.
+  sheltered(x, y, z) { for (let i = 0; i < 3; i++) { const r = G.uRoof.value[i]; if (x > r.x && x < r.z && z > r.y && z < r.w && y < G.uRoofY.value.getComponent(i)) return true; } return false; }
+  // Zone de visée gardée nette (x, y de −1 à 1), brume éclairée de l'image précédente, mouvement réduit.
+  sight(x, y, aspect, volume, quiet = false) { near.uAim.value.set(x, y, 0.3, aspect); lightFrom(volume); this.quiet = quiet; this.spray.lively.value = quiet ? 0.35 : 1; }
+  aimless() { near.uAim.value.z = 0; }
+  jet(name, p, d = null, force = 1, pr = 1) { return jet(this, name, p, d, force, pr); }
 
   // Briques.
   add(kind, x, y, z, o) { return this.particles.add(kind, x, y, z, o); }
@@ -59,22 +72,40 @@ export class Fx {
   decal(kind, x, y, z, size, color, alpha) { this.decals.add(kind, x, y, z, size, color, alpha); }
   // Trace d'impact, seulement si le point touche le sol.
   mark(p, kind, size, color, alpha = 0.85) { const f = this.floor(p.x, p.z, p.y); if (Math.abs(p.y - f) < 0.12) this.decals.add(kind, p.x, f, p.z, size, color, alpha); }
-  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
+  stain(x, z, s, color = [0.055, 0.0025, 0.0035], a = 0.93, y = this.floor(x, z)) { if (!this.level && color[0] > color[1] * 3) return; this.decals.add(color[0] > color[1] * 3 ? 'blood' : color[2] > 0.3 ? 'frost' : color[1] > color[0] * 1.5 ? 'acid' : 'soot', x, y, z, s, color, a); }
 
   // Chair. Au niveau réduit, une poussière claire remplace le sang ; aux niveaux 2 et 3, il y en a davantage et il reste plus longtemps.
   drip(p) { if (this.level) this.add('blood', p.x, p.y, p.z, { g: 9, life: 0.8, s0: 0.1, s1: 0.06, r: 0.13, gr: 0.004, b: 0.006, pr: 3, y0: this.floor(p.x, p.z, p.y), stain: q => Math.random() < 0.4 && this.stain(q.x, q.z, 0.3 + Math.random() * 0.4) }); }
   blood(p, d = { x: 0, z: 0 }, n = 10, force = 1, c = [0.17, 0.005, 0.008]) {
-    if (!this.level) { this.sparks(p.x, p.y, p.z, 4, 3, d, [2, 1.4, 1.2]); this.mist(p.x, p.y, p.z, [0.4, 0.34, 0.32], 0.3, 0.4); return; } const m = [0, 1, 1.7, 2.4][this.level], y0 = this.floor(p.x, p.z, p.y);
+    if (!this.level) { this.sparks(p.x, p.y, p.z, 4, 3, d, [2, 1.4, 1.2]); jet(this, 'pale', p, d, 0.5); this.mist(p.x, p.y, p.z, [0.4, 0.34, 0.32], 0.3, 0.4); return; } const m = [0, 1, 1.7, 2.4][this.level], y0 = this.floor(p.x, p.z, p.y);
     for (let i = 0; i < n * this.scale * m; i++) { const back = Math.random() < 0.7 ? 1 : -0.6, v = (2 + Math.random() * 4.5) * force; this.add('blood', p.x, p.y, p.z, { vx: d.x * v * back + rnd(1.3 * force), vy: Math.random() * 2.8 * force, vz: d.z * v * back + rnd(1.3 * force), g: 11, drag: 0.5, life: 1.3, s0: 0.05 + Math.random() * 0.11, s1: 0.05, stretch: 0.13, r: c[0], gr: c[1], b: c[2], pr: 1, y0, stain: q => Math.random() < 0.22 + this.level * 0.08 && this.stain(q.x, q.z, 0.25 + Math.random() * 0.6, c.map(k => k * 0.33), 0.93, y0) }); }
     for (let i = 0; i < 2; i++) this.add('smoke', p.x, p.y, p.z, { vx: d.x * 1.6 + rnd(0.5), vy: rnd(0.4), vz: d.z * 1.6, drag: 2, life: 0.4 + Math.random() * 0.25, s0: 0.15, s1: 0.75 * force, a: 0.5, r: c[0], gr: c[1] + 0.002, b: c[2] + 0.002, pr: 1, y0: -9 }); if (this.level > 2 && n > 12) this.debris.burst('rock', p.x, p.y, p.z, 4, 4 * force, 0.08, 0x4a0c0e, d, y0);
+    this.gush(p, d, n, force * (0.7 + m * 0.3), c, y0);
+  }
+  // Gerbe : fines gouttelettes dans l'axe du tir, nappe déchirée, retour plus court vers le tireur, puis traînée couchée au sol dans la même direction. Jamais au niveau réduit.
+  gush(p, d, n, force, c, y0) {
+    if (!this.level) return; const l = Math.hypot(d.x, d.z), ax = l > 0.01 ? d.x / l : 0, az = l > 0.01 ? d.z / l : 0, big = Math.min(2, n / 9), few = this.busy * [0, 0.7, 1.1, 1.6][this.level], send = (kind, k, o, v, spread, up) => { for (k *= big * few; k > 0; k--) { if (Math.random() > k) break; const s = v * (0.3 + Math.random() * 0.7) * force, r = Math.random(); this.spray.emit(kind, p.x + rnd(0.05), p.y + rnd(0.06), p.z + rnd(0.05), ax * s + rnd(spread), up * (r - 0.25) * force, az * s + rnd(spread), { color: c.map(v => v * (kind === 'blood' ? 0.5 : 0.3)), floor: y0, pr: 1, ...o, size: o.size * (kind === 'blood' ? 0.7 + Math.random() ** 2 * 2.2 : 0.5 + Math.random()) }); } };
+    send('blood', 20, { size: 0.019, a: 0.95, life: 1.3 }, 6.2, 0.8, 2.4); send('blood', 6, { size: 0.016, a: 0.9, life: 1 }, -2.4, 0.9, 2); send('sheet', 2.4, { size: 0.15, a: 0.85, life: 0.42 }, 3.6, 0.4, 1.4); send('mist', 2, { size: 0.12, a: 0.34, life: 0.5, drag: 3 }, 3, 0.4, 0.8);
+    if (l > 0.01 && Math.random() < 0.1 + 0.13 * this.level * big) { const far = 0.7 + Math.random() * 0.9 * force, x = p.x + ax * far, z = p.z + az * far, s = 1 + Math.random() * 0.9; this.after(0.32, () => this.decals.add('gerbe', x, this.floor(x, z, p.y), z, s, c.map(k => k * 0.36), 0.92, Math.atan2(az, ax))); }
   }
   ice(p, n = 10) { const y0 = this.floor(p.x, p.z, p.y); for (let i = 0; i < n * this.scale; i++) this.add('ice', p.x, p.y, p.z, { vx: rnd(3.5), vy: Math.random() * 3.4, vz: rnd(3.5), g: 8, life: 0.5 + Math.random() * 0.5, s0: 0.09 + Math.random() * 0.07, s1: 0.04, r: 0.5, gr: 1.1, b: 1.7, pr: 1, y0 }); this.mist(p.x, p.y, p.z, [0.4, 0.56, 0.7], 0.3, 0.7); }
 
+  // Point du décor sur le trajet d'une balle qui n'a rien touché. place : { game, bays }, posé par src/game/spray.js. Le Grand Siège a son propre terrain : ses murs répondent déjà par le sol.
+  wall(at, end) { if (this.height) return null; const x = end.x - at.x, y = end.y - at.y, z = end.z - at.z, l = Math.hypot(x, y, z); return l < 1 ? null : facade(this.map, at, { x: x / l, y: y / l, z: z / l }, l + (end.ground ? -0.3 : 0), this.place); }
   // Tir complet : bouche, trajet, impact. o : { end, hit, foe, prop, launched, power, form, eject, key }.
   shoot(at, end, weapon, o = {}) {
-    const st = weaponStyle(weapon, o.kind, o.element, o.form), color = o.tint ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
-    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
-    if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
+    this.struck = null; if (!o.launched && !o.foe) { if (end.solid) o = { ...o, matter: o.matter ?? end.matter }; else if (end.prop) o = { ...o, matter: o.matter ?? propMatter({ kind: end.prop }) }; else if (end.miss && !o.prop) { const w = this.wall(at, end); if (w) { end = { ...w, solid: true }; o = { ...o, matter: w.matter }; this.struck = w; } }
+      if (o.pellets) { let n = 0; o = { ...o, pellets: o.pellets.map(p => { const w = p.solid ? p : p.miss ? this.wall(at, p) : null; if (w && n++ < 3) jet(this, w.matter, w, { x: -w.n.x, z: -w.n.z }, 0.4); if (w) this.holes.add(w, null, w.matter, 0.75); return w ?? p; }) }; } }
+    const st = weaponStyle(weapon, o.kind, o.element, o.form), skin = o.tint ? null : this.skins?.[weapon], color = o.tint ?? skin?.tracer ?? st.color, dx = end.x - at.x, dy = end.y - at.y, dz = end.z - at.z, l = Math.hypot(dx, dy, dz) || 1, d = o.d ?? { x: dx / l, y: dy / l, z: dz / l }; (SHOT[st.shape] ?? SHOT.balle)(this, at, end, st, { ...o, d, color, key: o.key ?? 'main' });
+    // Skin d'arme : la gerbe de bouche et la douille suivent sa couleur.
+    if (skin && o.eject && Math.random() < 0.6) this.burstOf(skin.spark, at.x, at.y, at.z, 2, 1.5, skin.tracer, { life: 0.5, s0: 0.13, s1: 0.05, vx: d.x * 5, vy: 0.4, vz: d.z * 5 });
+    if (o.eject && st.shell && !o.eject.none) this.debris.casing(st.shell, o.eject.at, o.eject.right, skin && st.shell !== 'cell' ? skin.casing : st.shell === 'hull' ? st.shellColor : st.shell === 'cell' ? color.map(v => v * 0.7) : 0xffffff);
+    if (!o.launched && !o.foe && !end.miss?.sky && (end.ground || o.prop || end.prop || end.solid)) impact(this, end, d, o.matter ?? (end.ground ? this.surface : 'concrete'), st, color); return st;
+  }
+  // Projectile arrivé : p.on dit ce qui l'a arrêté (mur, objet, sol), rien pour une cible ou une fin de vol. Une explosion garde sa propre gerbe ; contre un mur, elle arrache aussi la matière.
+  land(p, weapon, element) {
+    const on = p.on, m = on?.solid ? on.matter : on?.prop ? propMatter({ kind: on.prop }) : on?.ground ? this.surface : null, l = Math.hypot(p.vx ?? 0, p.vy ?? 0, p.vz ?? 0) || 1, d = { x: (p.vx ?? 0) / l, y: (p.vy ?? 0) / l, z: (p.vz ?? 0) / l }, at = { x: p.x, y: p.y, z: p.z, n: on?.n, prop: on?.prop };
+    if (p.radius > 0) { if (on?.solid) { jet(this, m, at, d, 1.8); this.holes.add(at, d, m, 2.2); } return; } const st = weaponStyle(weapon, null, element); impact(this, at, d, m ?? 'none', st, st.color);
   }
   muzzle(at, end, weapon, signature) { return this.shoot(at, end, weapon, { tint: signature ? [4.2, 1, 2.4] : undefined }); }
   // Impact sur un infecté ; plate : blindage touché.
@@ -93,7 +124,7 @@ export class Fx {
   fly(lists, dt) {
     for (const v of this.flying.values()) v.seen = false; for (const list of lists) for (const p of list ?? []) {
       if (p.dead || p.x === undefined) continue; let v = this.flying.get(p); if (!v) { const kind = flyingKind(p), def = FLYING[kind], pool = this.models[kind] ??= [], group = pool.pop() ?? def.make(); this.scene.add(group); v = { kind, def, group, px: p.x, py: p.y, pz: p.z, wait: 0, t: Math.random() * 6 }; this.flying.set(p, v); }
-      v.seen = true; v.t += dt; const { group, def } = v, dx = p.x - v.px, dy = p.y - v.py, dz = p.z - v.pz, l = Math.hypot(dx, dy, dz); group.position.set(p.x, p.y, p.z); if (l > 1e-4) group.lookAt(p.x - dx, p.y - dy, p.z - dz); if (l > 1e-4) group.rotateY(0); if (def.tumble) group.children[0].rotation.x = v.t * def.tumble; if (def.spin) group.rotateZ(v.t * def.spin); const s = (p.size && !def.foe ? Math.min(2.2, 0.6 + p.size) : 1) * (1 + (def.pulse ?? 0) * Math.sin(v.t * 18)); group.scale.setScalar(s);
+      v.seen = true; v.t += dt; const { group, def } = v, dx = p.x - v.px, dy = p.y - v.py, dz = p.z - v.pz, l = Math.hypot(dx, dy, dz); group.position.set(p.x, p.y, p.z); if (l > 1e-4) group.lookAt(p.x - dx, p.y - dy, p.z - dz); if (l > 1e-4) group.rotateY(0); if (def.tumble) group.children[0].rotation.x = v.t * def.tumble; if (def.spin) group.rotateZ(v.t * def.spin); const s = (def.size ?? 1) * (p.size && !def.foe ? Math.min(2.2, 0.6 + p.size) : 1) * (1 + (def.pulse ?? 0) * Math.sin(v.t * 18)); group.scale.setScalar(s);
       const c = p.color?.length ? p.color : elementOf(p.element).color; if (def.light) this.light(p.x, p.y, p.z, Array.isArray(def.light) ? def.light : c, 45, 9, 0.1); if (dt && (v.wait -= dt) < 0) { v.wait = 0.028; const inv = dt > 0 ? 1 / dt : 0; def.trail?.(this, p, { x: dx * inv, y: dy * inv, z: dz * inv }, c); if (def.foe || p.hostile || list === lists.foe) { this.add('halo', p.x, p.y, p.z, { life: 0.07, s0: 0.85, s1: 0.7, r: 2.2, gr: 0.7, b: 0.2, pr: 0 }); this.lines.add({ kind: 'trail', a: { x: p.x - dx * 6, y: p.y - dy * 6, z: p.z - dz * 6 }, b: { x: p.x, y: p.y, z: p.z }, color: [1.6, 0.5, 0.15], w: 0.1, life: 0.16 }); } } v.px = p.x; v.py = p.y; v.pz = p.z;
     }
     for (const [p, v] of this.flying) if (!v.seen) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); }
@@ -115,6 +146,7 @@ export class Fx {
   telegraphs(list) {
     for (const t of list ?? []) {
       const q = Math.min(1, (t.t ?? 0) / (t.seconds || 1)), k = GLYPH[t.kind] ?? 0, c = t.friendly ? [0.4, 1.8, 2.2] : [2.8, 0.42, 0.14], y = t.y ?? this.floor(t.x ?? 0, t.z ?? 0), put = (x, z, sx, sz, yaw, kind, angle = 0) => this.areas.put(x, y + 0.07, z, sx, sz, yaw, kind, c, 1, q, k, angle, t.uid ?? 0);
+      for (const m of t.marks ?? []) this.areas.put(m.x, this.floor(m.x, m.z) + 0.07, m.z, 2.1, 2.1, 0, 100, c, 1, q, k, 0, t.uid ?? 0);
       if (t.rail) { this.along(t.rail, (x, z, yaw, l, yy) => this.areas.put(x, yy + 0.07, z, l, 1.35, yaw, 101, c, 1, q, k, 0, t.uid ?? 0), y); continue; }
       if (t.a && t.b) { const dx = t.b.x - t.a.x, dz = t.b.z - t.a.z, l = Math.hypot(dx, dz); put((t.a.x + t.b.x) / 2, (t.a.z + t.b.z) / 2, l / 2, (t.width ?? 1.2) / 2, Math.atan2(-dz, dx), 101); } else if (t.angle && (t.reach ?? t.length ?? t.r)) { const l = t.reach ?? t.length ?? t.r; put(t.x, t.z, l, l, (t.yaw ?? 0) + (t.yawOffset ?? 0), 102, t.angle); }
       else if (t.w || t.d || t.half) put(t.x, t.z, (t.w ?? (t.half ?? 1.2) * 2) / 2, (t.d ?? 2.6) / 2, t.yaw ?? 0, 101); else if (t.side && !t.r) put(t.side * 7.6, t.z ?? 0, 7, 1.35, 0, 101); else put(t.x, t.z, t.r ?? 2, t.r ?? 2, 0, 100);
@@ -127,10 +159,10 @@ export class Fx {
     let n = 0; for (const s of this.streamers) { s.t += dt; if (s.t > s.life) continue; s.vy -= 10 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < 0.05) { s.y = 0.05; s.vy = Math.abs(s.vy) * 0.3; s.vx *= 0.5; s.vz *= 0.5; } if ((s.n -= dt) < 0 && dt) { s.n = 0.035; const k = 1 - s.t / s.life; if (s.kind === 'fire') this.add('ball', s.x, s.y, s.z, { life: 0.4, s0: 0.35 * k + 0.1, s1: 0.2, in: 40, pr: 2, y0: -9 }); this.add('smoke', s.x, s.y, s.z, { vy: 0.4, w: 0.6, life: 1.1, s0: 0.12, s1: 0.7, a: 0.35 * k, r: 0.12, gr: 0.11, b: 0.11, pr: 3, y0: -9 }); } this.streamers[n++] = s; } this.streamers.length = n;
     n = 0; for (const s of this.spears) { s.t += dt; if (s.t > 5) { s.g.removeFromParent(); this.models.rod.push(s.g); continue; } s.g.position.y = s.y + Math.max(0, 0.07 - s.t) * 400 - Math.max(0, s.t - 4) * 4; this.spears[n++] = s; } this.spears.length = n;
     n = 0; for (const h of this.heats) if ((h.t += dt) < h.seconds) this.heats[n++] = h; this.heats.length = n;
-    this.lights.update(dt); const top = this.boom; this.light.intensity = top.intensity; this.light.position.copy(top.position); this.light.color.copy(top.color); this.particles.update(dt, this.wind); this.lines.update(dt); this.debris.update(dt); this.volumes.update(dt); this.areas.end(dt); this.areas.begin();
+    this.lights.update(dt); const top = this.boom; this.light.intensity = top.intensity; this.light.position.copy(top.position); this.light.color.copy(top.color); this.particles.update(dt, this.wind); this.spray.update(); this.holes.update(dt); this.lines.update(dt); this.debris.update(dt); this.volumes.update(dt); this.areas.end(dt); this.areas.begin();
   }
-  clear() { this.particles.clear(); this.lines.clear(); this.debris.clear(); this.decals.clear(); this.areas.clear(); this.volumes.clear(); this.lights.clear(); this.timers.length = this.streamers.length = this.heats.length = 0; for (const s of this.spears) { s.g.removeFromParent(); this.models.rod.push(s.g); } this.spears.length = 0; this.held = {}; for (const [p, v] of this.flying) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); } G.uScorch.value.set(0, 0, 0, 0); }
-  dispose() { this.clear(); for (const o of [this.particles, this.lines, this.debris, this.decals, this.areas, this.volumes, this.lights]) o.dispose(); for (const l of Object.values(this.models)) for (const g of l) g.traverse(m => m.geometry?.dispose()); disposeShots(); this.rain.removeFromParent(); this.rain.geometry.dispose(); this.rain.material.dispose(); }
+  clear() { this.particles.clear(); this.spray.clear(); this.lines.clear(); this.debris.clear(); this.decals.clear(); this.holes.clear(); this.areas.clear(); this.volumes.clear(); this.lights.clear(); this.timers.length = this.streamers.length = this.heats.length = 0; for (const s of this.spears) { s.g.removeFromParent(); this.models.rod.push(s.g); } this.spears.length = 0; this.held = {}; for (const [p, v] of this.flying) { v.group.removeFromParent(); this.models[v.kind].push(v.group); this.flying.delete(p); } G.uScorch.value.set(0, 0, 0, 0); }
+  dispose() { this.clear(); free(); for (const o of [this.particles, this.spray, this.lines, this.debris, this.decals, this.holes, this.areas, this.volumes, this.lights]) o.dispose(); for (const l of Object.values(this.models)) for (const g of l) g.traverse(m => m.geometry?.dispose()); disposeShots(); this.rain.removeFromParent(); this.rain.geometry.dispose(); this.rain.material.dispose(); }
 }
 // Ce qui flotte au-dessus de chaque zone. n : nombre moyen de particules à créer ; at() : point au hasard dedans.
 const some = (n, f) => { for (; n > 0; n--) if (Math.random() < n) f(); };

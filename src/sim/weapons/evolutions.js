@@ -1,6 +1,7 @@
 // Les 180 évolutions. tune : modifie la fiche de l'arme ; stats et on : effet ordinaire du moteur. Une seule active par partie.
 // Les effets ne valent que pour l'arme principale (mine). 'touch', 'after', 'shot', 'frozen' s'ajoutent à ceux de l'arme.
 import { bible } from '../core.js';
+import { BPM } from '../cards/tools.js';
 import { critical, spread } from './table.js';
 import { acid, blast, burn, charm, closest, distract, interceptAt, interrupt, isArmored, isBurning, isElite, isFrozen, isImplant, isMutant, later, lay, lift, mem, middle, mine, muzzle, near,
   stagger, suppress, towards, wall } from './tools.js';
@@ -22,8 +23,7 @@ e('W001', { stats: { magazine: 1 } }, { stats: { spread: -0.5 } }, { stats: { re
 e('W002', { stats: when((f, s, c) => c.zone === 'leg', 0.5) }, { tune: w => ({ push: w.push * 2 }) }, { stats: { pilotDamage: -0.1 } });
 e('W003', { stats: { damage: (s, c) => (mine(c) ? Math.min(0.25, s.combo * 0.01) : 0) } }, { tune: () => ({ touch: [(s, c) => { c.foe.traced = 4; }] }) }, { stats: { comboTime: 1 } });
 // Perce 50 % : la plaque n'arrête plus que la moitié de ce qu'elle arrêtait.
-e('W004', { on: { hit: (s, c) => { if (mine(c) && c.foe.plate > 0 && (c.zone === 'torso' || c.zone === 'plate')) c.value *= 2.17;
-  } } }, { stats: { spread: s => (still(s) ? -0.7 : 0), heat: s => (still(s) ? -0.1 : 0) } }, { stats: { credits: (s, c) => (c?.foe && isArmored(c.foe) ? 0.2 : 0) } });
+e('W004', { stats: { platePierce: (s, c) => (mine(c) ? 0.5 : 0) } }, { stats: { spread: s => (still(s) ? -0.7 : 0), heat: s => (still(s) ? -0.1 : 0) } }, { stats: { credits: (s, c) => (c?.foe && isArmored(c.foe) ? 0.2 : 0) } });
 e('W005', { tune: () => ({ pierce: 1 }) }, { stats: { quiet: 1, ...when((f, s, c) => f.hp >= f.max && !f.attack, 0.1) } }, { stats: { heat: -0.25 } });
 e('W006', { tune: () => ({ element: 'Corrosion', acid: 25 }) },
   { tune: () => ({ shot: [(s, c) => { if (!c.r.hit) return; const f = closest(near(s, c.r.end.x, c.r.end.z, 6, c.foe), c.r.end.x, c.r.end.z); if (f) { const b = middle(f);
@@ -42,7 +42,7 @@ e('W013', { tune: () => ({ arcJumps: 3 }) }, { tune: () => ({ arcEach: (s, f) =>
 e('W014', { tune: () => ({ rampCap: 99 }) }, { tune: () => ({ intercept: 0.9 }) }, { on: { overheat: s => { const g = s.gun; if (g.freeOverheat === s.day) return; g.freeOverheat = s.day; g.heat = 40;
   unlock(s); } } });
 
-e('W015', { stats: { ...when(isArmored, 0.5), plateDamage: 0.5 } }, { tune: () => ({ after: [(s, c) => { for (const f of near(s, c.x, c.z, 2)) stagger(s, f, 0.6, 1);
+e('W015', { stats: when(isArmored, 0.5) }, { tune: () => ({ after: [(s, c) => { for (const f of near(s, c.x, c.z, 2)) stagger(s, f, 0.6, 1);
   }] }) }, { tune: () => ({ after: [(s, c) => { if (c.kills.length >= 3) ammo(s, 1); }] }) });
 e('W016', { stats: when((f, s, c) => f.boss && c.zone === 'leg', 0.5) }, { tune: () => ({ after: [(s, c) => lay(s, { kind: 'quake', x: c.x, z: c.z, r: 3.5, life: 3, slow: 0.5 })] }) }, {
   tune: () => ({ after: [(s, c) => { if (c.foes.length && rest(s, 'preload', 2)) s.gun.cooldown = 0; }] }) });
@@ -78,7 +78,7 @@ e('W027', { stats: { damage: (s, c) => (mine(c) ? Math.min(0.5, 0.1 * (s.gun.bla
   { on: { step: (s, c) => { const g = s.gun; if (g.reload <= 0 || !c.input.fire || !c.input.aim || s.jam > 0) return; const m = mem(s); if ((m.pocket = (m.pocket ?? 0) - c.dt) > 0) return;
     m.pocket = s.interval * 2; const r = FIRE.pellets(s, c.input.aim, s.base, { power: 0.5 }); s.emit('fire', { ...r, weapon: s.weapon, kind: s.base.kind }); } } });
 e('W028', { on: { plateBreak: (s, c) => blast(s, { x: c.foe.x, z: c.foe.z, r: 3, damage: 160, kind: 'bouclier', knock: 2 }) } }, { tune: () => ({ stun: 0.45 }) }, { stats: { scrap: 0.5 } });
-e('W029', { on: { shot: (s, c) => { if (s.gun.ammo >= 2) { c.ammo = 2; c.power *= 2.15; c.heat *= 2; } } } },
+e('W029', { on: { shot: (s, c) => { if (s.gun.ammo >= 2) { c.ammo = 2; c.power *= 2; c.heat *= 2; } } } },
   { on: { shot: (s, c) => { const d = c.aim.d, y = s.pilot.yaw, side = d.x * Math.cos(y) - d.z * Math.sin(y); s.pilot.v -= Math.sign(Math.abs(side) > 0.05 ? side : (s.pilot.u > 0 ? 1 : -1)) * 7;
     s.emit('recoilJump', { side }); }, }, tune: () => ({ push: 0.12 }) }, { tune: () => ({ reload: 0.6 }) });
 e('W030', { stats: when(isFrozen, 0.6) },
@@ -113,7 +113,7 @@ e('W041', { tune: () => ({ touch: [(s, c) => { if (rest(s, 'napalm', 0.6)) lay(s
 e('W042', { tune: () => ({ jets: true }) }, { on: { shot: (s, c) => { if (s.gun.firing > 0.12 || !rest(s, 'bark', 1.5)) return; const o = muzzle(s), d = c.aim.d;
   for (const f of near(s, o.x + d.x * 8, o.z + d.z * 8, 7)) { s.push(f, d.x * 2.5, d.z * 2.5); stagger(s, f, 0.4, 1); } s.emit('wave', { from: o, dir: d, reach: 15, angle: 0.4, element: 'Feu' });
   } } }, { stats: { credits: (s, c) => (c?.foe && isBurning(c.foe) ? 0.15 : 0) } });
-e('W043', { tune: () => ({ ramp: { from: -0.25, rate: 0.1, max: 0.8 } }) }, { on: { step: (s, c) => { if (!s.gun.firing || !rest(s, 'court', 0.25)) return; const p = s.pilot;
+e('W043', { tune: () => ({ ramp: { from: -0.25, rate: 0.08, max: 0.8 } }) }, { on: { step: (s, c) => { if (!s.gun.firing || !rest(s, 'court', 0.25)) return; const p = s.pilot;
   for (const f of near(s, p.x, p.z, 9)) { s.hurt(f, 30, { source: 'tick', element: 'Feu' }); burn(s, f, 25, 2); s.push(f, 0, -0.15); } } } },
   { on: { shot: (s, c) => { if ((mem(s).targets ?? 0) <= 1 && s.gun.heat + c.heat > 90) c.heat = 0; } } });
 e('W044', { on: { overheat: s => { const a = s.aimPoint ?? { x: s.pilot.x, z: s.pilot.z - 10 }; for (const [x, z, r] of [[s.pilot.x, s.pilot.z - 3, 7], [a.x, a.z, 5]]) blast(s, {
@@ -128,7 +128,7 @@ e('W046', { on: { kill: (s, c) => { if (c.foe.burn) spread(s, c.foe, 6, true); }
 
 e('W047', { stats: when((f, s) => s.gun.firing > 2, 0.5) }, { tune: () => ({ prism: 0.5 }) }, { stats: { cooling: s => (s.gun.firing ? 0 : 1) } });
 e('W048', { tune: () => ({ bigBeat: 3 }) }, { stats: { reveal: 1 }, tune: () => ({ touch: [(s, c) => { c.foe.hidden = false; c.foe.revealed = 6; c.foe.traced = Math.max(c.foe.traced ?? 0, 0.6); }] }) },
-  { stats: { damage: (s, c) => { if (!mine(c)) return 0; const beat = 60 / (s.bpm ?? 120), off = s.time % beat; return Math.min(off, beat - off) < 0.09 ? 0.45 : 0; } } });
+  { stats: { damage: (s, c) => { if (!mine(c)) return 0; const beat = 60 / (s.config.bpm ?? BPM), off = s.time % beat; return Math.min(off, beat - off) < 0.09 ? 0.45 : 0; } } });
 e('W049', { tune: w => ({ jumps: w.jumps + 2 }) }, { tune: () => ({ shot: [(s, c) => { const m = c.m; if (!(m.caged?.hp > 0) || !s.foes.includes(m.caged) || s.gun.firing < 0.05) m.caged = c.foe;
   const f = m.caged; if (f.boss) s.slow(f, 0.15, 0.5); else { s.stun(f, 0.35); f.caged = 0.4; } }] }) }, { on: { shot: s => { s.active.cooldown = Math.max(0, s.active.cooldown - s.interval * 0.6); } } });
 e('W050', { tune: () => ({ through: 99, size: 1.6 }), stats: { limbs: 1.5 } },
@@ -141,11 +141,12 @@ e('W051', { stats: when(isFrozen, 0.4) }, { tune: () => ({ touch: [(s, c) => { i
 e('W052', { on: { plateBreak: (s, c) => { const f = c.foe; s.hurt(f, (f.plateMax ?? 150) * (f.boss ? 0.3 : 0.7), { source: 'effondrement' }); } } }, { tune: () => ({ touch: [(s, c) => {
   c.foe.silenced = Math.max(c.foe.silenced ?? 0, 3); }] }) },
   { on: { step: (s, c) => { const a = s.aimPoint, g = a && closest(s.gens.filter(g => g.hp > 0), a.x, a.z); if (g && Math.hypot(g.x - a.x, g.z - a.z) < 2.2) s.healGen(g, 2 * c.dt); } } });
-e('W053', { tune: () => ({ over: 2.5 }) }, { tune: () => ({ shot: [(s, c) => { const o = muzzle(s), d = towards(o, { ...c.r.end, y: o.y }), l = Math.min(36, Math.hypot(c.r.end.x - o.x,
+// Overcharge : 1 s pour ×2,5, et la charge compte dès qu’elle dépasse la pleine puissance. À 2 s, tenir la gâchette faisait un tiers de moins que l'arme nue.
+e('W053', { tune: () => ({ over: 2.5, hold: 1 }) }, { tune: () => ({ shot: [(s, c) => { const o = muzzle(s), d = towards(o, { ...c.r.end, y: o.y }), l = Math.min(36, Math.hypot(c.r.end.x - o.x,
   c.r.end.z - o.z)); for (let t = 7; t < l + 2; t += 4) lay(s, { kind: 'afterimage', x: o.x + d.x * t, z: o.z + d.z * t, r: 1.2, life: 1.4, dps: 70 }, 16); }] }) }, { tune: () => ({ snap: 0.5 }) });
 e('W054', { tune: w => ({ width: w.width * 3 }) }, { tune: () => ({ sweep: 0.16 }) }, { stats: { heat: s => (s.gun.heat < 50 ? -0.5 : 0) } });
 
-e('W055', { on: { hit: (s, c) => { if (mine(c) && c.foe.plate > 0) c.value *= 2; } }, stats: { plateDamage: 1 } }, { tune: () => ({ silence: 4 }) }, { tune: () => ({ echo: true }) });
+e('W055', { on: { hit: (s, c) => { if (mine(c) && c.foe.plate > 0) c.value *= 2; } } }, { tune: () => ({ silence: 4 }) }, { tune: () => ({ echo: true }) });
 e('W056', { on: { kill: (s, c) => { if (mine(c) && isMutant(c.foe)) later(s, 0.05, () => blast(s, { x: c.foe.x, z: c.foe.z, r: 3.5, damage: 140, element: 'Genesis', kind: 'chimère' })); } } },
   { tune: () => ({ after: [(s, c) => { if (s.foes.some(f => f.charmed > 0) || !rest(s, 'charm', 8)) return; const f = c.foes.find(f => f.hp > 0 && !f.boss && !isElite(f)); if (f) charm(s, f, 6);
     }] }) }, { on: { kill: (s, c) => { if (isElite(c.foe)) addSample(s, c.foe, 1); } } });

@@ -1,7 +1,7 @@
 // Iron Fortress — trois batteries lourdes tirent sur la pilote et le réseau. Un terminal piraté les retourne jusqu'au soir.
 import { SLOTS } from '../core.js';
 import { straight } from './common.js';
-import { both, say } from './toolsB.js';
+import { both, say, steer } from './toolsB.js';
 
 export const BATTERIES = [{ x: -15, z: -32, tx: -12, tz: -28.6 }, { x: 15, z: -32, tx: 12, tz: -28.6 }, { x: 0, z: -47, tx: 3.4, tz: -40.5 }];
 const terminal = (s, i) => ({ id: 'hack' + i, kind: 'terminal', index: i, x: BATTERIES[i].tx, y: 1.6, z: BATTERIES[i].tz, r: 0.65, hp: 130, label: 'Terminal de batterie', drawn: true, on: () => {
@@ -13,7 +13,9 @@ export default {
   slots: [0, 1, 2, 3, 4].map(i => SLOTS[i]).concat({ x: 0, z: -14 }, SLOTS[5], SLOTS[6], { x: 0, z: -5 }),
   obstacles: [{ x: -11.5, z: -20, r: 1.5 }, { x: 11.5, z: -20, r: 1.5 }, { x: -4, z: -24, r: 1.2 }, { x: 4.5, z: -26, r: 1.2 }],
   props(s) { s.site = { batteries: BATTERIES.map((b, i) => ({ ...b, state: 'hostile', wait: 8 + i * 5, aim: null, flash: 0, raise: 0 })) }; return BATTERIES.map((_, i) => terminal(s, i)); },
-  start(s) { s.site.batteries.forEach((b, i) => { Object.assign(b, { state: 'hostile', wait: 7 + i * 4, aim: null }); if (!s.props.some(p => p.id === 'hack' + i)) s.addProp(terminal(s, i)); }); },
+  // Une forteresse se prend par vagues (D294) : tout arrive en salves de dix secondes, par les deux flancs, puis par le centre. Le calme entre deux sert à pirater un terminal.
+  start(s) { if (s.config.rhythm !== false && s.day >= 3) { const end = s.left; for (const g of steer(s, [-9, 0, 9], g => (Math.floor(g.at / 10) % 2 ? 1 : g.n % 2 ? 2 : 0))) { const base = Math.floor(g.at / 10) * 10, to = base + 2 + (g.at - base) * 0.35 - g.at; for (const q of g.list) q.at = Math.min(end - 0.5, q.at + to); } s.queue.sort((a, b) => a.at - b.at); }
+    s.site.batteries.forEach((b, i) => { Object.assign(b, { state: 'hostile', wait: 7 + i * 4, aim: null }); if (!s.props.some(p => p.id === 'hack' + i)) s.addProp(terminal(s, i)); }); },
   end(s) { for (const b of s.site.batteries) b.aim = null; },
   step(s, dt) {
     for (const b of s.site.batteries) {

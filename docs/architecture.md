@@ -42,7 +42,7 @@ src/audio/    synthèse Web Audio
 
 `config.perks` est une liste d'effets permanents (groupe `perks`), préparée par `siegeConfig(profile, config)` de `src/meta/economy.js`. `s.slain` liste les boss abattus.
 
-Statistiques de l'arsenal : `secondaryPower` `secondaryRate` `secondaryEnergy` `reactionCooldown` (s) `reactionPower` `shock` `arcJumps` `shotSpeed` `moduleHp` `moduleRepair` `superPower` `samples` `scrap` ; drapeaux lus ailleurs : `quiet` (Sleepers), `reveal` (brume, cachés), `scan` (fiche complète), `landing`.
+Statistiques de l'arsenal : `secondaryPower` `secondaryRate` `secondaryEnergy` `reactionCooldown` (s) `shock` `arcJumps` `shotSpeed` `moduleHp` `moduleRepair` `superPower` `samples` `scrap` ; drapeaux lus ailleurs : `quiet` (Sleepers), `reveal` (brume, cachés), `scan` (fiche complète), `landing`.
 
 On peut ajouter une statistique ou un crochet : une ligne dans `siege.js`, une ligne ici.
 
@@ -64,12 +64,29 @@ Chaque mode vit dans `src/sim/modes/` ; `index.js` les assemble. En plus de `rul
 | `s.visibility`, `s.seen(foe)` | portée de vue en mètres (99 : claire) et visibilité réelle : lampe, lumières, yeux |
 | `s.weather` `s.nextWeather` `s.dayEvent` `s.nextEvent` | état du jour et annonce de la veille |
 | `s.frost` `s.lights` `s.lamp` `s.eyes` `s.railBlock` | givre du rail (0 à 1), lumières au sol, lampe, yeux seuls visibles, moitié de rail coupée |
-| `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première |
+| `s.wings` | tourelles des équipières de MODE011 ; `input.input2` pilote la première. `s.second` : la deuxième place humaine (`src/sim/modes/seats.js`), `seatView(s)` : la partie vue de cette place |
 | `s.sectors`, `s.boss.lastHope` | chapitre 20 ; `config.slowBosses` devient `bossMemory` |
 
 Événements : `notice` {text, sub, x, z}, `allyIn` `allyOut` {ally, safe}, `rescued`, `objective`, `pickup`, `gate`, `gateDone`, `nodeWake`, `railFrost`, `railThaw`, `wingFire`, `wingReload`, `lastHope`. Annonces nouvelles de `telegraph` : `lightning`, `leak`, `jolt`, `sand`, `crate`, `wave`. En Boss Rush, `s.boss` vaut `null` entre deux boss alors que la phase reste `boss`.
 
 `node tools/balance/modes.mjs modes|chapitres|missions 6 I bon` mesure la difficulté avec le robot tireur.
+
+`node tools/balance/rythme.mjs M001,M014 regulier 0 1-3 [simple|habitue] [jours|bilan|causes|paires|json]` mesure le rythme des vingt cartes, jour par jour : première menace, infectés proches, côtés actifs, pression, vides, générateurs perdus, part de la carte dans les morts. `OLD=1` joue les règles d'avant D283, `NEUTRE=1` ôte les mécaniques de la carte. `paires` donne les cartes qui se ressemblent le plus. `habitue.mjs` est le robot qui se sert des objets de la carte.
+
+## Partie à deux
+
+`src/sim/modes/seats.js` donne à la deuxième joueuse ses propres arme, héroïne, vie et énergie dans une seule simulation. `src/net` ne connaît ni rendu ni écran, sauf `remote.js` et `local.js` qui le relient au jeu :
+
+| Fichier | Rôle |
+|---|---|
+| `lockstep.js` | pas verrouillé, délai, sommes de contrôle |
+| `frames.js` `config.js` | paquets et configuration, contrôlés à la réception |
+| `session.js` | accueil, synchronisation par le journal, pause, coupure, reprise |
+| `signal.js` `rtc.js` | codes `DS1-…` et liaison WebRTC directe |
+| `exact.js` `digest.js` `version.js` | mathématiques identiques partout, somme de contrôle, version des règles |
+| `remote.js` `local.js` | séance à distance, manette sur la même machine |
+
+`node tools/qa/duo.mjs <dossier> jeu|local|bloque` joue une partie entre deux pages du même navigateur.
 
 ## Boss
 
@@ -115,10 +132,31 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 
 - Décor : les maillages fixes sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste maître : le cacher, le déplacer ou changer sa matière suffit. `mesh.userData.keep = true` le laisse à part.
 - Longues lignes et cercles : `new ChunkStream(root, { plan, describe, build, kind, capacity })`, avec `linePlan`, `gridPlan` ou `ringPlan`. Chaque bloc est un groupe `userData.chunk = true` ; un bloc visible mais pas prêt est tenu par un volume simplifié. `build` peut être un générateur.
+- Héroïne et équipages : `stream.dressed()` attend leurs niveaux avant le rideau. Un maillage sans index (pièces de machine) a aussi les siens, employés dans les ombres et les reflets seulement.
 - Horde : trois niveaux par corps, imposteurs au loin, poses espacées pour les petites silhouettes. Jamais pour un boss, ni pour un infecté proche qui attaque.
 - Caches : `const models = shelf('infectés', { bytes })` remplace une Map et reste borné. Au changement de partie, ce qui ne sert plus est rendu.
 - Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
 - F8 affiche les mesures. Les seuils sont dans `src/render/stream/limits.js`. Aucune mesure n'a encore été faite sur une vraie carte graphique.
+
+## Grand Siège
+
+`new Siege({ map, scale: 'grand' })`. Sans `scale`, rien de ce qui suit n'est actif. Règles dans `src/sim/grand/` : `sheets.js` (une fiche par carte), `place.js` (la fiche devient une carte de simulation), `rules.js` (tous les nombres), `horde.js` (foule du jour), `index.js` (pile, porte, échelles, foule lointaine). Ailleurs, seuls de petits `if (s.grand)`.
+
+Contrôles : `node tools/qa/boss-cadre.mjs --maps M010` calcule la part d'écran couverte par chaque boss et le temps où sa cible se voit ; `tools/qa/boss-ecran.mjs` la mesure sur les modèles réels ; `tools/balance/grand.mjs` joue des parties entières au robot. `tools/qa/premiere.mjs --scale grand --strict` compte les toutes premières images après le rideau et sort en erreur au-delà du budget ; `--detail 10` dit quelle passe et quelle pièce pèsent, `--shots <dossier>` enregistre la vraie image. `tools/qa/maps.mjs` ne passe pas par le streaming : il ne montre pas l'effet des niveaux de détail.
+
+Image dans `src/render/maps/grand/` : `forms.js` (structure de chaque lieu : mur, garde-corps, consoles, explosifs, repères), `base.js` (assemblage, portail, pièces mobiles), `vista.js` (brume, oiseaux, explosions lointaines, convoi, effondrement), `crowd.js` (foule lointaine, torches, poussière), `pieces.js` (façades, montagnes, voitures, feux…), `relief.js` (traces, cratères, marquages et terres peints dans la matière du sol ; nappes de lumière `wash`, un appel par carte), `common.js` (terrain, ciel et matières d'une carte sans classe à elle).
+
+### Ajouter une carte en grand
+
+1. Fiche : une ligne dans `SHEETS`. Les champs sont expliqués en tête de fichier. Garder les citernes hors des voies `roads`, et la porte entre deux consoles.
+2. Nom du lieu : sa traduction dans `src/ui/text/en/words.js`.
+3. Structure : une ligne dans `FORMS` (`forms.js`) choisit `wall`, `guard`, `ledge`, `fuel` et dessine les repères des deux bouts dans `flank(d)`. Ne rien poser entre z = 0 et la caméra (5 m derrière le rail) sous 7 m de haut.
+4. Décor : un thème dans `common.js` suffit pour jouer. Pour un décor sur mesure, créer `grand/M0xx.js` qui exporte une classe `extends GrandDecor`, avec `skin()` (matières), `wall()` (le mur), `field()` (le champ de bataille) et `far()` (l'horizon). Il passe devant le thème. Modèles : `M005.js`, `M001.js`, `M018.js`.
+5. Position : `d.at(x, q, y)` place un objet à `q` mètres devant le pied du mur. Laisser libres les voies et les alentours des citernes : `strew` et `cars` le font seuls.
+6. Regarder : `SCALE=grand node tools/qa/maps.mjs …`, de la tourelle et de loin, de jour et de nuit.
+7. Mesurer : `node tools/qa/budget.mjs --q 1 --scale grand --maps M0xx`. Les seuils sont les mêmes qu'en taille normale.
+8. Boss, super-armes, drones, panne, pile et lampe en vrai jeu : `node tools/qa/grand-scenes.mjs <dossier> M0xx boss:B004,super:SW01,panne`.
+9. `node --test tests/grand.test.mjs`.
 
 ## Textes anglais et Elysium
 

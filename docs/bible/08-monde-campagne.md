@@ -48,7 +48,7 @@ Le monde répond aux trois questions que tout joueur pose.
 | F09 | Omega Collective | Hostile | Que plus personne ne soit seul | — |
 | F10 | Free Traders | Neutre | Que ça circule | Dimitri |
 
-Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne.
+Réputation de −100 à 100 par faction : ennemi, rival (−59), neutre (−19), favorable (20), allié (50), partenaire (80). La diplomatie ouvre des missions, des prix et une fin ; elle ne ferme jamais la campagne. Chaque faction confie **sa** mission dès le palier allié, une fois la carte libérée : dix missions, en plus des soixante ([D96](17-decisions.md)).
 
 ---
 
@@ -155,11 +155,28 @@ Chaque choix est réversible en rejouant son chapitre. Ses suites arrivent plus 
 
 Les dix sauvetages nommés par l'archive : Ambulance Defense, Rooftop Rescue, Last Bus, Hospital Blackout, Survivor Convoy, Shelter Siege, Research Rescue, Broken Train, Lost Patrol, Final Evacuation.
 
+**Hive Heart, l'approche** : une jauge montre l'éveil du nœud. Chaque tir la fait monter, le silence la fait retomber. Atteint endormi, le nœud s'ouvre et le boss commence à 80 % de sa vie ; réveillé, ou au soir, il vient entier ([D204](17-decisions.md)).
+
 **Archives** : 120 documents, six par carte. Journal, message radio, dossier, témoignage, rapport de mutation, vidéo. Aucune n'est nécessaire pour comprendre l'histoire ; ensemble, elles racontent Aeternum de l'intérieur.
+
+## État du récit
+
+| Promesse | État | Preuve |
+|---|---|---|
+| 20 chapitres, 5 actes, recrues, faits découverts | Fait | `tests/meta-campaign.test.mjs` |
+| Chapitre 19 : une pilote part, et peut revenir | Fait | Même test, `src/ui/elysium/life.js` |
+| Sept choix, leurs effets et leurs suites | Fait | `src/sim/modes/aftermath.js` |
+| Cinq fins, dans l'ordre, puis rejouables | Fait | Campagne, chapitre 20 ; dossiers d'Elysium |
+| 60 missions, 4 de festival, 10 de faction | Fait, toutes gagnées par un joueur automatique | `tests/meta-campaign.test.mjs` |
+| 120 archives, six par carte | Fait | `src/meta/archives.js` |
+| Chronologie, trois réponses, thème | Fait : onglet « Le monde », au codex et à Elysium. Une date se révèle avec le chapitre qui la raconte | `src/data/elysium/monde.js` |
+| Compréhension de l'histoire par de vrais joueurs | Impossible ici | Aucun testeur |
 
 ---
 
 # Les 20 cartes
+
+**État des décors.** Les vingt cartes ont leur repère, leur interaction et leur météo. S'y ajoutent, hors des voies de tir, un indice caché tiré de « Ce qu'on découvre » ([D110](17-decisions.md)), une trace nouvelle aux jours 2, 3, 4, 6, 7 et 9 ([D111](17-decisions.md)) et l'arène du boss ([D112](17-decisions.md)). Code : `src/render/maps/stage/` ; vérifié par `tests/maps-stage.test.mjs`.
 
 Six zones dans chaque carte : apparition, approche, champ de bataille, barricades, générateurs, rails. Trois états de décor : intact, fissuré, détruit. Un chemin praticable subsiste toujours. Ciel, météo et eau de chaque carte : [page 19](19-rendu-next-gen.md#météo-par-carte).
 
@@ -184,7 +201,63 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M017 | Graveyard Rising | Circulaire | 5 | Lune, roses noires | L'entoure | Mausolées à refermer |
 | M018 | White Death | Linéaire, coupures | 4 | Blanc sur blanc, aurore | Gèle le rail | Chauffer un tronçon |
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
-| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs |
+| M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs ; murs en T entourés de barbelés qui blessent |
+
+La colonne « Gén. » compte les générateurs de la campagne. En siège classique, seul ou à deux, chaque carte offre au moins huit emplacements ([page 02](02-classic-siege.md#générateurs-et-charge), [D285](17-decisions.md)) : M002, M007, M015, M016, M018 et M019 en ajoutent un, M008 et M009 deux, M004 trois. M004 laisse alors de côté ses deux places du bout des branches ([D291](17-decisions.md)).
+
+Règles de rythme des cartes, en taille normale ([D283 à D288](17-decisions.md), [D291 à D294](17-decisions.md)) :
+
+- Hors « Dead Downtown », rien n'arrive pendant six secondes ? Un groupe entassé ailleurs dans la journée vient combler le trou. Ni l'espèce, ni le nombre, ni l'entrée ne changent.
+- **M003** : les trois lustres sont raccrochés chaque matin, devant trois galeries. Le verre tombé ralentit de 45 % pendant 8 s.
+- **M006** : un camion brûlé est remplacé le lendemain matin.
+- **M008** : la tourelle voit à 22 m ; au-delà, −35 % de dégâts sans lumière.
+- **M010** : après la première fuite, la horde évite ce côté.
+- **M012** : une seule porte à la fois à partir du jour 4. Un sas fermé à la main inflige 8 points par seconde à ce qui se presse derrière, sans descendre sous le quart de la vie.
+- **M013** : à partir du jour 3, des salves, par les flancs puis par le centre. Le calme entre deux sert à pirater.
+- **M015** : la cloche rappelle vers la tour, pendant 4 s, ce qui l'a dépassée.
+- **M018** : à partir du jour 3, la horde tient un côté jusqu'à la mi-journée, puis l'autre.
+- **M009** : l'eau use chaque générateur de 0,7 point par seconde tant qu'elle est haute. En Crise 0, ×0,6 comme la horde. Ouvrir les vannes reste nécessaire : sans elles, le robot régulier ne gagne qu'une fois sur dix, même en Crise 0.
+- **M014** : un quai bouge de 2,2 m au plus autour de sa place, et y ramène ses générateurs.
+- **M017** : un mausolée ne s'ouvre pas à moins de 12 s du précédent, et laisse sortir moins de Walkers en Crise 0 (×0,6, comme le reste de la horde).
+
+Mesure : `node tools/balance/rythme.mjs toutes regulier 0 1-3 habitue`. `SANS=1` retire au même robot les objets de la carte. Le robot « habitué » (`habitue`) se sert des objets de la carte, le robot « simple » les ignore : l'écart entre les deux dit ce que vaut la particularité d'une carte.
+
+**Difficulté mesurée** ([D292](17-decisions.md)). Taille normale, M60, dix graines par case, robots « habitués ». Dix graines donnent un ordre de grandeur, à une ou deux victoires près. En Crise 0, chaque carte se gagne au moins sept fois sur dix. En Crise I, la pente n'est qu'approchée.
+
+| Victoires sur 10 | M001 | M002 | M003 | M004 | M005 | M006 | M007 | M008 | M009 | M010 | M011 | M012 | M013 | M014 | M015 | M016 | M017 | M018 | M019 | M020 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Régulier, Crise 0 | 9 | 9 | 10 | 8 | 7 | 9 | 9 | 8 | 8 | 9 | 10 | 9 | 10 | 9 | 9 | 10 | 9 | 9 | 9 | 9 |
+| Régulier, Crise I | 5 | 8 | 5 | 9 | 7 | 8 | 8 | 5 | 6 | 8 | 9 | 9 | 10 | 6 | 6 | 7 | 4 | 4 | 8 | 4 |
+| Bon, Crise III | 10 | 9 | 6 | 7 | 3 | 10 | 9 | 2 | 4 | 10 | 10 | 10 | 10 | 10 | 9 | 7 | 6 | 10 | 10 | 2 |
+
+**Reste à trancher.** M010 à M013 et M019 restent au-dessus de la pente en Crise I. Y mettre plus d'infectés rendrait leur objet obligatoire : sans pirater les tourelles de M013, le robot régulier ne gagne déjà jamais en Crise I, et c'était vrai avant ce réglage. Les vannes de M009 sont dans le même cas dès la Crise 0.
+
+## Les 20 cartes en Grand Siège
+
+Chaque carte a une seconde version, plus vaste et vue de haut ([page 16](16-modes-dlc.md#grand-siège-une-taille-et-non-un-mode)). La carte d'origine reste jouable telle quelle. Chaque lieu a sa structure : forme du rail, mur, garde-corps, consoles et repères. Les générateurs sont sur des consoles, 3 m sous le rail, pour laisser voir le vide. Hauteurs, profondeurs et nombres de consoles sont à confirmer (D80).
+
+| Où roule la tourelle | Carte | Famille | Hauteur | Consoles | Profondeur | Ils montent par | Ce qu'on reconnaît |
+|---|---|---|---:|---:|---:|---|---|
+| Viaduc de l’avenue | M001 | Viaduc | 15 m | 8 | 220 m | Échelles | Rails de métro et glissières ; la rame pend dans le vide |
+| Toit des urgences | M002 | Toit ou galerie | 19 m | 7 | 190 m | Monte-charges | Héliport en encorbellement, croix géante, garde-corps de verre |
+| Verrière du centre commercial | M003 | Toit ou galerie | 16 m | 8 | 200 m | Monte-charges | Verrières en berceau, consoles de verre |
+| Toit-terrasse du commissariat | M004 | Toit ou galerie | 17 m | 7 | 180 m | Échelles | Proue de pierre crénelée, gargouilles, antenne et château d’eau |
+| Mur d’enceinte | M005 | Rempart | 16 m | 8 | 220 m | Échelles | Tours pleines, miradors, barbelés |
+| Passerelle du terminal | M006 | Viaduc | 20 m | 8 | 250 m | Monte-charges | Passerelle sur pilotis, tour de contrôle, avion accosté |
+| Pont ferroviaire | M007 | Viaduc | 24 m | 7 | 200 m | Échelles | Pont de bois à chevalets, téléphérique au-dessus de la foule |
+| Mezzanine de la grande gare | M008 | Toit ou galerie | 13 m | 7 | 150 m | Monte-charges | Balcon à balustres, colonnes, tableau des départs |
+| Digue du grand collecteur | M009 | Barrage | 13 m | 7 | 160 m | Échelles | Tuyaux et cuves, deux conduites qui se déversent |
+| Passerelle des colonnes | M010 | Viaduc | 21 m | 8 | 200 m | Monte-charges | Passerelle d’acier ouverte, colonnes, torchère allumée |
+| Couronne du réacteur | M011 | Barrage | 22 m | 8 | 200 m | Monte-charges | Couronne de béton, tour de refroidissement, dôme |
+| Galerie du laboratoire | M012 | Toit ou galerie | 14 m | 7 | 160 m | Monte-charges | Galerie vitrée, bras de manutention, cuves suspendues |
+| Rempart de la forteresse | M013 | Rempart | 17 m | 8 | 240 m | Échelles | Conteneurs empilés, sacs, radar et batterie |
+| Pont du porte-conteneurs | M014 | Navire | 20 m | 8 | 210 m | Échelles | Coque, pavois, étrave et portique de quai |
+| Murs du vieux village | M015 | Rempart | 13 m | 7 | 180 m | Échelles | Palissade de pieux, tour de guet en bois, moulin |
+| Crête aux lucioles | M016 | Crête | 17 m | 7 | 190 m | Échelles | Crête rocheuse, garde-corps de corde, tour d’incendie, arbres géants |
+| Terrasse des mausolées | M017 | Rempart | 14 m | 7 | 180 m | Échelles | Grilles forgées, échauguettes, clocher de l’abbaye |
+| Barrage gelé | M018 | Barrage | 25 m | 8 | 240 m | Monte-charges | Voûte de béton prise par la glace, conduites forcées |
+| Falaise du puits | M019 | Crête | 23 m | 7 | 250 m | Monte-charges | Falaise, squelette de colosse à cheval sur le bord |
+| Dernier rempart | M020 | Toit ou galerie | 32 m | 9 | 250 m | Monte-charges | Toit de gratte-ciel, nacelles, tours brisées, grue |
 
 ## M001 en détail *(slice)*
 
@@ -203,5 +276,5 @@ Avenue de 60 m de profondeur sur 36 m de large. Le rail longe le trottoir sud su
 
 - **Trois bouches** : ouest et est au jour 3, l'avenue seule avant.
 - **Le bus** : explose une fois par partie, 800 dégâts à 5 m. Le joueur choisit quand.
-- **La façade ouest** se fissure au jour 6 et ouvre un raccourci pour les Brutes au jour 9, annoncé à la boutique.
-- **Repère** : une enseigne au néon rose, encore allumée, au bout de l'avenue. Elle s'éteint avec le dernier générateur.
+- **La façade ouest** se fissure au jour 6 et ouvre un raccourci pour les Brutes au jour 9, annoncé à la boutique. Au chapitre 1, qui dure sept jours : fissure au jour 3, brèche au jour 6.
+- **Repère** : une enseigne au néon rose, encore allumée, au bout de l'avenue. Elle s'éteint avec le dernier générateur ; seul son grésillement s'entend encore.

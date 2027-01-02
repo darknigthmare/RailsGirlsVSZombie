@@ -32,7 +32,18 @@ function siege(weapon, evolution) {
 }
 function boss(weapon, evolution) { const s = new Siege({ seed: 3, weapon, evolution }); const b = s.startBoss(); b.hp = b.max * 0.45; b.stage = 1;
   run(s, 8, t => ({ aim: aimAt(s, b, t % 2 < 1 ? 0.7 : b.h * 0.65) })); return s; }
-const SCENES = [(w, e) => scene(w, e, false), (w, e) => scene(w, e, true), siege, boss];
+// Une cible blindée entre des voisins immobiles, hors du tir : ce que sa mort ou sa plaque brisée leur fait doit se voir.
+function neighbours(weapon, evolution) {
+  const s = new Siege({ seed: 3, weapon, evolution }); s.startDay(); s.queue = []; s.left = 999; const f = s.spawn('Z013', 0, -5.5, { hp: 700, plate: 90 }); f.shield = 0; f.speed = 0;
+  for (const x of [-2.9, 2.9]) Object.assign(s.spawn('Z001', x, -5.5, { hp: 3000 }), { speed: 0, dps: 0 }); s.drain();
+  run(s, 5, t => (t > 0.3 && f.hp > 0 ? { aim: aimAt(s, f) } : { fire: false })); return s;
+}
+// Un tir au sol, loin de tout : ce qui attend un ennemi et n'en voit pas finit par expirer (la ligne de mines rappelée de W113-E03).
+function unseen(weapon, evolution) {
+  const s = new Siege({ seed: 3, weapon, evolution }); s.startDay(); s.queue = []; s.left = 999; Object.assign(s.spawn('Z001', -5, -26, { hp: 3000 }), { speed: 0, dps: 0 }); s.drain();
+  run(s, 9, t => ({ fire: t < 0.4, aim: aimAt(s, { x: 4, z: -10 }, 0.05) })); return s;
+}
+const SCENES = [(w, e) => scene(w, e, false), (w, e) => scene(w, e, true), siege, boss, neighbours, unseen];
 export const check = part => test(`chaque évolution change vraiment le combat, sans NaN (${part + 1}/3)`, () => {
   const idle = [];
   for (const w of Object.values(bible.weapons).filter((_, i) => i % 3 === part)) {

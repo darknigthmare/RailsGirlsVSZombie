@@ -1,8 +1,9 @@
 // Sewer Nightmare (M009) : grand collecteur voûté, bassin qui monte et descend, ventilateur géant à contre-jour, vannes rouges.
+import { chunk } from './street.js';
 import { touch } from './touches.js';
 import { Decor, G, T, GLSL, pbr, glow, Kit, hex, neon } from './partsC.js';
 import { Water } from '../water.js';
-import { MAPS } from '../../sim/maps/index.js';
+import { wide } from '../../sim/maps/index.js';
 import { HIGH, LOW, PILLARS, QUAY, VALVES } from '../../sim/maps/M009.js';
 
 const W = 17.5, SPRING = 5.2, RISE = 8.6, BACK = 6.8, END = -45, arch = x => SPRING + RISE * Math.sqrt(Math.max(0, 1 - (x / W) ** 2));
@@ -11,8 +12,16 @@ const canal = 'abs(p.x)>12.&&abs(p.x)<15.6?1.7:(p.y>-7.2&&p.y<-3.4-abs(p.x)*.09?
 
 export default class SewerNightmare extends Decor {
   constructor(ctx) {
-    super(ctx, 9); const { M, R } = this, map = MAPS.M009, q = this.quality;
-    this.sky = { indoor: true, room: { up: [0.02, 0.035, 0.026], side: [0.05, 0.085, 0.055], close: 1 }, hours: [[1, 'storm']], sun: [0.12, 0.62, -0.75], sunColor: [0.75, 1, 0.8], light: 0.42, fill: 0.34, fillColor: [0.42, 0.6, 0.5], ambient: 0.42, env: 0.9, fogColor: [0.032, 0.054, 0.036], fog: 1.05, fogTop: 24, fogSun: 0.35, rays: 0.5, genesis: 0, city: 0, flash: 0.25, dust: 0.4, look: { shadow: [0.88, 1.02, 0.95], light: [1.03, 1.02, 0.9], sat: 1.1, exposure: 1.2 } };
+    super(ctx, 9); const { M, R } = this, map = wide('M009'), q = this.quality;
+    this.sky = {
+      // Les pales de la grande grille découpent le jour en cinq lames.
+      shafts: [
+      { from: [-1.38, 9.59, -44.4], to: [-15, 0, -27], r0: 0.3, r: 0.7, power: 0.62, color: 0xb8ffd8 },
+      { from: [-1.39, 11.2, -44.4], to: [-8.5, 0, -22], r0: 0.3, r: 0.7, power: 0.62, color: 0xb8ffd8 },
+      { from: [0.0, 12.0, -44.4], to: [-2, 0, -25], r0: 0.3, r: 0.7, power: 0.62, color: 0xb8ffd8 },
+      { from: [1.39, 11.2, -44.4], to: [6, 0, -22], r0: 0.3, r: 0.7, power: 0.62, color: 0xb8ffd8 },
+      { from: [1.38, 9.59, -44.4], to: [14, 0, -27], r0: 0.3, r: 0.7, power: 0.62, color: 0xb8ffd8 }],
+       indoor: true, room: { up: [0.02, 0.035, 0.026], side: [0.05, 0.085, 0.055], close: 1 }, hours: [[1, 'storm']], sun: [0.12, 0.62, -0.75], sunColor: [0.75, 1, 0.8], light: 0.42, fill: 0.34, fillColor: [0.42, 0.6, 0.5], ambient: 0.42, env: 0.9, fogColor: [0.032, 0.054, 0.036], fog: 1.05, fogTop: 24, fogSun: 0.35, rays: 0.5, genesis: 0, city: 0, flash: 0.25, dust: 0.4, look: { shadow: [0.88, 1.02, 0.95], light: [1.03, 1.02, 0.9], sat: 1.1, exposure: 1.2 } };
     const water = this.water = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'sewer', y: LOW, damp: 0.45, size: [2 * W + 1, 54], z: -20, depth: canal, bed: 'c*=.8+.3*step(.06,abs(fract(p.x*.5)-.5))*step(.06,abs(fract(p.y*.5)-.5));' }); this.waters.push(water);
     // Matières qui gardent la marque de l'eau.
     const wet = (o, d, k) => pbr(o, water.wet({ crack: 1, ...d }, k));
@@ -87,7 +96,7 @@ export default class SewerNightmare extends Decor {
     this.floats = []; const drum = f => { f.rod(M.red, 0.3, 0.9, 0, 0, 0, 0, 0, Math.PI / 2, 0.3, 18); for (const x of [-0.42, 0, 0.42]) f.add(new T.TorusGeometry(0.305, 0.02, 5, 20).rotateY(Math.PI / 2), M.rust, x, 0, 0); }, crate = f => { f.box(M.wood, 0.8, 0.5, 0.6, 0, 0, 0, 0, 0, 0, 0.02); for (const y of [-0.2, 0.2]) f.box(M.planks, 0.84, 0.09, 0.64, 0, y, 0); }, log = f => { f.box(M.wood, 2.2, 0.08, 0.26, 0, 0.02, 0); f.box(M.wood, 1.7, 0.07, 0.22, 0.2, 0.04, 0.4, 0, 0.3, 0); }, tyre = f => f.add(new T.TorusGeometry(0.33, 0.13, 8, 22).rotateX(Math.PI / 2), M.rubber);
     for (const [make, x, z, a] of [[drum, -13.4, -19, 0.4], [crate, 13.8, -12, 1.1], [log, -13.9, -9.5, 0.2], [tyre, 13.2, -27, 0], [drum, 13.6, -33, 2], [log, 3.2, -5.6, 1.4], [tyre, -4.4, -5.8, 0], [crate, -13.4, -36, 0.4], [log, -2.6, -31, 0.7], [drum, 3.4, -24, 1.2], [crate, -4.8, -22, 0.3]]) { const g = this.piece(make); g.position.set(x, 0, z); g.rotation.y = a; this.floats.push({ g, x, z, a, r: R() * 6, ground: Math.abs(x) < 12 && z < -7 }); }
     const moss = []; for (let i = 0; i < 160; i++) { const s = R() < 0.5 ? -1 : 1; moss.push([s * (W - 0.1), 0.6 + R() * 4, -2 - R() * 40, 0.3 + R() * 0.6, 0.5 + R() * 1.6, 0.06, 0, 0, 0]); } M.slime = pbr({ color: 0x26381a, roughness: 0.4 }, { scale: 4, bump: 0.03, wet: 1 }); this.many(new T.SphereGeometry(0.5, 7, 6), M.slime, moss, { cast: false });
-    const trash = []; for (let i = 0; i < 260; i++) trash.push([this.rnd(-11.5, 11.5), 0.05, -7.5 - R() * 34, 0.05 + R() ** 3 * 0.3, 0.05 + R() * 0.08, 0.06 + R() * 0.2, R() * 6, R(), R()]); this.many(new T.DodecahedronGeometry(1, 0), M.blocks, trash.filter(p => map.slots.every(o => Math.hypot(o.x - p[0], o.z - p[2]) > 1.5)));
+    const trash = []; for (let i = 0; i < 260; i++) trash.push([this.rnd(-11.5, 11.5), 0.05, -7.5 - R() * 34, 0.05 + R() ** 3 * 0.3, 0.05 + R() * 0.08, 0.06 + R() * 0.2, R() * 6, R(), R()]); this.many(chunk(R, 1), M.blocks, trash.filter(p => map.slots.every(o => Math.hypot(o.x - p[0], o.z - p[2]) > 1.5)));
     for (const [x, z] of [[-15, -14], [15.4, -9], [-16.4, -21.5], [16.6, -24]]) { small.box(M.boxGreen, 0.9, 0.9, 0.9, x, 0.55, z, 0, R(), 0); small.box(M.wood, 0.7, 0.5, 0.7, x + 0.2, 1.24, z, 0, R(), 0); }
     const sign = neon('COLLECTEUR 9', 0x9affae, 5.2, 0.9, { power: 1.6 }); sign.position.set(0, 7.35, END + 1.75); this.root.add(sign);
     // Usure : gravats, puis brèche et trombe.

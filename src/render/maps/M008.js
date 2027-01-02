@@ -1,4 +1,5 @@
 // Underground (M008) : grande station voûtée plongée dans le noir. L'horloge arrêtée, l'escalier d'où vient un jour froid, une rame déraillée encore allumée.
+import { emblem } from './emblemes.js';
 import { Water } from '../water.js';
 import { HALF, PILLARS, FLARE } from '../../sim/maps/M008.js';
 import { Place, T, G, NOISE, FOG, Kit, stock, glow, plumes, motes, shafts, halos, crowd, sign, text, beacon, beam, bar, pipe, cable, hose, bundle, suitcase, barrel, sandbags,
@@ -41,7 +42,7 @@ export default class Underground extends Place {
     this.rails(k, M, { sleeper: 0.62 }); for (const z of [0, 5.6]) for (const e of [-1, 1]) {
       for (const d of [-0.72, 0.72]) k.box(M.steel, 26, 0.13, 0.08, e * 27.5, 0.19, z + d, 0, 0, 0, 0); for (let i = 0; i < 30;
       i++) k.box(M.wood, 0.24, 0.12, 2.15, e * (15 + i * 0.85), 0.05, z, 0, 0, 0, 0); }
-    this.vault(k, s, M, g, R); this.stairs(k, s, M, g, R); this.wreck(k, s, M, g, R); this.shops(k, s, M, g, R); this.build(k); this.build(s); this.boxes(M); this.phantom(M);
+    this.vault(k, s, M, g, R); this.stairs(k, s, M, g, R); this.wreck(k, s, M, g, R); this.shops(k, s, M, g, R); emblem('M008', this, k); this.build(k); this.build(s); this.boxes(M); this.phantom(M);
 
     // Eau infiltrée le long du mur est : le plafond y goutte depuis des semaines.
     const pond = this.pond = new Water({ parent: this.scene, root: this.root, renderer: this.renderer, quality: q, kind: 'sewer', y: 0.03, size: [8.5, 26], x: 18.2, z: -19, seg: 40,
@@ -87,6 +88,7 @@ export default class Underground extends Place {
         } this.steps.position.set(0, (t * 0.32 % 0.4) * 0.5, -(t * 0.32 % 0.4) * 0.866);
     });
   }
+  get basin() { return this.pond; }
   splash(x, z, force, kind) { if (x > 15.5 && z < -8 && z > -31) this.pond.splash(x, z, force, kind); }
   dispose() { this.pond.dispose(); super.dispose(); }
 

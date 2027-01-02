@@ -21,7 +21,7 @@ export default {
   mouth(random, day) { const m = day < 3 ? 0 : Math.floor(random() * 3) - 1; return m ? { x: m * 13.2, z: -20 - random() * 13, y: -1.9 } : { x: (random() - 0.5) * 18, z: -41 }; },
   effects: [{ id: 'M014', stats: { foeSpeed: (s, c) => (c?.foe && walks(c.foe) && s.site.surge > 0 ? -0.4 : 0) } }],
   props(s) {
-    own(s); s.site = { later: [], shift: [0, 0], goal: [0, 0], stop: [1, 1], dockT: 9, surge: 0, surgeT: 16, boxes: SPOTS.slice(0, 3).map(([x, z], i) => ({ x, z, y: 0, ry: [0.25, 1.5, -0.3][i], falling: false })), crane: { x: 0, z: -18, phase: 'rest', t: 5, carry: -1, goal: null } };
+    s.site = { home: own(s).slots.map(o => o.x), later: [], shift: [0, 0], goal: [0, 0], stop: [1, 1], dockT: 9, surge: 0, surgeT: 16, boxes: SPOTS.slice(0, 3).map(([x, z], i) => ({ x, z, y: 0, ry: [0.25, 1.5, -0.3][i], falling: false })), crane: { x: 0, z: -18, phase: 'rest', t: 5, carry: -1, goal: null } };
     return [];
   },
   start(s) { s.site.dockT = 8; if (s.site.crane.phase === 'rest') s.site.crane.t = 5; },
@@ -29,7 +29,7 @@ export default {
     const o = s.site, c = o.crane; stepLater(s); climb(s, dt, 1.6);
     // Quais roulants : annoncés 2 s avant, ils emportent leurs générateurs.
     if ((o.dockT -= dt) <= 0) { o.dockT = 15; const i = s.combatRandom() < 0.5 ? 0 : 1, stop = (o.stop[i] + 1 + Math.floor(s.combatRandom() * 2)) % 3; o.stop[i] = stop; say(s, 'dock', i ? 'Quai droit en mouvement' : 'Quai gauche en mouvement', { x: DOCKS[i].x, z: DOCKS[i].z }); s.telegraph({ kind: 'dock', x: DOCKS[i].x + o.shift[i], z: DOCKS[i].z, r: 3, seconds: 2, run: () => { o.goal[i] = DOCKS[i].stops[stop]; } }); }
-    DOCKS.forEach((d, i) => { const was = o.shift[i]; o.shift[i] = near(was, o.goal[i], dt * 0.9); if (was === o.shift[i]) return; for (const k of d.slots) { const slot = s.map.slots[k]; slot.x = this.slots[k].x + o.shift[i]; for (const g of s.gens) if (g.slot === k) g.x = slot.x; } });
+    DOCKS.forEach((d, i) => { const was = o.shift[i]; o.shift[i] = near(was, o.goal[i], dt * 0.9); if (was === o.shift[i]) return; for (const k of d.slots) { const slot = s.map.slots[k]; slot.x = (s.config.rhythm === false ? slot.x : o.home[k]) + o.shift[i]; for (const g of s.gens) if (g.slot === k) g.x = slot.x; } });
     // Grue : elle va chercher le conteneur le plus loin des générateurs et vise le gros de la horde.
     const go = (x, z, v) => { c.x = near(c.x, x, dt * v); c.z = near(c.z, z, dt * v * 0.8); return c.x === x && c.z === z; };
     if (c.phase === 'rest') { if ((c.t -= dt) <= 0) { c.phase = 'seek'; c.pick = Math.floor(s.combatRandom() * 3); } }

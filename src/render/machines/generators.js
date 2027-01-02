@@ -107,7 +107,8 @@ export class Generators {
     for (const [id, i] of this.items) if (!seen.has(id)) { this.drop(i); this.items.delete(id); }
     // Cinq lampes seulement : les plus proches de la plateforme (x, z de la caméra ou de l'origine).
     let n = 0; const all = this.sorted ??= []; all.length = 0; for (const i of this.items.values()) if (i.gen.hp > 0) all.push(i); if (all.length > 5) { const p = this.focus ?? { x: 0, z: 0 }; all.sort((a, b) => Math.hypot(a.gen.x - p.x, a.gen.z - p.z) - Math.hypot(b.gen.x - p.x, b.gen.z - p.z)); }
-    for (const l of this.lights) { const i = all[n]; if (!i) { l.intensity = 0; n++; continue; } l.position.set(i.gen.x, (i.gen.y ?? 0) + (i.def.light ?? 1.5), i.gen.z + 0.9); l.color.copy(i.u.uC.value); l.intensity = 5 * (0.3 + i.u.uL.value) * (1 - 0.85 * i.u.uOff.value) * (1 + 0.08 * Math.sin(t * 9 + n)); n++; }
+    for (const l of this.lights) { const i = all[n]; if (!i) { l.intensity = 0; n++; continue; } l.position.set(i.gen.x, (i.gen.y ?? 0) + (i.def.light ?? 1.5), i.gen.z + 0.9); l.color.copy(i.u.uC.value); const low = i.gen.hp / i.gen.max < 0.25; // Sous 25 % : rouge haché, comme un tube qui lâche ; flashs réduits, une houle lente.
+      l.intensity = (low ? (this.fx?.calm ? 0.8 + 0.4 * Math.sin(t * 3 + n) : Math.sin(t * 23 + n * 3) * Math.sin(t * 9.1 + n) > -0.15 ? 1.7 : 0.12) : 1) * 5 * (0.3 + i.u.uL.value) * (1 - 0.85 * i.u.uOff.value) * (1 + 0.08 * Math.sin(t * 9 + n)); n++; }
   }
   dispose() { for (const i of this.items.values()) this.drop(i); this.items.clear(); for (const p of this.plans.values()) p.dispose(); for (const c of this.cores.values()) c.dispose(); this.barGeo.dispose(); this.beaconGeo.dispose(); this.sphere.dispose(); this.coreMat.dispose(); for (const l of this.lights) this.scene.remove(l); }
 }

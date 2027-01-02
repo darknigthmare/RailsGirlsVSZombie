@@ -15,6 +15,7 @@ import * as missionrules from '../src/meta/missionrules.js';
 import * as factions from '../src/meta/factions.js';
 import * as trophies from '../src/meta/trophies.js';
 import * as archives from '../src/meta/archives.js';
+import * as practice from '../src/meta/practice.js';
 import * as story from '../src/meta/story.js';
 import { provide, prepare, live } from '../src/ui/meta.js';
 import { TEXT, t, setLang } from '../src/ui/text.js';
@@ -27,7 +28,7 @@ import { SETS } from '../src/ui/sets.js';
 import { FILTERS } from '../src/ui/filters.js';
 import { traits, filtered } from '../src/ui/screens/style.js';
 
-for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story })) provide(k, m);
+for (const [k, m] of Object.entries({ campaign, economy, catalog, missions, missionrules, factions, trophies, archives, story, practice })) provide(k, m);
 const sources = ['../src/main.js', ...readdirSync(new URL('../src/ui', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'text.js').map(f => '../src/ui/' + f), ...readdirSync(new URL('../src/ui/screens', import.meta.url)).map(f => '../src/ui/screens/' + f)].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
 
 test('chaque texte existe en français et en anglais, avec les mêmes variables', () => {
@@ -62,15 +63,15 @@ test('studio : 30 décors, 25 filtres, objectif jamais sous le genou', () => {
   for (let yaw = -3; yaw < 3; yaw += 0.7) for (const pitch of [-3, -0.6, 0, 1, 3]) for (const dist of [-1, 0.5, 3, 40]) for (const y of [-2, 0, 1, 9]) { const v = boundView({ yaw, pitch, dist, y, x: 0, fov: 40 }, true); assert.ok(v.y + Math.sin(v.pitch) * v.dist >= 0.5 - 1e-6, JSON.stringify(v)); assert.ok(v.dist > 0.3); }
 });
 
-test('dressing : 300 tenues, filtres et favoris', () => {
-  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 300); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
+test('dressing : 300 tenues et la Legends de l’héroïne, filtres et favoris', () => {
+  const ui = { app: { profile: new Profile(), options: defaults() } }, all = p => filtered(ui, { hero: 'Ashley', f: p }); assert.equal(all({}).length, 301); for (const id of Object.keys(bible.costumes)) assert.ok(traits(id).matters.length, `matière inconnue : ${id}`);
   assert.ok(all({ q: 'pink' }).length > 0); assert.ok(all({ own: true }).length < 300); for (const c of Object.values(bible.collections)) assert.ok(all({ col: c.name }).length > 0, c.name); assert.equal(all({ fav: true }).length, 0);
 });
 
 test('chaque écran se dessine, dans les deux langues, avec un profil neuf', () => {
   globalThis.innerWidth = 1280; globalThis.innerHeight = 720; const profile = new Profile(), options = { ...defaults(), seen: true }, game = new Siege({ seed: 3 }); game.settled = false;
   const app = { profile, options, game, config: { ...game.config }, controls: { key: a => a[0] }, stage: { view: { yaw: 0, pitch: 0, dist: 4, y: 1, x: 0, fov: 30 } }, scene3d() {}, finish: () => campaign.settle(profile, game), imageNow: () => ({ w: 1, h: 1, fps: 60 }), sound: { play() {} } };
-  const params = { briefing: { chapter: 1 }, dialogue: { lines: [{ who: 'Ashley', text: 'Oui.' }] }, loadout: { config: { mode: 'MODE001' } } }, tabs = { options: Object.keys(PAGES), loadout: ['hero', 'partner', 'weapon', 'secondaries', 'platform', 'support', 'armor', 'superweapon', 'crisis'], garage: ['weapon', 'platform', 'armor', 'superweapon', 'paint', 'livery'], codex: ['infected', 'bosses', 'weapons', 'heroes', 'factions', 'archives', 'reactions'], records: ['modes', 'trophies', 'history'], wardrobe: ['costume', 'hair', 'colors', 'level', 'saved'], photo: ['group', 'pose', 'face', 'set', 'light', 'frame', 'filter'] };
+  const params = { briefing: { chapter: 1 }, dialogue: { lines: [{ who: 'Ashley', text: 'Oui.' }] }, loadout: { config: { mode: 'MODE001' } } }, tabs = { options: Object.keys(PAGES), loadout: ['hero', 'partner', 'weapon', 'secondaries', 'platform', 'support', 'armor', 'superweapon', 'crisis'], garage: ['weapon', 'platform', 'armor', 'superweapon', 'paint', 'livery'], codex: ['infected', 'bosses', 'weapons', 'heroes', 'factions', 'archives', 'reactions'], records: ['modes', 'trophies', 'history'], wardrobe: ['costume', 'atelier', 'hair', 'colors', 'level', 'saved'], photo: ['group', 'pose', 'face', 'set', 'light', 'frame', 'filter'] };
   for (const l of ['fr', 'en']) { setLang(l); for (const [id, s] of Object.entries(SCREENS)) for (const tab of tabs[id] ?? [undefined]) {
     const p = { ...structuredClone(params[id] ?? {}), ...(tab && { tab }) }, ui = { app, stack: [{}, {}], now: s, p }; if (id === 'photo') { Object.assign(p, { list: [{ hero: 'Ashley', look: { costume: 'C001' } }], at: 0, set: 'dock', filter: 'none', lamp: 'key', lights: { key: { color: '#ffffff', power: 1, angle: 0, height: 2 } } }); } else s.enter?.(ui, p);
     const html = s.view(ui, p).raw, plain = html.replace(/<[^>]*>/g, ' '); assert.ok(html.length > 60, id); assert.doesNotMatch(plain, /undefined|NaN|\[object|\bnull\b/, `${id} ${tab ?? ''}`); assert.doesNotMatch(html, /="undefined"|NaN/, `${id} ${tab ?? ''}`); assert.doesNotMatch(plain, /\{[a-z]\w*\}/, `variable oubliée : ${id} ${tab ?? ''}`);

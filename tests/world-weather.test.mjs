@@ -10,8 +10,8 @@ const run = (s, seconds, input = {}) => { for (let t = 0; t < seconds && s.fight
 const during = (id, { day = 8, more, calm = true } = {}) => { const s = full(more); s.phase = 'shop'; s.day = day - 1; s.nextEvent = id; if (DAY_EVENTS[id].sky) s.nextWeather = DAY_EVENTS[id].sky; s.startDay(); if (calm) s.queue = []; return s; };
 const dry = s => { s.hurtGen = () => {}; return s; };
 
-test('le Classic Siege de référence n’a ni météo active, ni événement, ni visibilité réduite', () => {
-  for (let seed = 1; seed < 40; seed++) { const s = new Siege({ seed }); assert.equal(s.rules.weather, false); assert.equal(s.rules.events, false); assert.equal(s.visibility, 99); assert.ok(['MET01', 'MET02', 'MET03'].includes(s.weather)); assert.equal(s.fx.groups.get('weather').length, 0); }
+test('le Classic Siege de référence n’a ni météo active, ni événement hors des jours 5 et 8, ni visibilité réduite', () => {
+  for (let seed = 1; seed < 40; seed++) { const s = new Siege({ seed }); assert.equal(s.rules.weather, false); assert.deepEqual(s.rules.calendar, [5, 8]); for (const d of [2, 3, 4, 6, 7, 9, 10]) assert.equal(rollDayEvent(s, d), null); assert.equal(s.visibility, 99); assert.ok(['MET01', 'MET02', 'MET03'].includes(s.weather)); assert.equal(s.fx.groups.get('weather').length, 0); }
 });
 test('chaque carte tire sa météo dans sa liste, la veille', () => {
   for (const m of Object.values(bible.maps)) for (let seed = 1; seed < 12; seed++) {
@@ -60,6 +60,10 @@ test('EVH04 : une élite, prime doublée', () => {
 test('EVH06 : on ne voit que les yeux, et ils paient', () => { const s = during('EVH06'), f = s.spawn('Z001', 0, -35); assert.equal(s.visibility, 12); assert.ok(s.eyes && s.seen(f)); assert.equal(s.sum('headMult'), 0.25); dry(s); s.queue = []; run(s, 91); assert.equal(s.visibility, 99); });
 test('EVH07 : la caisse gardée 20 s rapporte 200 crédits, perdue rien', () => {
   for (const lost of [false, true]) { const s = during('EVH07'); s.credits = 0; run(s, 15); const c = s.allies[0]; assert.equal(c.kind, 'caisse'); if (lost) c.hp = 0; run(s, 21); assert.equal(s.credits, lost ? 0 : 200); assert.equal(s.allies.length, 0); }
+});
+test('EVH07 : la caisse gardée donne un coffre une fois sur dix ; une partie d’avant n’en donne pas', () => {
+  const chests = (luck, more) => { const s = during('EVH07', { more }); run(s, 15); s.lootRandom = () => luck; const got = []; s.dropChest = (x, z, from) => got.push(from); run(s, 21); assert.ok(s.credits >= 200); return got; };
+  assert.deepEqual(chests(0.05), ['ravitaillement']); assert.deepEqual(chests(0.5), []); assert.deepEqual(chests(0.05, { crate: false }), []);
 });
 test('EVH09 : la moitié du rail est coupée, l’épave se détruit', () => {
   const s = during('EVH09'); run(s, 27.5, { move: -1 }); assert.ok(s.railBlock); run(s, 5, { move: 1 }); assert.ok(s.pilot.u <= s.railBlock.from + 0.01, String(s.pilot.u)); s.hitProp(s.railBlock.wreck, 1e5); run(s, 0.1); assert.equal(s.railBlock, null); run(s, 5, { move: 1 }); assert.equal(s.pilot.u, s.track.max);

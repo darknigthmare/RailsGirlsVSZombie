@@ -25,6 +25,9 @@ const boxes = new Map(), m4 = new T.Matrix4(), m3 = new T.Matrix3(), qt = new T.
 const RIGHT = /^(leg|shin|foot)R$/, LEFT = /^(leg|shin|foot)L$/;
 function limbs(parts) { const all = parts.flat(3), right = all.filter(q => RIGHT.test(q.bone)); return right.length && all.some(q => LEFT.test(q.bone)) ? [all.filter(q => !RIGHT.test(q.bone)), right] : [parts]; }
 
+// Un œil grossit avec la distance : il doit rester un point de lumière, pas disparaître entre deux pixels.
+function swollen(r, k) { const n = r.pos.length, c = [0, 0, 0], pos = new Float32Array(n); for (let i = 0; i < n; i++) c[i % 3] += r.pos[i] * 3 / n; for (let i = 0; i < n; i++) pos[i] = c[i % 3] + (r.pos[i] - c[i % 3]) * k + (i % 3 === 2 ? 0.002 * k : 0); return { ...r, pos }; }
+
 // Une plaie : creux humide et rouge, peinture de sang, ou pièce marquée gore. Le corps propre s'en passe ; la bouche et les narines restent.
 const raw = p => p.gore || ((p.cut || p.paint) && p.m === M.WET && !(p.bone === 'head' && p.color === 0x1d0706) && red(p.color)), red = c => { if (c === undefined) return false; const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r > 1.25 * Math.max(g, b); };
 export class Model {
@@ -32,7 +35,7 @@ export class Model {
   constructor(h = 1.78) { this.h = h; this.clean = taste.clean; this.J = {}; this.patches = []; this.raw = []; }
   bone(name, parent, x, y, z) { this.J[name] = [parent, x, y, z]; return this; }
   flesh(cell, parts, opts = {}) { parts = parts.flat(3); if (this.clean) { parts = parts.filter(p => !raw(p)); if (opts.under) opts = { ...opts, under: opts.under.filter(p => !raw(p)) }; if (!parts.some(p => !p.cut && !p.paint && p.fold === undefined && p.ripple === undefined && p.rough === undefined)) return this; } this.patches.push({ cell, parts, opts }); return this; }
-  // shape : nom d'une forme commune, [l, h, p, arrondi] pour une boîte, ou une géométrie. fine : absent de la version lointaine.
+  // shape : nom d'une forme commune, [l, h, p, arrondi] pour une boîte, ou une géométrie. fine : absent de la version lointaine ; 'far' : présent là seulement ; 'eye' : grossit au loin.
   hard(bone, shape, color, pos, rot = 0, scale = 1, m = M.METAL, fine = false) {
     let g = shape; if (typeof shape === 'string') g = made[shape] ??= prims[shape](); else if (Array.isArray(shape)) { const k = shape.join(); if (!boxes.has(k)) { const [w, h, d, b = Math.min(w, h, d) * 0.22] = shape; boxes.set(k, b > 0.003 ? new RoundedBoxGeometry(w, h, d, 1, b) : new T.BoxGeometry(w, h, d)); } g = boxes.get(k); }
     const r = rot || [0, 0, 0], s = typeof scale === 'number' ? [scale, scale, scale] : scale; m4.compose(at.set(...pos), qt.setFromEuler(eu.set(...r)), one.set(...s)); m3.getNormalMatrix(m4);
@@ -74,10 +77,10 @@ export class Model {
       yield;
     }
     for (const r of this.raw) {
-      if (level && r.fine) continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);
+      if (level ? r.fine === true : r.fine === 'far') continue; const n = r.pos.length / 3; r.si = new Uint16Array(n * 4); r.sw = new Float32Array(n * 4);
       if (r.bone) { const b = names.indexOf(r.bone); if (b < 0) throw new Error('os inconnu : ' + r.bone); for (let i = 0; i < n; i++) { r.si[i * 4] = b; r.sw[i * 4] = 1; } }
       else r.w.forEach(([a, x, b, y], i) => { r.si[i * 4] = Math.max(0, names.indexOf(a)); r.sw[i * 4] = x; r.si[i * 4 + 1] = Math.max(0, names.indexOf(b)); r.sw[i * 4 + 1] = y; });
-      all.push(r);
+      all.push(level && r.fine === 'eye' ? swollen(r, [1, 1.35, 1.9][level]) : r);
     }
     const out = fuse(all); delete out.blend; return toGeometry(out);
   }

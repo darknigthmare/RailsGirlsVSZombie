@@ -4,8 +4,9 @@
 // Carte du rivage (profondeur et distance au bord, relevées une fois) : la houle s'éteint sur les hauts-fonds, les rouleaux avancent vers la plage, la rive garde la trace de la dernière vague.
 // new Water({ parent, root, renderer, quality, kind, y, size, x, z, depth, bed, flow, share }) puis update(t, dt), reflect(camera, hidden), splash(x, z, force, kind), wade(corps), float(objet, options), height(x, z), level, dispose(). Règles pures : water-rules.js.
 import * as T from 'three';
+import { Spray } from './fx/spray.js';
 import { G, FOG } from './env.js';
-import { NOISE } from './glsl.js';
+import { NOISE, CAUSTIC } from './glsl.js';
 import { LENS, due } from './stream/layers.js';
 import { KEEP, WAKE, coverFor, heightAt, openAt, rainDrops, shoreDistance, spectrum, trains, wakeStep, waterLook } from './water-rules.js';
 
@@ -19,8 +20,7 @@ export const KINDS = {
   ice: { waves: [], deep: [0.012, 0.055, 0.075], bed: [0, 0, 0], absorb: [0.9, 0.4, 0.3], foam: 0, rough: 0.012, flow: [0, 0], shore: 0, tiles: [6, 1.7], wind: 0.5, spread: 1, chop: 0.6 }
 };
 const STAINS = 8, PLATES = 6, ARCS = 4, HOLES = 5, HITS = 8, BODIES = 12;
-export const CAUSTIC = /* glsl */`
-float caustic(vec2 p,float t){p=mod(p*1.15,6.28318)-250.;vec2 i=p;float c=1.,k=.0055;for(int n=0;n<4;n++){float s=t*(1.-3.5/float(n+2));i=p+vec2(cos(s-i.x)+sin(s+i.y),sin(s-i.y)+cos(s+i.x));c+=1./length(vec2(p.x/(sin(i.x+s)/k),p.y/(cos(i.y+s)/k)));}c=1.17-pow(c/4.,1.4);return min(pow(abs(c),8.),4.);}`;
+export { CAUSTIC };
 
 const f = v => Number(v).toFixed(4), vec = a => `vec3(${a.map(f).join(',')})`;
 function waveCode(waves) {
@@ -222,23 +222,9 @@ export class Water {
     u.tScene.value = this.copy.texture; u.tDepth.value = this.copy.depthTexture; u.uSeen.value = 1; u.uView.value.set(src.width, src.height); u.uInvVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
   }
 
-  // Gouttes, vapeur et embruns : lancés une fois, puis calculés entièrement par la carte graphique.
-  makeSpray(max) {
-    this.max = max; this.sprayN = 0; const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1)), a = this.attr = {};
-    for (const n of ['aA', 'aB', 'aC', 'aD']) { a[n] = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); a[n].setUsage(T.DynamicDrawUsage); g.setAttribute(n, a[n]); } a.aA.array.fill(-999); g.instanceCount = max;
-    this.spray = new T.Mesh(g, new T.ShaderMaterial({
-      uniforms: { ...G, uLevel: this.u.uLevel }, transparent: true, depthWrite: false,
-      vertexShader: `attribute vec4 aA,aB,aC,aD;uniform float uTime,uLevel;varying vec2 q;varying vec4 c;varying vec3 w;varying float k;void main(){float t=uTime-aA.w,l=t/aB.w;q=position.xy*2.;k=aD.x;c=vec4(aC.rgb,0.);if(t<0.||l>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-        float dr=aD.z,e=dr>.01?(1.-exp(-t*dr))/dr:t;vec3 p=aA.xyz+aB.xyz*e;p.y-=.5*aD.y*t*t;vec3 vel=aB.xyz*exp(-t*dr)-vec3(0.,aD.y*t,0.);if(p.y<uLevel-.05&&aD.y>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-        vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float s=aC.w*(k>.5?1.+l*3.2:1.-l*.35);if(k<.5){vec3 d=normalize(vel+1e-4);r=normalize(cross(d,cameraPosition-p)+1e-5);u=d*(1.+length(vel)*.22);}
-        c.a=aD.w*(k>.5?smoothstep(0.,.15,l)*(1.-l):1.-l*l);w=p+(r*position.x+u*position.y)*s;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-      fragmentShader: `varying vec2 q;varying vec4 c;varying vec3 w;varying float k;${NOISE}${FOG}void main(){float r=length(q),a;vec3 col=c.rgb*(uFogTint*2.6+uFogSun*.4+.03+uFlashLight*.6);if(k<.5){a=smoothstep(1.,.2,r);col*=1.+1.5*smoothstep(.4,.0,length(q-vec2(-.2,.3)));}else a=smoothstep(1.,.1,r+fbm2(q*1.6+w.xz)*.7-.3);a*=c.a;if(a<.004)discard;gl_FragColor=vec4(airFog(col,w,cameraPosition),a);}`
-    })); this.spray.frustumCulled = false; this.spray.renderOrder = 8; this.root.add(this.spray); if (this.share) (this.share.sharers ??= []).push(this.mesh, this.spray);
-  }
-  drop(x, y, z, vx, vy, vz, { life = 0.8, size = 0.06, color = [0.8, 0.9, 0.95], mist = 0, g = 9.8, drag = 0.4, a = 0.85 } = {}) {
-    const i = this.sprayN++ % this.max, s = this.attr; s.aA.setXYZW(i, x, y, z, G.uTime.value); s.aB.setXYZW(i, vx, vy, vz, life); s.aC.setXYZW(i, ...color, size); s.aD.setXYZW(i, mist, g, drag, a);
-    this.dirty ??= [i, i]; if (i < this.dirty[1]) this.dirty = [0, this.max - 1]; else this.dirty[1] = i;
-  }
+  // Gouttes, vapeur, embruns et flocons d'écume : la même nappe que les projections des effets (fx/spray.js).
+  makeSpray(max) { this.sprayer = new Spray(this.root, max, 8); this.spray = this.sprayer.mesh; if (this.share) (this.share.sharers ??= []).push(this.mesh, this.spray); }
+  drop(x, y, z, vx, vy, vz, { life = 0.8, size = 0.06, color = [0.8, 0.9, 0.95], mist = 0, g = 9.8, drag = 0.4, a = 0.85, kind = mist ? 'mist' : 'drop', w = mist ? 0.35 : 0.1, pr = 2, floor = this.level - 0.05 } = {}) { this.sprayer.emit(kind, x, y, z, vx, vy, vz, { life, size, color, g, drag, a, w, floor, pr }); }
   // Choc sur la surface : creux qui se referme en ronds et tache d'écume.
   hit(x, z, r = 0.3, force = 1) { if (this.live && this.hits.length < 48) this.hits.push([x, z, Math.max(r, 0.2), Math.min(force, 2.4)]); }
   mark(name, x, z, a, b) { const list = this.u[name].value, v = list[this.next[name]++ % list.length]; v.set(x, z, a, b); return v; }
@@ -250,7 +236,8 @@ export class Water {
     if (kind === 'shock') { this.mark('uArc', x, z, 3.2 * force, 1); d(8, 2.2, 2.4, { color: [0.9, 1.6, 3] }); return; }
     if (kind === 'cryo') { this.mark('uPlate', x, z, 1.1 * force, 1); d(5, 0.8, 0.5, { mist: 1, g: 0, size: 0.8, a: 0.3, life: 2, drag: 1.2 }); return; }
     if (kind === 'fire') { d(Math.min(9, 5 * force), 0.6, 1.6, { mist: 1, g: -0.4, size: 0.75, a: 0.38, life: 2.2, drag: 0.8, color: [1, 1, 1] }); this.hit(x, z, 0.4, 0.4 * force); return; }
-    if (kind === 'spray') { d(14 * force, 1.6 * force, 4.2 * force, { size: 0.075, color: [1, 1.05, 1.05] }); d(5 * force, 0.8, 1.6 * force, { mist: 1, g: 1.4, size: 1.1, a: 0.3, life: 1.6, drag: 0.9 }); this.hit(x, z, 0.6 * force, 0.7 * force); return; }
+    // Paquet de mer : nappes déchirées qui montent, gouttes, brume emportée par le vent, flocons d'écume qui retombent sur le quai.
+    if (kind === 'spray') { d(20 * force, 1.6 * force, 4.6 * force, { size: 0.06, color: [1, 1.05, 1.05], w: 0.45 }); d(4 * force, 0.7 * force, 4 * force, { kind: 'sheet', size: 0.34, a: 0.5, color: [0.85, 0.93, 0.95], life: 0.75, g: 8, w: 0.3 }); d(5 * force, 0.8, 1.8 * force, { mist: 1, g: 0.9, size: 1.1, a: 0.3, life: 2, drag: 0.9, w: 0.9 }); d(6 * force, 1.5, 3 * force, { kind: 'flake', size: 0.07, color: [0.95, 1, 0.98], a: 0.8, life: 2.6, g: 3, drag: 1.6, w: 1.1, pr: 3 }); this.hit(x, z, 0.6 * force, 0.7 * force); return; }
     this.hit(x, z, kind === 'body' ? 0.55 * force : 0.24, kind === 'body' ? 1.5 * force : 0.8 * force);
     if (kind === 'body') { d(26 * force, 1.9 * force, 3.6 * force, { size: 0.085 }); d(5, 0.9, 1.1, { mist: 1, g: 1, size: 0.9, a: 0.3, life: 1.1 }); } else { d(7 * force, 0.55, 3.4 * force, { size: 0.045 }); d(2, 0.2, 1.2, { mist: 1, g: 1, size: 0.35, a: 0.3, life: 0.6 }); }
   }
@@ -274,33 +261,39 @@ export class Water {
       const e = H(l / 2, 0), b = H(-l / 2, 0), g = H(0, w / 2), h = H(0, -w / 2), calm = Math.sin(t * 1.1 + o.r) * 0.02; o.object.position.set(o.x, (e + b + g + h) / 4 - o.draft + calm, o.z); o.object.rotation.set(-Math.atan2(g - h, w) * o.keep + calm, a, Math.atan2(e - b, l) * o.keep + calm * 0.8);
     }
   }
+  // Le vent arrache l'écume des plus hautes crêtes : gouttes et brume basses, couchées dans le sens du vent.
+  crests(dt) {
+    const e = this.eye, wind = Math.hypot(G.uWind.value.x, G.uWind.value.y), rate = this.kind.waves[0]?.[0] > 0.15 ? Math.min(60, 26 * this.swell * wind) * [0.35, 1, 1.6][this.quality] : 0; if (!e || !dt || this.quiet || !this.mesh.visible) return;
+    for (let n = rate * dt; n > 0; n--) { if (Math.random() > n) break; const x = e.x + (Math.random() - 0.5) * 44, z = e.z + 4 - Math.random() * 38; if (!(this.inside?.(x, z) ?? true) || this.shoreAt(x, z, this.probe ??= {}).depth < 0.4) continue; const y = this.height(x, z); if (y - this.level < this.tall * this.swell * 0.28) continue; for (let i = 0; i < 4; i++) this.drop(x + Math.random() * 0.5, y + 0.05, z, Math.random() - 0.5, 0.9 + Math.random() * 1.3, Math.random() - 0.5, { life: 0.9, size: 0.035, w: 1.1, drag: 1.4, pr: 4 }); this.drop(x, y + 0.12, z, 0, 0.35, 0, { mist: 1, g: 0.3, size: 0.55, a: 0.26, life: 1.3, drag: 1.5, w: 1.2, pr: 4 }); }
+  }
   // Une goutte sur dix lève une petite couronne près de la caméra ; les autres ne laissent que leur rond.
   stepRain(t, dt) {
     const n = G.uRain.value, e = this.eye; if (n < 0.05 || !e || !this.live) return; const slot = 0.7;
     for (const d of rainDrops(t, e.x - 9, e.z - 11, e.x + 9, e.z + 7, n, [2.6, 1.9, 1.4][this.quality], slot, this.drops)) if (d.k * slot < dt && (this.inside?.(d.x, d.z) ?? true)) { this.hits.length < HITS && this.hits.push([d.x, d.z, 0.16, 0.12]); for (let i = 0; i < 3; i++) this.drop(d.x, this.height(d.x, d.z) + 0.02, d.z, (Math.random() - 0.5) * 0.7, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.7, { life: 0.26, size: 0.022, a: 0.6 }); }
   }
   update(t, dt = 0) {
+    this.shine();
     const u = this.u, m = this.mesh; this.shoreAge += dt; if (Math.abs(this.level - this.shoreLevel) > 0.03 && this.shoreAge > 0.25) this.mapShore(); m.position.y = u.uLevel.value = this.level; this.high = Math.max(this.level + 0.04, this.high - dt * 0.035); u.uHigh.value = this.high;
     const look = waterLook(this.cover ?? coverFor(this.weather), G.uSunDir.value.y); u.uGlint.value += (look.glint - u.uGlint.value) * Math.min(1, dt || 1); u.uReflect.value = look.reflect;
     u.uAdvect.value.addScaledVector(u.uFlow.value, dt); u.uSwell.value = this.swell; u.uShot.value.multiplyScalar(Math.exp(-dt * 11));
     for (const s of u.uStain.value) if (s.w > 0) { s.x += u.uFlow.value.x * dt * 0.7; s.y += u.uFlow.value.y * dt * 0.7; s.z += dt * 0.32; s.w = Math.max(0, s.w - dt * 0.055); }
     for (const p of u.uPlate.value) if (p.w > 0) p.w = Math.max(0, p.w - dt * (p.w > 0.6 ? 0.05 : 0.4)); for (const a of u.uArc.value) if (a.w > 0) a.w = Math.max(0, a.w - dt * 1.7);
     this.stepRain(t, dt); this.stepFloats(t); this.run(this.chopPass, this.chop); this.stepLive(t, dt);
-    if (this.dirty) { const [a, b] = this.dirty; for (const s of Object.values(this.attr)) { s.clearUpdateRanges(); s.addUpdateRange(a * 4, (b - a + 1) * 4); s.needsUpdate = true; } this.dirty = null; }
+    this.crests(dt); this.sprayer.update();
   }
   // Un tir éclaire l'eau et ce qu'elle renvoie sur les murs.
   flash(r = 1, g = 0.6, b = 0.25) { const c = this.u.uShot.value; c.r = Math.max(c.r, r); c.g = Math.max(c.g, g); c.b = Math.max(c.b, b); }
   // Matière d'un mur touché par l'eau : à passer dans le second argument de pbr().
   wet(detail = {}, { algae = 0.8, caustics = 1 } = {}) {
     return {
-      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;uniform sampler2D tShore;uniform vec4 uBox;${CAUSTIC}${detail.pars ?? ''}`,
+      ...detail, uniforms: { ...detail.uniforms, ...this.wallUniforms }, key: `${detail.key ?? ''}wet${algae}${caustics}`, pars: `uniform float uLevel,uHigh,uCaus;uniform vec3 uShot;uniform sampler2D tShore;uniform vec4 uBox;${CAUSTIC}${detail.pars ?? ''}`, caustics: false,
       color: `${detail.color ?? ''}{float dn=fbm2(vec2(vW.x+vW.z,vW.y*.6)*1.4)*.4,run=n2(vec2((vW.x+vW.z)*5.,vW.y*.5))*.55*step(uLevel+.1,uHigh);float dp=smoothstep(uHigh+.22+run*.4,uHigh-.02,vW.y-dn*.35);gWet=max(gWet,dp*.98);
         // Sols en pente douce : vase claire sous l'eau, et bande sombre laissée par la dernière vague.
         vec2 bx=(vW.xz-uBox.xy)*uBox.zw;if(vWN.y>.6&&min(bx.x,bx.y)>0.&&max(bx.x,bx.y)<1.){float sd=texture2D(tShore,bx).g,un=uLevel-vW.y,reach=${f(Math.max(0.35, this.tall * 2.4))};
           float si=dot(diffuseColor.rgb,vec3(.35,.5,.15));diffuseColor.rgb=mix(diffuseColor.rgb,si*vec3(1.25,1.1,.82)+vec3(.012,.01,.005),.6*smoothstep(.04,.5,un));
           float sw=reach*(.55+.35*sin(uTime*.75+vW.x*.3)+.5*n2(vW.xz*.8));gWet=max(gWet,smoothstep(sw+.3,sw-.2,-sd)*step(uLevel-.05,vW.y)*smoothstep(reach,.0,vW.y-uLevel)*.95);}
         float al=smoothstep(1.5,.0,abs(vW.y-uLevel-.15)+dn)*${f(algae)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.075,.022)*(.5+gDetail),al*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.45,1.2)+.02,smoothstep(.07,.0,abs(vW.y-dn*.2-uHigh-.12))*.5);}`,
-      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=caustic(cp*.55,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);totalEmissiveRadiance+=diffuseColor.rgb*cc*(uFogTint*2.2+uFogSun*.6+uShot*1.6)*uCaus*${f(caustics * 2.4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
+      emissive: `${detail.emissive ?? ''}{vec3 an=abs(normalize(vWN));vec2 cp=an.y>.6?vW.xz:an.x>an.z?vW.zy:vW.xy;float h=max(vW.y-uLevel,0.),cc=causticNet(cp*.8,uTime*.8)*exp(-h*.13)*(vWN.y>.6?.25:1.)*step(uLevel-.4,vW.y);gLitBy+=(diffuseColor.rgb+.03)*cc*(uFogTint*4.+uFogSun*1.2+uShot*1.6)*uCaus*uCausK.z*${f(caustics * 4)};totalEmissiveRadiance+=diffuseColor.rgb*uShot*.12*exp(-h*.08);}`
     };
   }
 
@@ -316,7 +309,10 @@ export class Water {
     const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, off = [...hidden, ...this.extra, this.mesh, this.spray], need = r.shadowMap.needsUpdate, vis = off.map(h => h.visible); off.forEach(h => { h.visible = false; }); r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; c.layers.mask = LENS.mirror;
     r.setRenderTarget(this.mirror); r.clear(); r.render(this.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; off.forEach((h, i) => { h.visible = vis[i]; });
   }
+  // Annonce à toutes les matières où se trouve l'eau : murs et plafonds proches en reçoivent le reflet mouvant. Une eau à la fois, la dernière mise à jour.
+  shine() { const b = this.u.uBox.value, k = G.uCausK.value; if (this.name === 'ice') return; G.uCausAt.value.set(b.x + 0.5 / b.z, b.y + 0.5 / b.w, 0.5 / b.z, 0.5 / b.w); k.set(this.level, this.u.uCaus.value, k.z); this.shining = true; }
   dispose() {
-    for (const o of [this.mirror, this.chop, this.shoreTex, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material, this.spray.geometry, this.spray.material]) o?.dispose(); this.root.remove(this.mesh, this.spray);
+    if (this.shining) G.uCausK.value.y = 0;
+    for (const o of [this.mirror, this.chop, this.shoreTex, this.lace, this.copy, this.copy?.depthTexture, ...(this.live ?? []), this.chopPass, this.livePass, this.mesh.geometry, this.material]) o?.dispose(); this.sprayer.dispose(); this.root.remove(this.mesh);
   }
 }

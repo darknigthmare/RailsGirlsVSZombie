@@ -1,4 +1,5 @@
 // Dead Downtown (M001) : l'avenue, ses façades, son bitume mouillé, ses épaves et son néon rose.
+import { floorRelief } from './maps/aged.js';
 import * as T from 'three';
 import { Ground, STREET } from './ground.js';
 import { Decor } from './maps/base.js';
@@ -29,7 +30,7 @@ export class World extends Decor {
       // Devantures.
       const n = Math.floor(d / 4.4);
       for (let i = 0; i < n; i++) {
-        const cz = z - d / 2 + (i + 0.5) * d / n, open = R();
+        const cz = z - d / 2 + (i + 0.5) * d / n, open = R(); (this.bays ??= []).push([s, cz, d / n, open]);
         small.box(M.dark, 0.3, 4.1, 0.35, face - s * 0.1, 2.05, cz - d / n / 2);
         if (open < 0.45) for (let j = 0; j < 15; j++) small.box(M.steel, 0.07, 0.2, d / n - 0.5, face - s * 0.06, 0.25 + j * 0.215, cz, 0, 0, 0, 0.03);
         else if (open < 0.75) { small.box(M.glass, 0.06, 2.9, d / n - 0.5, face - s * 0.03, 1.75, cz); for (let j = 0; j < 3; j++) small.box(M.wood, 0.05, 0.24, d / n - 0.3, face - s * 0.14, 0.9 + j * 0.8, cz, (R() - 0.5) * 0.35); }
@@ -101,7 +102,7 @@ export class World extends Decor {
     this.point(0xff5a38, 70, 20, 14.5, 9, -21, 1); this.point(0x49d6ff, 40, 14, 15.4, 5, -9.6, 1);
     for (const [x, y, z] of lamps) this.cone(0xff9a52, x, y, z, 7.2, 3);
 
-    this.ground = new Ground({ parent, root: scene, renderer, quality, surface: STREET, crack: 0.6 });
+    this.ground = new Ground({ parent, root: scene, renderer, quality, surface: STREET + floorRelief('M001'), crack: 0.6 });
     if (new.target === World) this.finish();
   }
   // Le néon rose tient jusqu'au dernier générateur : c'est le repère de la carte.

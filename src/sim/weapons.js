@@ -1,5 +1,6 @@
 // Armes : fiches de tir, natures de tir, évolutions. Règles pures ; le détail vit dans weapons/ :
 //   table.js (identité de chaque arme), fire.js (une fonction par nature de tir), evolutions.js (180 évolutions), effect.js (effet permanent), tools.js (états et explosions).
+//   alternates.js, alternatefire.js, alternateups.js : les mêmes trois rôles pour les armes alternatives W101 à W120, réunies ici aux autres.
 //
 // POUR LE RENDU — weaponStats(id, evolution) donne :
 //   kind   nature de tir : bullet, pellets, shell, grenade, rocket, seeker, mortar, orb, blade, balls, cone, wave, beam, pulse, arc, lance, rail, hammer, bubble
@@ -16,6 +17,9 @@ import { TABLE, OMEGA_FORMS, SECRETS } from './weapons/table.js';
 import { EVOLUTIONS } from './weapons/evolutions.js';
 import { FIRE } from './weapons/fire.js';
 import { ARSENAL } from './weapons/effect.js';
+import { ALT_FIRE } from './weapons/alternatefire.js';
+import { ALT_EVOLUTIONS } from './weapons/alternateups.js';
+Object.assign(FIRE, ALT_FIRE); for (const [id, o] of Object.entries(ALT_EVOLUTIONS)) Object.assign(EVOLUTIONS[id], o);
 export { FIRE, EVOLUTIONS, OMEGA_FORMS };
 
 // Par famille : recharge (s), durée d'un chargeur (s), chaleur par seconde de tir.
@@ -32,18 +36,20 @@ const merge = (w, more) => { const out = { ...w, ...more }; for (const k of LIST
 export const SECRET_WEAPONS = Object.fromEntries(Object.entries(SECRETS).map(([id, w]) => [id, { id, name: w.name, family: w.family, power: w.power, rate: w.rate, control: w.control, text: w.text,
   evolutions: [], secret: true }]));
 
+// Chiffres d'avant la D251, pour finir à l'identique une partie enregistrée plus tôt (config.arms : 3).
+const BEFORE = { W009: { heat: 3 }, W017: { hoar: 0 }, W030: { power: 65, pattern: 4 }, W053: { full: 0.45, heat: 33 * intervalOf(30) }, W059: { rate: 20 } };
 // Forme d'une arme pour le moteur. evolution : ses réglages (tune) sont déjà appliqués. day : forme du jour de W060.
-export function weaponStats(id, evolution = null, day = 1) {
-  const w = bible.weapons[id] ?? SECRET_WEAPONS[id] ?? bible.weapons.W001, own = { ...(SECRETS[id] ?? TABLE[w.id] ?? TABLE.W001), ...(w.id === 'W060' ? OMEGA_FORMS[(day - 1) % OMEGA_FORMS.length] : null) };
-  const { effect, hot = 1, ...form } = own, slice = data.weapons[w.id], rate = own.rate ?? w.rate, [reload, seconds, heat] = FAMILY[w.family], interval = intervalOf(rate);
+export function weaponStats(id, evolution = null, day = 1, arms = 0) {
+  const { rate: oldRate, power: oldPower, ...was } = (arms === 3 && BEFORE[id]) || {}, w = bible.weapons[id] ?? SECRET_WEAPONS[id] ?? bible.weapons.W001, power = oldPower ?? w.power, own = { ...(SECRETS[id] ?? TABLE[w.id] ?? TABLE.W001), ...(w.id === 'W060' ? OMEGA_FORMS[(day - 1) % OMEGA_FORMS.length] : null) };
+  const { effect, hot = 1, ...form } = own, slice = data.weapons[w.id], rate = own.rate ?? oldRate ?? w.rate, [reload, seconds, heat] = FAMILY[w.family], interval = intervalOf(rate);
   let out = { id: w.id, name: w.name, family: w.family, element: null, slow: 0, spread: spreadOf(w.control), color: own.element ? ELEMENT_COLORS[own.element] : own.visual.color, interval,
-    damage: nominalDps({ power: w.power, area: own.area }) * interval, magazine: Math.max(4, Math.round(seconds / interval)), reload, heat: heat * interval * hot, ...form, ...slice };
-  if (own.interval) out.damage = nominalDps({ power: w.power, area: own.area }) * interval;
+    damage: nominalDps({ power, area: own.area }) * interval, magazine: Math.max(4, Math.round(seconds / interval)), reload, heat: heat * interval * hot, ...form, ...slice, ...was };
+  if (own.interval) out.damage = nominalDps({ power, area: own.area }) * interval;
   const tune = EVOLUTIONS[evolution]; if (tune?.weapon === w.id && tune.tune) out = merge(out, tune.tune(out)); if (out.element && out.element !== own.element) out.color = ELEMENT_COLORS[out.element];
   return out;
 }
 // Project Omega prend la forme du jour au lever du jour ; ses chargeurs suivent.
-const daily = s => { if (s.weapon !== 'W060') return; s.base = weaponStats('W060', s.evolution, s.day); s.gun.ammo = s.magazine; s.emit('form', { form: s.base.form }); };
+const daily = s => { if (s.weapon !== 'W060') return; s.base = s.fit(weaponStats('W060', s.evolution, s.day, s.config.arms)); s.gun.ammo = s.magazine; s.emit('form', { form: s.base.form }); };
 const OMEGA = { id: 'W060', on: { dayStart: daily, bossStart: daily } };
 // Effets de l'arme en main, dans l'ordre : arsenal commun, identité, évolution.
 export function weaponEffects(id, evolution) { const own = (SECRETS[id] ?? TABLE[id])?.effect, up = EVOLUTIONS[evolution]; return [ARSENAL, own && { id, ...own }, id === 'W060' && OMEGA,

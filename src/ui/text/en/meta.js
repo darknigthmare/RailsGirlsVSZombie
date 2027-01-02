@@ -35,6 +35,24 @@ FEST02|Autumn|People dressed up as monsters while the real ones are outside. Mar
 FEST03|Winter|Everyone gives away something they mended themselves. Elena has prepared twenty-one, just in case.
 FEST04|Late winter|You write to whoever you like: a friend, someone missing, yourself. Rose supplies the paper, Marcus reads the replies over the microphone, without the names.
 `;
+export const TRADES = `
+techs|Technicians|Workshop: upgrading a weapon costs {n}% less
+medics|Doctors|Pharmacy: supplies {n}% cheaper
+guards|Guards|Shooting range: training teaches {n}% more
+civils|Civilians|Furniture: {n}% cheaper, everyone helps with the sanding
+`;
+export const FACTION_MISSIONS = `
+DIP01|The guards have held the avenue for eleven nights. Marcus would like to give them one off. He has already put the soup on.|Relieve the guard: three days, four generators standing|
+DIP02|An entire Aeternum department resigned without notice. It left its files in boxes marked “to be thrown away”, in plain sight.|Recover 4 boxes of files|Box
+DIP03|The pay of the missing men of Blackgate never left the prison. Kane wants it back. For the families, Kane adds, looking elsewhere.|Recover 5 pay chests|Pay chest
+DIP04|The arcade reopens one Saturday, just long enough for a market. Four carts of vegetables have to cross the car park. Martha wrote a shopping list.|Escort the carts: at least 60% of the traders|Cart
+DIP05|Father Ash told his followers nobody would shoot at those who sleep standing up. He'd like that to be true, for two days at least.|Hold for two days without killing more than 3 docile infected|Docile infected killed
+DIP06|Colonel Steel proposes a joint exercise. The colonel has planned the ammunition, the route and your defeat, and will be very polite either way.|Kill 25 infected within 18 m of the rail|Infected killed up close
+DIP07|Five crates of serum are waiting in the cold, which is good, behind the horde, which is less so. Dr Weiss has promised coffee to whoever brings them back.|Recover 5 crates of serum|Serum crate
+DIP08|Echo's network sees the whole city, except five spots. Someone chose them. We look, we touch nothing, we don't say who asked.|Observe 5 blind spots without firing more than 200 shots|Blind spot
+DIP09|The forest said a first name, barely, then another. Aurora says it isn't a trap. She also says she may be wrong, and that she's going.|Listen to 5 trees without firing more than 200 shots|Tree
+DIP10|Five trucks, one desert, and Dimitri swearing he has no idea what's inside. He does seem to know what it's worth.|Escort the trucks: at least 60% of the drivers|Truck
+`;
 export const FESTIVAL_MISSIONS = `
 FEST01|The beach party needs ice, music and a platform. The sound system is coming by road. The horde heard the sound check.|Protect the floats: at least 60% of the partygoers|Party float
 FEST02|Someone hid six lanterns in the graveyard for the costume contest. Nobody warned the residents.|Find the 6 lanterns|Lantern
@@ -353,7 +371,7 @@ MIS043|The mobile studio from the last tour is parked behind the church. Luna wa
 MIS044|A single generator, two hundred refugees, and a village hall turned into a dormitory. If it goes out, there is no second try.|Keep the only generator for three days|
 MIS045|The village bell no longer rings, and yet everyone stops at noon. The infected too. Somebody has to see what happens at one minute past.|Hold two days without killing more than 3 docile infected|Docile infected killed
 MIS046|Figures cross the mist every night, in single file, without a sound. Yuki followed them. They aren't ghosts, they are people who have learned to be quiet.|Cover the line: at least 65% of the walkers|Mist walkers
-MIS047|The forest has a pulse. It comes from a clearing where nothing grows. You can approach the node, as long as you don't wake it. You won't manage.|Hold one day, then defeat Hive Heart|
+MIS047|The forest has a pulse. It comes from a clearing where nothing grows. You can approach the node, as long as you don't wake it. You won't manage.|Approach the node without waking it, then defeat Hive Heart|
 MIS048|The violet fireflies blink together, a kilometre apart. Count the gaps and you get a sentence. Nobody likes the sentence.|Observe 6 swarms through the reticle|Swarm
 MIS049|Scarlet's family vault never held a coffin. Three generations of accounts lie there, filed in order of growing remorse.|Bring out 5 strongboxes|Strongbox
 MIS050|The graveyard keeper is eighty-one and has a lantern. He refuses to leave his post before dawn. So we stay until dawn.|Hold three days, with three generators standing|

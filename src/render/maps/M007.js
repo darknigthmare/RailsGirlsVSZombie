@@ -4,6 +4,14 @@ import { DECK, LINE, regionAt } from '../../sim/maps/M007.js';
 import { Place, T, G, NOISE, FOG, Kit, seeded, stock, pbr, glow, plumes, motes, shafts, halos, sign, text, beacon, beam, bar, pipe, railing, ladder, truss, barrel, sandbags, rock,
   cable, hose, suitcase, bundle } from './partsB.js';
 
+// Rayons : l'astre entre les sapins ; dans le tunnel, le jour de la bouche qui s'éloigne.
+const SHAFTS = { forest: [
+      { from: [-21, 19, -46], to: [-6, 0, -17], r0: 0.8, r: 2.2, power: 0.07, when: 'astre', soft: 0.45 },
+      { from: [-13, 20, -52], to: [0, 0, -22], r0: 0.7, r: 2, power: 0.075, when: 'astre', soft: 0.45 },
+      { from: [8, 20, -54], to: [4, 0, -30], r0: 0.7, r: 2, power: 0.055, when: 'astre', soft: 0.45 },
+      { from: [19, 19, -46], to: [9, 0, -18], r0: 0.8, r: 2.2, power: 0.065, when: 'astre', soft: 0.45 }], tunnel: [
+      { from: [-1.5, 6, -60], to: [-3, 0, -14], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 },
+      { from: [1.5, 6.5, -60], to: [3.5, 0, -16], r0: 1.6, r: 2.6, power: 0.06, when: 'astre', soft: 0.45 }] };
 // Longueur d'un tronçon de paysage, portée visible, niveau du ballast sous le wagon.
 const CHUNK = 30, FAR = 240, LOW = -2.3, LOOP = LINE.reduce((n, [, l]) => n + l, 0);
 // Plancher : tôle larmée, caillebotis d'axe, planches des bords, traces de bottes. Tout ce qui n'est pas wagon est découpé.
@@ -25,9 +33,11 @@ const DECKING = /* glsl */`
   float gut=step(abs(ax-4.55),.16);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02)+.09*step(.5,fract(lz*6.)),gut);gDetail-=gut*step(fract(lz*6.),.5);
     ballast=step(abs(vW.z),1.5)*step(ax,8.05);diffuseColor.rgb*=1.-.35*ballast;`;
 // Terrain qui défile : uS est la distance parcourue, d la position sur la ligne.
+// La ville est sous la pluie : sa neige fond en plaques grises sur un sol trempé.
+const [A, B] = (() => { let at = 0; for (const [kind, l] of LINE) { if (kind === 'town') return [at, at + l]; at += l; } })();
 const LAND = /* glsl */`
-  float d=vW.z+uS;if(d>uVia.x&&d<uVia.y)discard;vec2 lp=vec2(vW.x,d);float bank=smoothstep(8.5,11.,abs(vW.x));float n=fbm2(lp*.16),m=n2(lp*2.1);
-  vec3 stone=vec3(.095,.09,.088)*(.35+1.3*n2(lp*9.));vec3 snow=vec3(.60,.67,.80)*(.72+.35*n);float drift=smoothstep(.30,.62,n*.6+bank*.55+m*.12);diffuseColor.rgb=mix(stone,snow,drift);
+  float d=vW.z+uS;if(d>uVia.x&&d<uVia.y)discard;float ld=mod(d,${LOOP.toFixed(1)}),thaw=smoothstep(${(A - 20).toFixed(1)},${A.toFixed(1)},ld)*(1.-smoothstep(${B.toFixed(1)},${(B + 20).toFixed(1)},ld));vec2 lp=vec2(vW.x,d);float bank=smoothstep(8.5,11.,abs(vW.x));float n=fbm2(lp*.16),m=n2(lp*2.1);
+  vec3 stone=vec3(.095,.09,.088)*(.35+1.3*n2(lp*9.));vec3 snow=vec3(.60,.67,.80)*(.72+.35*n);float drift=smoothstep(.30+.34*thaw,.62+.3*thaw,n*.6+bank*.55+m*.12);snow*=1.-.42*thaw;diffuseColor.rgb=mix(stone,snow,drift);gWet=max(gWet,thaw*(1.-.6*drift));
     gDetail=mix(n2(lp*9.)*1.6,.5+(m-.5)*.5+n*.6,drift);
   float shrub=smoothstep(.66,.72,fbm2(lp*.8+31.))*bank;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.045,.04),shrub*.7);`;
 
@@ -93,8 +103,8 @@ export default class LastTrain extends Place {
         this.gate.visible = this.back.visible = false; if (this.sky.shelter.length) this.sky.shelter = []; }
       this.ribs.visible = this.bulbs.visible = !!tun; this.ties.position.z = -((S % 0.8) + 0.8) % 0.8;
       const in_ = here.kind === 'tunnel' ? 1 : 0; this.inside += (in_ - this.inside) * Math.min(1, dt * 5); const o = this.open, i = this.inside; Object.assign(this.sky, {
-        light: o.light * (1 - i * 0.9), fill: o.fill * (1 - i * 0.55), ambient: o.ambient * (1 - i * 0.6), env: o.env * (1 - i * 0.7), fog: o.fog * (1 + i * 0.5) });
-        this.powder.visible = i < 0.6;
+        shafts: i > 0.5 ? this.gate.visible ? SHAFTS.tunnel : [] : here.kind === 'forest' ? SHAFTS.forest : [], light: o.light * (1 - i * 0.9), fill: o.fill * (1 - i * 0.55), ambient: o.ambient * (1 - i * 0.6), env: o.env * (1 - i * 0.7), fog: o.fog * (1 + i * 0.5) });
+        this.powder.visible = i < 0.6 && here.kind !== 'town';
       // Trois lumières courent d'une lampe à l'autre : la salle pulse au rythme du train.
       const gap = here.kind === 'tunnel' ? 10 : 30, lampAt = Math.floor((S + 6) / gap); this.passing.forEach((l, j) => {
         const D = (lampAt - j) * gap, r = regionAt(D), z = D - S, on = r.kind === 'tunnel' ? 120 : r.kind === 'town' ? 90 : r.kind === 'viaduct' ? 55 : 0;
@@ -227,7 +237,7 @@ export default class LastTrain extends Place {
   }
   // Ville abandonnée au bord des voies : façades serrées, quai couvert, château d'eau, quelques fenêtres encore chaudes.
   town(k, M, g, v) {
-    const R = seeded(911 + v * 53), snow = this.snowM ??= pbr({ color: 0xa9b8d2, roughness: 0.92 }, { scale: 0.7, bump: 0.04, vary: 0.2, grime: 0 });
+    const R = seeded(911 + v * 53), snow = this.slushM ??= pbr({ color: 0x76818f, roughness: 0.6 }, { scale: 0.7, bump: 0.04, vary: 0.2, grime: 0 });
     for (const e of [-1, 1]) { let z = 0.4; while (z < CHUNK - 5) { const w = 5 + R() * 4, h = 6 + R() * 7, d = 7 + R() * 4, x = e * (15.5 + R() * 2 + d / 2), m = [M.bricks, M.concrete,
       M.tiles, M.stone][R() * 4 | 0], c = z + w / 2, fx = x - e * d / 2; k.box(m, d, h, w - 0.3, x, LOW + h / 2 - 0.4, c, 0, 0, 0, 0.05);
       k.box(M.concrete, d + 0.5, 0.3, w, x, LOW + h - 0.4, c, 0, 0, 0, 0.05); k.box(snow, d + 0.6, 0.3, w + 0.1, x, LOW + h - 0.14, c, 0, 0, 0, 0.12); if (R() < 0.65) {

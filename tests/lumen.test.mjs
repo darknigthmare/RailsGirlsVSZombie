@@ -84,3 +84,16 @@ test('pose sautée : le corps qui avance garde sa vraie vitesse, celui qui atten
   state.frame = 100; m.updateMatrixWorld(true); sk.update(); before.call(m); b.position.x = 2; state.frame = 101; m.updateMatrixWorld(true); sk.update(); before.call(m); assert.equal(sk.boneMatrices[12], 2); assert.equal(sk.boneMatrices[half + 12], 0); assert.deepEqual(sent[13].map(v => v + 0), [1, 0, 0, 0]);
   sk.settle(); assert.equal(sk.boneMatrices[half + 12], 0, 'l’image de la pose garde sa vitesse'); show(102, 0.5); sk.settle(); assert.equal(sk.boneMatrices[half + 12], 2, 'puis elle retombe'); assert.equal(sent[13][3], 0); show(103, 0.75); assert.equal(sent[13][3], 0.5, 'écart de l’image d’avant'); [state.gl, state.main, state.frame] = old;
 });
+test('faisceaux du lieu : huit au plus, l’aube et le crépuscule seulement quand c’est écrit, jamais quand ils sont coupés', async () => {
+  const { beamsOf } = await import('../src/game/atmosphere.js'), { G } = await import('../src/render/env.js');
+  const b = (more = {}) => ({ from: [0, 10, -40], to: [0, 0, -10], power: 0.1, ...more }), sky = { light: { color: [2, 1, 0.5] } }, S = { dir: { x: -0.5, y: 0.2 } }, W = { rays: 0.8, rain: 0, sun: 1 }, run = (shafts, e, w = W) => { beamsOf({ options: {} }, { shafts }, w, sky, S, e); return G.uRays.value; };
+  assert.equal(run(Array.from({ length: 12 }, () => b()), 10), 8); assert.equal(run(undefined, 10), 0);
+  assert.equal(run([b({ when: 'low' })], 8), 1); assert.equal(run([b({ when: 'low' })], 50), 0); assert.equal(run([b({ when: 'low' })], -20), 0);
+  assert.equal(run([b({ side: 1 }), b({ side: -1 })], 10), 1); run([b()], 10); const clear = G.uRayC.value[0].x; run([b()], 10, { ...W, rain: 1 }); assert.ok(G.uRayC.value[0].x < clear * 0.5, 'la pluie éteint les rayons');
+  run([], 10);
+});
+test('perspective aérienne et couleurs de base : le lointain prend la couleur du ciel, aucune matière mate impossible', async () => {
+  const { G, FOG, pbr } = await import('../src/render/env.js'); assert.match(FOG, /airColor\(d\)\*\(1\.-dot\(T/); assert.ok(G.uAlbedo.value.x === 1 && G.uAlbedo.value.y === 1);
+  const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>' }, m = pbr({ color: 0xffffff }, { micro: false }); m.onBeforeCompile(s, null);
+  assert.match(s.fragmentShader, /\(1\.-metalnessFactor\)\*uAlbedo\.x/, 'les métaux gardent leur teinte');
+});

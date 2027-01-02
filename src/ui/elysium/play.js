@@ -43,7 +43,7 @@ export class Play {
   }
   line(who, text) {
     if (this.over) throw QUIT; const { hub } = this, tint = CAST[who]?.home.accent, box = el(`div.ebox${who ? '' : '.story'}`, { tabindex: 0, css: tint ? `--c:${tint}` : who === 'Vous' ? '--c:var(--mi)' : '' }), say = el('p.say'), more = el('i.more', { hidden: true }); this.log.push([who, text]);
-    if (who) box.append(el('div.who', {}, who)); box.append(say, more); this.talk.replaceChildren(box); box.focus({ preventScroll: true }); if (who) hub.depot.say(who, faceOf(who, text, this.tender), this.tender); if (CAST[who]) hub.voice(who, text);
+    if (who) box.append(el('div.who', {}, who)); box.append(say, more); this.talk.replaceChildren(box); box.focus({ preventScroll: true }); hub.depot.say(who, who ? faceOf(who, text, this.tender) : null, this.tender, text); if (CAST[who]) hub.voice(who, text);
     return new Promise((ok, no) => {
       let i = 0, t; const chars = [...text], calm = (hub.app.options?.motion ?? 1) < 0.5 || hub.instant, finish = () => { clearInterval(t); t = null; say.textContent = text; more.hidden = false; if (this.quick) setTimeout(next, 260); }, next = () => { if (this.press !== press) return; this.press = null; ok(); };
       const press = this.press = () => { if (this.over) { clearInterval(t); this.press = null; no(QUIT); } else if (t) finish(); else next(); }; this.skip = press; box.addEventListener('click', press);

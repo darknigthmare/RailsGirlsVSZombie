@@ -19,6 +19,7 @@ const pyre = i => prop('pyre' + i, 'pyre', PYRES[i][0], 0.95, PYRES[i][1], 1, 90
 const veiled = (s, f) => s.site.fog > 0.4 && Math.hypot(f.x - s.pilot.x, f.z - s.pilot.z) > 17 && !s.site.pyres.some((t, i) => t > 0 && Math.hypot(f.x - PYRES[i][0], f.z - PYRES[i][1]) < 9);
 export default {
   tracks: [{ min: -HALF * R, max: HALF * R, at: u => { const a = u / R; return { x: Math.sin(a) * R, y: ridge(u), z: R - Math.cos(a) * R, yaw: -a }; } }],
+  spare: [{ x: 0, z: -8 }],
   slots: places([[-9.5, -9.6], [-3.4, -11.6], [3.4, -11.6], [9.5, -9.6], [-11.5, -14.8], [11.5, -14.8], [0, -16.4]]),
   bounds: { x: 17, near: -7, far: -40 }, obstacles: [{ x: -4.6, z: -20.4, r: 0.8 }, { x: 4.8, z: -26.5, r: 0.9 }, { x: -12.6, z: -24.5, r: 1.2 }, { x: 13.4, z: -16.8, r: 0.9 }],
   mouth(random, day) { const m = day < 3 ? 0 : Math.floor(random() * 3), [x, z] = MOUTHS[m], p = { x: x + (random() - 0.5) * (m ? 5 : 20), z: z + (random() - 0.5) * 3 }; return { ...p, y: height(p.x, p.z) }; },

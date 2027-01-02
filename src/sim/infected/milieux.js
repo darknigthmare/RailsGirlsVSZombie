@@ -1,5 +1,14 @@
 // G — Milieux : le lieu les cache, le lieu les trahit.
 import { set, go, gap, goalOf, inReach, strike, board, camp, away, advance, mutate, resize, clamp, drop, floor, acted, sink, shown } from './kit.js';
+import { notice, prop } from '../modes/tools.js';
+
+// Une seule galerie par jour. La refermer écrase celui qui s'y trouve encore. Les pierres qui la bouchent encaissent un tir ; une explosion compte triple.
+function dig(s, f) {
+  const at = { x: f.x, y: 0, z: f.z, r: f.r, h: f.h }; advance(s, at, 0.4);
+  s.gallery = { day: s.day, prop: prop(s, { id: 'galerie', kind: 'galerie', label: 'Galerie', x: at.x, y: 0.5, z: at.z, r: 1, hp: 420, blast: 3, big: 1.5, daily: true, on() {
+    for (const o of s.foes.filter(o => o.dug === s.gallery.prop)) s.damage(o, 'torso', 1, { x: o.x, y: 0.4, z: o.z }, { x: 0, y: -1, z: 0 }, 5, { damage: 900, source: 'map' });
+    notice(s, 'Galerie bouchée', 'Les suivants viendront du fond', { x: at.x, z: at.z }); } }) }; notice(s, 'Une galerie s’ouvre', 'Une explosion la referme', { x: at.x, z: at.z });
+}
 
 export default {
   // Nage sous la surface jusqu'à six mètres de sa cible. L'électricité traverse l'eau.
@@ -32,10 +41,15 @@ export default {
       f.x = a.x + (p.x - a.x) * k; f.z = a.z + (p.z - 0.9 - a.z) * k; f.y = a.y + ((p.y ?? 0) - a.y) * k + Math.sin(k * Math.PI) * 2.2; if (k >= 1) board(s, f); } },
     walk(s, f, dt) { if (f.crawl || f.seed < 0.4) return false; go(s, f, s.pilot, dt); return true; }
   },
-  // Frappe les étais : des pierres tombent là où il l'a décidé, annoncées au sol.
+  // Frappe les étais : des pierres tombent là où il l'a décidé, annoncées au sol. En Grand Siège, il faut d'abord être en haut : depuis la plaine, il brisait des générateurs à 10 m au-dessus de lui (D277). rampart : partie enregistrée avant.
+  // Une galerie s'ouvre à mi-chemin : tous ceux du jour en sortent. Une explosion ou un tir soutenu la referme, et les suivants viennent du fond.
   Z065: {
-    spawn(s, f) { f.crawl = true; f.low = true; },
-    acts: { rocks: { seconds: 1, wait: 7, first: 2, when: (s, f) => gap(goalOf(s, f), f) < 18, go(s, f) { const g = s.hordeRandom() < 0.35 ? s.pilot : goalOf(s, f), x = g.x, z = g.z;
+    spawn(s, f) {
+      f.crawl = true; f.low = true; if (s.grand || s.config.gaps === false || f.free || s.phase !== 'combat') return; if (s.gallery?.day !== s.day) dig(s, f);
+      const p = s.gallery.prop; if (s.props.includes(p)) { f.x = p.x + (f.seed - 0.5) * 1.2; f.z = p.z; f.dug = p; set(f, 'emerge'); }
+    },
+    states: { emerge(s, f) { if (f.t > 1.6) { f.dug = null; set(f, 'walk'); } } },
+    acts: { rocks: { seconds: 1, wait: 7, first: 2, when: (s, f) => (f.over || !s.grand || s.config.rampart !== undefined) && gap(goalOf(s, f), f) < 18, go(s, f) { const g = s.hordeRandom() < 0.35 ? s.pilot : goalOf(s, f), x = g.x, z = g.z;
       s.telegraph({ kind: 'rocks', x, z, r: 2, seconds: 1.1, run: () => { camp(s, f, x, z, 1.6, 20, 10); s.emit('slam', { x, z }); } }); } } }
   },
   // Ne bouge que lorsque la lumière vacille. Un faisceau braqué sur lui le fige. Voir effects.js : le vacillement est le même pour tous.

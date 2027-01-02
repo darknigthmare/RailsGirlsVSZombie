@@ -5,8 +5,8 @@
 - **Trois phases** (quatre pour Omega), une nouvelle idée par phase, pas une nouvelle barre de vie.
 - **Aucun dégât inévitable sans signal** d'au moins 1 s, sonore et visuel.
 - **Une fenêtre d'ouverture** par cycle d'attaque : dégâts pleins. Hors fenêtre, 40 % des dégâts passent.
-- **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier.
-- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur.
+- **Le boss menace le réseau**, pas seulement la pilote. En assaut final, les générateurs sont coupés : ils deviennent des appâts qu'on peut sacrifier, et ne rechargent plus la super-arme ([D205](17-decisions.md)).
+- **Coop** : plus d'objectifs simultanés, pas plus de PV au-delà de +40 % par joueur. Toutes les 17 s, un appendice de plus par équipière sort près d'un générateur ; abattu dans les 10 s, il ne frappe pas et le boss perd 0,6 % de ses PV ([D203, D222](17-decisions.md)).
 - **Enrage** à 180 s : l'arène se referme, le joueur le voit venir dès 150 s.
 
 PV cibles : 30 000 au chapitre 1, +3 000 par chapitre, Omega 100 000 répartis sur quatre phases. Les PV montent avec la racine carrée du multiplicateur de crise.
@@ -22,7 +22,7 @@ Bourreau de Blackgate enfermé avec ses condamnés, trois mètres de haut, cagou
 | III. La rage | 25 % | Cagoule arrachée, vitesse ×1,5, *Triple couperet* | Trois respirations, une par coup | Après le troisième coup, 4 s, visage exposé (×2,5) |
 
 **Ce qu'il teste** : le déplacement (I), le choix de cible (II), le sang-froid (III).
-**Mort** : il s'effondre en travers du rail, la hache reste plantée. **Récompenses** : tenue *Warden Black*, livrée assortie, trophée, entrée de codex.
+**Mort** : il s'effondre en travers du rail, la hache reste plantée. **Récompenses** : tenue C233 *Black Ops*, livrée *Warden Black* ([D62](17-decisions.md)), trophée, entrée de codex.
 **Durée simulée** : 66 à 118 s en Crise 0, 78 à 125 s en Crise I, selon le profil et l'arme.
 
 ## Les 29 autres
@@ -61,6 +61,8 @@ Bourreau de Blackgate enfermé avec ses condamnés, trois mètres de haut, cagou
 
 **Stalker Prime** (M008) est une variante d'élite de Z076, pas un trente et unième boss : 12 000 PV, invisible, l'arène est noire. On le repère au battement de cœur et aux flaques.
 
+**Behemoth, ses pas** : un pas rase tous les générateurs de son tiers de rail, annoncé 2,6 s avant ; un genou brisé l'annule. L'annonce compte ceux qui tombent vraiment ([D206](17-decisions.md)).
+
 **Boss alternatifs** : ils servent aux missions secondaires, au Boss Rush et à la route secrète (Hive Heart, Prototype X, Parasite Queen).
 
 **Ordre de production** : Executioner (humanoïde), Goliath (plaques), Hive Heart (fixe, rythmé), Omega (final). Ces quatre-là couvrent toute la technique.
@@ -73,4 +75,13 @@ Le Collectif n'a pas de visage, alors il emprunte ceux qu'il connaît. En phase 
 
 Premier boss à 11 800 PV, puis +700 à chaque suivant : une arme de départ bien jouée doit pouvoir finir la série de cinq. Portée des armes courtes pendant l'assaut : D69. Patient Zero soigné deux fois par un tir trop pressé affiche un conseil : attendre qu'il se découvre.
 
-Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première défaite face à un boss. Une boutique tous les trois boss. Records locaux par difficulté, temps et générateurs sauvés.
+Séries de 5, 10, 20 ou 30. Un entraînement par phase est ouvert dès la première rencontre finie face à un boss, perdue ou gagnée (D81). Une boutique tous les trois boss. Records locaux par taille de série et par crise : temps et générateurs sauvés (D212).
+
+## État de l'apparence
+
+| Sujet | État | Preuve |
+|---|---|---|
+| 30 corps de boss et Stalker Prime | fait | `render/bosses/B0xx.js`, `tests/bossbodies*` |
+| Une entrée en scène par boss | fait | `render/bosses/entrances.js` |
+| Changement visible à chaque phase | fait | lecture de `stage` ou des parties perdues dans chaque fiche |
+| Une mort propre à chaque boss | fait | `die` ou état `dead` dans chaque fiche, vue aussi à gore 0 |

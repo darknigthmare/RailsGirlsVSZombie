@@ -39,7 +39,7 @@ Le ton est celui d'un film de siège qui aurait mis du rouge à lèvres : l'apoc
 
 C'est la règle la plus stricte du projet. Elle prime sur toute autre page.
 
-1. **Toutes les héroïnes et tous les personnages en contexte glamour sont adultes, et ça se voit** : proportions, visage, métier, vécu et comportement adultes. Les plus jeunes ont 23 ans. La morphologie « petite adulte » décrit une taille, jamais un air juvénile. Pas d'uniforme scolaire ni de code enfantin.
+1. **Toutes les héroïnes et tous les personnages en contexte glamour sont adultes, et ça se voit** : proportions, visage, métier, vécu et comportement adultes. Les plus jeunes ont 25 ans. La morphologie « petite adulte » décrit une taille, jamais un air juvénile. Pas d'uniforme scolaire ni de code enfantin.
 2. **Suggestif, jamais explicite.** Ni nudité, ni acte sexuel, dans aucun mode ni aucun réglage.
 3. **Deux curseurs séparés.** Gore : réduit, standard, gore, extrême. Tenue : Tactical, Glamour, Ecchi, Ecchi accentué. Aucun n'influence l'autre, ni le score, ni les récompenses.
 4. **Aucun dégât ne déshabille.** L'usure d'une tenue est cosmétique : poussière, éraflures, plaques fendues. La couverture du corps ne change pas.
