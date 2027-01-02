@@ -7,7 +7,7 @@ import { tailorFor } from './outfit.js';
 import { formOf, shapeKey } from './creator.js';
 
 // Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
-const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: (1 + (m.arms - 1) * 0.6) * 0.81, shoulders: (1 + (m.shoulders - 1) * 0.6) * 0.89, neck: (1 + ((m.neck ?? 1) - 1) * 1.2) * 0.845, legs: m.legs * 1.025 });
+const slim = m => ({ ...m, rib: m.rib * 0.975, waist: m.waist * 0.97, thigh: m.thigh * 0.93, calf: m.calf * 0.95, arms: (1 + (m.arms - 1) * 0.6) * 0.81, shoulders: (1 + (m.shoulders - 1) * 0.6) * 0.89, neck: (1 + ((m.neck ?? 1) - 1) * 1.2) * 0.9, legs: m.legs * 1.025 });
 const figure = h => { const m = slim(h.body); for (const [k, x] of Object.entries(h.fig ?? {})) m[k] = (m[k] ?? 1) * x; return m; };
 let last = null;
 export function fitOf(hero, look) { const key = hero + shapeKey(look, 'body'); if (last?.key !== key) { const h = formOf(hero, look); last = { key, fit: morph({ ...figure(h), height: h.height }) }; } return last.fit; }

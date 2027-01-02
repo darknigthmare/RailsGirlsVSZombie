@@ -244,7 +244,7 @@ export function faceMaterial(u, state) {
     Object.assign(s.uniforms, G, u, { uSkin2: state.skinShade });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRef;varying vec3 vR,vW,vNo;varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=vec3(position.x,aRef.x,position.z);vF=aRef;vNo=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;')
       // Éclairage du visage : normales adoucies, pour une ombre nette sans taches.
-      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
+      .replace('#include <defaultnormal_vertex>', '{float nb=smoothstep(1.475,1.455,aRef.x);objectNormal=normalize(vec3(objectNormal.x,mix(objectNormal.y,.08,nb),objectNormal.z)+vec3(0.,0.,1e-5));/* bas du cou : la tête rentre sous le buste, sa normale garde la verticale pour que la teinte se raccorde */}{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mat3 normalMatrix;varying vec3 vR,vNo;varying vec4 vF;uniform float uTime,uWet;uniform vec3 uSkin,uSkin2,uTint;uniform vec4 uBang,uMark;${NOISE}${FOG}${FACE}float gLit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -276,7 +276,7 @@ export function faceMaterial(u, state) {
           // Éclat du teint : le visage reste le point le plus clair de l'image, et rejoint le ton du cou par en dessous.
           outgoingLight*=mix(1.,1.30,smoothstep(1.460,1.488,vF.x)*(1.-gLit));}
         else outgoingLight*=1.24;
-        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
+        {{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
   m.customProgramCacheKey = () => 'pilote-visage'; return m;

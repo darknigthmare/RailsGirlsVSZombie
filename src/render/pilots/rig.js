@@ -65,7 +65,7 @@ export class Rig {
 export class Strands {
   constructor(chains, uniform) { this.chains = chains; this.u = uniform; this.state = chains.map(() => null); this.q = new T.Quaternion(); this.a = v(); this.c = v(); }
   step(dt, head, chest, scale, { wind = 0, gust = 0, time = 0, amount = 1, stick = 0 }) {
-    const o = this.a.setFromMatrixPosition(head.matrixWorld), hq = head.getWorldQuaternion(new T.Quaternion()), up = chest.getWorldQuaternion(new T.Quaternion()), f = v(0, 0, 1).applyQuaternion(up), yaw = new T.Quaternion().setFromAxisAngle(v(0, 1, 0), Math.atan2(f.x, f.z)), inv = hq.clone().invert(), cc = this.c.setFromMatrixPosition(chest.matrixWorld), jump = this.last && this.last.distanceTo(o) > 0.5; this.last = o.clone();
+    const o = this.a.setFromMatrixPosition(head.matrixWorld), hq = head.getWorldQuaternion(new T.Quaternion()), up = chest.getWorldQuaternion(new T.Quaternion()), f = v(0, 0, 1).applyQuaternion(up), yaw = new T.Quaternion().setFromAxisAngle(v(0, 1, 0), Math.atan2(f.x, f.z)), inv = hq.clone().invert(), back = up.clone().invert(), cc = this.c.setFromMatrixPosition(chest.matrixWorld), jump = this.last && this.last.distanceTo(o) > 0.5; this.last = o.clone();
     const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n;
     this.chains.forEach((ch, i) => {
       const w = v(), rest = ch.rest; let st = this.state[i];
@@ -78,8 +78,9 @@ export class Strands {
           w.set(Math.sin(time * 1.3 + i + k * 0.7) * 0.5 + 0.8, 0.1 * Math.sin(time * 2.1 + k), Math.cos(time * 0.9 + i * 2) * 0.5).multiplyScalar((wind + gust) * 5 * amount * (1 - 0.6 * stick)); const K = (150 - 26 * k) / (0.6 + 0.4 * soft);
           e.v.addScaledVector(v().subVectors(t, e.p), K * h).addScaledVector(w, h).multiplyScalar(Math.exp(-(6.5 + 5 * stick) * h)); if (e.v.length() > 5) e.v.setLength(5); e.p.addScaledVector(e.v, h);
           const r = v().subVectors(e.p, st[k - 1].p); if (r.lengthSq() > 1e-9) e.p.copy(st[k - 1].p).add(r.setLength(L)); if (amount < 0.05) { e.p.copy(t); e.v.set(0, 0, 0); }
-          // Buste : ellipsoïde qui repousse les mèches.
-          const q = v().subVectors(e.p, cc).applyQuaternion(yaw.clone().invert()).multiplyScalar(1 / scale), a = q.x / 0.155, b = (q.y - 0.02) / 0.25, c = (q.z - 0.0) / (q.z > 0 ? 0.135 : 0.118), m = a * a + b * b + c * c; if (m < 1 && m > 1e-4) { const g = 1 / Math.sqrt(m); q.x *= 1 + (g - 1) * 0.6; q.z *= 1 + (g - 1); e.p.copy(q.multiplyScalar(scale).applyQuaternion(yaw).add(cc)); }
+          // Buste : ellipsoïde penché avec le dos, qui repousse les mèches. Une mèche qui tombe derrière ressort toujours derrière, jamais à travers le buste.
+          const q = v().subVectors(e.p, cc).applyQuaternion(back).multiplyScalar(1 / scale), rear = rest[k][2] < -0.03 && Math.abs(rest[k][0]) < 0.1, a = q.x / 0.155, b = (q.y - 0.02) / 0.25, c = q.z / (rear ? 0.138 : q.z > 0 ? 0.135 : 0.118), m = a * a + b * b + c * c, side = a * a + b * b;
+          if (rear) { if (side < 1) { const z = -0.138 * Math.sqrt(1 - side); if (q.z > z) { q.z = z; e.p.copy(q.multiplyScalar(scale).applyQuaternion(up).add(cc)); } } } else if (m < 1 && m > 1e-4) { const g = 1 / Math.sqrt(m); q.x *= 1 + (g - 1) * 0.6; q.z *= 1 + (g - 1); e.p.copy(q.multiplyScalar(scale).applyQuaternion(up).add(cc)); }
         }
       }
       for (let k = 1; k < rest.length; k++) { const q = v().subVectors(st[k].p, o).applyQuaternion(inv).multiplyScalar(1 / scale), u = this.u.value[i * 4 + k - 1]; u.set(q.x - rest[k][0], q.y - rest[k][1], q.z - rest[k][2]); // Une mèche nouée derrière la tête ne passe jamais devant le visage ; près de l'attache, elle suit le crâne et garde son lien.
