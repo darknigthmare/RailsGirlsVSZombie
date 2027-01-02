@@ -10968,19 +10968,19 @@
    "id": "DLC001",
    "name": "Medieval Plague",
    "text": "Remparts et portes : on reconstruit le décor en combat",
-   "heroes": "Isolde, Morgana, Astrid, Eleanor"
+   "heroes": "Isolde, Astrid, Eleanor"
   },
   "DLC002": {
    "id": "DLC002",
    "name": "Cyber Infection",
    "text": "Pirater un infecté plutôt que l'abattre",
-   "heroes": "Nova, Kira, Vesper, Electra"
+   "heroes": "Nova, Vesper, Electra"
   },
   "DLC003": {
    "id": "DLC003",
    "name": "Undead War",
-   "text": "Le front avance et recule d'une partie à l'autre",
-   "heroes": "Helena, Katya, Diana, Valerie"
+   "text": "Le front avance et recule pendant la partie, et d'une partie à l'autre",
+   "heroes": "Diana, Katya, Valerie"
   },
   "DLC004": {
    "id": "DLC004",
@@ -10998,54 +10998,54 @@
    "id": "DLC006",
    "name": "Dead Paradise",
    "text": "Marée qui découvre et noie le terrain",
-   "heroes": "Marina, Coral, Isla, Summer"
+   "heroes": "Marina, Coral, Isla"
   },
   "DLC007": {
    "id": "DLC007",
    "name": "Dead Paradise Summer",
-   "text": "Volley, piscine, photo. Partage les 80 tenues de DLC006, 40/40",
+   "text": "Volley, relais et photo, changés par la marée. Fait gagner 40 des 80 tenues de DLC006",
    "heroes": "—"
   },
   "DLC008": {
    "id": "DLC008",
    "name": "Gothic Temptation",
    "text": "Bal masqué : trouver l'infecté parmi les invités",
-   "heroes": "À nommer"
+   "heroes": "Isaure, Valeska"
   },
   "DLC009": {
    "id": "DLC009",
    "name": "Neon Dolls",
-   "text": "Combat entièrement au rythme",
-   "heroes": "À nommer"
+   "text": "Combat au rythme, avec une mesure enregistrée qui rejoue seule",
+   "heroes": "Jun, Paloma"
   },
   "DLC010": {
    "id": "DLC010",
    "name": "Maid Apocalypse",
    "text": "Servir et défendre un café en même temps",
-   "heroes": "À nommer"
+   "heroes": "Philippa, Noor"
   },
   "DLC011": {
    "id": "DLC011",
    "name": "Bunny Casino",
-   "text": "Règles tirées aux cartes chaque jour, jetons fictifs",
-   "heroes": "À nommer"
+   "text": "On garde trois règles du jour sur cinq, la Maison joue les deux autres ; jamais de mise",
+   "heroes": "Bérénice, Tamsin"
   },
   "DLC012": {
    "id": "DLC012",
    "name": "Wild West Undead",
-   "text": "Le train entier est la plateforme",
+   "text": "Un train que l'on compose, accélère, freine et décroche",
    "heroes": "Cassidy, Dakota, Belle"
   },
   "DLC013": {
    "id": "DLC013",
    "name": "Kaiju Apocalypse",
-   "text": "Tourelles géantes, ville destructible",
+   "text": "Évacuer puis faire tomber les immeubles",
    "heroes": "Titania, Rhea, Athena"
   },
   "DLC014": {
    "id": "DLC014",
    "name": "Hell Invasion",
-   "text": "Portails qui se déplacent",
+   "text": "Portails qui marchent, et que l'on traverse au tir",
    "heroes": "Lilith, Morrigan, Seraphina, Inferna"
   },
   "DLC015": {

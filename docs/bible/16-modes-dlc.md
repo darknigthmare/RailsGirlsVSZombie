@@ -75,28 +75,28 @@ Classements séparés par mode, crise et version des règles. Sandbox et Laborat
 
 Seize extensions. Les budgets viennent de la V0.13 et sont vérifiés à la somme. Colonnes : héroïnes / cartes / armes / infectés / boss / tenues.
 
-| ID | Extension | Budget | La mécanique qui la justifie | Héroïnes candidates |
-|---|---|---|---|---|
-| DLC001 | Medieval Plague | 3/5/15/20/5/40 | Remparts et portes : on reconstruit le décor en combat | Isolde, Morgana, Astrid, Eleanor |
-| DLC002 | Cyber Infection | 3/6/20/25/6/50 | Pirater un infecté plutôt que l'abattre | Nova, Kira, Vesper, Electra |
-| DLC003 | Undead War | 3/6/20/20/6/40 | Le front avance et recule d'une partie à l'autre | Helena, Katya, Diana, Valerie |
-| DLC004 | Dead Orbit | 4/8/25/30/8/60 | Gravité variable, sas à ouvrir sur le vide | Selene, Astra, Lyra, Andromeda |
-| DLC005 | Tokyo Outbreak | 4/8/15/25/7/60 | Rails verticaux sur façades | Reika, Ayame, Natsuki, Kaede |
-| DLC006 | Dead Paradise | 3/6/15/20/6/80 | Marée qui découvre et noie le terrain | Marina, Coral, Isla, Summer |
-| DLC007 | Dead Paradise Summer | 0/0/0/0/0/0 | Volley, piscine, photo. Partage les 80 tenues de DLC006, 40/40 | — |
-| DLC008 | Gothic Temptation | 2/4/10/15/4/40 | Bal masqué : trouver l'infecté parmi les invités | À nommer |
-| DLC009 | Neon Dolls | 2/3/8/10/3/50 | Combat entièrement au rythme | À nommer |
-| DLC010 | Maid Apocalypse | 2/3/10/10/3/40 | Servir et défendre un café en même temps | À nommer |
-| DLC011 | Bunny Casino | 2/3/10/10/3/50 | Règles tirées aux cartes chaque jour, jetons fictifs | À nommer |
-| DLC012 | Wild West Undead | 3/5/15/20/5/40 | Le train entier est la plateforme | Cassidy, Dakota, Belle |
-| DLC013 | Kaiju Apocalypse | 3/5/20/15/10/30 | Tourelles géantes, ville destructible | Titania, Rhea, Athena |
-| DLC014 | Hell Invasion | 4/6/20/30/8/60 | Portails qui se déplacent | Lilith, Morrigan, Seraphina, Inferna |
-| DLC015 | Jurassic Infection | 3/6/15/25/8/40 | Troupeaux à détourner | Jade, Amber, Sierra |
-| DLC016 | Frozen Extinction | 3/5/15/20/5/40 | La chaleur des armes tient les gens en vie | Ingrid, Sigrid, Eira |
-| | **Total** | **44/79/233/295/87/720** | | |
+| ID | Extension | Budget | La mécanique qui la justifie | Héroïnes | Fiche |
+|---|---|---|---|---|---|
+| DLC001 | Medieval Plague | 3/5/15/20/5/40 | Remparts et portes : on reconstruit le décor en combat | Isolde, Astrid, Eleanor | [d01](dlc/d01.md) |
+| DLC002 | Cyber Infection | 3/6/20/25/6/50 | Pirater un infecté plutôt que l'abattre | Nova, Vesper, Electra | [d02](dlc/d02.md) |
+| DLC003 | Undead War | 3/6/20/20/6/40 | Le front avance et recule pendant la partie, et d'une partie à l'autre | Diana, Katya, Valerie | [d03](dlc/d03.md) |
+| DLC004 | Dead Orbit | 4/8/25/30/8/60 | Gravité variable, sas à ouvrir sur le vide | Selene, Astra, Lyra, Andromeda | [d04](dlc/d04.md) |
+| DLC005 | Tokyo Outbreak | 4/8/15/25/7/60 | Rails verticaux sur façades | Reika, Ayame, Natsuki, Kaede | [d05](dlc/d05.md) |
+| DLC006 | Dead Paradise | 3/6/15/20/6/80 | Marée qui découvre et noie le terrain | Marina, Coral, Isla | [d06](dlc/d06.md) |
+| DLC007 | Dead Paradise Summer | 0/0/0/0/0/0 | Volley, relais et photo, changés par la marée. Fait gagner 40 des 80 tenues de DLC006 | — | [d07](dlc/d07.md) |
+| DLC008 | Gothic Temptation | 2/4/10/15/4/40 | Bal masqué : trouver l'infecté parmi les invités | Isaure, Valeska | [d08](dlc/d08.md) |
+| DLC009 | Neon Dolls | 2/3/8/10/3/50 | Combat au rythme, avec une mesure enregistrée qui rejoue seule | Jun, Paloma | [d09](dlc/d09.md) |
+| DLC010 | Maid Apocalypse | 2/3/10/10/3/40 | Servir et défendre un café en même temps | Philippa, Noor | [d10](dlc/d10.md) |
+| DLC011 | Bunny Casino | 2/3/10/10/3/50 | On garde trois règles du jour sur cinq, la Maison joue les deux autres ; jamais de mise | Bérénice, Tamsin | [d11](dlc/d11.md) |
+| DLC012 | Wild West Undead | 3/5/15/20/5/40 | Un train que l'on compose, accélère, freine et décroche | Cassidy, Dakota, Belle | [d12](dlc/d12.md) |
+| DLC013 | Kaiju Apocalypse | 3/5/20/15/10/30 | Évacuer puis faire tomber les immeubles | Titania, Rhea, Athena | [d13](dlc/d13.md) |
+| DLC014 | Hell Invasion | 4/6/20/30/8/60 | Portails qui marchent, et que l'on traverse au tir | Lilith, Morrigan, Seraphina, Inferna | [d14](dlc/d14.md) |
+| DLC015 | Jurassic Infection | 3/6/15/25/8/40 | Troupeaux à détourner | Jade, Amber, Sierra | [d15](dlc/d15.md) |
+| DLC016 | Frozen Extinction | 3/5/15/20/5/40 | La chaleur des armes tient les gens en vie | Ingrid, Sigrid, Eira | [d16](dlc/d16.md) |
+| | **Total** | **44/79/233/295/87/720** | | | |
 
-**Règles** : chaque extension est jouable après le tutoriel, ne remplace rien du jeu de base, ne dépend jamais d'un pack glamour. La désinstaller garde les déblocages. Les héroïnes candidates sont adultes et suivent la même règle glamour.
+**Règles** : chaque extension est jouable après le tutoriel, ne remplace rien du jeu de base, ne dépend jamais d'un pack glamour. La désinstaller garde les déblocages. Une arme d'extension a une seule évolution (D360). Héroïnes, armes et tenues se jouent dans leur extension (D361). Les héroïnes sont adultes et suivent la même règle glamour.
 
-**Canon** : Cyber Infection, Dead Orbit et Frozen Extinction peuvent suivre la campagne. Les autres sont des mondes parallèles.
+**Canon** : Cyber Infection, Dead Orbit et Frozen Extinction peuvent suivre la campagne. Les autres sont des mondes parallèles. Frozen Extinction reste fermée après la fin *Omega Awakening*.
 
 **Ordre conseillé** : Medieval, Cyber et Orbit d'abord, car leurs mécaniques sont les plus différentes. Un DLC qui n'apporte que des tenues et des noms ne se fait pas.
