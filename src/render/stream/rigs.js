@@ -24,7 +24,7 @@ export function pack(geometries) {
   for (const g of geometries) {
     const n = g.attributes.position.count; for (const [k, a] of Object.entries(g.attributes)) { const to = out.attributes[k]; if (to.itemSize === a.itemSize && to.array.constructor === a.array.constructor && !a.isInterleavedBufferAttribute) to.array.set(a.array.subarray(0, n * a.itemSize), v * a.itemSize); else for (let q = 0; q < n; q++) for (let c = 0; c < a.itemSize; c++) to.setComponent(v + q, c, a.getComponent(q, c)); }
     const add = (src, count) => { const start = i; if (src) for (let q = 0; q < count; q++) index[i++] = src[q] + v; else for (let q = 0; q < count; q++) index[i++] = v + q; return { start, count }; }, L = levels.get(g), base = add(g.index?.array, g.index?.count ?? n);
-    if (!g.boundingSphere) g.computeBoundingSphere(); forms.set(g, { ...base, center: g.boundingSphere.center, r: g.boundingSphere.radius, levels: L.list.map((l, q) => ({ ...add(l.index.array, l.index.count), error: L.errors[q] })), open: L.state === 'calcul' }); v += n;
+    if (!g.boundingSphere) g.computeBoundingSphere(); forms.set(g, { ...base, center: g.boundingSphere.center, r: g.boundingSphere.radius, levels: L.list.map((l, q) => ({ ...add(l.index.array, l.index.count), error: L.errors[q] })), open: L.state === 'calcul', bare: !g.index }); v += n;
   }
   out.setIndex(new T.BufferAttribute(index, 1)); return { geometry: out, forms };
 }
@@ -40,7 +40,7 @@ class Lot extends T.BatchedMesh {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth); eye.setFromMatrixPosition(camera.matrixWorld); const { flat, k } = pixelsPerMeter(camera, height), S = this._multiDrawStarts, C = this._multiDrawCounts; let last = 0;
     this.parts.forEach((p, i) => {
       C[i] = 0; if (!p.on) return; ball.center.set(p.x, p.y, p.z); ball.radius = p.r; if (!frustum.intersectsSphere(ball)) return; const px = flat ? k : k / Math.max(0.5, ball.center.distanceTo(eye) - p.r); if (p.r * px < 0.6 * coarse) return;
-      const f = p.form; let level = 0; for (let l = f.levels.length; l > 0; l--) if (f.levels[l - 1].error * p.s * px < 0.6 * coarse * (main && l <= p.level ? 1.2 : 1)) { level = l; break; } if (main) p.level = level; const q = level ? f.levels[level - 1] : f; S[i] = q.start * 4; C[i] = q.count; last = i + 1;
+      const f = p.form; let level = 0; /* pièce nue : ses niveaux ignorent l'usure peinte aux arêtes, ils ne servent qu'aux ombres et aux reflets */ for (let l = main && f.bare ? 0 : f.levels.length; l > 0; l--) if (f.levels[l - 1].error * p.s * px < 0.6 * coarse * (main && l <= p.level ? 1.2 : 1)) { level = l; break; } if (main) p.level = level; const q = level ? f.levels[level - 1] : f; S[i] = q.start * 4; C[i] = q.count; last = i + 1;
     }); this._multiDrawCount = last;
   }
   onBeforeRender(renderer, scene, camera, ...more) { T.Object3D.prototype.onBeforeRender.call(this, renderer, scene, camera, ...more); const main = camera === this.rigs.camera; this.select(camera, 720, main ? 1 : 3, main); }

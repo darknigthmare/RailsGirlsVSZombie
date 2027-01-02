@@ -146,3 +146,8 @@ test('héroïne : niveaux prêts avant le rideau, doublure légère pour ses omb
   // Un Worker en panne ou très lent ne bloque pas le départ.
   const stuck = Object.assign(Object.create(Stream.prototype), { app: s.app, heroine: { L: { ready: new Promise(() => {}) }, update() {} }, view: { height: 540 }, arrange() {} }), t0 = Date.now(); await stuck.dressed(30); assert.ok(Date.now() - t0 < 5000); await Object.assign(Object.create(Stream.prototype), { app: {} }).dressed();
 });
+test('équipages : une pièce nue a aussi ses niveaux, pour l’ombre et le reflet seulement', async () => {
+  const g = new T.SphereGeometry(0.5, 60, 40).toNonIndexed(), m = new T.MeshStandardMaterial(), root = new T.Group(), scene = new T.Scene(), L = levelsOf(g); await L.ready; assert.equal(L.state, 'prêt'); assert.ok(L.list.length && L.list[0].index.count < g.attributes.position.count * 0.6); assert.ok(L.errors.at(-1) < 0.1);
+  for (const x of [-1, 1]) { const o = new T.Mesh(g, m); o.position.x = x; o.castShadow = true; root.add(o); } scene.add(root); const cam = new T.PerspectiveCamera(55, 1, 0.1, 100); cam.position.z = 9; scene.updateMatrixWorld(true); cam.updateMatrixWorld(true); const r = new Rigs(scene, cam, () => [root]); r.scan(); r.sync(); const sum = l => l._multiDrawCounts.reduce((a, b) => a + b, 0), full = g.attributes.position.count * 2, image = r.lots.find(l => !l.shade), shade = r.lots.find(l => l.shade);
+  image.select(cam, 720, 1, true); assert.equal(sum(image), full, 'image : pièce entière'); shade.select(cam, 720, 3, false); assert.ok(sum(shade) < full * 0.6, 'ombre : allégée'); r.dispose();
+});
