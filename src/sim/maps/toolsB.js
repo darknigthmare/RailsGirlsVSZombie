@@ -21,3 +21,11 @@ export const pick = (random, list) => list[Math.floor(random() * list.length) % 
 export const polar = (degrees, r) => { const a = degrees * Math.PI / 180; return { x: Math.sin(a) * r, z: -Math.cos(a) * r }; };
 // Remet un objet interactif en place s'il a disparu.
 export function restore(s, make) { const p = make(); if (!s.props.some(o => o.id === p.id)) s.addProp(p); }
+// Rythme propre d'une carte (D294), sans tirage : fait passer chaque groupe de la journée par une autre de ses entrées. lanes : abscisses des entrées ; pick(groupe) → rang de l'entrée, ou undefined pour ne rien changer.
+// groupe : { at, lane, n, list }, n : son rang dans la journée. Une formation reste entière et garde son dessin.
+export function steer(s, lanes, pick) {
+  const groups = []; let last = {}; for (const q of s.queue) { const k = q.formation; if (k && !q.lead && last[k]) last[k].list.push(q); else { const g = { at: q.at, list: [q], n: groups.length }; if (k) last[k] = g; groups.push(g); } }
+  const near = x => lanes.reduce((a, l, i) => (Math.abs(l - x) < Math.abs(lanes[a] - x) ? i : a), 0), edge = s.map.bounds.x - 0.5;
+  for (const g of groups) for (const q of g.list) { const lane = near(q.x), to = pick({ ...g, lane }); if (to !== undefined && to !== lane) q.x = clamp(q.x - lanes[lane] + lanes[to], -edge, edge); }
+  return groups;
+}

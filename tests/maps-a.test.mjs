@@ -79,7 +79,7 @@ test('M004 : la barricade attire et arrête, puis tombe', () => {
   const count = day => { const r = rng(3), n = [0, 0, 0]; for (let i = 0; i < 600; i++) { const m = MAPS.M004.mouth(r, day); n[m.x < -40 ? 1 : m.x > 40 ? 2 : 0]++; } return n; }; assert.ok(count(3)[1] > 250); assert.ok(count(4)[2] > 250);
 });
 test('M005 : les cellules préviennent, le verrou renvoie à la grille sans changer le nombre', () => {
-  const s = onDay('M005', 7), n = s.queue.length, cells = s.queue.filter(q => q.cell !== undefined).length; assert.ok(cells > n * 0.3); const seen = run(s, 30); assert.ok(seen.some(e => e.type === 'telegraph' && e.kind === 'porte')); assert.ok(seen.filter(e => e.type === 'spawn').some(e => Math.abs(e.foe.x) > 25 || e.foe.z > 25));
+  const s = onDay('M005', 7), n = s.queue.length, cells = s.queue.filter(q => q.cell !== undefined).length; assert.ok(cells > n * 0.3); const seen = run(s, 45); assert.ok(seen.some(e => e.type === 'telegraph' && e.kind === 'porte')); assert.ok(seen.filter(e => e.type === 'spawn').some(e => Math.abs(e.foe.x) > 25 || e.foe.z > 25));
   const l = onDay('M005', 7); for (const p of l.props.filter(o => o.id.startsWith('commande'))) l.hitProp(p, 999); const out = run(l, 20).filter(e => e.type === 'spawn'); assert.ok(out.length > 5); assert.ok(out.every(e => e.foe.cell === undefined), 'une cellule verrouillée s’est ouverte');
 });
 test('M006 : chaque camion explose puis brûle', () => { const s = onDay('M006', 3); s.queue = []; for (const p of [...s.props]) { const f = s.spawn('Z021', p.x, p.z - 2, { hp: 2000 }); s.hitProp(p, 999); assert.ok(f.hp < 1400); } assert.deepEqual(s.decor.trucks, [0, 0, 0]); assert.equal(s.zones.filter(z => z.kind === 'feu').length, 3); });

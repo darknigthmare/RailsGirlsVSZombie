@@ -203,18 +203,34 @@ Six zones dans chaque carte : apparition, approche, champ de bataille, barricade
 | M019 | Desert Plague | Linéaire, obstrué | 4 | Ocre, soleil blanc | Déplace le sol | Leurres vibrants |
 | M020 | Dead Siege | Circulaire, ramifié, multiniveau | 8 | Tout, puis blanc | Rappelle chaque carte | Les quatre secteurs ; murs en T entourés de barbelés qui blessent |
 
-La colonne « Gén. » compte les générateurs de la campagne. En siège classique, seul ou à deux, chaque carte offre au moins huit emplacements ([page 02](02-classic-siege.md#générateurs-et-charge), [D285](17-decisions.md)) : M002, M004, M007, M009, M015, M016, M018 et M019 en ajoutent un, M008 deux.
+La colonne « Gén. » compte les générateurs de la campagne. En siège classique, seul ou à deux, chaque carte offre au moins huit emplacements ([page 02](02-classic-siege.md#générateurs-et-charge), [D285](17-decisions.md)) : M002, M007, M015, M016, M018 et M019 en ajoutent un, M008 et M009 deux, M004 trois. M004 laisse alors de côté ses deux places du bout des branches ([D291](17-decisions.md)).
 
-Règles de rythme des cartes, en taille normale ([D283 à D288](17-decisions.md)) :
+Règles de rythme des cartes, en taille normale ([D283 à D288](17-decisions.md), [D291 à D294](17-decisions.md)) :
 
 - Hors « Dead Downtown », rien n'arrive pendant six secondes ? Un groupe entassé ailleurs dans la journée vient combler le trou. Ni l'espèce, ni le nombre, ni l'entrée ne changent.
-- **M009** : l'eau use chaque générateur de 0,7 point par seconde tant qu'elle est haute. Ouvrir les vannes reste la bonne réponse ; les ignorer ne condamne plus à lui seul.
+- **M003** : les trois lustres sont raccrochés chaque matin, devant trois galeries. Le verre tombé ralentit de 45 % pendant 8 s.
+- **M006** : un camion brûlé est remplacé le lendemain matin.
+- **M008** : la tourelle voit à 22 m ; au-delà, −35 % de dégâts sans lumière.
+- **M010** : après la première fuite, la horde évite ce côté.
+- **M012** : une seule porte à la fois à partir du jour 4. Un sas fermé à la main inflige 8 points par seconde à ce qui se presse derrière, sans descendre sous le quart de la vie.
+- **M013** : à partir du jour 3, des salves, par les flancs puis par le centre. Le calme entre deux sert à pirater.
+- **M015** : la cloche rappelle vers la tour, pendant 4 s, ce qui l'a dépassée.
+- **M018** : à partir du jour 3, la horde tient un côté jusqu'à la mi-journée, puis l'autre.
+- **M009** : l'eau use chaque générateur de 0,7 point par seconde tant qu'elle est haute. En Crise 0, ×0,6 comme la horde. Ouvrir les vannes reste nécessaire : sans elles, le robot régulier ne gagne qu'une fois sur dix, même en Crise 0.
 - **M014** : un quai bouge de 2,2 m au plus autour de sa place, et y ramène ses générateurs.
 - **M017** : un mausolée ne s'ouvre pas à moins de 12 s du précédent, et laisse sortir moins de Walkers en Crise 0 (×0,6, comme le reste de la horde).
 
-Mesure : `node tools/balance/rythme.mjs toutes regulier 0 1-3`. Le robot « habitué » (`habitue`) se sert des objets de la carte, le robot « simple » les ignore : l'écart entre les deux dit ce que vaut la particularité d'une carte.
+Mesure : `node tools/balance/rythme.mjs toutes regulier 0 1-3 habitue`. `SANS=1` retire au même robot les objets de la carte. Le robot « habitué » (`habitue`) se sert des objets de la carte, le robot « simple » les ignore : l'écart entre les deux dit ce que vaut la particularité d'une carte.
 
-**Reste à trancher.** Les vingt cartes ne sont pas de même difficulté en taille normale. Robot régulier, M60, deux graines en Crise I : M001, M007, M010, M012 et M019 gagnées deux fois, M013 et M018 une fois, les treize autres jamais. En Crise 0, trois graines : seules M005, M009 et M017 ne sont jamais gagnées. Le robot `bon` qui se sert de la carte gagne partout en Crise 0. Peu de graines : un ordre, pas des taux.
+**Difficulté mesurée** ([D292](17-decisions.md)). Taille normale, M60, dix graines par case, robots « habitués ». Dix graines donnent un ordre de grandeur, à une ou deux victoires près. En Crise 0, chaque carte se gagne au moins sept fois sur dix. En Crise I, la pente n'est qu'approchée.
+
+| Victoires sur 10 | M001 | M002 | M003 | M004 | M005 | M006 | M007 | M008 | M009 | M010 | M011 | M012 | M013 | M014 | M015 | M016 | M017 | M018 | M019 | M020 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Régulier, Crise 0 | 9 | 9 | 10 | 8 | 7 | 9 | 9 | 8 | 8 | 9 | 10 | 9 | 10 | 9 | 9 | 10 | 9 | 9 | 9 | 9 |
+| Régulier, Crise I | 5 | 8 | 5 | 9 | 7 | 8 | 8 | 5 | 6 | 8 | 9 | 9 | 10 | 6 | 6 | 7 | 4 | 4 | 8 | 4 |
+| Bon, Crise III | 10 | 9 | 6 | 7 | 3 | 10 | 9 | 2 | 4 | 10 | 10 | 10 | 10 | 10 | 9 | 7 | 6 | 10 | 10 | 2 |
+
+**Reste à trancher.** M010 à M013 et M019 restent au-dessus de la pente en Crise I. Y mettre plus d'infectés rendrait leur objet obligatoire : sans pirater les tourelles de M013, le robot régulier ne gagne déjà jamais en Crise I, et c'était vrai avant ce réglage. Les vannes de M009 sont dans le même cas dès la Crise 0.
 
 ## Les 20 cartes en Grand Siège
 

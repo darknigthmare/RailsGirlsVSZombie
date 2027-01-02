@@ -9,15 +9,25 @@
 import { pathToFileURL } from 'node:url';
 import { Siege, STEP } from '../../src/sim/siege.js';
 import { MAPS } from '../../src/sim/maps/index.js';
+import { PACE } from '../../src/sim/maps/pace.js';
 import { Robot } from './robot.mjs';
 import { MapRobot } from './habitue.mjs';
 
+// PACE=0.8 essaie une autre menace que celle de src/sim/maps/pace.js, sur toutes les cartes demandées.
+if (process.env.PACE) for (const id in MAPS) PACE[id] = Array(4).fill(+process.env.PACE);
 export const IDS = Object.keys(MAPS), OLD = { rhythm: false };
 const RAD = 180 / Math.PI, avg = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), med = l => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : 0), turn = a => ((a + 540) % 360) - 180;
 // Plus petit arc qui contient une part des directions, en degrés.
 export function arc(list, share = 1) { if (list.length < 2) return 0; const a = list.map(v => ((v % 360) + 360) % 360).sort((x, y) => x - y), n = a.length, k = Math.max(1, Math.ceil(n * share)) - 1; let best = 360; for (let i = 0; i < n; i++) { const j = i + k, v = (j < n ? a[j] : a[j - n] + 360) - a[i]; if (v < best) best = v; } return best; }
 export function groups(list, gap = 25) { if (!list.length) return 0; const a = list.map(v => ((v % 360) + 360) % 360).sort((x, y) => x - y); let cuts = 0; for (let i = 0; i < a.length; i++) if (((a[(i + 1) % a.length] - a[i] + 360) % 360 || (a.length === 1 ? 360 : 0)) > gap) cuts++; return Math.max(1, cuts); }
 const same = (a, b) => { const na = Object.values(a).reduce((x, y) => x + y, 0) || 1, nb = Object.values(b).reduce((x, y) => x + y, 0) || 1; return [...new Set([...Object.keys(a), ...Object.keys(b)])].reduce((n, k) => n + Math.min((a[k] ?? 0) / na, (b[k] ?? 0) / nb), 0); };
+// Allure d'une journée, lue sur les arrivées : silences et sommets par tranche de 3 s, part de l'entrée principale par tranche de 10 s, et combien de fois elle change.
+const lane = q => Math.round(Math.atan2(q.x, -q.z) * RAD / 12);
+export function gait(q, length) {
+  const bins = Array(Math.ceil(length / 3)).fill(0), turns = []; for (const e of q) bins[Math.min(bins.length - 1, Math.floor(e.at / 3))]++;
+  for (let t = 0; t < length; t += 10) { const n = {}, l = q.filter(e => e.at >= t && e.at < t + 10); for (const e of l) n[lane(e)] = (n[lane(e)] ?? 0) + 1; const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (best) turns.push([best[0], best[1] / l.length]); }
+  return { mute: bins.filter(n => !n).length / bins.length, crest: Math.max(...bins) / Math.max(1, q.length), main: avg(turns.map(o => o[1])), swap: turns.slice(1).filter((o, i) => o[0] !== turns[i][0]).length / Math.max(1, turns.length - 1) };
+}
 const fresh = day => ({ day, length: 0, first: null, reach: [], near: [], groups: [], one: [], hot: 0, rest: 0, struck: new Set(), lost: 0, sudden: 0, kills: 0, mapKills: 0, mix: {}, from: {}, use: {}, tools: 0, switches: 0, moved: 0, charge: 0 });
 
 export function listen(config, { skill = 'regulier', robot = Robot, seconds = 4500 } = {}) {
@@ -29,7 +39,7 @@ export function listen(config, { skill = 'regulier', robot = Robot, seconds = 45
   const close = () => { if (!d) return; d.hot = Math.max(d.hot, hot); d.rest = Math.max(d.rest, rest); if (slot.length) d.one.push(arc(slot, 0.9) <= 30 ? 1 : 0); d.charge = s.charge; d.hp = avg(s.gens.map(g => g.hp / g.max)); days.push(d); d = null; };
   for (let t = 0, n = 0; t < seconds; t += STEP, n++) {
     if (s.phase === 'victory' || s.phase === 'defeat') break;
-    if (s.phase === 'construction' || s.phase === 'shop') { close(); r.spend(); if (s.phase !== 'judgment') { s.startDay(); d = fresh(s.day); hot = cold = rest = 0; slot = []; past.clear(); wasX = s.pilot.travelled; for (const q of s.queue) { const k = Math.round((Math.atan2(q.x - 0, -q.z) * RAD) / 30) * 30; d.mix[q.id] = (d.mix[q.id] ?? 0) + 1; d.from[k] = (d.from[k] ?? 0) + 1; } } }
+    if (s.phase === 'construction' || s.phase === 'shop') { close(); r.spend(); if (s.phase !== 'judgment') { s.startDay(); d = fresh(s.day); d.gait = gait(s.queue, s.left); hot = cold = rest = 0; slot = []; past.clear(); wasX = s.pilot.travelled; for (const q of s.queue) { const k = Math.round((Math.atan2(q.x - 0, -q.z) * RAD) / 30) * 30; d.mix[q.id] = (d.mix[q.id] ?? 0) + 1; d.from[k] = (d.from[k] ?? 0) + 1; } } }
     const was = s.phase; s.step(STEP, r.input());
     for (const e of s.drain()) {
       if (!d || was !== 'combat') continue;
@@ -58,7 +68,8 @@ export function gather(runs) {
   const keys = Object.keys(rows[0]).filter(k => k !== 'day' && k !== 'n'), sum = Object.fromEntries(keys.map(k => [k, avg(rows.map(r => r[k]))])); const use = {}; for (const r of runs) for (const d of r.days) for (const k in d.use) use[k] = (use[k] ?? 0) + d.use[k] / runs.length;
   const total = k => { const o = {}; for (const r of runs) for (const id in r[k]) o[id] = (o[id] ?? 0) + r[k][id]; const n = Object.values(o).reduce((a, b) => a + b, 0) || 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, v]) => `${id} ${Math.round(v / n * 100)}%`).join(', '); };
   const pile = k => { const o = {}; for (const r of runs) for (const d of r.days) for (const id in d[k]) o[id] = (o[id] ?? 0) + d[k][id]; return o; };
-  return { mix: pile('mix'), from: pile('from'), harm: total('harm'), pain: total('pain'), rows, sum: { ...sum, rest: Math.max(...rows.map(r => r.rest)), hot: Math.max(...rows.map(r => r.hot)), peak: Math.max(...rows.map(r => r.peak)), lost: rows.reduce((n, r) => n + r.lost, 0), charge: avg(runs.map(r => r.days.at(-1).charge)), sudden: rows.reduce((n, r) => n + r.sudden, 0), tools: rows.reduce((n, r) => n + r.tools, 0), share: rows.reduce((n, r) => n + r.mapKills, 0) / Math.max(1, rows.reduce((n, r) => n + r.kills, 0)) }, use, won: runs.filter(r => r.won).length, n: runs.length, minutes: avg(runs.map(r => r.minutes)), days: avg(runs.map(r => r.days.length)), ends: runs.map(r => (r.won ? 'V' : (r.s.reason ?? '?')[0] + r.s.day)).join(' ') };
+  const gaits = runs.flatMap(r => r.days.filter(d => d.day >= 3).map(d => d.gait)), pace = Object.fromEntries(['mute', 'crest', 'main', 'swap'].map(k => [k, avg(gaits.map(o => o[k]))]));
+  return { gait: pace, mix: pile('mix'), from: pile('from'), harm: total('harm'), pain: total('pain'), rows, sum: { ...sum, rest: Math.max(...rows.map(r => r.rest)), hot: Math.max(...rows.map(r => r.hot)), peak: Math.max(...rows.map(r => r.peak)), lost: rows.reduce((n, r) => n + r.lost, 0), charge: avg(runs.map(r => r.days.at(-1).charge)), sudden: rows.reduce((n, r) => n + r.sudden, 0), tools: rows.reduce((n, r) => n + r.tools, 0), share: rows.reduce((n, r) => n + r.mapKills, 0) / Math.max(1, rows.reduce((n, r) => n + r.kills, 0)) }, use, won: runs.filter(r => r.won).length, n: runs.length, minutes: avg(runs.map(r => r.minutes)), days: avg(runs.map(r => r.days.length)), ends: runs.map(r => (r.won ? 'V' : (r.s.reason ?? '?')[0] + r.s.day)).join(' ') };
 }
 const f = (v, n = 0, w = 6) => (v ?? 0).toFixed(n).padStart(w), pc = (v, w = 5) => (Math.round(v * 100) + '%').padStart(w);
 const line = (name, r) => `${name.padEnd(6)}${f(r.first, 1)}${f(r.quick, 1)}${f(r.reach, 1)}${f(r.peak, 0, 5)}${f(r.near, 1, 5)}${f(r.fronts, 1)}${pc(r.two)}${pc(r.one, 7)}${f(r.hot, 0, 7)}${f(r.rest, 1)}${f(r.struck, 1)}${f(r.lost, 1, 5)}${f(r.sudden, 1, 5)}${f(r.tools, 1)}${pc(r.share ?? r.mapKills / Math.max(1, r.kills), 7)}${f(r.switches, 0, 5)}${f(r.same, 2)}${pc(r.hp, 7)}${f(r.charge, 0, 5)}`;
@@ -70,7 +81,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (out === 'jours') for (const r of g.rows) console.log(line(`J${r.day}`, r)); if (out === 'causes') console.log('réseau :', g.harm, '| pilote :', g.pain); console.log(line(map, g.sum), ` ${g.won}/${g.n}`, `${g.minutes.toFixed(1)} min`, g.ends, out === 'jours' ? JSON.stringify(g.use, (k, v) => (typeof v === 'number' ? +v.toFixed(1) : v)) : ''); }
   // Les couples de cartes qui se ressemblent le plus : même faune, mêmes provenances, mêmes pressions (1 = jumelles).
   if (out === 'paires') { const keys = ['near', 'fronts', 'one', 'reach', 'hot', 'struck'], ids = Object.keys(all), span = Object.fromEntries(keys.map(k => { const l = ids.map(i => all[i].sum[k]); return [k, Math.max(...l) - Math.min(...l) || 1]; })), pairs = [];
-    ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { const A = all[a], B = all[b], play = 1 - avg(keys.map(k => Math.abs(A.sum[k] - B.sum[k]) / span[k])), m = same(A.mix, B.mix), w = same(A.from, B.from); pairs.push([(play + m + w) / 3, a, b, m, w, play]); }));
-    for (const [v, a, b, m, w, play] of pairs.sort((x, y) => y[0] - x[0]).slice(0, 12)) console.log(a, b, v.toFixed(2), `faune ${m.toFixed(2)}`, `provenance ${w.toFixed(2)}`, `pression ${play.toFixed(2)}`); }
+    const steps = ['mute', 'crest', 'main', 'swap'], wide = Object.fromEntries(steps.map(k => { const l = ids.map(i => all[i].gait[k]); return [k, Math.max(...l) - Math.min(...l) || 1]; }));
+    ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { const A = all[a], B = all[b], play = 1 - avg(keys.map(k => Math.abs(A.sum[k] - B.sum[k]) / span[k])), m = same(A.mix, B.mix), w = same(A.from, B.from); const pas = 1 - avg(steps.map(k => Math.abs(A.gait[k] - B.gait[k]) / wide[k])); pairs.push([(play + m + w) / 3, a, b, m, w, play, pas]); }));
+    for (const [v, a, b, m, w, play, pas] of pairs.sort((x, y) => y[0] - x[0]).slice(0, 12)) console.log(a, b, v.toFixed(2), `faune ${m.toFixed(2)}`, `provenance ${w.toFixed(2)}`, `pression ${play.toFixed(2)}`, `allure ${pas.toFixed(2)}`, `avec l'allure ${((v * 3 + pas) / 4).toFixed(2)}`); }
   if (out === 'json') console.log(JSON.stringify(all));
 }

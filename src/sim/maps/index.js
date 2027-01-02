@@ -1,4 +1,4 @@
-// Règles de chaque carte. Une carte : { tracks, links, slots, spare?, mouth(random, day), bounds, obstacles, props(s), start(s), step(s, dt), end(s), effects }.
+// Règles de chaque carte. Une carte : { tracks, links, slots, spare?, order?, mouth(random, day), bounds, obstacles, props(s), start(s), step(s, dt), end(s), effects }.
 // Une voie : { min, max, loop?, at(u) → { x, y, z, yaw } }. yaw 0 regarde vers −z. Un lien : { track, u, dir?, to, toU } se prend en appuyant sur haut/bas.
 import { bible } from '../core.js';
 import { defaults, straight } from './common.js';
@@ -28,4 +28,6 @@ export const MAPS = Object.fromEntries(Object.entries({ M001, M002, M003, M004, 
 // Huit emplacements au moins en siège classique, à une ou à deux (D285) : les cartes qui en ont moins ajoutent spare à la suite. Campagne, missions et autres modes gardent le compte de la bible ; rhythm: false : parties d'avant.
 export const ROOMY = ['MODE001', 'MODE011'];
 export const wide = id => ({ ...MAPS[id], slots: [...MAPS[id].slots, ...MAPS[id].spare ?? []] }); // le décor laisse libres toutes les places, quel que soit le mode
-export const roomy = (m, c) => (m.spare && c.rhythm !== false && ROOMY.includes(c.mode) ? { ...m, slots: [...m.slots, ...m.spare] } : m);
+// order : ordre des places en siège classique. Les cinq premières reçoivent les générateurs du départ ; les plus exposées viennent en dernier, au choix du joueur (D291).
+const inOrder = (list, order) => (order ? order.map(i => list[i]) : list);
+export const roomy = (m, c) => (m.spare && c.rhythm !== false && ROOMY.includes(c.mode) ? { ...m, slots: inOrder([...m.slots, ...m.spare], m.order) } : m);

@@ -1,6 +1,6 @@
 // Inferno Refinery — chaque fuite nourrit un incendie qui mange la surface sûre. Une vanne fermée l'étouffe.
 import { straight } from './common.js';
-import { both, line, say } from './toolsB.js';
+import { both, line, say, steer } from './toolsB.js';
 
 export const LEAKS = [{ x: -13, z: -16.5, vx: -10.6, vz: -14.2 }, { x: 12.5, z: -20, vx: 10.4, vz: -17.4 }, { x: 0.5, z: -28, vx: 2.8, vz: -25.4 }];
 export const FIRE_MAX = 10.5;
@@ -16,6 +16,8 @@ export default {
   props(s) { s.site = { fires: LEAKS.map(l => ({ x: l.x, z: l.z, r: 0, gas: false, wait: Infinity })), safe: 1 }; return LEAKS.map((_, i) => valve(s, i)); },
   start(s) {
     const n = Math.min(3, 1 + Math.floor(s.day / 3)), first = (s.day - 1) % 3, length = s.left;
+    // La horde fuit le feu comme la pilote (D294) : passé la première fuite, plus rien n'entre de ce côté, et le reste se serre au centre.
+    if (s.config.rhythm !== false && s.day >= 3) steer(s, [-9, 0, 9], g => (g.at < length * 0.2 ? undefined : first === 2 ? (g.lane === 1 ? (g.n % 2) * 2 : undefined) : g.lane === first * 2 || g.n % 2 ? 1 : undefined));
     s.site.fires.forEach((f, i) => { const k = (i - first + 3) % 3; Object.assign(f, { r: 0, gas: false, wait: k < n ? length * [0.2, 0.42, 0.6][k] : Infinity }); });
     LEAKS.forEach((_, i) => { if (!s.props.some(p => p.id === 'valve' + i)) s.addProp(valve(s, i)); });
   },
