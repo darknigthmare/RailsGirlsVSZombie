@@ -295,3 +295,5 @@ Pour qu'aucune création ne passe pour une donnée d'archive :
 4. **Licence Unreal** : conditions et redevances à lire avant toute vente.
 5. **Moyens** : équipe, budget et machine de développement pour le lot L1.
 6. **Horde** : plus nombreuse et plus fragile ? À décider manette en main au lot L2.
+| D368 | Évolutions des armes d'extension | Trois évolutions exclusives par arme (page 05) | Une seule évolution par arme dans les fiches DLC016, 013, 014, 015, 009, 008, 011 et 010, ouverte à la maîtrise 10. Les 80 armes du jeu de base gardent les leurs | Chaque arme d'extension change déjà la mécanique de son extension ; 113 armes à trois branches ne seraient pas réglables | À confirmer |
+| D369 | Abris vides, dans DLC016 | Trois causes de défaite seulement (page 02) | Frozen Extinction en ajoute une, annoncée à l'écran dès vingt personnes : moins de douze habitants en vie. Nulle part ailleurs | Sans elle, chauffer les gens ne serait qu'un bonus | À confirmer |
