@@ -9,12 +9,13 @@ const basis = (y, z) => { const a = y.clone().normalize(), c = z.clone().addScal
 const HANDS = { // flexions [index, majeur, annulaire, petit], pouce, écartement
   souple: [[8, 12, 16, 20], 4], plat: [[-14, -14, -14, -14], -6], poing: [[88, 92, 92, 92], 40], prise: [[62, 66, 70, 74], 30], pointe: [[-10, 82, 88, 90], 36], V: [[-12, -12, 86, 88], 42], pouce: [[84, 88, 88, 88], -26], griffe: [[34, 38, 42, 46], 14], gracieux: [[-8, 14, 20, 10], 6], pistolet: [[-8, 78, 84, 88], -24], rock: [[-12, 84, 88, -10], 38], coeur: [[44, 62, 74, 80], 34], etale: [[-12, -10, -10, -8], -22, 9], ok: [[46, 4, -4, -10], 26]
 };
+const DROP = 8; // degrés
 export class Rig {
   constructor(fit) {
     this.S = fit.S; this.fit = fit; this.b = {}; this.rest = {}; this.list = [];
     for (const n of NAMES) { const b = this.b[n] = new T.Bone(); b.name = n; const o = fit.joints[n], p = JOINTS[n][0], q = p ? fit.joints[p] : [0, 0, 0]; b.position.set(o[0] - q[0], o[1] - q[1], o[2] - q[2]); this.rest[n] = v(...o); if (p) this.b[p].add(b); this.list.push(b); }
     this.root = this.b.hips; const J = fit.joints, d = (a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
-    this.len = { up: d('armL', 'foreL'), fo: d('foreL', 'handL'), th: d('legL', 'shinL'), sh: d('shinL', 'footL') }; this.hip = J.hips[1]; this.cur = {}; for (const n of NAMES) this.cur[n] = new T.Quaternion(); this.off = v(); this.goal = {}; this.goalOff = v(); this.out = {}; for (const n of NAMES) this.out[n] = new T.Quaternion(); this.guard = new Guard(this);
+    this.len = { up: d('armL', 'foreL'), fo: d('foreL', 'handL'), th: d('legL', 'shinL'), sh: d('shinL', 'footL') }; this.hip = J.hips[1]; this.cur = {}; this.flex = new T.Vector4(); for (const n of NAMES) this.cur[n] = new T.Quaternion(); this.off = v(); this.goal = {}; this.goalOff = v(); this.out = {}; for (const n of NAMES) this.out[n] = new T.Quaternion(); this.guard = new Guard(this);
   }
   // pose : { h: hauteur du bassin (1 debout), at: [x, z], hips/spine/chest/neck/head: degrés, R/L: main, RF/LF: pied }. Écrit dans out des rotations locales.
   solve(p, heel, out, off) {
@@ -28,7 +29,7 @@ export class Rig {
       // Bras : cible du poignet dans un repère (h bassin, c buste, k tête, w sol), coude orienté par un pôle.
       const a = p[n] ?? {}, fr = a.in ?? 'c', F = { h: ['hips', R.hips], c: ['chest', R.chest], k: ['head', R.head] }[fr], loc = (x, scale = S) => v(x[0] * s * scale, x[1] * scale, x[2] * scale), dirW = x => { const d = v(x[0] * s, x[1], x[2]).normalize(); return F ? d.applyQuaternion(W[F[0]]) : d; };
       const at = a.at ?? [0.235, -0.36, 0.03], target = F ? loc(at).applyQuaternion(W[F[0]]).add(P[F[0]]) : a.world ? v(...a.world) : loc(at), pole = dirW(a.pole ?? [0.55, -0.25, -0.8]);
-      let q = id(), sh; for (let i = 0; i < 2; i++) { put('clav' + n, q); sh = v().subVectors(R['arm' + n], R['clav' + n]).applyQuaternion(W['clav' + n]).add(P['clav' + n]); if (i) break; const d = v().subVectors(target, sh).applyQuaternion(W.chest.clone().invert()).normalize(), up = Math.max(0, d.y + 0.25), fw = Math.max(0, d.z), inn = Math.max(0, -d.x * s); q = quat(0, -s * (fw * 10 + inn * 12), s * (up * 24 + Math.max(0, up - 0.55) * 22)); }
+      let q = id(), sh; for (let i = 0; i < 2; i++) { put('clav' + n, q); sh = v().subVectors(R['arm' + n], R['clav' + n]).applyQuaternion(W['clav' + n]).add(P['clav' + n]); if (i) break; const d = v().subVectors(target, sh).applyQuaternion(W.chest.clone().invert()).normalize(), up = Math.max(0, d.y + 0.25), fw = Math.max(0, d.z), inn = Math.max(0, -d.x * s); q = quat(0, -s * (fw * 10 + inn * 12), s * (up * 24 + Math.max(0, up - 0.55) * 22 - DROP * Math.max(0, 1 - up * 2.5))); /* bras bas : l'épaule tombe */ }
       (this.reach ??= {})[n] = sh.distanceTo(target) / (this.len.up + this.len.fo); const ik = this.limb(sh, target, pole, this.len.up, this.len.fo); const rd = v(ARMDIR[0] * s, ARMDIR[1], 0), rb = basis(rd, v(0, 0, 1)), wu = basis(ik.u, ik.bend).multiply(rb.clone().invert()), wf0 = basis(ik.f, ik.bend).multiply(rb.clone().invert());
       let wh = wf0; if (a.f || a.p) { const f = a.f ? dirW(a.f) : ik.f.clone(), palm = a.p ? dirW(a.p) : v(-s, 0, 0); wh = basis(f, palm).multiply(basis(rd, v(-0.75 * s, -0.66, 0)).invert()); } else if (a.wrist) wh = wf0.clone().multiply(quat(...a.wrist.map((x, i) => (i ? x * s : x))));
       // La torsion se répartit entre l'avant-bras et le poignet.
@@ -57,7 +58,7 @@ export class Rig {
     for (const n of NAMES) { const g = this.goal[n], q = o[n]; if (!g || !q) continue; g.slerp(q, /^(arm|fore|clav)/.test(n) ? m.arm : /^(hips|spine|chest|neck|head|bust|leg|shin|foot|toe)/.test(n) ? m.body : m.hand); }
   }
   // k : part rattrapée vers la pose visée. La garde passe en dernier : aucune main ne traverse le corps, même entre deux poses.
-  step(k) { for (const n of NAMES) { const q = this.goal[n]; if (q) this.cur[n].slerp(q, k); this.out[n].copy(this.cur[n]); } this.off.lerp(this.goalOff, k); this.guard.apply(this.out, this.off); for (const n of NAMES) this.b[n].quaternion.copy(this.out[n]); this.b.hips.position.copy(this.rest.hips).add(this.off); }
+  step(k) { for (const n of NAMES) { const q = this.goal[n]; if (q) this.cur[n].slerp(q, k); this.out[n].copy(this.cur[n]); } this.off.lerp(this.goalOff, k); this.guard.apply(this.out, this.off); for (const n of NAMES) this.b[n].quaternion.copy(this.out[n]); this.b.hips.position.copy(this.rest.hips).add(this.off); const f = n => Math.min(1, 1.15 * Math.sqrt(Math.max(0, 1 - this.out[n].w ** 2))); this.flex.set(f('foreR'), f('foreL'), f('shinR'), f('shinL')); /* coudes puis genoux : les plis se creusent quand ils plient */ }
 }
 
 // Chaînes : quatre maillons par mèche porteuse, ressort amorti, longueur bornée, repoussées hors du buste.
