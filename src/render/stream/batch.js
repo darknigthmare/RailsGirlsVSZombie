@@ -91,7 +91,7 @@ export class Scenery {
       if (this.gone) return; const ix = b.geometry.index.array, { attributes: A } = b.geometry, map = new Map(), back = []; let n = 0; for (const i of ids) n += b.parts[i].count; const index = new Uint32Array(n), parts = []; let at = 0;
       for (const i of ids) { const p = b.parts[i]; parts.push({ start: at, count: p.count }); for (let k = 0; k < p.count; k++) { const v = ix[p.start + k]; let q = map.get(v); if (q === undefined) { map.set(v, q = back.length); back.push(v); } index[at++] = q; } }
       const attributes = {}; for (const k of ['position', 'normal', 'color']) if (A[k]) { const s = A[k].itemSize, a = new Float32Array(back.length * s), src = A[k].array; back.forEach((v, q) => { for (let c = 0; c < s; c++) a[q * s + c] = src[v * s + c]; }); attributes[k] = { array: a, size: s }; }
-      const lists = await this.pool.run('partLevels', { attributes, index, parts, steps: [{ ratio: 0.5, error: 0.02 }, { ratio: 0.2, error: 0.08 }, { ratio: 0.06, error: 0.3 }] }, { rank: 2, move: [index.buffer, ...Object.values(attributes).map(a => a.array.buffer)] });
+      const lists = await this.pool.run('partLevels', { attributes, index, parts, steps: [{ ratio: 0.5, error: 0.02 }, { ratio: 0.2, error: 0.08 }, { ratio: 0.06, error: 0.3 }] }, { rank: 1.5, move: [index.buffer, ...Object.values(attributes).map(a => a.array.buffer)] });
       if (this.gone) return; if (!found.has(b)) found.set(b, []); lists.forEach((l, k) => { found.get(b)[ids[k]] = l.map(q => ({ index: q.index.map(v => back[v]), error: q.error })); }); report?.(++done / work.length);
     })); if (this.gone) return; this.ready = [...found].map(([b, l]) => [b, b.parts.map((_, i) => l[i] ?? [])]); this.fine = true;
   }

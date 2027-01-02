@@ -114,7 +114,7 @@ class App {
   async launch(config, game) {
     this.sound.start({ quality: this.quality }); this.config = config; this.later = null; this.paused = false; this.horde.clear(); this.fx.clear(); this.hole = 0; this.ui.hud.reset(); this.scene3d(null); const m = bible.maps[config.map], heavy = !query.has('manual') && (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale || !this.ready?.has(config.map + config.mode + (config.scale ?? '')));
     if (heavy) { this.ui.close(); await progress(15, t('load.to', { name: m.name })); } if (config.map !== this.mapId || (config.scale ?? null) !== this.mapScale) await this.loadMap(config.map, config.scale ?? null); if (heavy) await ahead(game.hero, lookOf(this, game.hero), options); this.arm(game); this.dress(game.hero); this.game = game; this.watch(game);
-    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode + (config.scale ?? '')); } this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
+    if (heavy) { await progress(60, t('load.horde')); await this.warm(config, game); (this.ready ??= new Set()).add(config.map + config.mode + (config.scale ?? '')); } else await this.stream?.dressed?.(1200).catch(e => console.warn('héroïne', e)); this.setSky(game.day, game.weather, true); this.journalAt = 0; reveal(); this.setMode('shop'); if (game.phase === 'construction' || game.phase === 'shop') this.ui.shop(); this.consume();
   }
   // Prépare seulement les espèces que cette partie peut faire venir, plus son boss : pas de saccade au premier combat.
   async warm(config, game) {

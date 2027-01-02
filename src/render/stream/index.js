@@ -41,7 +41,7 @@ import { shelves, shareBudget, shelf } from './cache.js';
 import { decide, start, guessTier, machine, bench, GpuClock, ORDER, floorOf } from './quality.js';
 import { measure } from './geometry.js';
 import { percentile } from './limits.js';
-import { screenSize } from './lod.js';
+import { screenSize, levelsOf } from './lod.js';
 import { FLYING } from '../fx/shots.js';
 import { shell } from '../fx/shells.js';
 
@@ -92,7 +92,8 @@ export class Stream {
   // --- Avant une partie ------------------------------------------------------------------------------------------------------------------
   // Fabrique ce que la partie va demander, rend le reste, compile et envoie tout. report(k, texte) reçoit une progression réelle de 0 à 1. ids : espèces et boss déjà connus de l'appelant.
   async prepare(game, ids = null, report = () => {}) {
-    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.foes.plug(horde); this.release(keep); await trim(keep); forget(keep);
+    const { app } = this, { horde, scene, camera, renderer } = app, list = await wanted(game, ids), keep = new Set(list), t0 = performance.now(); await this.settled; this.dressed(8000).catch(() => {}); // demandé avant les corps : la file est encore vide
+    this.foes.plug(horde); this.release(keep); await trim(keep); forget(keep);
     await forge(list, k => report(k * 0.45, 'Les corps prennent forme')); await deliver(); let step = 0; // les variantes en retard arrivent par la file de la horde, sans ses niveaux lointains : les nôtres les remplacent
     // Un exemplaire de chaque : le jeu les garde en réserve, prêts à servir.
     const ghosts = []; for (const id of list) { for (let v = 0; v < 4; v++) { const e = this.sample(id, v, ghosts); if (!e) break; ghosts.push(e); } report(0.45 + 0.15 * ++step / list.length, 'Les corps prennent forme'); await until0(); }
@@ -108,9 +109,15 @@ export class Stream {
     await this.fine(ghosts); report(0.97); try { app.draw?.(1 / 60); } catch (e) { console.warn('première image', e); }
     this.programs = renderer.info.programs.length; this.compiled = 0; this.prepared = Math.round(performance.now() - t0); report(1); return list;
   }
-  // Avant de lever le rideau : niveaux de détail du décor et des corps arrivés, puis posés d'un coup. Sans eux, la première image d’un Grand Siège était plus lourde (D276). Huit secondes au plus ; le reste se pose en jeu, un lot par image.
+  // Niveaux de l'héroïne et de ce qui l'entoure (plateforme, armes, générateurs, engins) : elle est dessinée cinq fois par image avec ses ombres et son reflet, personne ne pèse autant sans eux.
+  // Appelé aussi quand une partie démarre sans chargement : tenue changée, même carte.
+  async dressed(most = 3000) {
+    const { app, heroine } = this; if (!app.pilot?.body) return; heroine.update(app.pilot, app.camera, this.view.height); this.arrange(); const shapes = new Set([this.gear, this.props].flatMap(r => r?.parts.map(p => p.o.geometry) ?? [])); let late;
+    await Promise.race([Promise.allSettled([heroine.L?.ready, ...[...shapes].map(g => levelsOf(g).ready)]), new Promise(r => { late = setTimeout(r, most); })]); clearTimeout(late); heroine.update(app.pilot, app.camera, this.view.height); this.arrange();
+  }
+  // Avant de lever le rideau : niveaux de détail du décor, des corps et de l'héroïne arrivés, puis posés d'un coup. Sans eux, la première image d’un Grand Siège était plus lourde (D276). Huit secondes au plus ; le reste se pose en jeu, un lot par image.
   async fine(ghosts, most = 8000) {
-    const { scenery: s, work } = this, bodies = import('./lod.js').then(m => Promise.all(ghosts.filter(e => e.mesh?.isSkinnedMesh).map(e => m.levelsOf(e.st?.base ?? e.mesh.geometry).ready))); let on = true; Promise.allSettled([s?.refined, bodies]).then(() => { on = false; }); const stop = performance.now() + most; while (on && performance.now() < stop) { work.run(12); await until0(); }
+    const { scenery: s, work } = this, bodies = import('./lod.js').then(m => Promise.all(ghosts.filter(e => e.mesh?.isSkinnedMesh).map(e => m.levelsOf(e.st?.base ?? e.mesh.geometry).ready))); let on = true; Promise.allSettled([s?.refined, bodies, this.dressed(most)]).then(() => { on = false; }); const stop = performance.now() + most; while (on && performance.now() < stop) { work.run(12); await until0(); }
     if (s && !s.gone) for (let i = 0; i < 400 && (s.ready?.length || s.fine); i++) s.sync();
   }
   // Variante v d'une espèce, ou null si elle n'existe pas. Chaque atelier compte ses variantes à sa façon : on s'arrête dès qu'une clé revient.

@@ -132,6 +132,7 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 
 - Décor : les maillages fixes sont réunis par matière, coupés en cellules de 12 m et simplifiés au loin. L'original reste maître : le cacher, le déplacer ou changer sa matière suffit. `mesh.userData.keep = true` le laisse à part.
 - Longues lignes et cercles : `new ChunkStream(root, { plan, describe, build, kind, capacity })`, avec `linePlan`, `gridPlan` ou `ringPlan`. Chaque bloc est un groupe `userData.chunk = true` ; un bloc visible mais pas prêt est tenu par un volume simplifié. `build` peut être un générateur.
+- Héroïne et équipages : `stream.dressed()` attend leurs niveaux avant le rideau. Un maillage sans index (pièces de machine) a aussi les siens, employés dans les ombres et les reflets seulement.
 - Horde : trois niveaux par corps, imposteurs au loin, poses espacées pour les petites silhouettes. Jamais pour un boss, ni pour un infecté proche qui attaque.
 - Caches : `const models = shelf('infectés', { bytes })` remplace une Map et reste borné. Au changement de partie, ce qui ne sert plus est rendu.
 - Qualité : la définition baisse d'abord, puis foule lointaine, nuages, eau, volumes, effets, rebonds, reflets, ombres. Pendant un boss, seule la définition bouge, par petits pas. Un réglage choisi à la main n'est jamais touché.
@@ -141,7 +142,7 @@ node tools/qa/perf.mjs --out rapport.json                  60 infectés, un boss
 
 `new Siege({ map, scale: 'grand' })`. Sans `scale`, rien de ce qui suit n'est actif. Règles dans `src/sim/grand/` : `sheets.js` (une fiche par carte), `place.js` (la fiche devient une carte de simulation), `rules.js` (tous les nombres), `horde.js` (foule du jour), `index.js` (pile, porte, échelles, foule lointaine). Ailleurs, seuls de petits `if (s.grand)`.
 
-Contrôles : `node tools/qa/boss-cadre.mjs --maps M010` calcule la part d'écran couverte par chaque boss et le temps où sa cible se voit ; `tools/qa/boss-ecran.mjs` la mesure sur les modèles réels ; `tools/balance/grand.mjs` joue des parties entières au robot. `tools/qa/premiere.mjs --scale grand` compte les toutes premières images après le rideau.
+Contrôles : `node tools/qa/boss-cadre.mjs --maps M010` calcule la part d'écran couverte par chaque boss et le temps où sa cible se voit ; `tools/qa/boss-ecran.mjs` la mesure sur les modèles réels ; `tools/balance/grand.mjs` joue des parties entières au robot. `tools/qa/premiere.mjs --scale grand --strict` compte les toutes premières images après le rideau et sort en erreur au-delà du budget ; `--detail 10` dit quelle passe et quelle pièce pèsent, `--shots <dossier>` enregistre la vraie image. `tools/qa/maps.mjs` ne passe pas par le streaming : il ne montre pas l'effet des niveaux de détail.
 
 Image dans `src/render/maps/grand/` : `forms.js` (structure de chaque lieu : mur, garde-corps, consoles, explosifs, repères), `base.js` (assemblage, portail, pièces mobiles), `vista.js` (brume, oiseaux, explosions lointaines, convoi, effondrement), `crowd.js` (foule lointaine, torches, poussière), `pieces.js` (façades, montagnes, voitures, feux…), `relief.js` (traces, cratères, marquages et terres peints dans la matière du sol ; nappes de lumière `wash`, un appel par carte), `common.js` (terrain, ciel et matières d'une carte sans classe à elle).
 

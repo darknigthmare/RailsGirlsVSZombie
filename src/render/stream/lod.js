@@ -16,6 +16,7 @@ export const rateFor = (px, bias = 1) => (px > 130 * bias ? 1 : px > 70 * bias ?
 const known = new WeakMap(), STEPS = [{ ratio: 0.42 }, { ratio: 0.16 }, { ratio: 0.055 }];
 export function levelsOf(geometry, { steps = STEPS, rank = 1 } = {}) {
   let e = known.get(geometry); if (e) return e; e = { list: [], errors: [], state: 'calcul', ready: null }; known.set(geometry, e); const A = {}; for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aMat']) { const a = geometry.attributes[k]; if (a) A[k] = { array: a.array, size: a.itemSize }; }
-  const index = geometry.index?.array; if (!index || index.length < 1500) { e.state = 'inutile'; e.ready = Promise.resolve(e); return e; }
+  // Maillage nu (pièces de machine, trois sommets par triangle) : un index de un en un suffit, les sommets confondus sont reconnus à leur place.
+  const count = geometry.attributes.position?.count ?? 0, index = geometry.index?.array ?? (count >= 1500 ? Uint32Array.from({ length: count }, (_, i) => i) : null); if (!index || index.length < 1500) { e.state = 'inutile'; e.ready = Promise.resolve(e); return e; }
   e.ready = pool.run('levels', { attributes: A, index, steps }, { rank }).then(list => { for (const l of list) { e.list.push(sibling(geometry, l.index)); e.errors.push(l.error); } e.state = 'prêt'; geometry.addEventListener('dispose', () => { for (const g of e.list) g.dispose(); }); return e; }, err => { console.warn('niveaux', err); e.state = 'échec'; return e; }); return e;
 }
