@@ -102,15 +102,31 @@ const vec4 MK[16]=vec4[16](vec4(.10,.90,.55,.5),vec4(.02,.80,.5,.48),vec4(.03,.8
 // Au poste de tir (uFold.x = 1), capes et pièces dorsales se replient : elles ne passent plus sous le réticule. uFold.y : taille.
 // uFold.zw : cuisse droite et gauche levées (0 debout, 1 assise). Une jupe se serre alors sur les cuisses au lieu de s'ouvrir en corolle ; -aEdge.w dit de quelle part de son tour. Assise, l'étoffe tombe aussi entre les genoux et ferme l'ouverture.
 const FOLD = `if(aEdge.w<0.){float S=uFold.y;vec2 c=vec2(0.,-.008*S);transformed.xz=c+(transformed.xz-c)*(1.+aEdge.w*mix(uFold.z,uFold.w,smoothstep(-.075,.075,transformed.x/S)));vec3 p=transformed/S;transformed.z-=.13*S*exp(-p.x*p.x/.0036)*smoothstep(0.,.05,p.z)*smoothstep(.93,.75,p.y)*smoothstep(.3,.5,p.y)*min(uFold.z,uFold.w);}{float fr=fract(aMat.w+.01),fc=floor(fr*4.),k=uFold.x,s=uFold.y;if(fr>.09&&fr<.2){float d=max(0.,.99*s-transformed.y)/s;transformed.xz*=1.-k*(.08*smoothstep(0.,.10,d)+.24*d);transformed.y+=d*s*.20*k;}else if(fc>2.5){float d=max(0.,1.30*s-transformed.y);transformed.y+=d*.58*k;transformed.x*=1.-.26*k*smoothstep(0.,.35,d);}else if(fc>1.5){vec3 c=vec3(0.,1.40,-.16)*s;transformed=(transformed-c)*(1.-.52*k)+c;transformed.y-=.17*k*s;}}`;
+// Plis d'une étoffe portée : ils partent d'un point qui tire ou qui se plie. x : 0 au creux, 1 sur la crête ; y : force. uFlex : coudes et genoux pliés, droite puis gauche.
+const PLIS = /* glsl */`uniform vec4 uFlex;float pli(float x){float s=sin(x);return sqrt(s*s+.02);}
+vec2 plis(vec3 p,float U,bool arm,float n){
+  float s=p.x<0.?0.:1.,y=p.y,ax=abs(p.x);vec4 c,r;
+  if(arm){float f=p.z+.016,K=(ax-.152)*.752+(y-1.366)*.659,d=U-.272,b=mix(uFlex.x,uFlex.y,s);
+    c=vec4(exp(-d*d/.0062)*(.22+.95*b)*smoothstep(-.035,.02,f),.9*exp(-pow((U-.475)/.04,2.)),.26+.25*b*smoothstep(.0,-.03,f)*exp(-d*d/.02),.75*exp(-pow((U-.04)/.05,2.))*smoothstep(.015,-.03,K));
+    r=vec4(pli(atan(d,.055-f)*5.+n*1.6),pli(U*125.+f*22.+n*3.),pli(U*31.+f*36.+K*22.+n*2.6),pli(f*70.-U*45.+n*1.5));
+  }else if(y<.95){float d=y-.49,b=mix(uFlex.z,uFlex.w,s),dx=ax-.079;
+    c=vec4(exp(-d*d/.0075)*(.25+.9*b)*smoothstep(.035,-.02,p.z),.62*exp(-pow((y-.155)/.055,2.)),.15+.2*b,.55*exp(-pow((y-.845)/.05,2.))*smoothstep(.022,.065,ax)*smoothstep(.15,.10,ax));
+    r=vec4(pli(atan(d,.065+p.z)*5.+n*1.6),pli(y*88.+p.z*42.+dx*26.+n*5.),pli(y*19.+dx*30.*(p.z>0.?1.:-1.)+n*5.),pli(y*70.-ax*(p.z>0.?62.:-34.)+n*2.2));
+  }else{vec2 v=vec2(.145-ax,y-1.315);float sg=p.z>0.?1.:-1.;
+    c=vec4(.9*exp(-pow((y-1.05)/.055,2.)),.5*exp(-dot(v,v)/.0085)*smoothstep(.0004,.0035,dot(v,v)),.17,.28*smoothstep(0.,-.03,p.z)*exp(-pow((y-1.2)/.09,2.)));
+    r=vec4(pli(y*92.+ax*34.*sg+n*2.6),pli(atan(v.y,v.x+.015)*6.+n*1.5),pli(ax*44.+y*15.+n*2.6),pli(y*40.-ax*46.+n*2.));
+  }
+  float e=c.x+c.y+c.z+c.w;return vec2(dot(c,r)/e,e);
+}`;
 export function clothMaterial(colors, state) {
   const m = new T.MeshToonMaterial({ side: T.DoubleSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, { uCol: { value: colors }, uSway: { value: state.cloth }, uWear: state.wear, uGlow: state.glow, uFold: state.fold, uSkin2: state.skinShade });
+    Object.assign(s.uniforms, G, { uCol: { value: colors }, uSway: { value: state.cloth }, uWear: state.wear, uGlow: state.glow, uFold: state.fold, uFlex: state.flex, uSkin2: state.skinShade });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aRest;attribute vec4 aMat,aEdge;attribute vec2 aSway,aUv;uniform vec4 uSway;uniform vec4 uFold;uniform float uTime;varying vec3 vR,vW;varying vec4 vM,vE;varying vec2 vT;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=aRest;vM=aMat;vE=aEdge;vT=aUv;${FOLD}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n{float q=aSway.x;transformed.x+=uSway.x*q+sin(uTime*2.1+aSway.y)*.02*q*uSway.w;transformed.z+=uSway.z*q+cos(uTime*1.7+aSway.y*1.33333)*.02*q*uSway.w;transformed.y+=(abs(uSway.x)*.25+uSway.y)*q;}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW;varying vec4 vM,vE;varying vec2 vT;uniform vec3 uCol[12];uniform vec3 uSkin2;uniform float uTime,uWet,uWear,uGlow;uniform vec4 uFold;float gGrav=0.;${NOISE}${FOG}${ENV}${CLOTH}${PATTERN}int gM;bool gLoose=false;vec4 gK;float gSheen,gEmit,gAo=1.;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW;varying vec4 vM,vE;varying vec2 vT;uniform vec3 uCol[12];uniform vec3 uSkin2;uniform float uTime,uWet,uWear,uGlow;uniform vec4 uFold;float gGrav=0.;${NOISE}${FOG}${ENV}${CLOTH}${PATTERN}${PLIS}int gM;bool gLoose=false;float gNeck=0.;/* raccord au visage : en haut du cou, la peau du corps s'éclaire exactement comme celle de la tête */vec4 gK;float gSheen,gEmit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
         int slot=int(vM.x+.5);gLoose=fract(vM.w+.01)>.1;gM=int(vM.y+.5);int pat=int(vM.z+.5);gK=MK[gM];gSheen=1.;gEmit=0.;
@@ -143,13 +159,16 @@ export function clothMaterial(colors, state) {
         if(gM==11){col*=.80+.32*n3(vR*vec3(34.,6.,34.));col=mix(col,col*1.5+.05,smoothstep(.985,.998,n3(vec3(vR.x*26.+vR.y*140.,vR.y*20.-vR.x*60.,vR.z*26.))+.12*n3(vR*8.))*near*.6);}
         
         float w=uWet;if(gM==1||gM==2||gM==6||gM==7||gM==8||gM==9||gM==14)col*=1.-.30*w;else if(gM!=0&&gM!=13)gSheen*=1.+.5*w;
-        if(gM==0){gSheen=.4+w*2.2;if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
+        if(gM==0){gNeck=step(abs(vR.x),.1)*smoothstep(1.405,1.44,vR.y);gAo=mix(gAo,1.,gNeck);gSheen=(.4+w*2.2)*(1.-gNeck);if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(gM!=0&&gM!=13){
-          float U=(abs(vR.x)-.152)*.659-(vR.y-1.366)*.752,arm=step(.17,abs(vR.x))*step(.9,vR.y),far=1.-smoothstep(5.,14.,vViewPosition.z),px=length(fwidth(vR))*.62,h=0.;bool soft0=gM!=10&&gM!=11;float w=1.,e=0.,soft=0.;
-          if(soft0){e=arm>.5?.30+1.1*exp(-pow((U-.27)/.085,2.))+.55*exp(-pow((U-.47)/.05,2.))+.22*exp(-pow((U-.02)/.06,2.)):vR.y<.95?.22+exp(-pow((vR.y-.49)/.08,2.))+.7*exp(-pow((vR.y-.17)/.07,2.))+.75*exp(-pow((vR.y-.83)/.07,2.)):.16+.8*exp(-pow((vR.y-1.05)/.075,2.));
+          float U=(abs(vR.x)-.152)*.659-(vR.y-1.366)*.752,arm=step(.17,abs(vR.x))*step(.9,vR.y),far=1.-smoothstep(7.,18.,vViewPosition.z),px=length(fwidth(vR))*.62,h=0.;bool soft0=gM!=10&&gM!=11;float w=1.,e=0.,soft=0.;
+          if(soft0&&!gLoose){vec2 pk=plis(vR,U,arm>.5,n3(vR*vec3(8.,6.,8.)+vec3(3.,0.,step(0.,vR.x)*5.))-.5);w=pk.x;e=pk.y;soft=gM==1||gM==9||gM==14?1.:gM==2?.9:gM==3?(vR.y<.45&&arm<.5?.5:.8):gM==6?.75:gM==8||gM==15?.4:.28;h=w*e*soft*.0068*far;}
+          else if(soft0){e=arm>.5?.30+1.1*exp(-pow((U-.27)/.085,2.))+.55*exp(-pow((U-.47)/.05,2.))+.22*exp(-pow((U-.02)/.06,2.)):vR.y<.95?.22+exp(-pow((vR.y-.49)/.08,2.))+.7*exp(-pow((vR.y-.17)/.07,2.))+.75*exp(-pow((vR.y-.83)/.07,2.)):.16+.8*exp(-pow((vR.y-1.05)/.075,2.));
           if(gLoose&&arm<.5)e*=.45;vec3 q=gLoose&&arm<.5?vec3(atan(vR.x,vR.z+.02)*5.5,vR.y*1.6,1.):arm>.5?vec3(U*21.,vR.z*7.+vR.x*2.,vR.y*3.):vec3(vR.y*19.+abs(vR.x)*8.,vR.x*7.,vR.z*7.);w=n3(q)*.65+n3(q*vec3(2.1,1.6,1.6)+7.)*.35;w=max(0.,1.06-sqrt((w*2.-1.)*(w*2.-1.)+.02));w*=w;/* crête arrondie : l'arête vive dessinait une fausse couture */
           soft=gM==1||gM==9||gM==14?1.:gM==2||gM==3?.85:gM==6?.8:gM==8||gM==15?.45:.3;h=w*e*soft*.0125*far;}
+          // Ourlet rabattu : une marche à un centimètre du bord, l'étoffe montre son épaisseur.
+          if((gM==1||gM==2||gM==3||gM==9||gM==6||gM==14)&&ed>.0005&&ed<.03)h+=.0011*(1.-smoothstep(max(.0105,vE.y+.002),max(.0125,vE.y+.004),ed))*(1.-smoothstep(.0015,.004,px));
           // Relief propre à la matière : il s'efface avant de devenir plus fin que le point d'écran.
           vec2 s2=vT.x>-50.?vT:vec2(atan(vR.x,vR.z+.02)*.105,vR.y);float ink=0.;
           #define VU(f) (1.-smoothstep(.16,.42,px*(f)))
@@ -165,14 +184,20 @@ export function clothMaterial(colors, state) {
           // Coutures d'assemblage : côtés, découpes du buste, dessous de manche, jambe. Un sillon et, sur l'épais, deux rangs de points.
           if((soft0&&gM!=4&&gM!=7&&gM!=8&&gM!=15||gM==10)&&vT.x<-50.&&ed>.0005&&vR.y<1.385||arm>.5&&ed>.0005&&(gM==1||gM==2||gM==3||gM==5||gM==9||gM==14)){
             float x=abs(vR.x),d=gLoose&&arm<.5?abs(vR.z+.008)+step(x,.085):arm>.5?abs(vR.z+.016+.010*sin(U*9.))+step(-.02,(x-.152)*.752+(vR.y-1.366)*.659)*.2:vR.y>.96?min(abs(x-.066-.020*cos((vR.y-1.08)*11.)),abs(vR.z+.008)+step(x,.085)):abs(vR.z+.004)+step(x,.10);
-            float sv=1.-smoothstep(.0028,.0055,px),gr=exp(-pow(d/.0016,2.))*sv;h-=gr*.0011;diffuseColor.rgb*=1.-.42*gr;
+            if(arm<.5&&gM!=10&&vR.y>1.2&&vR.z<-.01)d=min(d,abs(vR.y-1.322-.10*vR.x*vR.x*8.));/* empiècement du dos */float sv=1.-smoothstep(.0045,.0095,px),gr=exp(-pow(d/max(.0016,px*.62),2.))*sv;h-=gr*.0011;diffuseColor.rgb*=1.-.42*gr;
             if(gM==2||gM==3||gM==9||gM==1){float row=exp(-pow((d-.0046)/.0007,2.))*step(.38,fract((arm>.5?U:vR.y)*150.))*VU(210.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.55+.05,row*.55);h+=row*.0004;}
           }
           vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p),r1=cross(b,normal),r2=cross(normal,a);float det=dot(a,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-clamp(g,-abs(det)*.55,abs(det)*.55));
-          diffuseColor.rgb*=1.-.30*smoothstep(.55,.05,w)*min(1.,e)*soft*far+.10*smoothstep(.7,1.,w)*min(1.,e)*soft;}`)
-      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=.075;gThin=${FINGER};}else if(gM==14||gM==15||gM==6)gSoft=.055;if(gM==1||gM==14||gM==9)gSoft=max(gSoft,.050+.10*smoothstep(.10,.015,dot(diffuseColor.rgb,vec3(.3,.6,.1))));/* maille sombre : le grain hachait la limite de l'ombre en marches */material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
+          diffuseColor.rgb*=1.-.40*smoothstep(.60,.12,w)*min(1.,e*1.15)*soft*far+.12*smoothstep(.7,1.,w)*min(1.,e)*soft;
+          // Modelé peint : au poste, la lumière vient de face et le dos reste à plat. Dessous de bras, flancs, gouttière du dos, creux du genou et entre-jambes gardent leur ombre, le haut des formes prend la clarté.
+          if(!gLoose&&soft0){float ax=abs(vR.x),y=vR.y,o;
+            if(arm>.5){float K=(ax-.152)*.752+(y-1.366)*.659;o=.30*smoothstep(.012,-.032,K)-.13*smoothstep(.008,.034,K)+.10*smoothstep(.20,.27,U)*smoothstep(.36,.28,U);}
+            else if(y>.95)o=.30*smoothstep(.085,.135,ax)*smoothstep(1.36,1.26,y)+.20*exp(-ax*ax/.00042)*step(vR.z,0.)*smoothstep(1.37,1.28,y)+.16*exp(-pow((y-1.205-ax*.25)/.022,2.))*smoothstep(.025,.05,ax)*step(vR.z,0.)-.15*smoothstep(1.27,1.37,y);
+            else o=.26*smoothstep(.055,.02,ax)*smoothstep(.84,.76,y)+.22*exp(-pow((y-.485)/.04,2.))*smoothstep(.01,-.03,vR.z)+.16*smoothstep(.10,.14,ax)*smoothstep(.95,.85,y)*smoothstep(.55,.70,y)+.14*exp(-pow((y-.792)/.02,2.))*step(vR.z,-.01)-.08*smoothstep(.55,.66,y)*smoothstep(.80,.70,y);
+            diffuseColor.rgb*=1.-o*.85;}}`)
+      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=mix(.075,.060,gNeck);material.edge=mix(material.edge,.44,gNeck);gThin=${FINGER}*(1.-gNeck);}else if(gM==14||gM==15||gM==6)gSoft=.055;if(gM==1||gM==14||gM==9)gSoft=max(gSoft,.050+.10*smoothstep(.10,.015,dot(diffuseColor.rgb,vec3(.3,.6,.1))));/* maille sombre : le grain hachait la limite de l'ombre en marches */material.shade=gM==0?uSkin2*mix(vec3(1.06,1.2,1.2),vec3(1.),gNeck):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
       .replace('#include <opaque_fragment>', `
-        float rimK=gK.z*.55*(gl_FrontFacing?1.:.25)*(1.-.85*smoothstep(.22,.75,length(fwidth(normal))));{float fr=fract(vM.w+.01);if(fr>.09&&fr<.2||fr>.7)rimK*=1.-.92*uFold.x;}/* pli plus fin qu'un point d'écran : pas de liseré en pointillés */${RIM}
+        float rimK=mix(gK.z*.55,.32,gNeck)*(gl_FrontFacing?1.:.25)*(1.-.85*smoothstep(.22,.75,length(fwidth(normal))));{float fr=fract(vM.w+.01);if(fr>.09&&fr<.2||fr>.7)rimK*=1.-.92*uFold.x;}/* pli plus fin qu'un point d'écran : pas de liseré en pointillés */${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
         vec3 sl=gSun*.8+.08;if(gM==0)${SKIN}float hard=gM==11?smoothstep(.80,.84,hs)+.22*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
@@ -219,7 +244,7 @@ export function faceMaterial(u, state) {
     Object.assign(s.uniforms, G, u, { uSkin2: state.skinShade });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRef;varying vec3 vR,vW,vNo;varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=vec3(position.x,aRef.x,position.z);vF=aRef;vNo=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;')
       // Éclairage du visage : normales adoucies, pour une ombre nette sans taches.
-      .replace('#include <defaultnormal_vertex>', '{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
+      .replace('#include <defaultnormal_vertex>', '{float nb=smoothstep(1.475,1.455,aRef.x);objectNormal=normalize(vec3(objectNormal.x,mix(objectNormal.y,.08,nb),objectNormal.z)+vec3(0.,0.,1e-5));/* bas du cou : la tête rentre sous le buste, sa normale garde la verticale pour que la teinte se raccorde */}{vec3 r=normalize(vec3(position.x*1.05,(position.y-1.565)*.42,position.z+.02));float f=smoothstep(.0,.05,position.z)*smoothstep(1.462,1.475,position.y);objectNormal=normalize(mix(objectNormal,r,f*.93));}\n#include <defaultnormal_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mat3 normalMatrix;varying vec3 vR,vNo;varying vec4 vF;uniform float uTime,uWet;uniform vec3 uSkin,uSkin2,uTint;uniform vec4 uBang,uMark;${NOISE}${FOG}${FACE}float gLit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -251,7 +276,7 @@ export function faceMaterial(u, state) {
           // Éclat du teint : le visage reste le point le plus clair de l'image, et rejoint le ton du cou par en dessous.
           outgoingLight*=mix(1.,1.30,smoothstep(1.460,1.488,vF.x)*(1.-gLit));}
         else outgoingLight*=1.24;
-        {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
+        {{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
         ${OUT}`).replace('#include <fog_fragment>', '');
   };
   m.customProgramCacheKey = () => 'pilote-visage'; return m;

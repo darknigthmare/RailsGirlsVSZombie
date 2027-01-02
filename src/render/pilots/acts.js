@@ -126,7 +126,11 @@ export const GUARDS = GUARD;
 
 const add = (a, b, k) => (b ? [(a?.[0] ?? 0) + b[0] * k, (a?.[1] ?? 0) + b[1] * k, (a?.[2] ?? 0) + b[2] * k] : a);
 // Maintien : la posture de fond, teintée par le style de l'héroïne.
-export function stance(p, s) { const w = s.w ?? 1, foot = f => ({ ...f, at: [f.at[0] * w, f.at[1], f.at[2] * (0.7 + 0.3 * w)] }); return { ...p, h: (p.h ?? 0.985) + (s.h ?? 0), hips: add(p.hips, s.hips, 1), spine: add(p.spine, s.spine, 1), chest: add(p.chest, s.chest, 1), head: add(p.head, s.head, 1), RF: foot(p.RF), LF: foot(p.LF) }; }
+// Au poste, le poids porte sur une jambe : bassin et épaules penchent en sens contraire, et les pieds ne sont pas au même écart. Le côté suit le maintien de chacune.
+export function stance(p, s) {
+  const w = s.w ?? 1, k = (s.hips?.[2] ?? 0) > 0 ? 1 : -1, foot = f => ({ ...f, at: [f.at[0] * w, f.at[1], f.at[2] * (0.7 + 0.3 * w)] }), [far, near] = [foot(p.RF), foot(p.LF)];
+  return { ...p, h: (p.h ?? 0.985) + (s.h ?? 0), at: [(p.at?.[0] ?? 0) - k * 0.018, p.at?.[1] ?? 0], hips: add(add(p.hips, s.hips, 1), [0, k * 5, k * 3.5], 1), spine: add(add(p.spine, s.spine, 1), [0, -k * 3, -k * 3], 1), chest: add(add(p.chest, s.chest, 1), [0, -k * 2, -k * 1.5], 1), head: add(p.head, s.head, 1), RF: k > 0 ? near : far, LF: k > 0 ? far : near };
+}
 const lerp3 = (a, b, k) => [0, 1, 2].map(i => (a?.[i] ?? 0) + ((b?.[i] ?? 0) - (a?.[i] ?? 0)) * k);
 const pose = (k, base, amp, rise = 0) => {
   const p = k.pose ? POSES[k.pose] : base, b = k.b, out = { ...p, R: k.R ? A[k.R] : p.R, L: k.L ? A[k.L] : p.L }; if (b) { out.spine = add(p.spine, b[0], amp); out.chest = add(p.chest, b[1], amp); out.head = add(p.head, b[2], amp); }

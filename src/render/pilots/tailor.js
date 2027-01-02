@@ -52,10 +52,14 @@ export { armPoint };
 
 const noise = (x, y, z) => Math.sin(x * 61 + 1.3 * Math.sin(y * 47 + z * 23)) * Math.sin(y * 71 + 1.7 * Math.sin(x * 39 - z * 51)) * Math.sin(z * 57 + x * 31);
 // Plis : diagonales aux articulations, plus calmes ailleurs.
+// Même dessin que « plis » dans shader.js, réduit à ce que la maille peut porter : éventail au creux du coude et du genou, tassement au poignet et à la cheville.
+const ridge = x => { const s = Math.sin(x); return Math.sqrt(s * s + 0.03) - 0.62; }, hump = (x, w) => Math.exp(-((x / w) ** 2));
 export const crease = (q, k = 1) => {
-  const at = (c, w, v) => Math.exp(-(((v - c) / w) ** 2)), arm = q.arm > 0.01, e = arm ? at(0.272, 0.05, q.u) + 0.55 * at(0.47, 0.035, q.u) + 0.12 * at(0.02, 0.04, q.u) : q.y < 0.95 ? at(0.49, 0.055, q.y) + 0.7 * at(0.17, 0.05, q.y) + 0.6 * at(0.85, 0.035, q.y) : 0.8 * at(1.045, 0.045, q.y);
-  const n = noise(q.x * 0.35, q.y * 0.35, q.z * 0.35), t = arm ? q.u * 125 + q.w * 45 : q.y * 120 + q.x * 38 * q.s + q.z * 30, w = Math.sin(t + 2 * n), ridge = w > 0 ? w * w : -0.35 * w * w;
-  return k * (0.0042 * e * ridge * (0.55 + 0.45 * n) + 0.0009 * noise(q.x * 0.4, q.y * 0.25, q.z * 0.4));
+  const n = noise(q.x * 0.35, q.y * 0.35, q.z * 0.35); let h;
+  if (q.arm > 0.01) { const d = q.u - 0.272; h = 0.0046 * hump(d, 0.07) * smooth(-0.03, 0.02, q.w) * ridge(Math.atan2(d, 0.055 - q.w) * 4 + 0.7 * n) + 0.0034 * hump(q.u - 0.475, 0.035) * ridge(q.u * 105 + q.w * 20 + 1.2 * n) + 0.0012 * ridge(q.u * 32 + q.w * 36 + q.k * 20 + n) - 0.0012 * hump(d, 0.05) * smooth(0.01, -0.03, q.w); }
+  else if (q.y < 0.95) { const d = q.y - 0.49; h = 0.0046 * hump(d, 0.075) * smooth(0.03, -0.02, q.z) * ridge(Math.atan2(d, 0.065 + q.z) * 4 + 0.7 * n) + 0.003 * hump(q.y - 0.155, 0.055) * ridge(q.y * 88 + q.z * 42 + 2 * n) + 0.0016 * hump(q.y - 0.845, 0.05) * smooth(0.022, 0.065, q.ax) * ridge(q.y * 70 - q.ax * (q.z > 0 ? 62 : -34) + n) + 0.0012 * ridge(q.y * 24 + q.z * 30 + n); }
+  else h = 0.0034 * hump(q.y - 1.05, 0.05) * ridge(q.y * 84 + q.ax * 30 * (q.z > 0 ? 1 : -1) + 1.2 * n) + 0.0009 * ridge(q.ax * 42 + q.y * 14 + n);
+  return k * h;
 };
 
 // Coupes franches du tronc au cou, au poignet et à la cheville, sous la tête, les mains et les pieds.
@@ -166,9 +170,11 @@ export class Tailor {
       if (s.relax) {
         const I = C.idx, L = I.length, st = new Int32Array(n + 1); for (let i = 0; i < L; i++) st[I[i] + 1]++; for (let v = 0; v < n; v++) st[v + 1] += st[v]; const fill = st.slice(0, n), adj = new Int32Array(L); for (let i = 0; i < L; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2]; adj[fill[a]++] = b; adj[fill[b]++] = c; adj[fill[c]++] = a; }
         const X = C.pos.subarray(0, n * 3), R = C.rest, N = C.nor; for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) X[v * 3 + k] = R[v * 3 + k] + N[v * 3 + k] * h[v];
+        // Sur l'épaule, l'étoffe repose : elle suit la pente du trapèze au lieu de la ponter en équerre.
+        const lim = new Float32Array(n); for (let v = 0; v < n; v++) { const q = p.q[src[v]]; lim[v] = h[v] + 0.0025 + 0.2 * (1 - smooth(1.32, 1.36, q.y) * smooth(0.1, 0.45, q.ny)); }
         for (let r = 0; r < s.relax; r++) for (let v = 0; v < n; v++) {
           const f = st[v], e = st[v + 1], m1 = e - f; if (m1 < 4 || C.edge[v * 4] < 0.004) continue; const i = v * 3; let x = 0, y = 0, z = 0; for (let k = f; k < e; k++) { const w = adj[k] * 3; x += X[w]; y += X[w + 1]; z += X[w + 2]; }
-          x = x / m1 - X[i]; y = y / m1 - X[i + 1]; z = z / m1 - X[i + 2]; const nx = N[i], ny = N[i + 1], nz = N[i + 2], d = x * nx + y * ny + z * nz, cur = (X[i] - R[i]) * nx + (X[i + 1] - R[i + 1]) * ny + (X[i + 2] - R[i + 2]) * nz, g = Math.max(h[v] - cur, Math.min(d, 0.0035)); X[i] += nx * g; X[i + 1] += ny * g; X[i + 2] += nz * g;
+          x = x / m1 - X[i]; y = y / m1 - X[i + 1]; z = z / m1 - X[i + 2]; const nx = N[i], ny = N[i + 1], nz = N[i + 2], d = x * nx + y * ny + z * nz, cur = (X[i] - R[i]) * nx + (X[i + 1] - R[i + 1]) * ny + (X[i + 2] - R[i + 2]) * nz, g = Math.max(h[v] - cur, Math.min(d, 0.0035, lim[v] - cur)); X[i] += nx * g; X[i + 1] += ny * g; X[i + 2] += nz * g;
         }
         if (s.fold) for (let v = 0; v < n; v++) { const f = crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]); for (let k = 0; k < 3; k++) X[v * 3 + k] += N[v * 3 + k] * f; }
       } else for (let v = 0; v < n; v++) { const f = h[v] + (s.fold ? crease(p.q[src[v]], s.fold) * smooth(0, 0.012, C.edge[v * 4]) : 0); for (let k = 0; k < 3; k++) C.pos[v * 3 + k] += C.nor[v * 3 + k] * f; }
