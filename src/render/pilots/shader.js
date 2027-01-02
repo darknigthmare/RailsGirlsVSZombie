@@ -4,6 +4,7 @@ import { G, FOG } from '../env.js';
 import { NOISE } from '../glsl.js';
 import { FACE } from './head.js';
 import { JOINTS } from './body.js';
+import { DRAPE } from './drape.js';
 import { SKIN_LIGHT, SKIN_TONE } from '../skinlight.js';
 
 // Emplacements de couleur : six modifiables, puis peau, noir, blanc, cheveux, vernis, verre.
@@ -282,8 +283,9 @@ export function faceMaterial(u, state) {
   m.customProgramCacheKey = () => 'pilote-visage'; return m;
 }
 // Chaîne porteuse : courbe douce entre les maillons (Catmull-Rom), sans cassure. Les mèches sans chaîne frémissent un peu au vent, à la pointe seulement.
-const SWAY = /* glsl */`{int c=int(aHair.x+.5);if(c>0){float t=clamp(aHair.y,0.,1.)*3.999;int k=int(t),h=(c-1)*4-1;vec3 z=k>1?uHang[h+k-1]:vec3(0.),a=k>0?uHang[h+k]:vec3(0.),b=uHang[h+k+1],e=k<3?uHang[h+k+2]:b*2.-a;float f=t-float(k);transformed+=.5*(2.*a+(b-z)*f+(2.*z-5.*a+4.*b-e)*f*f+(3.*a-z-3.*b+e)*f*f*f)+vec3(sin(uTime*2.3+aHair.w*9.),0.,cos(uTime*1.9+aHair.w*7.))*.006*aHair.y*uBlow;}
-  else if(aTone.w<.5){float q=smoothstep(.12,.6,aTone.x)*.0028*(uBlow-.25);transformed+=vec3(sin(uTime*3.1+aHair.w*23.),.15*sin(uTime*2.2+aHair.w*31.),.6*cos(uTime*2.7+aHair.w*17.))*q;}}`;
+const SWAY = /* glsl */`vec3 hp=position;{int c=int(aHair.x+.5);if(c>0){float t=clamp(aHair.y,0.,1.)*3.999;int k=int(t),h=(c-1)*4-1;vec3 z=k>1?uHang[h+k-1]:vec3(0.),a=k>0?uHang[h+k]:vec3(0.),b=uHang[h+k+1],e=k<3?uHang[h+k+2]:b*2.-a;float f=t-float(k);hp+=.5*(2.*a+(b-z)*f+(2.*z-5.*a+4.*b-e)*f*f+(3.*a-z-3.*b+e)*f*f*f)+vec3(sin(uTime*2.3+aHair.w*9.),0.,cos(uTime*1.9+aHair.w*7.))*.006*aHair.y*uBlow;}
+  else if(aTone.w<.5){float q=smoothstep(.12,.6,aTone.x)*.0028*(uBlow-.25);hp+=vec3(sin(uTime*3.1+aHair.w*23.),.15*sin(uTime*2.2+aHair.w*31.),.6*cos(uTime*2.7+aHair.w*17.))*q;}}
+  if(aHair.y>-.5)hp=drape(hp,aHair.w-DRP*(aSide>0.?.25:1.),objectNormal);`;
 // Pointes : la mèche s'ouvre en brins de longueurs inégales, chacun fini en aiguille. vH.z compte de la racine (0) à la pointe (1) ; négatif : pas d'effilage.
 const FRAY = /* glsl */`void fray(vec4 h,vec4 q){if(h.z<.45||q.w>.5)return;float px=length(fwidth(vR));float s=q.z*2.6+h.w*31.,fs=fwidth(s);if(px>.0016||fs>.30)return;float c=floor(s),k=fract(sin(c*12.9898+floor(h.w*997.))*43758.5453),e=1.02-.24*k*k,w=clamp((e-h.z)*5.5,0.,1.)+smoothstep(.0005,.0015,px)*1.2+smoothstep(.05,.24,fs)*1.2;if(abs(fract(s)-.5)*2.>w+.02*step(h.z,e-.18))discard;}`;
 // Lisière de la calotte (vH.y : -1 au bord, -2 au premier rang) : les cheveux y naissent un à un, fins puis serrés ; le tondu s'y éclaircit.
@@ -292,9 +294,10 @@ const LISIERE = /* glsl */`void lisiere(vec4 h,vec4 q){float t=-h.y-1.;if(t<-.05
 export function hairMaterial(u, state) {
   const m = new T.MeshToonMaterial({ side: T.DoubleSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHair,aTone;attribute vec3 aTan;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=aHair;vQ=aTone;vR=position;vTg=normalMatrix*aTan;${SWAY}`).replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow, uDrape: state.drape, uBuste: state.buste, uFold: state.fold });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHair,aTone;attribute vec3 aTan;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;\n#define DRP 0.\n' + DRAPE)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + SWAY)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvH=aHair;vQ=aTone;vR=position;vTg=normalMatrix*aTan;transformed=hp;`).replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mat4 modelMatrix;varying vec4 vH,vQ;varying vec3 vW,vTg,vR;${FRAY}${LISIERE}float gHd,gPh,gNr;uniform vec3 uHair,uHair2,uHair3,uScalp;uniform vec4 uHairK;uniform float uTime,uWet;${NOISE}${FOG}float gGl,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       // aTone : bout, mèche de couleur, travers -1..1, type (0 cheveu, 1 lien, 2 lumière, 3 métal, 4 noir).
@@ -328,11 +331,11 @@ export function hairMaterial(u, state) {
 export function plainLine(u, state, hair) {
   const m = new T.MeshBasicMaterial({ side: T.BackSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow, uPx: state.px });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ,vH;varying vec3 vR;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;vH=aHair;vR=position;' + SWAY : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=normal*lw${hair ? '*(aTone.w>.1&&aTone.w<.4?0.:.85)' : '*.75*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
+    Object.assign(s.uniforms, G, u, { uHang: state.hang, uBlow: state.blow, uPx: state.px, uDrape: state.drape, uBuste: state.buste, uFold: state.fold });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uPx;${hair ? 'attribute vec4 aHair,aTone;uniform vec3 uHang[64];uniform float uTime,uBlow;varying vec4 vQ,vH;varying vec3 vR;\n#define DRP 1. /* le trait, aux triangles plus larges, reste dessous */\n' + DRAPE : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${hair ? 'vQ=aTone;vH=aHair;vR=position;vec3 objectNormal=normal;' + SWAY + 'transformed=hp;' : ''}{float d=-(modelViewMatrix*vec4(transformed,1.)).z;${LINE}transformed+=${hair ? 'objectNormal' : 'normal'}*lw${hair ? '*(aTone.w>.1&&aTone.w<.4?0.:.85)' : '*.75*(1.-.8*smoothstep(.04,.09,position.z)*smoothstep(1.47,1.49,position.y))'};}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 ${hair ? 'uHair,uHair2;uniform vec4 uHairK;varying vec4 vQ,vH;varying vec3 vR;' + FRAY : 'uSkin;'}`)
-      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\nfray(vH,vQ);if(vH.y<-.95&&vH.y>-2.2&&vH.x<.5)discard;{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.06+.24*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
+      .replace('#include <color_fragment>', hair ? '#include <color_fragment>\nfray(vH,vQ);if((vH.y<-.95&&vH.y>-2.2&&vH.x<.5)||(vQ.w>.02&&vQ.w<.4))discard;{vec3 c=mix(uHair,uHair2,smoothstep(uHairK.x,uHairK.y,vQ.x));diffuseColor.rgb=c*(.06+.24*c)+vec3(.007,.004,.008);}' : '#include <color_fragment>\ndiffuseColor.rgb=uSkin*vec3(.27,.14,.13);');
   };
   m.customProgramCacheKey = () => (hair ? 'pilote-trait-cheveux' : 'pilote-trait-tete'); return m;
 }

@@ -4,6 +4,7 @@ import { padding } from './garde.js';
 import { headGeometry } from './head.js';
 import { buildHair } from './hair.js';
 import { tailorFor } from './outfit.js';
+import { drapeMap } from './drape.js';
 import { formOf, shapeKey } from './creator.js';
 
 // Allure d'illustration : membres un peu plus fins, jambes un peu plus longues que le modèle anatomique.
@@ -21,8 +22,8 @@ export function coarse(A, index, cell = 0.0105) {
   return Uint32Array.from(out);
 }
 export function outfit({ hero, id, level, look }) {
-  const t = tailorFor(id, level, hero), g = t.build(fitOf(hero, look)), attributes = {}; for (const [n, a] of Object.entries(g.attributes)) attributes[n] = { array: a.array, size: a.itemSize };
-  return { geo: { attributes, index: g.index.array, low: coarse(attributes, g.index.array) }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt, pad: padding(attributes.aRest.array, attributes.skinIndex.array, attributes.skinWeight.array, NAMES) };
+  const t = tailorFor(id, level, hero), fit = fitOf(hero, look), g = t.build(fit), attributes = {}; for (const [n, a] of Object.entries(g.attributes)) attributes[n] = { array: a.array, size: a.itemSize };
+  return { geo: { attributes, index: g.index.array, low: coarse(attributes, g.index.array) }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt, pad: padding(attributes.aRest.array, attributes.skinIndex.array, attributes.skinWeight.array, NAMES), drape: drapeMap(attributes.position.array, attributes.aMat.array, attributes.skinIndex.array, attributes.skinWeight.array, fit.joints.chest, fit.S) };
 }
 export function hair({ cut, hat }) {
   const H = buildHair(cut, { hat }), p = H.pos, low = new Array(9).fill(9), f = a => (ArrayBuffer.isView(a) ? a : Float32Array.from(a));
@@ -30,7 +31,7 @@ export function hair({ cut, hat }) {
   for (let i = 0; i < p.length; i += 3) if (p[i + 2] > 0.07 && Math.abs(p[i]) < 0.045 && p[i + 1] > 1.565) { const b = Math.floor((p[i] + 0.045) / 0.01001); if (p[i + 1] < low[b]) low[b] = p[i + 1]; }
   // Au-dessus de 1,62 m, ce n'est plus une frange mais la lisière du front : pas d'ombre portée.
   const seen = low.filter(y => y < 9), mid = seen.reduce((a, b) => a + b, 0) / (seen.length || 1), line = seen.length > 4 && mid < 1.624 ? mid - 0.004 : 1.72;
-  const attributes = pack([['position', f(H.pos), 3], ['normal', f(H.nor), 3], ['aTan', f(H.tan), 3], ['aHair', f(H.hair), 4], ['aTone', f(H.tone), 4]]), index = Uint32Array.from(H.idx);
+  const attributes = pack([['position', f(H.pos), 3], ['normal', f(H.nor), 3], ['aTan', f(H.tan), 3], ['aHair', f(H.hair), 4], ['aTone', f(H.tone), 4], ['aSide', f(H.side), 1]]), index = Uint32Array.from(H.idx);
   // Vus de loin, les brins détachés ne couvrent plus un point : ni trait, ni ombre pour eux, et au poste de tir une grosse chevelure s'en passe. hair.js donne ces deux versions avec la chevelure.
   return { geo: { attributes, index, mid: index.length > 48000 ? Uint32Array.from(H.mid) : undefined, low: Uint32Array.from(H.low) }, chains: H.chains, holo: H.holo, energy: H.energy, line, root: H.root };
 }
