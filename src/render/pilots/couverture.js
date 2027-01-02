@@ -429,71 +429,71 @@ jambieres low=0.2 y=0.32|AAAAAAAAAA44
 jambieres low=0.2 y=0.36|AAAAAAAAAA44
 jarretiere|AAAAAAAAAGAA
 jarretiere droite|AAAAAAAAABAA
-jupe asym js=7 jupon len=0.36|AA8AAA____AA|AA8AAA__HfAA
-jupe asym len=0.26 y=0.98|AAAAAA__DfAA
-jupe asym len=0.3|AA8AAA__DfAA
-jupe asym len=0.3 tw=0.02|AA8AAA__DfAA
-jupe asym len=0.32|AA8AAA__DfAA
-jupe asym len=0.34|AA8AAA__DfAA
-jupe asym len=0.36|AA8AAA__DfAA
-jupe asym len=0.38 y=0.99|AAAAAA__P_AA|AAAAAA__P_AA|AAAAAA__HfAA
-jupe asym len=0.4|AA8AAA__P_AA|AA8AAA__LfAA|AA8AAA__DfAA
-jupe asym len=0.4 y=1.0|AA8AAA__P_AA|AA8AAA__P_AA|AA8AAA__HfAA
-jupe asym len=0.45|AA8AAA__P_AB|AA8AAA__P_AA|AA8AAA__PfAA
+jupe asym js=7 jupon len=0.36|AA8AAA____AA|AA8AAA__P_AA
+jupe asym len=0.26 y=0.98|AAAAAA__PfAA
+jupe asym len=0.3|AA8AAA__P_AA
+jupe asym len=0.3 tw=0.02|AA8AAA__P_AA
+jupe asym len=0.32|AA8AAA__P_AA
+jupe asym len=0.34|AA8AAA__P_AA
+jupe asym len=0.36|AA8AAA__P_AA
+jupe asym len=0.38 y=0.99|AAAAAA__P_AA|AAAAAA__P_AA|AAAAAA__PfAA
+jupe asym len=0.4|AA8AAA__P_AA
+jupe asym len=0.4 y=1.0|AA8AAA__P_AA|AA8AAA__P_AA|AA8AAA__PfAA
+jupe asym len=0.45|AA8AAA__P_AB|AA8AAA__P_AA
 jupe asym len=0.5|AA8AAA__P_AB|AA8AAA__P_AB|AA8AAA__P_AA
 jupe asym len=0.55|AA8AAA____BD|AA8AAA__f_AD|AA8AAA__P_AB
 jupe asym len=0.6 y=1.0|AA8AAA____BP|AA8AAA____BP|AA8AAA____AD
 jupe ballon js=S jupon len=0.5|AA8AAA____AA
-jupe ballon len=0.32|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
+jupe ballon len=0.32|AA8AAA__HHAA
 jupe ballon len=0.34|AA8AAA__HHAA
 jupe ballon len=0.7|AA8AAA____HH
 jupe crayon fendue fx=0.5 len=0.38|AA8AAA__HHAA
 jupe crayon fendue fx=0.6 len=0.5|AA8AAA____AA
-jupe crayon fendue fx=1.0 len=0.24|AA8AAA__AAAA
-jupe crayon fendue fx=1.2 len=0.26|AA8AAA__AAAA
+jupe crayon fendue fx=1.0 len=0.24|AA8AAA__HHAA
+jupe crayon fendue fx=1.2 len=0.26|AA8AAA__HHAA
 jupe crayon fendue fx=1.3 len=0.4|AA8AAA____AA|AA8AAA__HHAA
-jupe crayon fendue fx=1.4 len=0.3|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe crayon fendue len=0.42|AA8AAA___bAA|AA8AAA___bAA|AA8AAA__HDAA
-jupe crayon len=0.26|AA8AAA__AAAA
-jupe crayon len=0.3|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
+jupe crayon fendue fx=1.4 len=0.3|AA8AAA__HHAA
+jupe crayon fendue len=0.42|AA8AAA___7AA|AA8AAA___bAA|AA8AAA__HDAA
+jupe crayon len=0.26|AA8AAA__HHAA
+jupe crayon len=0.3|AA8AAA__HHAA
 jupe crayon len=0.36|AA8AAA__HHAA
-jupe evasee fl=0.09 len=0.18 w=6|AA8AAA__AAAA
-jupe evasee fl=0.12 len=0.25|AA8AAA__AAAA
-jupe evasee fl=0.14 js=n jupon len=0.27|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
+jupe evasee fl=0.09 len=0.18 w=6|AA8AAA__HHAA
+jupe evasee fl=0.12 len=0.25|AA8AAA__HHAA
+jupe evasee fl=0.14 js=n jupon len=0.27|AA8AAA__HHAA
 jupe evasee fl=0.15 jupon len=0.28|AA8AAA__HHAA
-jupe evasee fl=0.16 jupon len=0.22|AA8AAA__AAAA
+jupe evasee fl=0.16 jupon len=0.22|AA8AAA__HHAA
 jupe evasee fl=0.17 jupon len=0.32|AA8AAA__HHAA
-jupe evasee jupon len=0.26|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe evasee jupon len=0.27|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe evasee len=0.3|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe fendue fl=0.06 fx=0.5 longue y=0.99|AAAAAA_____9|AAAAAA_____9|AAAAAA_____t
+jupe evasee jupon len=0.26|AA8AAA__HHAA
+jupe evasee jupon len=0.27|AA8AAA__HHAA
+jupe evasee len=0.3|AA8AAA__HHAA
+jupe fendue fl=0.06 fx=0.5 longue y=0.99|AAAAAA_____9
 jupe fendue fl=0.08 fx=0.5 longue y=1.02|AA8AAA_____9|AA8AAA_____t
-jupe fendue fl=0.08 fx=1.2 longue|AA8AAA_____f
+jupe fendue fl=0.08 fx=1.2 longue|AA8AAA______|AA8AAA_____f
 jupe fendue fl=0.09 fx=0.6 longue y=1.02|AA8AAA_____v|AA8AAA_____t
 jupe fendue fl=0.1 fx=0.35 longue|AA8AAA_____9
-jupe fendue fl=0.1 fx=1.0 len=0.8 longue y=0.985|AAAAAA___f_b
-jupe fendue fl=0.12 fx=0.6 longue|AA8AAA_____v|AA8AAA_____v|AA8AAA_____t
+jupe fendue fl=0.1 fx=1.0 len=0.8 longue y=0.985|AAAAAA___f_f|AAAAAA___f_b
+jupe fendue fl=0.12 fx=0.6 longue|AA8AAA_____v
 jupe fendue fl=0.16 fx=0.4 len=0.88 longue y=1.0|AA8AAA_____t
-jupe fendue fl=0.16 fx=0.7 len=0.66 longue|AA8AAA____HD|AA8AAA___fHD|AA8AAA___bHD
-jupe fendue fl=0.2 fx=0.6 len=0.92 longue traine|AA8AAA______|AA8AAA_____v|AA8AAA_____r
-jupe fendue fl=0.24 fx=0.8 len=0.94 longue traine|AA8AAA_7_f_b
-jupe fendue fx=0.2 len=0.84 longue|AA8AAA_9___9|AA8AAA_9_t_9
-jupe fendue fx=0.3 len=0.86 tulipe|AA8AAA______|AA8AAA___t__|AA8AAA___t_H
+jupe fendue fl=0.16 fx=0.7 len=0.66 longue|AA8AAA____HD|AA8AAA____HD|AA8AAA___fHD
+jupe fendue fl=0.2 fx=0.6 len=0.92 longue traine|AA8AAA______|AA8AAA______|AA8AAA_____v
+jupe fendue fl=0.24 fx=0.8 len=0.94 longue traine|AA8AAA___f_b
+jupe fendue fx=0.2 len=0.84 longue|AA8AAA______|AA8AAA___v_9|AA8AAA___t_9
+jupe fendue fx=0.3 len=0.86 tulipe|AA8AAA______|AA8AAA______|AA8AAA___t_H
 jupe fendue fx=0.4 len=0.6 tulipe|AA8AAA____HF|AA8AAA____HA|AA8AAA___vAA
 jupe fendue fx=0.45 sirene traine|AA8AAA_____t|AA8AAA___v_t
-jupe fendue fx=0.5 longue traine|AA8AAA_____v|AA8AAA_____t
-jupe fendue fx=0.5 sirene|AA8AAA_____t|AA8AAA_____t|AA8AAA___v_t
-jupe fendue fx=0.8 sirene|AA8AAA_____7|AA8AAA___f_7|AA8AAA___f_b
+jupe fendue fx=0.5 longue traine|AA8AAA_____v|AA8AAA_____v|AA8AAA_____t
+jupe fendue fx=0.5 sirene|AA8AAA_____t
+jupe fendue fx=0.8 sirene|AA8AAA______|AA8AAA_____7|AA8AAA___f_7
 jupe fendue fx=0.9 longue|AA8AAA___f_b
-jupe fendue fx=0.9 sirene|AA8AAA___f_b|AA8AAA___b_b
-jupe fendue fx=1.1 sirene|AA8AAA___f_f|AA8AAA___f_b
+jupe fendue fx=0.9 sirene|AA8AAA___f_b|AA8AAA___f_b|AA8AAA___b_b
+jupe fendue fx=1.1 sirene|AA8AAA_____f|AA8AAA___f_f|AA8AAA___f_b
 jupe fendue fx=1.3 longue y=0.99|AAAAAA______
-jupe fendue len=0.5 tulipe|AA8AAA___fAA|AAcAAA___bAA|AA8AAA___LAA
-jupe fendue len=0.9 longue|AAcAAA___f_7|AAcAAA___f_b
-jupe fendue longue|AA8AAA___f_b
-jupe fendue sirene|AA8AAA___b_7|AA8AAA___b_b
-jupe fl=0.13 len=0.23 patineuse|AA8AAA__AAAA
-jupe fl=0.13 len=0.24 patineuse|AA8AAA__AAAA
+jupe fendue len=0.5 tulipe|AA8AAA___fAA|AA8AAA___fAA|AA8AAA___LAA
+jupe fendue len=0.9 longue|AA8AAA___f_7|AA8AAA___f_b
+jupe fendue longue|AA8AAA___f_7|AA8AAA___f_b
+jupe fendue sirene|AA8AAA___7_7|AA8AAA___b_b
+jupe fl=0.13 len=0.23 patineuse|AA8AAA__HHAA
+jupe fl=0.13 len=0.24 patineuse|AA8AAA__HHAA
 jupe fl=0.17 jupon len=0.8 longue|AA8AAA______
 jupe fl=0.2 jupon len=0.88 longue|AA8AAA______
 jupe fl=0.2 len=0.94 longue traine|AA8AAA______
@@ -504,34 +504,34 @@ jupe fx=0.6 len=0.45 pareo tw=0.022|AAwAAA___PAA|AAwAAA___LAA
 jupe fx=1.1 len=0.6 pareo|AAgAAA___fDB|AAgAAA___fDB|AAgAAA___bDB
 jupe fx=1.4 len=0.55 pareo|AAgAAA____AA
 jupe fx=2.2 len=0.35 pareo|AAgAAA__DHAA
-jupe jupon len=0.22 n=24 plissee|AA8AAA__AAAA
-jupe jupon len=0.24 patineuse|AA8AAA__HHAA|AA8AAA__AAAA
+jupe jupon len=0.22 n=24 plissee|AA8AAA__HHAA
+jupe jupon len=0.24 patineuse|AA8AAA__HHAA
 jupe lanieres len=0.2 n=12|AA8AAA__AAAA|AA8AAA3_AAAA|AA8AAAH3AAAA
 jupe lanieres len=0.26 n=14|AA8AAA__DEAA|AA8AAA__CAAA|AA8AAA__AAAA
 jupe lanieres len=0.32 n=12|AA8AAA__HHAA|AA8AAA__GGAA|AA8AAA__AEAA
 jupe lanieres len=0.34 n=14|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__HGAA
-jupe lanieres len=0.35 n=18|AA8AAA_3HHAA|AA8AAA_3HHAA|AA8AAA__HCAA
-jupe lanieres len=0.4 n=16|AA8AAA__HGAA
+jupe lanieres len=0.35 n=18|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__HCAA
+jupe lanieres len=0.4 n=16|AA8AAA__HHAA
 jupe lanieres len=0.45 n=12|AA8AAA__33AA|AA8AAA__n3AA|AA8AAA__nnAA
 jupe lanieres len=0.5 n=10|AA8AAA____AA
 jupe len=0.12 tutu|AA8AAA__AAAA
 jupe len=0.13 tutu|AA8AAA__AAAA
-jupe len=0.14 n=24 plissee|AA8AAA__AAAA
-jupe len=0.15 n=28 plissee y=0.99|AAAAAA__AAAA
-jupe len=0.15 patineuse y=0.99|AAAAAA__AAAA
-jupe len=0.17 n=20 plissee|AA8AAA__AAAA
+jupe len=0.14 n=24 plissee|AA8AAA__HHAA
+jupe len=0.15 n=28 plissee y=0.99|AAAAAA__HHAA
+jupe len=0.15 patineuse y=0.99|AAAAAA__HHAA
+jupe len=0.17 n=20 plissee|AA8AAA__HHAA
 jupe len=0.17 tutu|AA8AAA__AAAA
-jupe len=0.18 n=16 plissee|AA8AAA__AAAA
-jupe len=0.2 n=18 plissee|AA8AAA__AAAA
-jupe len=0.2 n=26 plissee|AA8AAA__AAAA
-jupe len=0.2 tulipe|AA8AAA__HHAA
-jupe len=0.24 patineuse y=1.02|AA8AAA__AAAA
-jupe len=0.24 tulipe|AA8AAA__HHAA
-jupe len=0.25 n=20 plissee|AA8AAA__AAAA
-jupe len=0.27 patineuse w=7|AA8AAA__AAAA
+jupe len=0.18 n=16 plissee|AA8AAA__HHAA
+jupe len=0.2 n=18 plissee|AA8AAA__HHAA
+jupe len=0.2 n=26 plissee|AA8AAA__HHAA
+jupe len=0.2 tulipe|AA8AAA___HAA
+jupe len=0.24 patineuse y=1.02|AA8AAA__HHAA
+jupe len=0.24 tulipe|AA8AAA___HAA
+jupe len=0.25 n=20 plissee|AA8AAA__HHAA
+jupe len=0.27 patineuse w=7|AA8AAA__HHAA
 jupe len=0.3 pareo|AAgAAA__HBAA
-jupe len=0.32 patineuse|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe len=0.34 tulipe|AA8AAA__HHAA
+jupe len=0.32 patineuse|AA8AAA__HHAA
+jupe len=0.34 tulipe|AA8AAA___HAA
 jupe len=0.5 pareo|AAgAAA___bAA
 jupe n=10 ouverte plaques|AA8AAA3_AAAA
 jupe n=10 plaques|AA8AAA3_AAAA
@@ -540,7 +540,7 @@ jupe n=8 ouverte plaques|AA8AAA_fAAAA
 jupe n=8 plaques|AA8AAA_fAAAA
 jupe n=9 ouverte plaques|AA8AAA_3AAAA
 jupe n=9 plaques|AA8AAA_3AAAA
-jupe pareo|AAgAAA_f_LAA
+jupe pareo|AAgAAA___LAA
 jupe sirene|AA8AAA______
 kimono court len=0.2 obi=B|________AAAA#24
 kimono court len=0.24 obi=F|________AAAA#24
@@ -761,7 +761,7 @@ top d=1.3 lacet neck=v|______AAAAAA#24
 top d=1.3 manches neck=v|______AAAAAA#24
 top d=1.31 m=0.12 neck=carre|_5____AAAAAA#24
 top d=1.34 low=0.99 m=0.32 neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#24
-top d=1.34 m=0.06 neck=v|______AAAAAA#24
+top d=1.34 m=0.12 neck=v|______AAAAAA#24
 top d=1.34 manches neck=bateau|_____wAAAAAA|_5___wAAAAAA|_w___wAAAAAA#24
 top d=1.36 neck=rond|______AAAAAA#24
 top m=0.13 neck=carre poches|_5____AAAAAA#24
@@ -1008,7 +1008,7 @@ fourragere|satin
 fourreau|metal
 gantelets|metal
 gants|cuir
-genouilleres|cuir
+genouilleres|composite
 geta|coton
 gilet|tactique
 guirlande|velours

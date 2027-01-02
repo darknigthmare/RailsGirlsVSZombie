@@ -107,9 +107,9 @@ const FOLD = `if(aEdge.w<0.){float S=uFold.y;vec2 c=vec2(0.,-.008*S);transformed
 const PLIS = /* glsl */`uniform vec4 uFlex;float pli(float x){float s=sin(x);return sqrt(s*s+.02);}
 vec2 plis(vec3 p,float U,bool arm,float n){
   float s=p.x<0.?0.:1.,y=p.y,ax=abs(p.x);vec4 c,r;
-  if(arm){float f=p.z+.016,K=(ax-.152)*.752+(y-1.366)*.659,d=U-.272,b=mix(uFlex.x,uFlex.y,s);
-    c=vec4(exp(-d*d/.0062)*(.22+.95*b)*smoothstep(-.035,.02,f),.9*exp(-pow((U-.475)/.04,2.)),.26+.25*b*smoothstep(.0,-.03,f)*exp(-d*d/.02),.75*exp(-pow((U-.04)/.05,2.))*smoothstep(.015,-.03,K));
-    r=vec4(pli(atan(d,.055-f)*5.+n*1.6),pli(U*125.+f*22.+n*3.),pli(U*31.+f*36.+K*22.+n*2.6),pli(f*70.-U*45.+n*1.5));
+  if(arm){float f=p.z+.016,K=(ax-.152)*.752+(y-1.366)*.659,d=U-.272,b=mix(uFlex.x,uFlex.y,s),q=atan(f,K),w=exp(-pow((U-.385)/.062,2.))+.55*exp(-pow((U-.165)/.05,2.));
+    c=vec4(exp(-d*d/.0062)*(.22+.95*b)*smoothstep(-.035,.02,f),.9*exp(-pow((U-.475)/.04,2.)),.2+.5*w+.25*b*smoothstep(.0,-.03,f)*exp(-d*d/.02),.75*exp(-pow((U-.04)/.05,2.))*smoothstep(.015,-.03,K));
+    r=vec4(pli(atan(d,.055-f)*5.+n*1.6),pli(U*125.+f*22.+n*3.),mix(pli(U*31.+f*36.+K*22.+n*2.6),pli(q*2.+U*52.*(s*2.-1.)+n*1.8),min(1.,w*1.4)),pli(f*70.-U*45.+n*1.5));
   }else if(y<.95){float d=y-.49,b=mix(uFlex.z,uFlex.w,s),dx=ax-.079;
     c=vec4(exp(-d*d/.0075)*(.25+.9*b)*smoothstep(.035,-.02,p.z),.62*exp(-pow((y-.155)/.055,2.)),.15+.2*b,.55*exp(-pow((y-.845)/.05,2.))*smoothstep(.022,.065,ax)*smoothstep(.15,.10,ax));
     r=vec4(pli(atan(d,.065+p.z)*5.+n*1.6),pli(y*88.+p.z*42.+dx*26.+n*5.),pli(y*19.+dx*30.*(p.z>0.?1.:-1.)+n*5.),pli(y*70.-ax*(p.z>0.?62.:-34.)+n*2.2));

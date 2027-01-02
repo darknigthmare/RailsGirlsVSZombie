@@ -33,7 +33,7 @@ const LEG = curve([
   [0.76, 0.084, -0.001, 0.083, 0.0812, 0.0825], [0.82, 0.0845, -0.004, 0.083, 0.082, 0.0865], [0.87, 0.084, -0.006, 0.0745, 0.074, 0.08], [0.92, 0.08, -0.008, 0.056, 0.055, 0.06], [0.97, 0.08, -0.008, 0.03, 0.03, 0.03]]);
 export const legAxis = y => [LEG(y, 0), LEG(y, 1)];
 // Bras : rayon dans le plan, avant, arrière, en fonction de la distance à l'épaule.
-const ARM = curve([[-0.05, 0.02, 0.02, 0.02], [-0.02, 0.035, 0.0375, 0.0375], [0.015, 0.0405, 0.0425, 0.0432], [0.05, 0.0415, 0.0412, 0.0432], [0.09, 0.0378, 0.0385, 0.0405], [0.14, 0.0378, 0.0425, 0.0408], [0.2, 0.0326, 0.0352, 0.0345], [0.25, 0.0278, 0.0284, 0.0298], [0.278, 0.0288, 0.0282, 0.0318], [0.325, 0.0362, 0.0345, 0.0352], [0.37, 0.0330, 0.0336, 0.0330], [0.43, 0.0240, 0.0268, 0.0262], [0.49, 0.0192, 0.0236, 0.0236], [0.525, 0.0172, 0.0238, 0.0238], [0.57, 0.0168, 0.0245, 0.0245]]);
+const ARM = curve([[-0.05, 0.02, 0.02, 0.02], [-0.02, 0.036, 0.038, 0.038], [0.015, 0.0432, 0.044, 0.0448], [0.05, 0.0448, 0.0432, 0.0452], [0.085, 0.041, 0.0402, 0.0416], [0.115, 0.0382, 0.0408, 0.0402], [0.15, 0.0378, 0.0424, 0.0408], [0.2, 0.0334, 0.0362, 0.0352], [0.24, 0.0288, 0.0294, 0.0304], [0.272, 0.0288, 0.0272, 0.0306], [0.305, 0.0352, 0.0334, 0.0346], [0.335, 0.0368, 0.036, 0.0352], [0.38, 0.0326, 0.0336, 0.0322], [0.43, 0.0248, 0.0274, 0.0264], [0.49, 0.0198, 0.0246, 0.0242], [0.525, 0.018, 0.0248, 0.0246], [0.57, 0.0176, 0.0254, 0.0252]]);
 const TILT = 0.72, SA = Math.sin(TILT), CA = Math.cos(TILT);
 export const SHOULDER = [0.152, 1.366, -0.016], ARMDIR = [SA, -CA, 0], ARMUP = [CA, SA, 0], UPPER = 0.272, FORE = 0.25, WRIST = UPPER + FORE;
 export const armPoint = (u, up = 0, z = 0, side = 1) => [side * (SHOULDER[0] + SA * u + CA * up), SHOULDER[1] - CA * u + SA * up, SHOULDER[2] + z];
@@ -70,7 +70,7 @@ function leg(x, y, z) {
   return y > 0.93 ? Math.max(d, y - 0.96) : d;
 }
 // Bras asymétrique : biceps vers l'intérieur, long supinateur vers l'extérieur sous le coude. C'est ce décalage qui évite l'effet de tube.
-function arm(x, y, z) { let [u, v, w] = armCoord(x, y, z); v += 0.0058 * gauss((u - 0.15) / 0.06) - 0.0078 * gauss((u - 0.33) / 0.055); w -= 0.0052 * gauss((u - 0.15) / 0.06) - 0.003 * gauss((u - 0.31) / 0.05); let d = oval(v, w, ARM(u, 0), w > 0 ? ARM(u, 1) : ARM(u, 2)); if (u < 0) d = Math.max(d, -u - 0.036); return u > 0.245 && u < 0.3 && v > 0 ? d - 0.002 * gauss(w / 0.012) * gauss((u - 0.276) / 0.014) : d; }
+function arm(x, y, z) { let [u, v, w] = armCoord(x, y, z); v += 0.0058 * gauss((u - 0.15) / 0.06) - 0.0078 * gauss((u - 0.33) / 0.055); w -= 0.0052 * gauss((u - 0.15) / 0.06) - 0.003 * gauss((u - 0.31) / 0.05); let d = oval(v, w, ARM(u, 0), w > 0 ? ARM(u, 1) : ARM(u, 2)); if (u < 0) d = Math.max(d, -u - 0.036); /* pointe du coude */ if (u > 0.235 && u < 0.31) d -= 0.0052 * gauss((u - 0.27) / 0.013) * gauss(v / 0.011) * smooth(-0.005, -0.02, w) - 0.0022 * gauss((u - 0.262) / 0.022) * gauss((Math.abs(v) - 0.017) / 0.007) * smooth(0, -0.018, w); return u > 0.245 && u < 0.3 && v > 0 ? d - 0.002 * gauss(w / 0.012) * gauss((u - 0.276) / 0.014) : d; }
 const part = { t: 0, l: 0, a: 0 };
 function body(x, y, z) {
   x = Math.abs(x); let d = 1; part.t = part.l = part.a = 1;
@@ -212,7 +212,7 @@ export function morph({ height = 170, legs = 1, shoulders = 1, rib = 1, waist = 
   for (const n of NAMES) {
     const side = n.endsWith('L') ? 1 : -1, k = n.replace(/H?[LR]$/, ''); let M;
     if (k === 'hips') M = diag(w * hips, tor, w * mixn(1, hips, 0.7)); else if (k === 'spine') M = diag(w * waist, tor, w * mixn(1, waist, 0.7)); else if (k === 'chest') M = diag(w * rib, tor, w * mixn(1, rib, 0.6)); else if (k === 'bust') M = diag(w * bust * 0.98, w * bust, w * bust * 1.03);
-    else if (k === 'clav') M = diag(w * shoulders * rib, tor, w * rib); else if (k === 'neck') M = diag(hs * neck, tor * LONG, hs * neck); else if (k === 'head') M = diag(hs, hs, hs); else if (k === 'arm') M = limb(side, S, w * arms, w * arms); else if (k === 'fore') M = limb(side, S, w * mixn(1, arms, 0.8), w * mixn(1, arms, 0.8));
+    else if (k === 'clav') M = diag(w * shoulders * rib, tor, w * rib); else if (k === 'neck') M = diag(hs * neck, tor * LONG, hs * neck); else if (k === 'head') M = diag(hs, hs, hs); else if (k === 'arm') M = limb(side, S, w * arms, w * arms); else if (k === 'fore') M = limb(side, S, w * arms, w * arms);
     else if (k === 'leg') M = diag(w * thigh, L, w * thigh); else if (k === 'shin') M = diag(w * calf, L, w * calf); else if (k === 'foot' || k === 'toe') M = diag(w * 0.98, L, w * 0.98); else M = diag(w * HAND, w * HAND, w * HAND);
     const [p, x, y, z] = joints[n]; let o;
     if (!p) o = [0, L * 0.93, z]; else { const b = joints[p], a = A[BONE[p]], q = [x - b[1], y - b[2], z - b[3]], c = J[p]; o = [c[0] + a[0] * q[0] + a[1] * q[1] + a[2] * q[2], c[1] + a[3] * q[0] + a[4] * q[1] + a[5] * q[2], c[2] + a[6] * q[0] + a[7] * q[1] + a[8] * q[2]]; }

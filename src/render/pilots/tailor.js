@@ -56,7 +56,7 @@ const noise = (x, y, z) => Math.sin(x * 61 + 1.3 * Math.sin(y * 47 + z * 23)) * 
 const ridge = x => { const s = Math.sin(x); return Math.sqrt(s * s + 0.03) - 0.62; }, hump = (x, w) => Math.exp(-((x / w) ** 2));
 export const crease = (q, k = 1) => {
   const n = noise(q.x * 0.35, q.y * 0.35, q.z * 0.35); let h;
-  if (q.arm > 0.01) { const d = q.u - 0.272; h = 0.0046 * hump(d, 0.07) * smooth(-0.03, 0.02, q.w) * ridge(Math.atan2(d, 0.055 - q.w) * 4 + 0.7 * n) + 0.0034 * hump(q.u - 0.475, 0.035) * ridge(q.u * 105 + q.w * 20 + 1.2 * n) + 0.0012 * ridge(q.u * 32 + q.w * 36 + q.k * 20 + n) - 0.0012 * hump(d, 0.05) * smooth(0.01, -0.03, q.w); }
+  if (q.arm > 0.01) { const d = q.u - 0.272; h = 0.0046 * hump(d, 0.07) * smooth(-0.03, 0.02, q.w) * ridge(Math.atan2(d, 0.055 - q.w) * 4 + 0.7 * n) + 0.0034 * hump(q.u - 0.475, 0.035) * ridge(q.u * 105 + q.w * 20 + 1.2 * n) + 0.0012 * ridge(q.u * 32 + q.w * 36 + q.k * 20 + n) + 0.0026 * (hump(q.u - 0.385, 0.062) + 0.55 * hump(q.u - 0.165, 0.05)) * ridge(Math.atan2(q.w, q.k) * 2 + q.u * 52 * Math.sign(q.x) + 1.1 * n) - 0.0012 * hump(d, 0.05) * smooth(0.01, -0.03, q.w); }
   else if (q.y < 0.95) { const d = q.y - 0.49; h = 0.0046 * hump(d, 0.075) * smooth(0.03, -0.02, q.z) * ridge(Math.atan2(d, 0.065 + q.z) * 4 + 0.7 * n) + 0.003 * hump(q.y - 0.155, 0.055) * ridge(q.y * 88 + q.z * 42 + 2 * n) + 0.0016 * hump(q.y - 0.845, 0.05) * smooth(0.022, 0.065, q.ax) * ridge(q.y * 70 - q.ax * (q.z > 0 ? 62 : -34) + n) + 0.0012 * ridge(q.y * 24 + q.z * 30 + n); }
   else h = 0.0034 * hump(q.y - 1.05, 0.05) * ridge(q.y * 84 + q.ax * 30 * (q.z > 0 ? 1 : -1) + 1.2 * n) + 0.0009 * ridge(q.ax * 42 + q.y * 14 + n);
   return k * h;
