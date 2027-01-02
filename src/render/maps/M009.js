@@ -3,7 +3,7 @@ import { chunk } from './street.js';
 import { touch } from './touches.js';
 import { Decor, G, T, GLSL, pbr, glow, Kit, hex, neon } from './partsC.js';
 import { Water } from '../water.js';
-import { MAPS } from '../../sim/maps/index.js';
+import { wide } from '../../sim/maps/index.js';
 import { HIGH, LOW, PILLARS, QUAY, VALVES } from '../../sim/maps/M009.js';
 
 const W = 17.5, SPRING = 5.2, RISE = 8.6, BACK = 6.8, END = -45, arch = x => SPRING + RISE * Math.sqrt(Math.max(0, 1 - (x / W) ** 2));
@@ -12,7 +12,7 @@ const canal = 'abs(p.x)>12.&&abs(p.x)<15.6?1.7:(p.y>-7.2&&p.y<-3.4-abs(p.x)*.09?
 
 export default class SewerNightmare extends Decor {
   constructor(ctx) {
-    super(ctx, 9); const { M, R } = this, map = MAPS.M009, q = this.quality;
+    super(ctx, 9); const { M, R } = this, map = wide('M009'), q = this.quality;
     this.sky = {
       // Les pales de la grande grille découpent le jour en cinq lames.
       shafts: [

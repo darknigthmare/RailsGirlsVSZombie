@@ -1,5 +1,5 @@
 // Directeur de horde : transforme le budget du jour en apparitions datées. [{ id, at, x, z, y?, mutation?, formation?, lead? }]
-// Classic Siege sur M001 : tirage de référence à quatre espèces, inchangé. Ailleurs, ou avec rules.fullRoster : faune de la carte et vingt formations.
+// Classic Siege sur M001 : tirage de référence à quatre espèces ; aux jours 3 et 7, la même horde se range (arrange). Ailleurs, ou avec rules.fullRoster : faune de la carte et vingt formations.
 // Réglages d'un mode dans s.rules : fullRoster, rosterAdd [ids], rosterOnly [ids], mutationRate (0 à 1), formation ('HF08' ou liste), rosterDay (jour de référence de la faune), eliteMax.
 // Réglages d'une carte : mouth(random, day) → { x, z, y?, ... } (tout champ en plus passe à l'infecté), mouthWidth (demi-largeur d'une entrée, en mètres).
 import { bible, data, clamp } from './core.js';
@@ -107,7 +107,7 @@ function pen(s, pool, day, forced) {
   const rate = s.rules.mutationRate ?? (!plain(s) && day >= 8 ? 0.12 : 0), max = s.rules.eliteMax ?? (day < 8 ? 1 : day < 10 ? 2 : 3),
     side = s.map.mouthWidth ?? Math.min(9, s.map.bounds.x * 0.6);
   const g = {
-    pool, random, left: 0, base: 0, end: 0, out: [], tag: null,
+    pool, random, left: 0, base: 0, end: 0, out: [], tag: null, units: [[]],
     has: id => pool.some(z => z.id === id), elites: () => g.elite < max, elite: 0,
     // Espèces de base de la carte dont le coût tient entre deux bornes.
     rank: (a, b) => pool.filter(z => z.cost >= a && z.cost <= b).map(z => z.id),
@@ -124,10 +124,10 @@ function pen(s, pool, day, forced) {
       const dx = cx - m.x, dz = cz - m.z, l = Math.hypot(dx, dz) || 1, w = clamp(wide, -side, side), e = { ...m, id, at: Math.min(g.end - 0.5, g.base + delay),
         x: m.x - dz / l * w - dx / l * back,
         z: m.z + dx / l * w - dz / l * back }; if (Math.abs(m.x) <= s.map.bounds.x) e.x = clamp(e.x, -s.map.bounds.x + 0.5, s.map.bounds.x - 0.5);
-      if (mutation) e.mutation = mutation; if (g.tag) { e.formation = g.tag; if (!g.led) { e.lead = true; g.led = true; } } if (elite(id)) g.elite++; g.left -= cost; g.out.push(e); return true;
+      if (mutation) e.mutation = mutation; if (g.tag) { e.formation = g.tag; if (!g.led) { e.lead = true; g.led = true; } } if (elite(id)) g.elite++; g.left -= cost; g.out.push(e); g.units.at(-1).push(e); return true;
     },
     // Joue une formation avec une part du budget ; renvoie ce qu'elle a coûté.
-    play(id, at, allowance) { const before = g.left; g.left = Math.min(before, allowance); const start = g.left; g.base = at; g.tag = id; g.led = false; FORMATIONS[id].build(g);
+    play(id, at, allowance) { const before = g.left; g.left = Math.min(before, allowance); const start = g.left; g.base = at; g.tag = id; g.led = false; g.units.push([]); FORMATIONS[id].build(g);
       const spent = start - g.left; g.tag = null; g.left = before - spent; return spent; }
   };
   return g;
@@ -136,6 +136,35 @@ function pen(s, pool, day, forced) {
 export function formation(s, id, budget, at = s.dayTime + 1.3) { install(s); const g = pen(s, roster(s), s.day, true); g.left = budget; g.end = Infinity; g.play(id, at, budget);
   return g.out.sort((a, b) => a.at - b.at); }
 
+// Comble les trous d'une journée (D284) : la même horde, au même prix, mieux répartie. Tant que rien n'arrive pendant plus de HOLE secondes, le groupe le plus entassé des environs s'y déplace, tout entier.
+// Aucun tirage : seule l'heure change, jamais l'espèce, le nombre ni l'entrée.
+export const HOLE = 6;
+function spread(units, length) {
+  const list = units.filter(u => u.length).map(u => { const at = u.map(e => e.at); return { u, from: Math.min(...at), to: Math.max(...at), cost: u.reduce((n, e) => n + INFECTED[e.id].cost, 0) }; });
+  for (let pass = 0; pass < 60; pass++) {
+    const times = list.flatMap(o => o.u.map(e => e.at)).concat(0, length * 0.92).sort((a, b) => a - b); let a = 0, wide = HOLE; for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] > wide) { wide = times[i] - times[i - 1]; a = times[i - 1]; } if (wide === HOLE) return;
+    const goal = a + Math.min(wide / 2, HOLE - 1); let best = null, top = 0;
+    for (const o of list) {
+      if (o.to - o.from > 12) continue; // l'Apocalypse reste au pic
+      // Ce que son départ découvre doit rester plus court que le trou qu'il comble.
+      const rest = list.flatMap(q => (q === o ? [] : q.u.map(e => e.at))).concat(0, length * 0.92), left = Math.max(...rest.filter(t => t <= o.to)), right = Math.min(...rest.filter(t => t >= o.from && t >= left)); if (right - left > Math.max(HOLE, wide * 0.7) || goal + o.to - o.from > length - 0.5) continue;
+      const crowd = list.reduce((n, q) => n + (Math.abs(q.from - o.from) < 5 ? q.cost : 0), 0), v = crowd / (4 + Math.abs(o.from - goal)); if (v > top) { top = v; best = o; }
+    }
+    if (!best) return; const move = goal - best.from; for (const e of best.u) e.at += move; best.from += move; best.to += move;
+  }
+}
+
+// Les deux jours de Dead Downtown que la bible annonce (D287), sans tirage : la même horde, au même prix, autrement rangée.
+// Jour 3, « Flancs » : tous entrent par les deux rues, par paires, au même instant. Jour 7, « Brute escortée » : les six Walkers les plus proches dans le temps entourent chaque Brute.
+const lane = e => Math.round(e.x / 9);
+function arrange(list, day, length) {
+  list.sort((a, b) => a.at - b.at);
+  if (day === 3) { list.forEach((e, i) => { const side = i % 2 ? 1 : -1; e.x += (side - lane(e)) * 9; if (i % 2) e.at = list[i - 1].at; }); }
+  if (day === 7) { const free = new Set(list.filter(e => e.id === 'Z001')); for (const b of list.filter(e => e.id === 'Z021')) {
+    const near = [...free].filter(e => Math.abs(e.at - b.at) < 9).sort((p, q) => Math.abs(p.at - b.at) - Math.abs(q.at - b.at)).slice(0, 6); if (near.length < 4) continue;
+    near.forEach((e, i) => { free.delete(e); e.x = clamp(b.x + (i % 2 ? 1 : -1) * (1.6 + (i % 3) * 0.5), -14.5, 14.5); e.z = b.z; e.at = Math.min(length - 0.5, b.at + 0.6 + Math.floor(i / 2) * 0.9); }); } }
+}
+
 export function schedule(s) {
   if (s.grand) return s.grand.schedule();
   install(s); s.corpses = []; s.order = null; const { hordeRandom: random, day, rules } = s, at = Math.min(day, rules.days.length) - 1, length = rules.days[at],
@@ -143,8 +172,8 @@ export function schedule(s) {
   const total = Math.floor(threat * rules.density * rules.crisis), season = rules.rosterDay ?? day, all = roster(s); let pool = all.filter(z => z.fromDay <= season);
     if (!pool.length) pool = [all.reduce((a, b) => (b.fromDay < a.fromDay ? b : a))];
   const forced = [rules.formation ?? []].flat().filter(id => FORMATIONS[id]), reference = plain(s) && !forced.length, list = []; let start = 0, carry = 0;
-  const g = pen(s, pool, day, forced.length > 0); g.end = length;
-  const possible = left => Object.values(FORMATIONS).filter(f => (f.from ?? 1) <= season && (f.min ?? 4) <= left && f.needs.every(ids => pool.some(z => ids.includes(z.id) && z.cost <= left)) && (!f.elite || g.elites()));
+  const g = pen(s, pool, day, forced.length > 0), even = s.config.rhythm !== false; g.end = length;
+  const possible = (left, i) => Object.values(FORMATIONS).filter(f => !(even && f.all && i !== 2) && (f.from ?? 1) <= season && (f.min ?? 4) <= left && f.needs.every(ids => pool.some(z => ids.includes(z.id) && z.cost <= left)) && (!f.elite || g.elites()));
   data.rhythm.duration.forEach((share, i) => {
     if (g.spentAll) return; const span = share * length; let budget = total * data.rhythm.budget[i] + carry;
     if (reference) while (budget >= 1) {
@@ -153,20 +182,23 @@ export function schedule(s) {
     } else {
       g.left = budget;
       for (let turn = 0; g.left >= 1 && turn < 300; turn++) {
-        const when = start + random() * span * 0.75, options = forced.length ? forced.map(id => FORMATIONS[id]) : possible(g.left); let spent = 0;
+        const when = start + random() * span * 0.75, options = forced.length ? forced.map(id => FORMATIONS[id]) : possible(g.left, i); let spent = 0;
         if (options.length && (forced.length || random() < 0.45)) {
           let roll = random() * options.reduce((n, f) => n + f.weight, 0); const f = options.find(o => (roll -= o.weight) < 0) ?? options[0];
           // L'Apocalypse prend aussi ce que les segments suivants avaient en réserve.
-          if (f.all) { if (!g.spentAll) g.left += total * data.rhythm.budget.slice(i + 1).reduce((n, v) => n + v, 0); g.spentAll = true;
-            } spent = g.play(f.id, f.all ? start : when, f.all ? g.left : Math.max(f.min ?? 4, g.left * 0.6));
+          // Depuis D284, elle ne vient qu'au pic et n'en prend que sept dixièmes : avant, elle vidait la journée en vingt secondes et laissait jusqu'à une minute et demie sans personne.
+          if (even && f.all) spent = g.play(f.id, Math.min(when, start + span - 20), Math.max(f.min, g.left * 0.7)); else if (f.all) { if (!g.spentAll) g.left += total * data.rhythm.budget.slice(i + 1).reduce((n, v) => n + v, 0); g.spentAll = true;
+            } if (!spent) spent = g.play(f.id, f.all ? start : when, f.all ? g.left : Math.max(f.min ?? 4, g.left * 0.6));
         }
-        if (!spent) { const id = g.pick(pool.map(z => z.id)); if (!id) break; const [m] = g.mouths(1); g.base = start + random() * span;
+        if (!spent) { const id = g.pick(pool.map(z => z.id)); if (!id) break; const [m] = g.mouths(1); g.base = start + random() * span; g.units.push([]);
           for (let n = 0; n < (PACK[id] ?? 1); n++) if (!g.put(id, n * 0.2, m, PACK[id] ? (n - 1) * 1.2 : 0, 0)) break; }
       }
       budget = g.left;
     }
     carry = budget; start += span;
   });
+  if (even && !reference && !forced.length) spread(g.units, length);
+  if (even && reference && rules.days === data.days) arrange(list, day, length);
   if (reference && rules.mutationRate) for (const e of list) if (random() < rules.mutationRate) e.mutation = pickMutation(e.id, random);
   return list.concat(g.out).sort((a, b) => a.at - b.at);
 }

@@ -1,7 +1,7 @@
 // Boîte à outils des cartes M007 à M015 : classe de base, matières, feu, fumée, cônes de lumière, tuyaux, passerelles, foule lointaine.
 import { fuse, tinted } from './fuse.js';
 import * as T from 'three';
-import { MAPS } from '../../sim/maps/index.js';
+import { wide } from '../../sim/maps/index.js';
 import { G, FOG, glow as bulb } from '../env.js';
 import { pbr, floorRelief } from './aged.js';
 import { DARK, dims } from '../soil.js';
@@ -84,7 +84,7 @@ export const HOLD = new T.MeshBasicMaterial({ visible: false });
 
 export class Place {
   constructor(id, { scene, renderer, quality }) {
-    this.id = id; this.map = MAPS[id]; this.scene = scene; this.renderer = renderer; this.quality = quality; this.root = new T.Group(); scene.add(this.root); this.ticks = [];
+    this.id = id; this.map = wide(id); this.scene = scene; this.renderer = renderer; this.quality = quality; this.root = new T.Group(); scene.add(this.root); this.ticks = [];
       this.trash = []; this.stages = []; this.chunks = new Map(); this.random = seeded(1000 + Number(id.slice(1)) * 77);
   }
   add(o) { this.root.add(o); return o; }
