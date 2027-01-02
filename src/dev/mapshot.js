@@ -28,7 +28,7 @@ export default async function shoot(q0) {
   app.post = new Post(renderer, scene, camera, level, graphics); let horde, gens, turret, pilot; const dt = 1 / 20;
   if (q0.get('bare') !== '1') {
     const [{ Horde }, { Generators, Turret }, { Pilot }] = await Promise.all([import('../render/infected.js'), import('../render/machines.js'), import('../render/pilot.js')]);
-    horde = new Horde(scene, fx, Q); gens = new Generators(scene, fx); turret = new Turret(carrier); turret.weapon('W001'); pilot = new Pilot(carrier); pilot.dress('Ashley', 'Tactical');
+    horde = new Horde(scene, fx, Q); gens = new Generators(scene, fx); turret = new Turret(carrier); turret.weapon('W001'); pilot = new Pilot(carrier); pilot.dress('Ashley', 'Tactical'); window.pilot = pilot;
   }
   // Change de carte sans relancer la page : les programmes communs restent compilés.
   window.load = async next => { id = next; t0 = performance.now(); const old = world; world = app.world = await createMap(id, { scene, renderer, quality: Q, scale }); old.dispose(); built = Math.round(performance.now() - t0); app.mapId = id; app.warm = false; };

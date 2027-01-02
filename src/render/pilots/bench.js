@@ -32,8 +32,8 @@ export function hair({ cut, hat }) {
   // Au-dessus de 1,62 m, ce n'est plus une frange mais la lisière du front : pas d'ombre portée.
   const seen = low.filter(y => y < 9), mid = seen.reduce((a, b) => a + b, 0) / (seen.length || 1), line = seen.length > 4 && mid < 1.624 ? mid - 0.004 : 1.72;
   const attributes = pack([['position', f(H.pos), 3], ['normal', f(H.nor), 3], ['aTan', f(H.tan), 3], ['aHair', f(H.hair), 4], ['aTone', f(H.tone), 4], ['aSide', f(H.side), 1]]), index = Uint32Array.from(H.idx);
-  // Vus de loin, les brins détachés ne couvrent plus un point : ni trait, ni ombre pour eux, et au poste de tir une grosse chevelure s'en passe. hair.js donne ces deux versions avec la chevelure.
-  return { geo: { attributes, index, mid: index.length > 48000 ? Uint32Array.from(H.mid) : undefined, low: Uint32Array.from(H.low) }, chains: H.chains, holo: H.holo, energy: H.energy, line, root: H.root };
+  // Vus de loin, les brins détachés ne portent ni trait ni ombre ; au poste de tir ils restent, réduits à une face, pour que la masse et le dégradé ne changent pas. hair.js donne ces versions avec la chevelure.
+  return { geo: { attributes, index, mid: Uint32Array.from(H.mid), trait: Uint32Array.from(H.trait), low: Uint32Array.from(H.low) }, chains: H.chains, holo: H.holo, energy: H.energy, line, root: H.root };
 }
 export function head({ hero, look }) { const h = headGeometry(formOf(hero, look).f), attributes = pack([['position', h.pos, 3], ['normal', h.nor, 3], ['aRef', h.ref, 4]]); return { geo: { attributes, index: h.idx, low: coarse(attributes, h.idx, 0.014), mid: coarse(attributes, h.idx, 0.006) } }; }
 // Tout ce qui manque pour une tenue, en un seul voyage. need : { outfit, hair, head }. warm : met seulement l'établi en route (corps de base, patrons), pour que le premier changement ne l'attende pas.

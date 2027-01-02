@@ -5,6 +5,8 @@ import * as T from 'three';
 import { Pilot, HAIR } from '../src/render/pilot.js';
 import { NAMES } from '../src/render/pilots/body.js';
 import { buildHair } from '../src/render/pilots/hair.js';
+import { hair } from '../src/render/pilots/bench.js';
+import { HEROES } from '../src/render/pilots/heroes.js';
 import { laid, UP, BACK } from '../src/render/pilots/drape.js';
 
 const BUST = NAMES.map(n => /^(chest|spine|hips|neck|bust|clav|arm)/.test(n)), N = 110;
@@ -40,4 +42,14 @@ test('chaque mèche passe devant ou derrière l’épaule, jamais les deux, et g
 });
 test('sous un chapeau, aucune coiffure ne dépasse du crâne plaqué', () => {
   for (const id of Object.keys(HAIR)) { const h = buildHair(id, { hat: 1.672 }); for (let i = 0; i < h.pos.length; i += 3) { const x = h.pos[i], y = h.pos[i + 1], z = h.pos[i + 2]; if (y > 1.68) assert.ok(Math.hypot(x / 0.0795, (y - 1.584) / 0.1165, (z + 0.004) / 0.1) < 1.35, `${id} : ${[x, y, z].map(v => v.toFixed(3))}`); } }
+});
+test('au poste de tir, la chevelure allégée garde sa masse, son dégradé et un trait qui ne la perce pas', () => {
+  for (const n of Object.keys(HEROES)) {
+    const { attributes: A, index, mid, trait, low } = hair({ cut: HEROES[n].cut }).geo, P = A.position.array, K = A.aTone.array, B = 24;
+    // Vue de dos, à la maille d'un point d'écran du jeu (8 mm) : part couverte et teinte moyenne par rang.
+    const seen = I => { const on = new Set(), tone = new Float64Array(64), count = new Float64Array(64); for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (Math.min(...t.map(k => A.aHair.array[k * 4 + 1])) < -0.5) continue; for (let u = 0; u <= B; u += 4) for (let v = 0; v <= B - u; v += 4) { const a = u / B, b = v / B, c = 1 - a - b, f = (o, s, k) => o[t[0] * s + k] * c + o[t[1] * s + k] * a + o[t[2] * s + k] * b; const y = f(P, 3, 1), id = Math.round(f(P, 3, 0) / 0.008) * 1000 + Math.round(y / 0.008), r = Math.max(0, Math.min(63, Math.round((y - 0.7) / 0.018))); if (!on.has(id)) { on.add(id); tone[r] += f(K, 4, 0); count[r]++; } } } return { on, tone: tone.map((t, k) => (count[k] > 6 ? t / count[k] : NaN)) }; };
+    const full = seen(index), far = seen(mid); let lost = 0; for (const k of full.on) if (!far.on.has(k)) lost++; assert.ok(lost / full.on.size < 0.055, `${n} : ${(lost / full.on.size * 100).toFixed(0)} % de la masse perdue`);
+    let gap = 0, rows = 0; full.tone.forEach((t, k) => { if (t === t && far.tone[k] === far.tone[k]) { gap += Math.abs(t - far.tone[k]); rows++; } }); assert.ok(gap / rows < 0.015, `${n} : dégradé décalé de ${(gap / rows).toFixed(3)}`);
+    assert.ok(mid.length <= index.length && low.length <= trait.length && (mid.length + trait.length) / 3 < 46000, `${n} : ${(mid.length + trait.length) / 3} triangles à l'image`);
+  }
 });

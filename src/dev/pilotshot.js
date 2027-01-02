@@ -1,11 +1,12 @@
 // Planches de pilotes : une seule page garde le moteur et les programmes, chaque vue ne coûte que son dessin. Voir tools/qa/pilots.mjs.
-// view({ act, u, ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet, say: 'AA|OO|…' (forme de bouche tenue), code: 'DS1.…|…' (apparence partagée), skin: 0xff00ff (peau de la tête seule, pour voir la jonction du cou) })
+// view({ act, u, ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet, aim (au poste de tir), lod (cheveux et tête allégés, comme au poste), say: 'AA|OO|…' (forme de bouche tenue), code: 'DS1.…|…' (apparence partagée), skin: 0xff00ff (peau de la tête seule, pour voir la jonction du cou) })
 import * as T from 'three';
 import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
 import { Post } from '../render/post.js';
 import { matterInit } from '../render/matter/index.js';
 import { Pilot } from '../render/pilot.js';
+import { Heroine } from '../render/stream/heroine.js';
 import { VISEMES } from '../render/pilots/speech.js';
 import { fromCode } from '../meta/form.js';
 
@@ -21,7 +22,7 @@ export default async function main(q) {
    
     held = ids.map((id, i) => { const [hero, costume, hair] = id.split(':'), g = new T.Group(); g.position.x = (i - (n - 1) / 2) * P.gap; g.rotation.y = Math.PI + Number(at(v.yaw ?? 0, i)); scene.add(g); const p = new Pilot(g); p.seed = 3 + i * 0; const look = v.code ? fromCode(at(v.code, i)).form : undefined; p.dress(hero, costume || 'Tactical', { hair: hair || undefined, level: v.level ?? 2, look: look ?? undefined }); if (v.say) { p.speech.step = () => VISEMES[at(v.say, i)]; p.speech.level = 1; } if (v.skin) p.face.uSkin.value.set(v.skin); if (v.pose) p.pose(at(v.pose, i)); if (v.expr) p.expression(at(v.expr, i)); if (v.win) p.victory(); if (v.wear) p.wear(v.wear); return { p, g }; });
     const built = performance.now() - t0; for (let t = 0; t < time; t += 1 / 30) { G.uTime.value = t; for (const { p } of held) p.update(1 / 30, t, { idle: v.aim ? false : true, wind: v.wind ?? 0, firing: v.fire }); } // act : « famille:détail » par modèle ; u : instant du geste, de 0 à 1.
-    if (v.act) held.forEach(({ p }, i) => { const [f, d] = at(v.act, i).split(':'), u = Number(at(v.u ?? 0.5, i)); p.playing = null; p.rest = 1e9; if (f === 'victoire') p.victory(); if (f === 'defaite') p.defeat(); p.act(f, isNaN(d) ? d : Number(d)); const n = Math.round(p.playing.seconds * u * 60); for (let k = 0; k < n; k++) p.update(1 / 60, time + k / 60, { idle: !v.aim }); }); scene.updateMatrixWorld(true); const w = new T.Vector3();
+    if (v.act) held.forEach(({ p }, i) => { const [f, d] = at(v.act, i).split(':'), u = Number(at(v.u ?? 0.5, i)); p.playing = null; p.rest = 1e9; if (f === 'victoire') p.victory(); if (f === 'defaite') p.defeat(); p.act(f, isNaN(d) ? d : Number(d)); const n = Math.round(p.playing.seconds * u * 60); for (let k = 0; k < n; k++) p.update(1 / 60, time + k / 60, { idle: !v.aim }); }); if (v.lod) for (const { p } of held) Heroine.prototype.tops(p, true, true); scene.updateMatrixWorld(true); const w = new T.Vector3();
     // Visage et mains : chaque modèle est amené à la hauteur de l'objectif.
     for (const { p } of held) { p.mHair.visible = p.mHairLine.visible = !v.bald; if (v.bald) p.face.uBang.value.x = 9; } if (P.face || P.hand) for (const { p, g } of held) { const b = p.rig.b[P.face ? 'head' : v.side ?? 'handL']; b.getWorldPosition(w); g.position.y += 1.5 - w.y - (P.face ? 0.095 * p.fit.head : -0.05); if (P.hand) { g.position.x += g.position.x - w.x; g.position.z -= w.z; } } camera.fov = P.fov; camera.updateProjectionMatrix(); camera.position.set(v.cx ?? 0, P.cy ?? 1.5, P.dist); camera.lookAt(v.lx ?? v.cx ?? 0, P.ly ?? 1.5, 0);
     for (let i = 0; i < 2; i++) post.render(1 / 30, time, G.uSunDir.value, 0); return { built: Math.round(built), png: renderer.domElement.toDataURL('image/png') };
