@@ -1,6 +1,6 @@
 # 16 — Modes et DLC
 
-Les 24 modes font partie de la 1.0. Les 16 DLC viennent après. Aucun DLC n'entre en production avant la porte L9.
+Les 24 modes font partie de la 1.0. Les 16 extensions (DLC) se construisent en parallèle depuis le 2 janvier 2027 ([D350](17-decisions.md)).
 
 ## Modes
 
@@ -71,7 +71,7 @@ Classements séparés par mode, crise et version des règles. Sandbox et Laborat
 
 ## DLC
 
-**État** : aucun n'est commencé. Ils viennent après la 1.0 (D26) ; le jeu ne contient que leurs fiches.
+**État** : production lancée le 2 janvier 2027 (D350). Chaque extension a sa fiche détaillée dans `dlc/`, puis passe par trois étapes : **noyau** (sa mécanique, une carte, une héroïne, un boss, de quoi faire une partie complète), **ensemble** (tout son budget), **finition**. Une extension n'apparaît dans le jeu qu'une fois son noyau jouable, avec son étape affichée. Toutes sont gratuites.
 
 Seize extensions. Les budgets viennent de la V0.13 et sont vérifiés à la somme. Colonnes : héroïnes / cartes / armes / infectés / boss / tenues.
 
