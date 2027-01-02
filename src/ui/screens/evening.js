@@ -110,7 +110,8 @@ export const shop = {
   // Les deux dernières leçons du premier soir : réparer, puis construire. Chacune s'efface quand le geste est fait.
   lesson(ui, g) {
     const o = ui.app.options; if (!o.hints || !g.rules.gens.length) return ''; const cheap = Math.min(...Object.keys(GENERATORS).map(id => g.genPrice(id) || Infinity)), id = !o.learned.repair && g.phase === 'shop' && g.rules.repair && g.repairCost > 0 && g.credits > 0 ? 'repair' : !o.learned.build && g.rules.build && calls(g).charge && g.freeSlots().length && g.credits >= cheap && g.forecast() < g.rules.chargeTarget ? 'build' : null;
-    return id && h`<p class="lesson" role="status">${t('hint.' + id)}</p>`;
+    const said = id ? 'hint.' + id : g.phase === 'shop' && g.day <= 2 ? 'ground.' + (g.grand ? 'grand' : g.map.id) : null;
+    return said && h`<p class="lesson" role="status">${t(said)}</p>`;
   },
   // Comparateur, ouvert au niveau 8 de la boutique : toutes les offres du soir sur les mêmes lignes.
   versus(g) {

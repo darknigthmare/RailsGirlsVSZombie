@@ -58,7 +58,7 @@ test('Vos cartes : rangs, fusions entamées et équipement de la partie', () => 
 
 test('Les deux leçons du soir : réparer, puis construire, chacune jusqu’au geste', () => {
   assert.ok(['repair', 'build'].every(k => LESSONS.includes(k))); const g = evening(), o = defaults(), ui = { app: { game: g, options: o } }, say = () => shop.lesson(ui, g)?.raw ?? '';
-  g.gens[0].hp = 40; g.credits = 500; assert.match(say(), /Tout réparer/); o.learned.repair = 1; assert.match(say(), /n’atteindra pas/); o.learned.build = 1; assert.equal(say(), ''); o.learned = {}; o.hints = false; assert.equal(say(), '');
+  g.gens[0].hp = 40; g.credits = 500; assert.match(say(), /Tout réparer/); o.learned.repair = 1; assert.match(say(), /n’atteindra pas/); o.learned.build = 1; assert.match(say(), /bus/); g.day = 3; assert.equal(say(), ''); o.learned = {}; o.hints = false; assert.equal(say(), '');
 });
 
 test('Une défaite s’annonce avant d’arriver, une seule fois par jour', () => {
@@ -94,4 +94,12 @@ test('Modules de tourelle : la valeur actuelle puis la suivante, et les balles s
   const { moduleGain } = await import('../src/ui/screens/evening.js'), { shotsToKill } = await import('../src/sim/cards.js'), s = new Siege({ seed: 1, map: 'M001' }), random = s.combatRandom; let same = 0, less = 0;
   for (let n = 0; n < 6; n++) { s.modules.power = n; const a = shotsToKill(s), l = moduleGain(s, 'power'); assert.equal(s.modules.power, n); s.modules.power++; const b = shotsToKill(s); assert.match(l[0], /^Dégâts par tir\s: [\d,]+\s→\s[\d,]+$/); if (a === b) { same++; assert.equal(l.length, 1); } else { less++; assert.ok(l[1].replace(/\s/g, ' ').endsWith(`${a} → ${b}`)); } }
   assert.ok(same && less); assert.deepEqual(moduleGain(s, 'cooling').map(l => l.replace(/\s/g, ' ')), ['Chaleur évacuée par seconde : 18 → 20,7']); assert.equal(s.combatRandom, random);
+});
+
+test('La boutique des deux premiers soirs dit ce que la carte offre, dans les deux langues (D295)', () => {
+  for (let i = 1; i <= 20; i++) for (const scale of [undefined, 'grand']) {
+    const map = 'M' + String(i).padStart(3, '0'), g = new Siege({ map, seed: 3, ...(scale && { scale }) }), o = defaults(), say = () => shop.lesson({ app: { game: g, options: o } }, g)?.raw ?? ''; o.learned = { repair: 1, build: 1 }; g.phase = 'shop'; g.day = 1;
+    const fr = say(); assert.match(fr, /class="lesson"/); assert.doesNotMatch(fr, /ground\./, map); if (scale) assert.match(fr, /citernes/);
+    setLang('en'); const en = say(); setLang('fr'); assert.notEqual(en, fr, map); g.day = 3; assert.equal(say(), ''); g.day = 1; o.hints = false; assert.equal(say(), '');
+  }
 });
