@@ -237,17 +237,20 @@ export function faceMaterial(u, state) {
           col=mix(col,uTint*uTint*.55+uTint*.25,.62*smoothstep(-2.6+3.4*st,2.6+1.6*st,q));col=mix(col,col*mix(vec3(1.),uSkin2,.55),smoothstep(-7.,0.,q)*step(aa1,76.));}
         // Ombre portée de la frange et du menton.
         vec3 sh=normalize(uSunDir*mat3(modelMatrix));float bx=vR.x+clamp(sh.x,-.6,.6)*.010,bt=.5+.5*sin(bx*uBang.w+1.6*sin(bx*71.)),bl=uBang.x+uBang.z*(.55*bt*bt-.45+.7*(n2(vec2(bx*95.,3.))-.5))-clamp(sh.y,0.,.8)*.004;float bs=(.72*smoothstep(bl-.0068,bl+.0030,vR.y)+.28*smoothstep(bl-.0010,bl+.0016,vR.y))*step(0.,vR.z);/* pénombre large : l'ombre de la chevelure se fond dans le front */bs*=step(vF.z,.001);bs=max(bs,.22*smoothstep(.062,.078,abs(vR.x))*smoothstep(1.50,1.53,vR.y)*smoothstep(-.03,.0,vR.z)*step(vF.z,.001));
-        {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0045,-.0050,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*uSkin2,bs*.85*(1.-gLit));
-        diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
-      .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;gThin=step(.001,vF.z);material.edge=.44;material.shade=mix(uSkin2,vec3(1.),gLit*.8);')
+        {float z=vR.z,jw=1.4665+.40*max(0.,.058-z)+2.4*max(0.,.0-z);if(vF.z<.001)bs=max(bs,smoothstep(.0045,-.0050,vF.x-jw)*mix(.72,1.,smoothstep(-.05,-.01,z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(z-.02)));}col=mix(col,col*mix(uSkin2,vec3(1.),.28*smoothstep(1.5,1.56,vR.y)),bs*.85*(1.-gLit));
+        diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,mix(.97,1.09,smoothstep(1.46,1.488,vF.x)))*mix(vec3(1.),vec3(1.04,1.,.995),smoothstep(1.46,1.488,vF.x)*(1.-gLit)));`)
+      .replace('#include <lights_toon_fragment>', 'ToonMaterial material;material.diffuseColor=diffuseColor.rgb;gSoft=.060;gThin=step(.001,vF.z);material.edge=.44;material.shade=mix(mix(uSkin2,vec3(1.),.24*smoothstep(1.455,1.475,vF.x)),vec3(1.),gLit*.8);')
       .replace('#include <opaque_fragment>', `float rimK=.32*(1.-gLit);${RIM}
         // Modelé : les vraies normales du relief contre la normale adoucie. Pommettes, arête, ailes, lèvres et menton prennent la lumière et l'ombre sans salir l'aplat.
-        if(vF.z<.001){vec3 no=normalize(vNo),so=normalize(vec3(vR.x*1.05,(vR.y-1.565)*.42,vR.z+.02)),L=normalize(gSunDir*normalMatrix),S=normalize(vec3(.45*sign(L.x+.001),.62,.62));float on=smoothstep(.02,.05,vR.z)*(1.-gLit)*step(.0,vR.z)*smoothstep(1.455,1.47,vF.x);
+        if(vF.z<.001){vec3 no=normalize(vNo),so=normalize(vec3(vR.x*1.05,(vR.y-1.565)*.42,vR.z+.02)),L=normalize(gSunDir*normalMatrix),S=normalize(vec3(.45*sign(L.x+.001),.62,.62));float on=smoothstep(.02,.05,vR.z)*(1.-gLit)*step(.0,vR.z)*smoothstep(1.455,1.47,vF.x),soften=1.-.5*exp(-pow(vR.x/.016,2.))*smoothstep(1.585,1.565,vF.x);/* nez et lèvres : relief moitié moins marqué, leur dessin suffit */on*=soften;
           float a=dot(no,L)-dot(so,L),b=dot(no,S)-dot(so,S),rel=a*.62*smoothstep(-.35,.25,dot(so,L))+b*.55;
-          vec3 dk=mix(vec3(1.),uSkin2*.72+vec3(.30,.27,.28),clamp(smoothstep(.06,.42,-rel)*.62+smoothstep(.0,.6,-rel)*.2,0.,1.)*on);outgoingLight*=dk;outgoingLight+=diffuseColor.rgb*gSun*vec3(.30,.25,.22)*smoothstep(.04,.34,rel)*on;
-          // Ombre portée du nez : le triangle arête-pointe poussé à l'opposé de la lumière.
-          vec2 p=vec2(vR.x,vF.x-1.5)*1000.,A=vec2(0.,72.),B=vec2(0.,uTrait[1].x-3.5),K=B+clamp(-L.xy/max(L.z,.35),vec2(-1.1,-.75),vec2(1.1,.25))*15.;K.x+=sign(K.x)*uTrait[1].y*4.5;float sg=sign(K.x);vec2 e0=B-A,e1=K-B,e2=A-K;float d0=(e0.x*(p.y-A.y)-e0.y*(p.x-A.x))/length(e0),d1=(e1.x*(p.y-B.y)-e1.y*(p.x-B.x))/length(e1),d2=(e2.x*(p.y-K.y)-e2.y*(p.x-K.x))/length(e2);float ins=min(min(d0*sg,d1*sg),d2*sg);
-          outgoingLight*=mix(vec3(1.),uSkin2*1.03,smoothstep(-.9,1.3,ins)*.48*on*smoothstep(-.1,.25,dot(so,L))*smoothstep(.10,.32,abs(L.x)));}
+          vec3 dk=mix(vec3(1.),uSkin2*.60+vec3(.42,.37,.38),smoothstep(.08,.62,-rel)*.70*on);outgoingLight*=dk;outgoingLight+=diffuseColor.rgb*gSun*vec3(.26,.22,.20)*smoothstep(.04,.42,rel)*on*(1.-.8*exp(-pow(vR.x/.024,2.)-pow((vF.x-1.5-.001*uTrait[2].x-.004)/.009,2.)));
+          // Ombre portée du nez : une tache courte et fondue, poussée à l'opposé de la lumière.
+          vec2 p=vec2(vR.x,vF.x-1.5)*1000.,K=clamp(-L.xy/max(L.z,.35),vec2(-1.,-.8),vec2(1.,.2))*vec2(6.5,5.);K.x+=sign(K.x)*uTrait[1].y*2.5;vec2 e=(p-vec2(0.,uTrait[1].x-1.)-K)/vec2(4.2,5.4);
+          outgoingLight*=mix(vec3(1.),uSkin2*.8+.2,exp(-dot(e,e))*.42*on*smoothstep(-.1,.25,dot(so,L))*smoothstep(.06,.32,abs(L.x)));
+          // Éclat du teint : le visage reste le point le plus clair de l'image, et rejoint le ton du cou par en dessous.
+          outgoingLight*=mix(1.,1.30,smoothstep(1.460,1.488,vF.x)*(1.-gLit));}
+        else outgoingLight*=1.24;
         {vec3 Hv=normalize(V+sunV);float h=max(dot(normalize(vNormal),Hv),0.);outgoingLight+=smoothstep(.93-.05*uWet,.96-.05*uWet,h)*vec3(.10,.08,.07)*(1.-gLit)*(1.+3.*uWet)*step(vR.y,1.46)*(gSun*.7+.1);{vec3 keep=outgoingLight;${SKIN}outgoingLight=mix(outgoingLight,keep,gLit);}outgoingLight=mix(outgoingLight,diffuseColor.rgb*gSun*1.05,gLit*.55);}
         ${OUT}`).replace('#include <fog_fragment>', '');
   };

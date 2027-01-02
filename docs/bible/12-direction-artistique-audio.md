@@ -24,6 +24,7 @@ Les six premières viennent du prototype. **Le violet est réservé à Genesis**
 - Proportions adultes : 7 à 7,5 têtes. Mâchoires, mains et cous définis. Yeux stylisés sans dépasser un quart du visage en hauteur.
 - Mâchoire fine, nez discret, menton court. Le relief sert à reconnaître, jamais à durcir ([D234](17-decisions.md)).
 - Joues pleines et mâchoire en courbe continue, sans creux sous la pommette, sous toutes les lumières ([D267](17-decisions.md)).
+- Ovale fin, menton court et net, occiput rond. Nez posé par sa pointe et une ombre courte, jamais par une arête. Œil bombé sous une paupière qui a son pli, des cils d'un seul geste vers la tempe. Lèvre du haut dans l'ombre, lèvre du bas en lumière, bord fondu. La peau du visage est le point clair de l'image ([D280](17-decisions.md)).
 - Cheveux qui naissent en mèches et en duvet, avec une ombre douce sur le front ; jamais un bord en créneaux ([D266](17-decisions.md)).
 - Mèches aux bords lisses : aucun pointillé, de près comme au créateur.
 - Un matériau dominant par héroïne : cuir pour Morgan, verre pour Akira, laine pour Freya.
