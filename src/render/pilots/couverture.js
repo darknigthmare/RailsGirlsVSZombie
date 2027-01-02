@@ -448,7 +448,7 @@ jupe ballon len=0.32|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
 jupe ballon len=0.34|AA8AAA__HHAA
 jupe ballon len=0.7|AA8AAA____HH
 jupe crayon fendue fx=0.5 len=0.38|AA8AAA__HHAA
-jupe crayon fendue fx=0.6 len=0.5|AA8AAA____AA|AA8AAA____AA|AA8AAA___vAA
+jupe crayon fendue fx=0.6 len=0.5|AA8AAA____AA
 jupe crayon fendue fx=1.0 len=0.24|AA8AAA__AAAA
 jupe crayon fendue fx=1.2 len=0.26|AA8AAA__AAAA
 jupe crayon fendue fx=1.3 len=0.4|AA8AAA____AA|AA8AAA__HHAA
@@ -466,23 +466,23 @@ jupe evasee fl=0.17 jupon len=0.32|AA8AAA__HHAA
 jupe evasee jupon len=0.26|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
 jupe evasee jupon len=0.27|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
 jupe evasee len=0.3|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__AAAA
-jupe fendue fl=0.06 fx=0.5 longue y=0.99|AAAAAA_____9|AAAAAA_____t|AAAAAA___v_t
-jupe fendue fl=0.08 fx=0.5 longue y=1.02|AA8AAA_____t
+jupe fendue fl=0.06 fx=0.5 longue y=0.99|AAAAAA_____9|AAAAAA_____9|AAAAAA_____t
+jupe fendue fl=0.08 fx=0.5 longue y=1.02|AA8AAA_____9|AA8AAA_____t
 jupe fendue fl=0.08 fx=1.2 longue|AA8AAA_____f
-jupe fendue fl=0.09 fx=0.6 longue y=1.02|AA8AAA_____v|AA8AAA_____t|AA8AAA_____p
-jupe fendue fl=0.1 fx=0.35 longue|AA8AAA_____9|AA8AAA___v_9|AA8AAA___v_t
-jupe fendue fl=0.1 fx=1.0 len=0.8 longue y=0.985|AAAAAA___f_f|AAAAAA___f_b
-jupe fendue fl=0.12 fx=0.6 longue|AA8AAA_____v|AA8AAA_____v|AA8AAA_____p
+jupe fendue fl=0.09 fx=0.6 longue y=1.02|AA8AAA_____v|AA8AAA_____t
+jupe fendue fl=0.1 fx=0.35 longue|AA8AAA_____9
+jupe fendue fl=0.1 fx=1.0 len=0.8 longue y=0.985|AAAAAA___f_b
+jupe fendue fl=0.12 fx=0.6 longue|AA8AAA_____v|AA8AAA_____v|AA8AAA_____t
 jupe fendue fl=0.16 fx=0.4 len=0.88 longue y=1.0|AA8AAA_____t
 jupe fendue fl=0.16 fx=0.7 len=0.66 longue|AA8AAA____HD|AA8AAA___fHD|AA8AAA___bHD
-jupe fendue fl=0.2 fx=0.6 len=0.92 longue traine|AA8AAA______|AA8AAA_____r
-jupe fendue fl=0.24 fx=0.8 len=0.94 longue traine|AA8AAA___f_b
-jupe fendue fx=0.2 len=0.84 longue|AA8AAA_9_t_9
-jupe fendue fx=0.3 len=0.86 tulipe|AA8AAA___t__|AA8AAA___t__|AA8AAA___t_H
-jupe fendue fx=0.4 len=0.6 tulipe|AA8AAA____HF|AA8AAA___vHA|AA8AAA___vAA
-jupe fendue fx=0.45 sirene traine|AA8AAA___v_t
+jupe fendue fl=0.2 fx=0.6 len=0.92 longue traine|AA8AAA______|AA8AAA_____v|AA8AAA_____r
+jupe fendue fl=0.24 fx=0.8 len=0.94 longue traine|AA8AAA_7_f_b
+jupe fendue fx=0.2 len=0.84 longue|AA8AAA_9___9|AA8AAA_9_t_9
+jupe fendue fx=0.3 len=0.86 tulipe|AA8AAA______|AA8AAA___t__|AA8AAA___t_H
+jupe fendue fx=0.4 len=0.6 tulipe|AA8AAA____HF|AA8AAA____HA|AA8AAA___vAA
+jupe fendue fx=0.45 sirene traine|AA8AAA_____t|AA8AAA___v_t
 jupe fendue fx=0.5 longue traine|AA8AAA_____v|AA8AAA_____t
-jupe fendue fx=0.5 sirene|AA8AAA___v_t
+jupe fendue fx=0.5 sirene|AA8AAA_____t|AA8AAA_____t|AA8AAA___v_t
 jupe fendue fx=0.8 sirene|AA8AAA_____7|AA8AAA___f_7|AA8AAA___f_b
 jupe fendue fx=0.9 longue|AA8AAA___f_b
 jupe fendue fx=0.9 sirene|AA8AAA___f_b|AA8AAA___b_b
@@ -490,7 +490,7 @@ jupe fendue fx=1.1 sirene|AA8AAA___f_f|AA8AAA___f_b
 jupe fendue fx=1.3 longue y=0.99|AAAAAA______
 jupe fendue len=0.5 tulipe|AA8AAA___fAA|AAcAAA___bAA|AA8AAA___LAA
 jupe fendue len=0.9 longue|AAcAAA___f_7|AAcAAA___f_b
-jupe fendue longue|AAcAAA___f_b
+jupe fendue longue|AA8AAA___f_b
 jupe fendue sirene|AA8AAA___b_7|AA8AAA___b_b
 jupe fl=0.13 len=0.23 patineuse|AA8AAA__AAAA
 jupe fl=0.13 len=0.24 patineuse|AA8AAA__AAAA
@@ -501,7 +501,7 @@ jupe fl=0.24 jupon len=0.88 longue|AA8AAA______
 jupe fl=0.3 jupon len=0.92 longue|AA8AAA______
 jupe fx=0.3 len=0.7 pareo|AAgAAA___tHB
 jupe fx=0.6 len=0.45 pareo tw=0.022|AAwAAA___PAA|AAwAAA___LAA
-jupe fx=1.1 len=0.6 pareo|AAgAAA___fDB|AAgAAA___bDB
+jupe fx=1.1 len=0.6 pareo|AAgAAA___fDB|AAgAAA___fDB|AAgAAA___bDB
 jupe fx=1.4 len=0.55 pareo|AAgAAA____AA
 jupe fx=2.2 len=0.35 pareo|AAgAAA__DHAA
 jupe jupon len=0.22 n=24 plissee|AA8AAA__AAAA
@@ -511,7 +511,7 @@ jupe lanieres len=0.26 n=14|AA8AAA__DEAA|AA8AAA__CAAA|AA8AAA__AAAA
 jupe lanieres len=0.32 n=12|AA8AAA__HHAA|AA8AAA__GGAA|AA8AAA__AEAA
 jupe lanieres len=0.34 n=14|AA8AAA__HHAA|AA8AAA__HHAA|AA8AAA__HGAA
 jupe lanieres len=0.35 n=18|AA8AAA_3HHAA|AA8AAA_3HHAA|AA8AAA__HCAA
-jupe lanieres len=0.4 n=16|AA8AAA__HWAA|AA8AAA__HGAA
+jupe lanieres len=0.4 n=16|AA8AAA__HGAA
 jupe lanieres len=0.45 n=12|AA8AAA__33AA|AA8AAA__n3AA|AA8AAA__nnAA
 jupe lanieres len=0.5 n=10|AA8AAA____AA
 jupe len=0.12 tutu|AA8AAA__AAAA
@@ -548,11 +548,11 @@ kimono court len=0.3 longobi obi=B|________AAAA#24
 kimono court len=0.3 longobi obi=S|________AAAA#24
 kimono court len=0.4 obi=B|________AAAA#24
 kimono court obi=B|________AAAA#24
-kimono len=0.6 obi=B|__________HH|_________vHF|_________tHF#24
+kimono len=0.6 obi=B|__________HH|_________vHF#24
 kimono len=0.7 longobi obi=S obip=chevrons|__________HH|_________vHF|_________tHF#24
 leggings|AA8AAA______#25
 leggings bande y=1.05|AA8AAA______#25
-leggings low=0.12 y=1.06|AA8AAA______#25
+leggings low=0.12 y=1.06|AA8AkA______#25
 leggings low=0.3|AA8AAA____HH#25
 leggings low=0.32|AA8AAA____HH#25
 leggings low=0.35|AA8AAA____HH#25
@@ -572,11 +572,11 @@ manteau fl=0.18 len=0.74 roulees|mZmZ___t_tHF#54,54,55
 manteau fl=0.2 len=0.9 revers sans traine|mZmZ___t_t_t#54,54,55
 manteau len=0.5 poches roulees|mZmZ___t_tAA#54,54,55
 pans devant len=0.55 off=0.03|AAYAAAASAQAA
-pans devant len=0.6 off=0.014 pointe|AAAAAAASAAAA
+pans devant len=0.6 off=0.014 pointe|AAAAAAASAQAA
 pans devant len=0.6 off=0.03 pointe|AAYAAAASASAA
 pans len=0.45 off=0.09|AAYAAASSSSAA
-pans len=0.5|AAAAAASSAAAA
-pans len=0.65 off=0.02|AAAAAASSAAAA
+pans len=0.5|AAYAAASSAQAA
+pans len=0.65 off=0.02|AAYAAASSAQAA
 pantalon|AA8AAA______#25
 pantalon ample|AA8AAA______#25
 pantalon ample bande evase|AA8AAA______#25

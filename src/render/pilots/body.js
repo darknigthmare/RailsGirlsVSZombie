@@ -24,7 +24,7 @@ export function curve(points, n = 256) {
 const TORSO = curve([
   [0.79, 0.055, 0.045, 0.055, -0.012], [0.82, 0.112, 0.068, 0.082, -0.012], [0.855, 0.15, 0.082, 0.094, -0.012], [0.9, 0.158, 0.086, 0.094, -0.01], [0.945, 0.151, 0.085, 0.087, -0.007], [1.0, 0.127, 0.08, 0.072, -0.002],
   [1.045, 0.1075, 0.075, 0.0615, 0.003], [1.08, 0.102, 0.073, 0.0605, 0.004], [1.12, 0.1065, 0.076, 0.067, 0.002], [1.17, 0.12, 0.082, 0.079, -0.002], [1.22, 0.129, 0.083, 0.088, -0.006], [1.27, 0.134, 0.078, 0.093, -0.01],
-  [1.32, 0.134, 0.066, 0.089, -0.014], [1.355, 0.122, 0.054, 0.077, -0.017], [1.383, 0.092, 0.045, 0.062, -0.02], [1.403, 0.058, 0.038, 0.05, -0.02], [1.425, 0.0425, 0.0365, 0.043, -0.018], [1.45, 0.0385, 0.0365, 0.04, -0.013], [1.5, 0.038, 0.037, 0.04, -0.007]]);
+  [1.32, 0.134, 0.066, 0.089, -0.014], [1.355, 0.122, 0.054, 0.077, -0.017], [1.383, 0.088, 0.045, 0.061, -0.02], [1.403, 0.0525, 0.0375, 0.0485, -0.02], [1.425, 0.0392, 0.0355, 0.0418, -0.018], [1.45, 0.0365, 0.0355, 0.039, -0.013], [1.5, 0.0365, 0.0365, 0.0395, -0.007]]);
 export const NECK = y => [TORSO(y, 0), TORSO(y, 1), TORSO(y, 2), TORSO(y, 3)];
 // Jambe : x, z du centre, rayon extérieur/intérieur, avant, arrière.
 const LEG = curve([
@@ -55,7 +55,7 @@ function torso(x, y, z) {
     if (z > -0.03) { d = smin(d, cone(x, y, z, [0.02, 1.386, 0.022], [0.135, 1.396, 0.004], 0.0075, 0.0065), 0.014); d += 0.0058 * gauss((x - 0.058) / 0.034) * gauss((y - 1.408) / 0.013) * smooth(-0.03, 0.01, z); d += 0.005 * gauss(x / 0.011) * gauss((y - 1.395) / 0.016) * smooth(0, 0.02, z); }
   }
   // Cou : les deux tendons qui descendent de l'oreille à la fourchette du sternum, et la gorge entre eux.
-  if (y > 1.385 && z > -0.04) { d = smin(d, cone(x, y, z, [0.0385, 1.482, -0.014], [0.0125, 1.396, 0.0165], 0.0052, 0.0046), 0.013); d += 0.0014 * gauss(x / 0.007) * smooth(1.40, 1.425, y) * smooth(1.462, 1.445, y) * smooth(0, 0.015, z); }
+  if (y > 1.385 && z > -0.04) { d = smin(d, cone(x, y, z, [0.0362, 1.482, -0.014], [0.0125, 1.396, 0.0165], 0.0050, 0.0044), 0.013); d += 0.0014 * gauss(x / 0.007) * smooth(1.40, 1.425, y) * smooth(1.462, 1.445, y) * smooth(0, 0.015, z); }
   // Passage taille-hanches : l'oblique s'enroule sur la crête iliaque, avec un léger creux au-dessus ; à l'arrière, deux fossettes.
   if (y > 0.9 && y < 1.09) d += -0.0026 * gauss((x - 0.112) / 0.026) * gauss((y - 0.992) / 0.017) * smooth(-0.05, 0.0, z) + 0.0022 * gauss((y - 0.966 - (x - 0.06) * 0.55) / 0.010) * gauss((x - 0.09) / 0.032) * smooth(0.0, 0.03, z) + 0.0020 * gauss((x - 0.036) / 0.010) * gauss((y - 0.975) / 0.012) * smooth(0, -0.03, z);
   // Modelés fins : ligne du ventre, nombril, sillon du dos, omoplates, clavicules.
@@ -202,15 +202,17 @@ export const trunkAt = (x, y, z) => { x = Math.abs(x); const t = torso(x, y, z);
 
 // Les bras sont affinés par l'allure d'illustration (bench.js) : la main suit, sinon elle paraît gantée de trop grand.
 export const HAND = 0.9;
+// Cou allongé : le buste rend la différence, la taille et la proportion tête-corps ne bougent pas.
+const LONG = 1.22;
 // Adapte le corps de référence à une héroïne : une transformation affine par os, mélangée comme une peau.
 export function morph({ height = 170, legs = 1, shoulders = 1, rib = 1, waist = 1, hips = 1, bust = 1, thigh = 1, calf = 1, arms = 1, neck = 1, head = 1 }) {
-  const S = height / 170, hs = Math.pow(S, 0.6) * head, L = S * legs, Y = S * 1.7 - 0.222 * hs, tor = (Y - L * 0.93) / 0.548, w = Math.pow(S, 0.7), J = {}, A = [];
+  const S = height / 170, hs = Math.pow(S, 0.6) * head, L = S * legs, Y = S * 1.7 - 0.222 * hs, tor = (Y - L * 0.93) / (0.485 + 0.063 * LONG), w = Math.pow(S, 0.7), J = {}, A = [];
   const diag = (a, b, c) => [a, 0, 0, 0, b, 0, 0, 0, c], along = (len, up, z) => [SA * SA * len + CA * CA * up, 0, 0, 0, 0, 0, 0, 0, z];
   const limb = (side, len, up, z) => { const m = along(len, up, z), o = side * SA * CA * (up - len); m[1] = o; m[3] = o; m[4] = CA * CA * len + SA * SA * up; return m; };
   for (const n of NAMES) {
     const side = n.endsWith('L') ? 1 : -1, k = n.replace(/H?[LR]$/, ''); let M;
     if (k === 'hips') M = diag(w * hips, tor, w * mixn(1, hips, 0.7)); else if (k === 'spine') M = diag(w * waist, tor, w * mixn(1, waist, 0.7)); else if (k === 'chest') M = diag(w * rib, tor, w * mixn(1, rib, 0.6)); else if (k === 'bust') M = diag(w * bust * 0.98, w * bust, w * bust * 1.03);
-    else if (k === 'clav') M = diag(w * shoulders * rib, tor, w * rib); else if (k === 'neck') M = diag(hs * neck, tor, hs * neck); else if (k === 'head') M = diag(hs, hs, hs); else if (k === 'arm') M = limb(side, S, w * arms, w * arms); else if (k === 'fore') M = limb(side, S, w * mixn(1, arms, 0.8), w * mixn(1, arms, 0.8));
+    else if (k === 'clav') M = diag(w * shoulders * rib, tor, w * rib); else if (k === 'neck') M = diag(hs * neck, tor * LONG, hs * neck); else if (k === 'head') M = diag(hs, hs, hs); else if (k === 'arm') M = limb(side, S, w * arms, w * arms); else if (k === 'fore') M = limb(side, S, w * mixn(1, arms, 0.8), w * mixn(1, arms, 0.8));
     else if (k === 'leg') M = diag(w * thigh, L, w * thigh); else if (k === 'shin') M = diag(w * calf, L, w * calf); else if (k === 'foot' || k === 'toe') M = diag(w * 0.98, L, w * 0.98); else M = diag(w * HAND, w * HAND, w * HAND);
     const [p, x, y, z] = joints[n]; let o;
     if (!p) o = [0, L * 0.93, z]; else { const b = joints[p], a = A[BONE[p]], q = [x - b[1], y - b[2], z - b[3]], c = J[p]; o = [c[0] + a[0] * q[0] + a[1] * q[1] + a[2] * q[2], c[1] + a[3] * q[0] + a[4] * q[1] + a[5] * q[2], c[2] + a[6] * q[0] + a[7] * q[1] + a[8] * q[2]]; }

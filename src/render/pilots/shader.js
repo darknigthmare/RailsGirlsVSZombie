@@ -113,7 +113,7 @@ vec2 plis(vec3 p,float U,bool arm,float n){
     c=vec4(exp(-d*d/.0075)*(.25+.9*b)*smoothstep(.035,-.02,p.z),.62*exp(-pow((y-.155)/.055,2.)),.15+.2*b,.55*exp(-pow((y-.845)/.05,2.))*smoothstep(.022,.065,ax)*smoothstep(.15,.10,ax));
     r=vec4(pli(atan(d,.065+p.z)*5.+n*1.6),pli(y*88.+p.z*42.+dx*26.+n*5.),pli(y*19.+dx*30.*(p.z>0.?1.:-1.)+n*5.),pli(y*70.-ax*(p.z>0.?62.:-34.)+n*2.2));
   }else{vec2 v=vec2(.145-ax,y-1.315);float sg=p.z>0.?1.:-1.;
-    c=vec4(.9*exp(-pow((y-1.05)/.055,2.)),.7*exp(-dot(v,v)/.0085),.17,.28*smoothstep(0.,-.03,p.z)*exp(-pow((y-1.2)/.09,2.)));
+    c=vec4(.9*exp(-pow((y-1.05)/.055,2.)),.5*exp(-dot(v,v)/.0085)*smoothstep(.0004,.0035,dot(v,v)),.17,.28*smoothstep(0.,-.03,p.z)*exp(-pow((y-1.2)/.09,2.)));
     r=vec4(pli(y*92.+ax*34.*sg+n*2.6),pli(atan(v.y,v.x+.015)*6.+n*1.5),pli(ax*44.+y*15.+n*2.6),pli(y*40.-ax*46.+n*2.));
   }
   float e=c.x+c.y+c.z+c.w;return vec2(dot(c,r)/e,e);
@@ -126,7 +126,7 @@ export function clothMaterial(colors, state) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=aRest;vM=aMat;vE=aEdge;vT=aUv;${FOLD}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n{float q=aSway.x;transformed.x+=uSway.x*q+sin(uTime*2.1+aSway.y)*.02*q*uSway.w;transformed.z+=uSway.z*q+cos(uTime*1.7+aSway.y*1.33333)*.02*q*uSway.w;transformed.y+=(abs(uSway.x)*.25+uSway.y)*q;}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW;varying vec4 vM,vE;varying vec2 vT;uniform vec3 uCol[12];uniform vec3 uSkin2;uniform float uTime,uWet,uWear,uGlow;uniform vec4 uFold;float gGrav=0.;${NOISE}${FOG}${ENV}${CLOTH}${PATTERN}${PLIS}int gM;bool gLoose=false;vec4 gK;float gSheen,gEmit,gAo=1.;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vW;varying vec4 vM,vE;varying vec2 vT;uniform vec3 uCol[12];uniform vec3 uSkin2;uniform float uTime,uWet,uWear,uGlow;uniform vec4 uFold;float gGrav=0.;${NOISE}${FOG}${ENV}${CLOTH}${PATTERN}${PLIS}int gM;bool gLoose=false;float gNeck=0.;/* raccord au visage : en haut du cou, la peau du corps s'éclaire exactement comme celle de la tête */vec4 gK;float gSheen,gEmit,gAo=1.;`)
       .replace('#include <lights_toon_pars_fragment>', 'varying vec3 vViewPosition;' + LIT)
       .replace('#include <color_fragment>', `#include <color_fragment>
         int slot=int(vM.x+.5);gLoose=fract(vM.w+.01)>.1;gM=int(vM.y+.5);int pat=int(vM.z+.5);gK=MK[gM];gSheen=1.;gEmit=0.;
@@ -159,7 +159,7 @@ export function clothMaterial(colors, state) {
         if(gM==11){col*=.80+.32*n3(vR*vec3(34.,6.,34.));col=mix(col,col*1.5+.05,smoothstep(.985,.998,n3(vec3(vR.x*26.+vR.y*140.,vR.y*20.-vR.x*60.,vR.z*26.))+.12*n3(vR*8.))*near*.6);}
         
         float w=uWet;if(gM==1||gM==2||gM==6||gM==7||gM==8||gM==9||gM==14)col*=1.-.30*w;else if(gM!=0&&gM!=13)gSheen*=1.+.5*w;
-        if(gM==0){gSheen=.4+w*2.2;if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
+        if(gM==0){gNeck=step(abs(vR.x),.1)*smoothstep(1.405,1.44,vR.y);gAo=mix(gAo,1.,gNeck);gSheen=(.4+w*2.2)*(1.-gNeck);if(vR.y>1.36&&abs(vR.x)<.1)col*=mix(vec3(1.),uSkin2,.85*mix(.72,1.,smoothstep(-.05,-.01,vR.z))*smoothstep(1.408,1.428,vR.y-.16*abs(vR.x)+.22*(vR.z-.02)));}col+=vec3(.013,.012,.016)*(1.-smoothstep(.0,.06,dot(col,vec3(.3,.6,.1))));diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(col,vec3(.3,.6,.1))),col,.97));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(gM!=0&&gM!=13){
           float U=(abs(vR.x)-.152)*.659-(vR.y-1.366)*.752,arm=step(.17,abs(vR.x))*step(.9,vR.y),far=1.-smoothstep(7.,18.,vViewPosition.z),px=length(fwidth(vR))*.62,h=0.;bool soft0=gM!=10&&gM!=11;float w=1.,e=0.,soft=0.;
@@ -195,9 +195,9 @@ export function clothMaterial(colors, state) {
             else if(y>.95)o=.30*smoothstep(.085,.135,ax)*smoothstep(1.36,1.26,y)+.20*exp(-ax*ax/.00042)*step(vR.z,0.)*smoothstep(1.37,1.28,y)+.16*exp(-pow((y-1.205-ax*.25)/.022,2.))*smoothstep(.025,.05,ax)*step(vR.z,0.)-.15*smoothstep(1.27,1.37,y);
             else o=.26*smoothstep(.055,.02,ax)*smoothstep(.84,.76,y)+.22*exp(-pow((y-.485)/.04,2.))*smoothstep(.01,-.03,vR.z)+.16*smoothstep(.10,.14,ax)*smoothstep(.95,.85,y)*smoothstep(.55,.70,y)+.14*exp(-pow((y-.792)/.02,2.))*step(vR.z,-.01)-.08*smoothstep(.55,.66,y)*smoothstep(.80,.70,y);
             diffuseColor.rgb*=1.-o*.85;}}`)
-      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=.075;gThin=${FINGER};}else if(gM==14||gM==15||gM==6)gSoft=.055;if(gM==1||gM==14||gM==9)gSoft=max(gSoft,.050+.10*smoothstep(.10,.015,dot(diffuseColor.rgb,vec3(.3,.6,.1))));/* maille sombre : le grain hachait la limite de l'ombre en marches */material.shade=gM==0?uSkin2*vec3(1.06,1.2,1.2):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
+      .replace('#include <lights_toon_fragment>', `ToonMaterial material;material.diffuseColor=diffuseColor.rgb;material.edge=gK.w;if(gM==0){gSoft=mix(.075,.060,gNeck);material.edge=mix(material.edge,.44,gNeck);gThin=${FINGER}*(1.-gNeck);}else if(gM==14||gM==15||gM==6)gSoft=.055;if(gM==1||gM==14||gM==9)gSoft=max(gSoft,.050+.10*smoothstep(.10,.015,dot(diffuseColor.rgb,vec3(.3,.6,.1))));/* maille sombre : le grain hachait la limite de l'ombre en marches */material.shade=gM==0?uSkin2*mix(vec3(1.06,1.2,1.2),vec3(1.),gNeck):gM==11?vec3(.34,.36,.46):gM==5||gM==4?vec3(.40,.38,.50):vec3(.52,.53,.63);`)
       .replace('#include <opaque_fragment>', `
-        float rimK=gK.z*.55*(gl_FrontFacing?1.:.25)*(1.-.85*smoothstep(.22,.75,length(fwidth(normal))));{float fr=fract(vM.w+.01);if(fr>.09&&fr<.2||fr>.7)rimK*=1.-.92*uFold.x;}/* pli plus fin qu'un point d'écran : pas de liseré en pointillés */${RIM}
+        float rimK=mix(gK.z*.55,.32,gNeck)*(gl_FrontFacing?1.:.25)*(1.-.85*smoothstep(.22,.75,length(fwidth(normal))));{float fr=fract(vM.w+.01);if(fr>.09&&fr<.2||fr>.7)rimK*=1.-.92*uFold.x;}/* pli plus fin qu'un point d'écran : pas de liseré en pointillés */${RIM}
         vec3 Hv=normalize(V+mix(sunV,vec3(0.,.8,.6),.55)),H2=normalize(V+vec3(.45,.5,.3));float hs=max(dot(normal,Hv),0.),h2=max(dot(normal,H2),0.);
         vec3 sl=gSun*.8+.08;if(gM==0)${SKIN}float hard=gM==11?smoothstep(.80,.84,hs)+.22*smoothstep(.62,.64,hs)*smoothstep(.72,.70,hs):gM==6?smoothstep(.60,.95,hs)*.9:smoothstep(gK.y,gK.y+.025,hs)+.45*smoothstep(gK.y+.02,gK.y+.04,h2);
         if(gM==3||gM==4)hard=.55*smoothstep(gK.y-.16,1.,hs)+.45*smoothstep(gK.y+.055,gK.y+.075,hs);
