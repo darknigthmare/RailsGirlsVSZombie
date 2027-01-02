@@ -1,11 +1,13 @@
 // Planches de pilotes : une seule page garde le moteur et les programmes, chaque vue ne coûte que son dessin. Voir tools/qa/pilots.mjs.
-// view({ act, u, ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet })
+// view({ act, u, ids: 'Ashley:C001:HA003,…', pose, expr, level, yaw, gap, part: 'body|bust|face|hands|legs', fov, dist, cy, ly, cx, t, wind, wear, wet, say: 'AA|OO|…' (forme de bouche tenue), code: 'DS1.…|…' (apparence partagée), skin: 0xff00ff (peau de la tête seule, pour voir la jonction du cou) })
 import * as T from 'three';
 import { G } from '../render/env.js';
 import { Sky, skyFor } from '../render/sky.js';
 import { Post } from '../render/post.js';
 import { matterInit } from '../render/matter/index.js';
 import { Pilot } from '../render/pilot.js';
+import { VISEMES } from '../render/pilots/speech.js';
+import { fromCode } from '../meta/form.js';
 
 export default async function main(q) {
   const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement); matterInit(renderer, 0);
@@ -17,7 +19,7 @@ export default async function main(q) {
   window.view = v => {
     for (const h of held) { h.p.dispose(); h.g.removeFromParent(); } const P = { ...PART[v.part ?? 'body'], ...v }, ids = v.ids.split(','), n = ids.length, at = (x, i) => (typeof x === 'string' && x.includes('|') ? x.split('|')[i] : x), time = v.t ?? 1.2, t0 = performance.now(); G.uWet.value = v.wet ?? 0.1; light(v.sun ?? DAY); // sun : [x, y, z, force, couleur, appoint, ambiance]
    
-    held = ids.map((id, i) => { const [hero, costume, hair] = id.split(':'), g = new T.Group(); g.position.x = (i - (n - 1) / 2) * P.gap; g.rotation.y = Math.PI + Number(at(v.yaw ?? 0, i)); scene.add(g); const p = new Pilot(g); p.seed = 3 + i * 0; p.dress(hero, costume || 'Tactical', { hair: hair || undefined, level: v.level ?? 2 }); if (v.pose) p.pose(at(v.pose, i)); if (v.expr) p.expression(at(v.expr, i)); if (v.win) p.victory(); if (v.wear) p.wear(v.wear); return { p, g }; });
+    held = ids.map((id, i) => { const [hero, costume, hair] = id.split(':'), g = new T.Group(); g.position.x = (i - (n - 1) / 2) * P.gap; g.rotation.y = Math.PI + Number(at(v.yaw ?? 0, i)); scene.add(g); const p = new Pilot(g); p.seed = 3 + i * 0; const look = v.code ? fromCode(at(v.code, i)).form : undefined; p.dress(hero, costume || 'Tactical', { hair: hair || undefined, level: v.level ?? 2, look: look ?? undefined }); if (v.say) { p.speech.step = () => VISEMES[at(v.say, i)]; p.speech.level = 1; } if (v.skin) p.face.uSkin.value.set(v.skin); if (v.pose) p.pose(at(v.pose, i)); if (v.expr) p.expression(at(v.expr, i)); if (v.win) p.victory(); if (v.wear) p.wear(v.wear); return { p, g }; });
     const built = performance.now() - t0; for (let t = 0; t < time; t += 1 / 30) { G.uTime.value = t; for (const { p } of held) p.update(1 / 30, t, { idle: v.aim ? false : true, wind: v.wind ?? 0, firing: v.fire }); } // act : « famille:détail » par modèle ; u : instant du geste, de 0 à 1.
     if (v.act) held.forEach(({ p }, i) => { const [f, d] = at(v.act, i).split(':'), u = Number(at(v.u ?? 0.5, i)); p.playing = null; p.rest = 1e9; if (f === 'victoire') p.victory(); if (f === 'defaite') p.defeat(); p.act(f, isNaN(d) ? d : Number(d)); const n = Math.round(p.playing.seconds * u * 60); for (let k = 0; k < n; k++) p.update(1 / 60, time + k / 60, { idle: !v.aim }); }); scene.updateMatrixWorld(true); const w = new T.Vector3();
     // Visage et mains : chaque modèle est amené à la hauteur de l'objectif.
