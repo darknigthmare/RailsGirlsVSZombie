@@ -5,13 +5,26 @@ import { NAMES } from './body.js';
 export const W = 32, H = 58, REACH = 0.3, UP = 0, BACK = -0.016; const X = 0.24, LOW = -0.6, TOP = 0.32, DEPTH = 0.014, SLOPE = 0.0085;
 const PARTS = /^(chest|spine|hips|neck|bust|clav)/, step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// Place d'un sommet replié : même calcul que FOLD dans shader.js, pour uFold.x = 1.
+export function folded(f, x, y, z) {
+  if (f > 0.09 && f < 0.2) { const d = Math.max(0, 0.99 - y), q = 1 - (0.08 * step(0, 0.1, d) + 0.24 * d); return [x * q, y + d * 0.2, z * q]; }
+  if (f >= 0.75) { const d = Math.max(0, 1.3 - y); return [x * (1 - 0.26 * step(0, 0.35, d)), y + d * 0.58, z]; }
+  return f >= 0.5 ? [x * 0.48, 1.4 + (y - 1.4) * 0.48 - 0.17, -0.16 + (z + 0.16) * 0.48] : [x, y, z];
+}
 // Quatre nappes : dos puis devant, sans puis avec les capes et pièces dorsales qui se replient au poste de tir.
-export function drapeMap(pos, mat, si, sw, J, S) {
+export function drapeMap(pos, mat, si, sw, J, S, idx = []) {
   const max = [0, 1, 2, 3].map(() => new Float32Array(W * H)), use = NAMES.map(n => (PARTS.test(n) ? 1 : /^arm[LR]$/.test(n) ? 2 : 0)), n = pos.length / 3, out = new Uint8Array(W * H * 4);
+  const kindOf = i => { let b = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; return use[si[i * 4 + b]]; };
+  const put = (x, y, z, m, kind) => { x -= J[0] / S; y -= J[1] / S; z -= J[2] / S + BACK; const d = Math.abs(z); if (Math.abs(x) >= X || y <= LOW || y >= TOP || d > 0.285 || (kind === 2 && y < 0.05)) return; const c = (((y - LOW) / (TOP - LOW)) * H | 0) * W + ((x + X) / (2 * X) * W | 0), k = m + (z > 0 ? 1 : 0); if (max[k][c] < d) max[k][c] = d; };
+  const both = (i, x, y, z, kind) => { put(x, y, z, 2, kind); const q = folded((mat[i * 4 + 3] + 0.01) % 1, x, y, z); put(q[0], q[1], q[2], 0, kind); };
   for (let i = 0; i < n; i++) {
-    let b = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; const kind = use[si[i * 4 + b]]; if (!kind) continue;
-    const x = (pos[i * 3] - J[0]) / S, y = (pos[i * 3 + 1] - J[1]) / S, z = (pos[i * 3 + 2] - J[2]) / S - BACK, d = Math.abs(z); if (Math.abs(x) >= X || y <= LOW || y >= TOP || d > 0.285 || (kind === 2 && y < 0.05)) continue;
-    const f = (mat[i * 4 + 3] + 0.01) % 1, loose = (f > 0.09 && f < 0.2) || f >= 0.5, c = (((y - LOW) / (TOP - LOW)) * H | 0) * W + ((x + X) / (2 * X) * W | 0), s = z > 0 ? 1 : 0; if (max[s + 2][c] < d) max[s + 2][c] = d; if (!loose && max[s][c] < d) max[s][c] = d;
+    const kind = kindOf(i); if (!kind) continue;
+    both(i, pos[i * 3] / S, pos[i * 3 + 1] / S, pos[i * 3 + 2] / S, kind);
+  }
+  // Une plaque rigide n'a de sommets qu'aux coins : ses grands triangles sont remplis point par point.
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, L = Math.max(Math.abs(pos[a] - pos[b]), Math.abs(pos[b] - pos[c]), Math.abs(pos[c] - pos[a]), Math.abs(pos[a + 1] - pos[b + 1]), Math.abs(pos[b + 1] - pos[c + 1]), Math.abs(pos[c + 1] - pos[a + 1])) / S; if (L < 0.02) continue;
+    const kind = kindOf(idx[t]); if (!kind) continue; const m = Math.min(24, Math.ceil(L / 0.011)); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, v = j / m, w = 1 - u - v; both(idx[t], (pos[a] * w + pos[b] * u + pos[c] * v) / S, (pos[a + 1] * w + pos[b + 1] * u + pos[c + 1] * v) / S, (pos[a + 2] * w + pos[b + 2] * u + pos[c + 2] * v) / S, kind); }
   }
   max.forEach((m, k) => {
     const at = (b, x, y) => b[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))], a = m.slice(), wide = new Float32Array(W * H), near = [[1, 0], [-1, 0], [0, 1], [0, -1]];

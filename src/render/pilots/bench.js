@@ -23,7 +23,7 @@ export function coarse(A, index, cell = 0.0105) {
 }
 export function outfit({ hero, id, level, look }) {
   const t = tailorFor(id, level, hero), fit = fitOf(hero, look), g = t.build(fit), attributes = {}; for (const [n, a] of Object.entries(g.attributes)) attributes[n] = { array: a.array, size: a.itemSize };
-  return { geo: { attributes, index: g.index.array, low: coarse(attributes, g.index.array) }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt, pad: padding(attributes.aRest.array, attributes.skinIndex.array, attributes.skinWeight.array, NAMES), drape: drapeMap(attributes.position.array, attributes.aMat.array, attributes.skinIndex.array, attributes.skinWeight.array, fit.joints.chest, fit.S) };
+  return { geo: { attributes, index: g.index.array, low: coarse(attributes, g.index.array) }, heel: t.heel ?? { h: 0, th: 0 }, hat: t.flags.hat, skirt: t.flags.skirt, pad: padding(attributes.aRest.array, attributes.skinIndex.array, attributes.skinWeight.array, NAMES), drape: drapeMap(attributes.position.array, attributes.aMat.array, attributes.skinIndex.array, attributes.skinWeight.array, fit.joints.chest, fit.S, g.index.array) };
 }
 export function hair({ cut, hat }) {
   const H = buildHair(cut, { hat }), p = H.pos, low = new Array(9).fill(9), f = a => (ArrayBuffer.isView(a) ? a : Float32Array.from(a));
