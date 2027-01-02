@@ -2,7 +2,7 @@
 
 Règle générale : à défaut d'indication, la note d'archive la plus récente l'emporte. Les écarts sont listés ici. Statut **Tranché** : appliqué partout. **À confirmer** : appliqué, mais c'est un choix de goût ou de stratégie qui vous revient.
 
-Numéros absents : D253 à D259 et D280 à D282 n'ont pas été utilisés ici. Un numéro ne se réattribue pas.
+Numéros absents : D253 à D259 n'ont pas été utilisés ici. Un numéro ne se réattribue pas.
 
 | N° | Sujet | L'archive disait | Décision | Raison | Statut |
 |---|---|---|---|---|---|
